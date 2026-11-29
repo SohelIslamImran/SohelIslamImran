@@ -19,7 +19,7 @@ export function LiveTrafficLink() {
 			data-slot="cms-live-traffic"
 			aria-label={label}
 			title={label}
-			className="cms-chrome-control cms-press flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-(--cms-well) px-1.5 sm:gap-1.5 sm:px-2.5 text-[12px] font-medium whitespace-nowrap text-ink-soft no-underline lg:min-h-9 pointer-coarse:min-h-11"
+			className="cms-chrome-control cms-press flex min-h-11 shrink-0 items-center gap-1 rounded-(--cms-radius-control) bg-(--cms-well) px-1.5 sm:gap-1.5 sm:px-2.5 text-[12px] font-medium whitespace-nowrap text-ink-soft no-underline lg:min-h-9 pointer-coarse:min-h-11"
 		>
 			<span className="relative grid size-2.5 shrink-0 place-items-center" aria-hidden="true">
 				{active && !paused ? (

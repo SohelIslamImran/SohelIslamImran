@@ -56,48 +56,15 @@
 			corner-shape: superellipse(1.25);
 		}
 
-		:where(.cms-status-pill, .cms-seg-track, .cms-seg-pill) {
+		:where(.cms-seg-track, .cms-seg-pill) {
 			corner-shape: round;
 		}
 	}
 
+	/* Let the platform control overlay visibility and accessibility preferences. */
 	@media (pointer: fine) and (prefers-contrast: no-preference) and (forced-colors: none) {
-		html:has(.cms-root) {
-			--cms-scrollbar-thumb: color-mix(in srgb, var(--theme-ink-soft) 62%, transparent);
-		}
-
-		:where(html:has(.cms-root), .cms-root *, .cms-overlay, .cms-overlay *, .cms-field-popup) {
+		:where(.cms-rail-scroll, .cms-collection-rows) {
 			scrollbar-width: thin;
-			scrollbar-color: var(--cms-scrollbar-thumb) transparent;
-		}
-
-		@supports selector(::-webkit-scrollbar) {
-			:where(html:has(.cms-root), .cms-root *, .cms-overlay, .cms-overlay *, .cms-field-popup) {
-				scrollbar-width: auto;
-				scrollbar-color: auto;
-			}
-
-			:where(
-				html:has(.cms-root),
-				.cms-root *,
-				.cms-overlay,
-				.cms-overlay *,
-				.cms-field-popup
-			)::-webkit-scrollbar {
-				width: 5px;
-				height: 5px;
-			}
-
-			:where(
-				html:has(.cms-root),
-				.cms-root *,
-				.cms-overlay,
-				.cms-overlay *,
-				.cms-field-popup
-			)::-webkit-scrollbar-thumb {
-				border-radius: 99px;
-				background: var(--cms-scrollbar-thumb);
-			}
 		}
 	}
 

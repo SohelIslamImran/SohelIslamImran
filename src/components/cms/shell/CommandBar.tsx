@@ -542,11 +542,11 @@ function CommandBarOpen({
 	}, [query]);
 
 	useEffect(() => {
-		if (!activeItem) return;
+		if (!keyboardNav || !activeItem) return;
 		document
 			.getElementById(`${optionPrefix}-${activeItem.id}`)
 			?.scrollIntoView({ block: "nearest" });
-	}, [activeItem, optionPrefix]);
+	}, [activeItem, keyboardNav, optionPrefix]);
 
 	const execute = (item: CommandEntry, origin?: Element | null) => {
 		if (item.disabled) return;
@@ -643,13 +643,13 @@ function CommandBarOpen({
 								setQuery("");
 								inputRef.current?.focus();
 							}}
-							className="cms-chrome-control cms-command-secondary cms-press min-h-8 shrink-0 rounded-full px-2.5 text-[12px] pointer-coarse:min-h-11"
+							className="cms-chrome-control cms-command-secondary cms-press min-h-8 shrink-0 rounded-(--cms-radius-control) px-2.5 text-[12px] pointer-coarse:min-h-11"
 						>
 							Clear
 						</button>
 					) : null}
 					<Dialog.Close
-						className="cms-chrome-control cms-press grid min-h-8 min-w-8 shrink-0 place-items-center rounded-lg text-muted-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+						className="cms-chrome-control cms-press grid min-h-8 min-w-8 shrink-0 place-items-center rounded-(--cms-radius-control) text-muted-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
 						aria-label="Close commands"
 					>
 						<CloseIcon />
@@ -679,7 +679,6 @@ function CommandBarOpen({
 						// Options are driven from the combobox (aria-activedescendant); keep
 						// the scrollable list itself out of the Tab sequence too.
 						tabIndex={-1}
-						data-keyboard-nav={keyboardNav || undefined}
 						className="cms-scroll-fade min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-2"
 					>
 						{filtered.map((section, sectionIndex) => (
@@ -727,7 +726,7 @@ function CommandBarOpen({
 												onMouseDown={(event) => event.preventDefault()}
 												onClick={(event) => execute(item, event.currentTarget)}
 												className={cn(
-													"cms-command-row cms-chrome-control cms-press relative isolate flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[10px] px-2.5 py-2 text-left",
+													"cms-command-row cms-press relative isolate flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[10px] px-2.5 py-2 text-left",
 													item.disabled && "cursor-not-allowed opacity-45",
 												)}
 											>

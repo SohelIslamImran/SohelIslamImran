@@ -338,22 +338,21 @@ export function PipelineBar({
 					onClick={onOpenDrawer}
 					aria-label="Open navigation menu"
 					aria-haspopup="dialog"
-					className="cms-press cms-chrome-control grid size-11 shrink-0 place-items-center rounded-[10px] text-ink-soft lg:hidden"
+					className="cms-press cms-chrome-control grid size-11 shrink-0 place-items-center rounded-(--cms-radius-control) text-ink-soft lg:hidden"
 				>
 					<MenuIcon className="size-5" />
 				</button>
 
-				<div className="cms-pipeline flex min-w-0 items-center justify-center gap-2 tabular-nums lg:justify-start xl:gap-2.5">
+				<div className="flex min-w-0 items-center justify-center gap-1 rounded-(--cms-radius-nested) tabular-nums sm:max-lg:bg-(--cms-well) sm:max-lg:p-1 lg:justify-start lg:@min-[740px]/cms-toolbar:bg-(--cms-well) lg:@min-[740px]/cms-toolbar:p-1">
 					<span className="sr-only sm:max-lg:hidden lg:@min-[740px]/cms-toolbar:hidden">
 						Draft revision {draftRevision}, live revision {publishedRevision}
 					</span>
-					<span className="hidden font-mono text-[11px] whitespace-nowrap text-muted-foreground sm:max-lg:inline lg:@min-[740px]/cms-toolbar:inline">
-						Draft r<RollingNumber value={draftRevision} pad={1} />
+					<span className="hidden items-center gap-1.5 px-2 text-[11px] whitespace-nowrap text-muted-foreground sm:max-lg:inline-flex lg:@min-[740px]/cms-toolbar:inline-flex">
+						Draft
+						<span className="font-mono text-foreground">
+							r<RollingNumber value={draftRevision} pad={1} />
+						</span>
 					</span>
-					<span
-						aria-hidden="true"
-						className="cms-pipeline-connector max-sm:hidden lg:@max-[740px]/cms-toolbar:hidden"
-					/>
 					<PipelineStatus
 						stage={stage}
 						phase={phase}
@@ -364,17 +363,16 @@ export function PipelineBar({
 						onResolveConflict={onResolveConflict}
 						onReviewRelease={onReviewRelease}
 					/>
-					<span
-						aria-hidden="true"
-						className="cms-pipeline-connector max-sm:hidden lg:@max-[740px]/cms-toolbar:hidden"
-					/>
 					<Link
 						to="/cms/release"
 						preload="intent"
 						aria-label={`Live revision ${publishedRevision}`}
-						className="cms-chrome-control cms-press hidden min-h-8 shrink-0 items-center rounded-md px-1.5 font-mono text-[11px] whitespace-nowrap text-muted-foreground no-underline sm:max-lg:inline-flex lg:@min-[740px]/cms-toolbar:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+						className="cms-chrome-control cms-press hidden min-h-8 shrink-0 items-center gap-1.5 rounded-(--cms-radius-control) px-2 text-[11px] whitespace-nowrap text-muted-foreground no-underline sm:max-lg:inline-flex lg:@min-[740px]/cms-toolbar:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11"
 					>
-						Live r<RollingNumber value={publishedRevision} pad={1} />
+						Live
+						<span className="font-mono text-foreground">
+							r<RollingNumber value={publishedRevision} pad={1} />
+						</span>
 					</Link>
 					<span role="status" className="sr-only">
 						{settledAnnouncement.current}
@@ -390,7 +388,7 @@ export function PipelineBar({
 						aria-haspopup="dialog"
 						aria-keyshortcuts="Meta+K Control+K"
 						data-slot="cms-command-trigger"
-						className="cms-press cms-chrome-control flex size-11 shrink-0 items-center justify-center gap-2 rounded-[10px] text-ink-soft lg:h-9 lg:w-auto lg:border lg:border-line lg:bg-(--cms-well) lg:px-2.5 pointer-coarse:min-h-11"
+						className="cms-press cms-chrome-control flex size-11 shrink-0 items-center justify-center gap-2 rounded-(--cms-radius-control) text-ink-soft lg:h-9 lg:w-auto lg:border lg:border-line lg:bg-(--cms-well) lg:px-2.5 pointer-coarse:min-h-11"
 					>
 						<SearchIcon />
 						<span className="hidden text-[12px] xl:inline">Search</span>
@@ -505,7 +503,7 @@ function PipelineActions({
 				disabled={!canSave}
 				focusableWhenDisabled
 				aria-busy={saving || undefined}
-				className="cms-action cms-save-action min-h-11 min-w-[104px] whitespace-nowrap lg:min-h-9 pointer-coarse:min-h-11"
+				className="cms-action cms-save-action min-h-11 min-w-[104px] rounded-(--cms-radius-control) whitespace-nowrap lg:min-h-9 pointer-coarse:min-h-11"
 				onClick={() => saveDraftIfAvailable(store)}
 			>
 				<SaveIcon />
@@ -517,7 +515,7 @@ function PipelineActions({
 				focusableWhenDisabled
 				aria-busy={publishing || undefined}
 				data-complete={justPublished || undefined}
-				className="cms-action cms-publish-action min-h-11 min-w-[128px] whitespace-nowrap lg:min-h-9 pointer-coarse:min-h-11"
+				className="cms-action cms-publish-action min-h-11 min-w-[128px] rounded-(--cms-radius-control) whitespace-nowrap lg:min-h-9 pointer-coarse:min-h-11"
 				onClick={onRequestPublish}
 			>
 				{justPublished ? <CheckCircleIcon /> : <PublishIcon />}

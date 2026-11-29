@@ -464,25 +464,6 @@
 		transition-timing-function: var(--cms-ease-out);
 	}
 
-	.cms-topbar[data-stage="saving"] .cms-pipeline-connector {
-		background: var(--theme-accent-line);
-	}
-
-	.cms-topbar[data-stage="invalid"] .cms-pipeline-connector {
-		background: repeating-linear-gradient(
-			to right,
-			var(--theme-destructive) 0 3px,
-			transparent 3px 6px
-		);
-	}
-
-	.cms-pipeline-connector {
-		width: clamp(10px, 1.65vw, 26px);
-		height: 1px;
-		background: var(--theme-line);
-		transition: background-color var(--cms-dur-fast);
-	}
-
 	.cms-status-pill {
 		--status-fill: color-mix(in srgb, var(--theme-ink) 6%, var(--theme-paper));
 		--status-ink: var(--theme-ink);
@@ -494,7 +475,7 @@
 		min-height: 30px;
 		padding-inline: 8px;
 		border: 1px solid var(--status-line);
-		border-radius: 24px;
+		border-radius: var(--cms-radius-control);
 		background: var(--status-fill);
 		transition: border-color var(--cms-dur-fast);
 		color: var(--status-ink);
@@ -506,7 +487,7 @@
 	.cms-status-pill[data-stage="synced"] {
 		--status-fill: color-mix(in srgb, var(--theme-success) 9%, var(--theme-surface-solid));
 		--status-ink: color-mix(in srgb, var(--theme-success) 94%, var(--theme-ink));
-		--status-line: color-mix(in srgb, var(--theme-success) 14%, transparent);
+		--status-line: color-mix(in srgb, var(--theme-success) 12%, transparent);
 	}
 
 	.cms-status-pill:is([data-stage="ahead"], [data-stage="saving"]) {
@@ -765,14 +746,6 @@
 			.cms-rail-desktop .cms-rail-link {
 				padding-inline: 14px;
 			}
-		}
-	}
-
-	/* One highlight at a time: while the arrow keys drive the active option, a
-	   resting pointer does not tint its row until it moves. */
-	@media (hover: hover) and (pointer: fine) {
-		[data-keyboard-nav] .cms-command-row.cms-chrome-control:hover {
-			background-color: transparent;
 		}
 	}
 

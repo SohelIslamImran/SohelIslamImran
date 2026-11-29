@@ -15,7 +15,7 @@ import { REDUCED, SPRING_MOVE, SPRING_SNAPPY } from "../motion";
 import { AlertTriangleIcon, CheckCircleIcon } from "../shell/cms-icons";
 
 export const controlClass =
-	"cms-press cms-page-focus inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface-solid px-3.5 text-[13px] font-medium text-foreground no-underline shadow-[0_1px_2px_var(--theme-shadow-soft)] hover:border-[color-mix(in_srgb,var(--theme-ink)_28%,transparent)] hover:bg-surface-raised pointer-coarse:min-h-11";
+	"cms-press cms-page-focus inline-flex min-h-9 items-center justify-center gap-1.5 rounded-(--cms-radius-control) border border-line bg-surface-solid px-3.5 text-[13px] font-medium text-foreground no-underline shadow-[0_1px_2px_var(--theme-shadow-soft)] hover:border-[color-mix(in_srgb,var(--theme-ink)_28%,transparent)] hover:bg-surface-raised pointer-coarse:min-h-11";
 
 export const visitorDayDescription =
 	"Each visitor counts once per UTC day and can count again on another day.";

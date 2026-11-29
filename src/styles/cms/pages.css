@@ -15,7 +15,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 6px;
-		border-radius: 9px;
+		border-radius: var(--cms-radius-control);
 		border: 1px solid var(--cms-glass-rim);
 		background-color: color-mix(in srgb, var(--cms-glass-base) 64%, transparent);
 		padding-inline: 0.75rem;

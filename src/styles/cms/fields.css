@@ -1146,7 +1146,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 6px;
-		border-radius: 9px;
+		border-radius: var(--cms-radius-control);
 		padding-inline: 0.75rem;
 		background: color-mix(in srgb, var(--theme-ink) 5%, var(--theme-surface-solid));
 		color: var(--theme-ink);
@@ -1343,15 +1343,20 @@
 		background: var(--theme-accent);
 	}
 
-	.cms-editor-button.cms-add-button:not(.cms-editor-primary) {
+	.cms-editor-button.cms-add-button {
 		min-height: var(--cms-field-h-sm);
-		border-radius: 9px;
-		background: color-mix(in srgb, var(--theme-ink) 5%, var(--theme-surface-solid));
+		border: 1px solid color-mix(in srgb, var(--theme-accent) 14%, transparent);
+		background: color-mix(in srgb, var(--theme-accent) 8%, transparent);
+		color: var(--theme-accent-text);
+	}
+
+	.cms-editor-button.cms-add-button.cms-editor-primary {
+		background: var(--theme-accent-soft);
 	}
 
 	@media (hover: hover) and (pointer: fine) {
 		.cms-editor-button.cms-add-button:hover:not(:disabled, .cms-editor-primary) {
-			background: color-mix(in srgb, var(--theme-ink) 8%, var(--theme-surface-solid));
+			background: color-mix(in srgb, var(--theme-accent) 13%, transparent);
 		}
 
 		:is(.cms-stack-row, .cms-repeater-row) :is(.cms-drag-handle, .cms-row-tool) {
@@ -1599,7 +1604,7 @@
 		min-height: var(--cms-field-h);
 		padding-inline: var(--cms-field-pad);
 		border-radius: 0 0 11px 11px;
-		color: var(--theme-ink-soft);
+		color: var(--theme-accent-text);
 		font-size: 13px;
 		font-weight: 500;
 		text-align: start;
@@ -1625,8 +1630,7 @@
 
 	@media (hover: hover) and (pointer: fine) {
 		.cms-stack-add:hover:not(:disabled) {
-			background: color-mix(in srgb, var(--theme-ink) 3%, transparent);
-			color: var(--theme-accent-text);
+			background: color-mix(in srgb, var(--theme-accent) 8%, transparent);
 		}
 	}
 
