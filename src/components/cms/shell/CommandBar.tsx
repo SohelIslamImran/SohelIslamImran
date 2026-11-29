@@ -604,7 +604,7 @@ function CommandBarOpen({
 
 	return (
 		<>
-			<Dialog.Backdrop className="cms-backdrop fixed inset-0 z-(--z-palette)" />
+			<Dialog.Backdrop className="cms-backdrop cms-command-scrim fixed inset-0 z-(--z-palette)" />
 			<Dialog.Popup
 				ref={popupRef}
 				data-slot="cms-command-bar"

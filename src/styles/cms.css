@@ -14,6 +14,8 @@
 		--cms-glass-glint: #ffffffeb;
 		--cms-glass-depth: color-mix(in srgb, var(--theme-accent) 26%, #334155);
 		--cms-glass-opacity: 76%;
+		--cms-menu-opacity: 62%;
+		--cms-menu-filter: blur(34px) saturate(165%);
 		--cms-well: color-mix(in srgb, var(--cms-glass-depth) 6%, transparent);
 		--cms-glass-shadow:
 			inset 0 1px 0 color-mix(in srgb, var(--cms-glass-glint) 55%, transparent),
@@ -30,6 +32,7 @@
 		--cms-glass-glint: #ffffff14;
 		--cms-glass-depth: #000000;
 		--cms-glass-opacity: 86%;
+		--cms-menu-opacity: 76%;
 		--cms-well: #05070b38;
 	}
 
@@ -149,7 +152,8 @@
 
 	/* The shared appearance picker is portalled outside the CMS layout. */
 	html:has(.cms-layout) .appearance-pop {
-		--theme-glass: color-mix(in srgb, var(--cms-glass-base) var(--cms-glass-opacity), transparent);
+		--theme-glass: color-mix(in srgb, var(--cms-glass-base) var(--cms-menu-opacity), transparent);
+		--theme-glass-filter: var(--cms-menu-filter);
 		--shadow-glass: var(--cms-glass-shadow);
 	}
 
@@ -172,10 +176,17 @@
 			color-mix(in srgb, var(--cms-glass-glint) 60%, transparent),
 			transparent 64%
 		);
-		backdrop-filter: blur(24px) saturate(145%);
-		-webkit-backdrop-filter: blur(24px) saturate(145%);
+		-webkit-backdrop-filter: var(--cms-glass-filter, blur(24px) saturate(145%));
+		backdrop-filter: var(--cms-glass-filter, blur(24px) saturate(145%));
 		border-color: var(--cms-glass-rim);
 		box-shadow: var(--cms-glass-shadow);
+	}
+
+	/* Menus trade an opaque fill for more blur, so the page contributes color
+	   while its text and controls disappear into the material. */
+	:is(.cms-command-popup, .cms-release-popover, .cms-field-popup) {
+		--cms-glass-opacity: var(--cms-menu-opacity);
+		--cms-glass-filter: var(--cms-menu-filter);
 	}
 
 	.cms-topbar {
