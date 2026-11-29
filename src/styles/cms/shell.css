@@ -48,7 +48,7 @@
 	}
 
 	@media (hover: hover) and (pointer: fine) {
-		.cms-chrome-control:not(.cms-status-pill):hover {
+		.cms-chrome-control:not(.cms-status-pill, .cms-rail-link, .cms-rail-group-toggle):hover {
 			background-color: color-mix(in srgb, var(--theme-ink) 6%, transparent);
 			color: var(--theme-ink);
 		}
@@ -191,11 +191,8 @@
 			0 1px 3px var(--theme-shadow-soft);
 	}
 
-	/* The pill sits under the link: keep hover from tinting over it. */
-	@media (hover: hover) and (pointer: fine) {
-		.cms-rail-region[data-indicator] .cms-rail-link[aria-current="page"]:hover {
-			background-color: transparent;
-		}
+	.cms-rail-hover-highlight {
+		background: color-mix(in srgb, var(--theme-ink) 6%, transparent);
 	}
 
 	.cms-rail-link[aria-current="page"] .cms-rail-icon {
@@ -475,7 +472,7 @@
 		min-height: 30px;
 		padding-inline: 8px;
 		border: 1px solid var(--status-line);
-		border-radius: var(--cms-radius-control);
+		border-radius: var(--cms-radius-toolbar);
 		background: var(--status-fill);
 		transition: border-color var(--cms-dur-fast);
 		color: var(--status-ink);

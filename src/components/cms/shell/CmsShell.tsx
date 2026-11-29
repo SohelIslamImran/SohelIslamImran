@@ -63,6 +63,8 @@ import { RAIL_STORAGE_KEY, type RailMode } from "./rail-preference";
 import { RailRouterLink } from "./RailRouterLink";
 import { RailTooltip } from "./RailTooltip";
 import { useLiveReducedMotion } from "./use-live-reduced-motion";
+import { useSlidingRowHighlight } from "./use-sliding-row-highlight";
+import { useCmsScrollbars } from "./use-cms-scrollbars";
 
 const RAIL_PILL_FADE = { duration: 0.16, ease: [0.22, 1, 0.36, 1] } as const;
 
@@ -143,6 +145,30 @@ function RailIndicator({
 			className="cms-rail-pill pointer-events-none absolute inset-x-0 top-0 rounded-[10px]"
 			style={{ y, opacity }}
 		/>
+	);
+}
+
+/** Each clipped rail region owns its hover surface and active route surface. */
+function RailHoverRegion({ children, className }: { children: ReactNode; className?: string }) {
+	const { move, style } = useSlidingRowHighlight();
+
+	return (
+		<div
+			className={cn("cms-rail-region relative isolate", className)}
+			onPointerMove={(event) => {
+				if (event.pointerType !== "mouse" || !(event.target instanceof Element)) return;
+				const row = event.target.closest<HTMLElement>(".cms-rail-link, .cms-rail-group-toggle");
+				if (row) move(row);
+			}}
+			onPointerLeave={() => move(null)}
+		>
+			<motion.span
+				aria-hidden="true"
+				className="cms-rail-hover-highlight pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-(--cms-radius-control)"
+				style={style}
+			/>
+			{children}
+		</div>
 	);
 }
 
@@ -399,7 +425,7 @@ function RailGroupHeading({
 			aria-expanded={open}
 			aria-controls={controls}
 			onClick={onToggle}
-			className="cms-rail-group-toggle cms-chrome-control cms-press w-full items-center gap-1.5 rounded-[10px] px-3 text-left text-[11px] font-medium text-muted-foreground pointer-coarse:min-h-11"
+			className="cms-rail-group-toggle cms-chrome-control cms-press relative w-full items-center gap-1.5 rounded-[10px] px-3 text-left text-[11px] font-medium text-muted-foreground pointer-coarse:min-h-11"
 		>
 			<svg
 				className="cms-rail-chevron shrink-0"
@@ -542,7 +568,7 @@ function LayerRailContent({
 				aria-label="CMS"
 				className="cms-rail-scroll cms-scroll-fade min-h-0 flex-1 overflow-y-auto px-2 pb-3"
 			>
-				<div className="cms-rail-region relative">
+				<RailHoverRegion>
 					<RailIndicator active={pathname} openGroups={openGroups} collapsed={iconOnly} />
 					<RailLink
 						to={CMS_NAV.overview.to}
@@ -642,13 +668,13 @@ function LayerRailContent({
 							</div>
 						);
 					})}
-				</div>
+				</RailHoverRegion>
 			</nav>
 
 			{/* Bottom pinned Release zone + Appearance & Live site */}
 			<div className="cms-rail-footer shrink-0 border-t border-line px-2 pb-2.5">
 				<RailHeading>Release</RailHeading>
-				<div className="cms-rail-region relative grid grid-cols-1 gap-0.5">
+				<RailHoverRegion className="grid grid-cols-1 gap-0.5">
 					<RailIndicator active={pathname} />
 					{CMS_NAV.release.map((item) => (
 						<RailLink
@@ -672,7 +698,7 @@ function LayerRailContent({
 							onNavigate={onNavigate}
 						/>
 					))}
-				</div>
+				</RailHoverRegion>
 
 				<div className="cms-rail-footer-row mt-2.5 flex items-center gap-1.5 border-t border-line pt-2">
 					<RailTooltip label="Appearance" showExpanded disabled={layoutScope === "drawer"}>
@@ -993,6 +1019,7 @@ export function CmsShell(props: { children: ReactNode }) {
 }
 
 function CmsShellLayout({ children }: { children: ReactNode }) {
+	useCmsScrollbars();
 	const store = useDraftStore();
 	const saveFeedback = useSaveFeedback();
 	const [railMode, setRailMode] = useState<RailMode>("auto");

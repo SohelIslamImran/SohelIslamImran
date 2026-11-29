@@ -5,6 +5,7 @@
 		--cms-radius-panel: 20px;
 		--cms-radius-nested: 13px;
 		--cms-radius-control: 10px;
+		--cms-radius-toolbar: 15px;
 		--cms-canvas: #f8f9fc;
 		--cms-wash: color-mix(in srgb, var(--theme-accent) 18%, var(--cms-canvas));
 		--cms-wash-soft: color-mix(in srgb, var(--theme-accent) 9%, var(--cms-canvas));
@@ -61,10 +62,55 @@
 		}
 	}
 
-	/* Let the platform control overlay visibility and accessibility preferences. */
+	/* Reveal a small, quiet thumb during scroll without changing the gutter. */
 	@media (pointer: fine) and (prefers-contrast: no-preference) and (forced-colors: none) {
-		:where(.cms-rail-scroll, .cms-collection-rows) {
+		:where(html:has(.cms-root), .cms-root *, .cms-overlay, .cms-overlay *, .cms-field-popup) {
+			--cms-scrollbar-color: transparent;
 			scrollbar-width: thin;
+			scrollbar-color: var(--cms-scrollbar-color) transparent;
+		}
+
+		[data-cms-scrolling] {
+			--cms-scrollbar-color: color-mix(in srgb, var(--theme-ink) 27%, transparent);
+		}
+
+		@supports selector(::-webkit-scrollbar) {
+			:where(html:has(.cms-root), .cms-root *, .cms-overlay, .cms-overlay *, .cms-field-popup) {
+				scrollbar-width: auto;
+				scrollbar-color: auto;
+			}
+
+			:where(
+				html:has(.cms-root),
+				.cms-root *,
+				.cms-overlay,
+				.cms-overlay *,
+				.cms-field-popup
+			)::-webkit-scrollbar {
+				width: 4px;
+				height: 4px;
+			}
+
+			:where(
+				html:has(.cms-root),
+				.cms-root *,
+				.cms-overlay,
+				.cms-overlay *,
+				.cms-field-popup
+			)::-webkit-scrollbar-thumb {
+				border-radius: 99px;
+				background: var(--cms-scrollbar-color);
+			}
+
+			:where(
+					html:has(.cms-root),
+					.cms-root *,
+					.cms-overlay,
+					.cms-overlay *,
+					.cms-field-popup
+				)::-webkit-scrollbar-thumb:hover {
+				background: color-mix(in srgb, var(--theme-ink) 44%, transparent);
+			}
 		}
 	}
 
@@ -139,7 +185,7 @@
 		);
 		margin: var(--cms-topbar-inset) auto 0;
 		padding-inline: var(--cms-toolbar-padding);
-		border-radius: var(--cms-radius-panel);
+		border-radius: 24px;
 		transition: background-color 200ms var(--ease-trace);
 	}
 
