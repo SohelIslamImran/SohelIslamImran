@@ -183,7 +183,7 @@ function PipelineStatus({
 				sideOffset={18}
 				positionMethod="fixed"
 				finalFocus={() => !reviewingGate.current && !jumping.current}
-				className="w-auto rounded-none border-0 bg-transparent p-0 shadow-none ring-0"
+				className="cms-release-positioner w-auto rounded-none border-0 bg-transparent p-0 shadow-none ring-0 data-[ending-style]:animate-none data-[starting-style]:animate-none"
 			>
 				<div className="cms-release-popover cms-overlay cms-glass grid w-[min(292px,calc(100vw-24px))] gap-2.5 p-3">
 					<PopoverHeader className="flex flex-row items-center gap-2.5">

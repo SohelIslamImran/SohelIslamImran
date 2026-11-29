@@ -540,8 +540,28 @@
 		background: color-mix(in srgb, var(--status-ink) 6%, var(--status-fill));
 	}
 
+	/* Keep the wrapper free of opacity and filters so the glass can sample
+	   the page during entry and exit. */
+	.cms-release-positioner {
+		transition: translate 200ms var(--ease-trace);
+	}
+
+	.cms-release-positioner:is([data-starting-style], [data-ending-style]) {
+		translate: 0 -4px;
+	}
+
+	.cms-release-positioner:is([data-starting-style], [data-ending-style]) > .cms-release-popover {
+		opacity: 0;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.cms-release-positioner:is([data-starting-style], [data-ending-style]) {
+			translate: none;
+		}
+	}
+
 	.cms-release-popover {
-		--cms-glass-opacity: 92%;
+		transition: opacity 160ms var(--ease-trace);
 		border: 1px solid var(--cms-glass-rim);
 		border-radius: var(--cms-radius-panel);
 	}
@@ -571,6 +591,14 @@
 	}
 	.dark .cms-backdrop {
 		background: rgb(0 0 0 / 0.56);
+	}
+
+	.cms-command-scrim {
+		background: rgb(0 0 0 / 0.2);
+	}
+
+	.dark .cms-command-scrim {
+		background: rgb(0 0 0 / 0.42);
 	}
 
 	.cms-modal,
