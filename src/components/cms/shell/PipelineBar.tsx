@@ -19,7 +19,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { RollingNumber } from "../../motion/RollingNumber";
 import { Button } from "../../ui/button";
-import { Kbd, MenuSurface } from "../../ui/portfolio";
+import { Kbd } from "../../ui/portfolio";
 import {
 	Popover,
 	PopoverContent,
@@ -180,29 +180,45 @@ function PipelineStatus({
 				</span>
 			</PopoverTrigger>
 			<PopoverContent
-				sideOffset={10}
+				sideOffset={18}
 				positionMethod="fixed"
 				finalFocus={() => !reviewingGate.current && !jumping.current}
-				className="cms-issues-popover w-auto rounded-none border-0 bg-transparent p-0 shadow-none ring-0"
+				className="w-auto rounded-none border-0 bg-transparent p-0 shadow-none ring-0"
 			>
-				<MenuSurface className="cms-overlay grid w-[min(380px,calc(100vw-24px))] gap-2 p-2.5">
-					<PopoverHeader className="flex flex-row items-center justify-between px-1.5 pt-0.5">
-						<PopoverTitle className="text-[13px] font-semibold">
-							{issues.length > 0 ? "Validation errors" : "Release status"}
-						</PopoverTitle>
-						{issues.length > 0 ? (
-							<span className="text-[11px] text-muted-foreground">Jump to field</span>
-						) : null}
+				<div className="cms-release-popover cms-overlay cms-glass grid w-[min(292px,calc(100vw-24px))] gap-2.5 p-3">
+					<PopoverHeader className="flex flex-row items-center gap-2.5">
+						<span
+							data-stage={stage}
+							className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-(--cms-well) text-primary-text data-[stage=invalid]:text-destructive data-[stage=synced]:text-success"
+						>
+							<StatusMark phase={phase} />
+						</span>
+						<div className="grid gap-0.5">
+							<PopoverTitle className="text-[13px] leading-tight font-semibold">
+								{issues.length > 0 ? "Validation errors" : "Release status"}
+							</PopoverTitle>
+							<span className="text-[11px] leading-tight text-muted-foreground">
+								{issues.length > 0 ? "Select an error to open its field" : label}
+							</span>
+						</div>
 					</PopoverHeader>
-					<p className="m-0 flex flex-wrap gap-x-3 px-1.5 font-mono text-[11px] text-muted-foreground">
-						<span>
-							Draft r<RollingNumber value={draftRevision} pad={1} />
-							{relativeSaved ? ` · saved ${relativeSaved}` : null}
-						</span>
-						<span className="sm:hidden">
-							Live r<RollingNumber value={publishedRevision} pad={1} />
-						</span>
-					</p>
+					<dl className="m-0 grid grid-cols-2 divide-x divide-line rounded-[12px] bg-(--cms-well) py-2.5">
+						<div className="grid min-w-0 gap-0.5 px-2.5">
+							<dt className="text-[11px] text-muted-foreground">Draft</dt>
+							<dd className="m-0 font-mono text-[13px] font-medium tabular-nums">
+								r{draftRevision}
+							</dd>
+							{relativeSaved ? (
+								<dd className="m-0 text-[11px] text-muted-foreground">Saved {relativeSaved}</dd>
+							) : null}
+						</div>
+						<div className="grid min-w-0 content-start gap-0.5 px-2.5">
+							<dt className="text-[11px] text-muted-foreground">Live</dt>
+							<dd className="m-0 font-mono text-[13px] font-medium tabular-nums">
+								r{publishedRevision}
+							</dd>
+						</div>
+					</dl>
 					{issues.length === 0 ? (
 						<Link
 							to="/cms/release"
@@ -217,7 +233,7 @@ function PipelineStatus({
 									setOpen(false);
 								}
 							}}
-							className="cms-press cms-chrome-control flex min-h-11 items-center justify-between rounded-[10px] px-2.5 text-[13px] text-ink-soft no-underline"
+							className="cms-press cms-chrome-control flex min-h-11 items-center justify-between gap-2 rounded-[10px] px-2.5 text-[13px] font-medium text-primary-text no-underline"
 						>
 							Review changes <span aria-hidden="true">→</span>
 						</Link>
@@ -255,7 +271,7 @@ function PipelineStatus({
 							})}
 						</ul>
 					)}
-				</MenuSurface>
+				</div>
 			</PopoverContent>
 		</Popover>
 	);

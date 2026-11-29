@@ -2,36 +2,35 @@
 
 @layer components {
 	:root {
+		--cms-radius-panel: 20px;
+		--cms-radius-nested: 13px;
+		--cms-radius-control: 10px;
 		--cms-canvas: #f8f9fc;
 		--cms-wash: color-mix(in srgb, var(--theme-accent) 18%, var(--cms-canvas));
 		--cms-wash-soft: color-mix(in srgb, var(--theme-accent) 9%, var(--cms-canvas));
 		--cms-glass-base: color-mix(in srgb, var(--theme-accent) 4%, white);
-		--cms-glass-rim: #ffffffdc;
+		--cms-glass-rim: #ffffff8c;
 		--cms-glass-glint: #ffffffeb;
 		--cms-glass-depth: color-mix(in srgb, var(--theme-accent) 26%, #334155);
 		--cms-glass-opacity: 76%;
 		--cms-well: color-mix(in srgb, var(--cms-glass-depth) 6%, transparent);
 		--cms-glass-shadow:
-			inset 0 1px 0 var(--cms-glass-glint),
-			inset 0 -1px 0 color-mix(in srgb, var(--cms-glass-glint) 40%, transparent),
-			0 0 0 1px color-mix(in srgb, var(--cms-glass-depth) 9%, transparent),
-			0 10px 26px -12px color-mix(in srgb, var(--cms-glass-depth) 34%, transparent);
+			inset 0 1px 0 color-mix(in srgb, var(--cms-glass-glint) 55%, transparent),
+			0 1px 2px color-mix(in srgb, var(--cms-glass-depth) 8%, transparent),
+			0 6px 22px -12px color-mix(in srgb, var(--cms-glass-depth) 24%, transparent);
 	}
 
 	html[data-theme-resolved="dark"] {
 		--cms-canvas: #101216;
 		--cms-glass-base: color-mix(in srgb, var(--theme-accent) 9%, #22262c);
-		--cms-glass-rim: #ffffff23;
-		--cms-glass-glint: #ffffff2b;
+		--cms-glass-rim: #ffffff15;
+		--cms-glass-glint: #ffffff1f;
 		--cms-glass-depth: #000000;
 		--cms-glass-opacity: 86%;
 		--cms-well: #05070b38;
 	}
 
 	.cms-root {
-		--cms-radius-panel: 20px;
-		--cms-radius-nested: 13px;
-		--cms-radius-control: 10px;
 		--cms-rail-width: 258px;
 		--cms-rail-collapsed: 66px;
 		background:
@@ -42,6 +41,64 @@
 		background-attachment: fixed;
 		color: var(--theme-ink);
 		font-size: 14px;
+	}
+
+	/* Extend the site's continuous corners to CMS surfaces with CSS-defined radii. */
+	@supports (corner-shape: superellipse(1.25)) {
+		:where(
+			.cms-root,
+			.cms-root *,
+			.cms-overlay,
+			.cms-overlay *,
+			.cms-field-popup,
+			.cms-field-popup *
+		) {
+			corner-shape: superellipse(1.25);
+		}
+
+		:where(.cms-status-pill, .cms-seg-track, .cms-seg-pill) {
+			corner-shape: round;
+		}
+	}
+
+	@media (pointer: fine) and (prefers-contrast: no-preference) and (forced-colors: none) {
+		html:has(.cms-root) {
+			--cms-scrollbar-thumb: color-mix(in srgb, var(--theme-ink-soft) 62%, transparent);
+		}
+
+		:where(html:has(.cms-root), .cms-root *, .cms-overlay, .cms-overlay *, .cms-field-popup) {
+			scrollbar-width: thin;
+			scrollbar-color: var(--cms-scrollbar-thumb) transparent;
+		}
+
+		@supports selector(::-webkit-scrollbar) {
+			:where(html:has(.cms-root), .cms-root *, .cms-overlay, .cms-overlay *, .cms-field-popup) {
+				scrollbar-width: auto;
+				scrollbar-color: auto;
+			}
+
+			:where(
+				html:has(.cms-root),
+				.cms-root *,
+				.cms-overlay,
+				.cms-overlay *,
+				.cms-field-popup
+			)::-webkit-scrollbar {
+				width: 5px;
+				height: 5px;
+			}
+
+			:where(
+				html:has(.cms-root),
+				.cms-root *,
+				.cms-overlay,
+				.cms-overlay *,
+				.cms-field-popup
+			)::-webkit-scrollbar-thumb {
+				border-radius: 99px;
+				background: var(--cms-scrollbar-thumb);
+			}
+		}
 	}
 
 	/* Keep focus rings and the Trace accent, with no extra glow on primary buttons. */

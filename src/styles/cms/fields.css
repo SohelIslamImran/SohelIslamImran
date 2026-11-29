@@ -2024,7 +2024,6 @@
 			flex: 1;
 			min-height: 0;
 			overflow: auto;
-			scrollbar-width: thin;
 		}
 
 		/* The detail's header card carries Back, so the list and detail tops align. */
