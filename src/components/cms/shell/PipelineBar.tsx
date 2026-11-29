@@ -19,7 +19,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { RollingNumber } from "../../motion/RollingNumber";
 import { Button } from "../../ui/button";
-import { Kbd, MenuSurface } from "../../ui/portfolio";
+import { Kbd } from "../../ui/portfolio";
 import {
 	Popover,
 	PopoverContent,
@@ -42,6 +42,7 @@ import {
 	SearchIcon,
 } from "./cms-icons";
 import { draftActionAvailability, saveDraftIfAvailable } from "./draft-actions";
+import { LiveTrafficLink } from "./LiveTrafficLink";
 import { StatusMark } from "./StatusMark";
 import { useRelativeTime } from "./time";
 import { useLiveReducedMotion } from "./use-live-reduced-motion";
@@ -179,29 +180,45 @@ function PipelineStatus({
 				</span>
 			</PopoverTrigger>
 			<PopoverContent
-				sideOffset={10}
+				sideOffset={18}
 				positionMethod="fixed"
 				finalFocus={() => !reviewingGate.current && !jumping.current}
-				className="cms-issues-popover w-auto rounded-none border-0 bg-transparent p-0 shadow-none ring-0"
+				className="w-auto rounded-none border-0 bg-transparent p-0 shadow-none ring-0"
 			>
-				<MenuSurface className="cms-overlay grid w-[min(380px,calc(100vw-24px))] gap-2 p-2.5">
-					<PopoverHeader className="flex flex-row items-center justify-between px-1.5 pt-0.5">
-						<PopoverTitle className="text-[13px] font-semibold">
-							{issues.length > 0 ? "Validation errors" : "Release status"}
-						</PopoverTitle>
-						{issues.length > 0 ? (
-							<span className="text-[11px] text-muted-foreground">Jump to field</span>
-						) : null}
+				<div className="cms-release-popover cms-overlay cms-glass grid w-[min(292px,calc(100vw-24px))] gap-2.5 p-3">
+					<PopoverHeader className="flex flex-row items-center gap-2.5">
+						<span
+							data-stage={stage}
+							className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-(--cms-well) text-primary-text data-[stage=invalid]:text-destructive data-[stage=synced]:text-success"
+						>
+							<StatusMark phase={phase} />
+						</span>
+						<div className="grid gap-0.5">
+							<PopoverTitle className="text-[13px] leading-tight font-semibold">
+								{issues.length > 0 ? "Validation errors" : "Release status"}
+							</PopoverTitle>
+							<span className="text-[11px] leading-tight text-muted-foreground">
+								{issues.length > 0 ? "Select an error to open its field" : label}
+							</span>
+						</div>
 					</PopoverHeader>
-					<p className="m-0 flex flex-wrap gap-x-3 px-1.5 font-mono text-[11px] text-muted-foreground">
-						<span>
-							Draft r<RollingNumber value={draftRevision} pad={1} />
-							{relativeSaved ? ` · saved ${relativeSaved}` : null}
-						</span>
-						<span className="sm:hidden">
-							Live r<RollingNumber value={publishedRevision} pad={1} />
-						</span>
-					</p>
+					<dl className="m-0 grid grid-cols-2 divide-x divide-line rounded-[12px] bg-(--cms-well) py-2.5">
+						<div className="grid min-w-0 gap-0.5 px-2.5">
+							<dt className="text-[11px] text-muted-foreground">Draft</dt>
+							<dd className="m-0 font-mono text-[13px] font-medium tabular-nums">
+								r{draftRevision}
+							</dd>
+							{relativeSaved ? (
+								<dd className="m-0 text-[11px] text-muted-foreground">Saved {relativeSaved}</dd>
+							) : null}
+						</div>
+						<div className="grid min-w-0 content-start gap-0.5 px-2.5">
+							<dt className="text-[11px] text-muted-foreground">Live</dt>
+							<dd className="m-0 font-mono text-[13px] font-medium tabular-nums">
+								r{publishedRevision}
+							</dd>
+						</div>
+					</dl>
 					{issues.length === 0 ? (
 						<Link
 							to="/cms/release"
@@ -216,7 +233,7 @@ function PipelineStatus({
 									setOpen(false);
 								}
 							}}
-							className="cms-press cms-chrome-control flex min-h-11 items-center justify-between rounded-[10px] px-2.5 text-[13px] text-ink-soft no-underline"
+							className="cms-press cms-chrome-control flex min-h-11 items-center justify-between gap-2 rounded-[10px] px-2.5 text-[13px] font-medium text-primary-text no-underline"
 						>
 							Review changes <span aria-hidden="true">→</span>
 						</Link>
@@ -254,7 +271,7 @@ function PipelineStatus({
 							})}
 						</ul>
 					)}
-				</MenuSurface>
+				</div>
 			</PopoverContent>
 		</Popover>
 	);
@@ -313,27 +330,29 @@ export function PipelineBar({
 			data-slot="cms-pipeline-bar"
 			data-stage={stage}
 			data-scrolled={scrolled || undefined}
-			className="cms-topbar sticky top-0 z-(--z-sticky) px-3 pt-[env(safe-area-inset-top)] lg:px-8"
+			className="cms-topbar @container/cms-toolbar sticky z-(--z-sticky)"
 		>
-			<div className="cms-topbar-inner mx-auto flex min-h-14 items-center justify-between gap-2">
+			<div className="cms-topbar-inner mx-auto flex min-h-14 items-center justify-between gap-1 sm:gap-2">
 				<button
 					type="button"
 					onClick={onOpenDrawer}
 					aria-label="Open navigation menu"
 					aria-haspopup="dialog"
-					className="cms-press cms-chrome-control grid size-11 shrink-0 place-items-center rounded-[10px] text-ink-soft lg:hidden"
+					className="cms-press cms-chrome-control grid size-11 shrink-0 place-items-center rounded-(--cms-radius-toolbar) text-ink-soft lg:hidden"
 				>
 					<MenuIcon className="size-5" />
 				</button>
 
-				<div className="cms-pipeline flex min-w-0 items-center justify-center gap-2 tabular-nums lg:justify-start lg:gap-2.5">
-					<span className="sr-only sm:hidden">
+				<div className="flex min-w-0 items-center justify-center gap-1 rounded-(--cms-radius-panel) tabular-nums sm:max-lg:bg-(--cms-well) sm:max-lg:p-1 lg:justify-start lg:@min-[740px]/cms-toolbar:bg-(--cms-well) lg:@min-[740px]/cms-toolbar:p-1">
+					<span className="sr-only sm:max-lg:hidden lg:@min-[740px]/cms-toolbar:hidden">
 						Draft revision {draftRevision}, live revision {publishedRevision}
 					</span>
-					<span className="hidden font-mono text-[11px] whitespace-nowrap text-muted-foreground sm:inline">
-						Draft r<RollingNumber value={draftRevision} pad={1} />
+					<span className="hidden items-center gap-1.5 px-2 text-[11px] whitespace-nowrap text-muted-foreground sm:max-lg:inline-flex lg:@min-[740px]/cms-toolbar:inline-flex">
+						Draft
+						<span className="font-mono text-foreground">
+							r<RollingNumber value={draftRevision} pad={1} />
+						</span>
 					</span>
-					<span aria-hidden="true" className="cms-pipeline-connector" />
 					<PipelineStatus
 						stage={stage}
 						phase={phase}
@@ -344,21 +363,24 @@ export function PipelineBar({
 						onResolveConflict={onResolveConflict}
 						onReviewRelease={onReviewRelease}
 					/>
-					<span aria-hidden="true" className="cms-pipeline-connector" />
 					<Link
 						to="/cms/release"
 						preload="intent"
 						aria-label={`Live revision ${publishedRevision}`}
-						className="cms-chrome-control cms-press hidden min-h-8 shrink-0 items-center rounded-md px-1.5 font-mono text-[11px] whitespace-nowrap text-muted-foreground no-underline sm:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+						className="cms-chrome-control cms-press hidden min-h-8 shrink-0 items-center gap-1.5 rounded-(--cms-radius-toolbar) px-2 text-[11px] whitespace-nowrap text-muted-foreground no-underline sm:max-lg:inline-flex lg:@min-[740px]/cms-toolbar:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11"
 					>
-						Live r<RollingNumber value={publishedRevision} pad={1} />
+						Live
+						<span className="font-mono text-foreground">
+							r<RollingNumber value={publishedRevision} pad={1} />
+						</span>
 					</Link>
 					<span role="status" className="sr-only">
 						{settledAnnouncement.current}
 					</span>
 				</div>
 
-				<div className="flex shrink-0 items-center gap-2">
+				<div className="flex shrink-0 items-center gap-1 sm:gap-2">
+					<LiveTrafficLink />
 					<button
 						type="button"
 						onClick={(event) => onOpenCommandBar(event.currentTarget)}
@@ -366,7 +388,7 @@ export function PipelineBar({
 						aria-haspopup="dialog"
 						aria-keyshortcuts="Meta+K Control+K"
 						data-slot="cms-command-trigger"
-						className="cms-press cms-chrome-control flex size-11 shrink-0 items-center justify-center gap-2 rounded-[10px] text-ink-soft lg:h-9 lg:w-auto lg:border lg:border-line lg:bg-surface-solid lg:px-2.5 pointer-coarse:min-h-11"
+						className="cms-press cms-chrome-control flex size-11 shrink-0 items-center justify-center gap-2 rounded-(--cms-radius-toolbar) text-ink-soft lg:h-9 lg:w-auto lg:border lg:border-(--cms-glass-rim) lg:bg-(--cms-well) lg:px-2.5 pointer-coarse:min-h-11"
 					>
 						<SearchIcon />
 						<span className="hidden text-[12px] xl:inline">Search</span>
@@ -481,7 +503,7 @@ function PipelineActions({
 				disabled={!canSave}
 				focusableWhenDisabled
 				aria-busy={saving || undefined}
-				className="cms-action cms-save-action min-h-11 min-w-[104px] whitespace-nowrap lg:min-h-9 pointer-coarse:min-h-11"
+				className="cms-action cms-save-action min-h-11 min-w-[104px] rounded-(--cms-radius-toolbar) whitespace-nowrap lg:min-h-9 pointer-coarse:min-h-11"
 				onClick={() => saveDraftIfAvailable(store)}
 			>
 				<SaveIcon />
@@ -493,7 +515,7 @@ function PipelineActions({
 				focusableWhenDisabled
 				aria-busy={publishing || undefined}
 				data-complete={justPublished || undefined}
-				className="cms-action cms-publish-action min-h-11 min-w-[128px] whitespace-nowrap lg:min-h-9 pointer-coarse:min-h-11"
+				className="cms-action cms-publish-action min-h-11 min-w-[128px] rounded-(--cms-radius-toolbar) whitespace-nowrap lg:min-h-9 pointer-coarse:min-h-11"
 				onClick={onRequestPublish}
 			>
 				{justPublished ? <CheckCircleIcon /> : <PublishIcon />}
@@ -530,7 +552,7 @@ export function MobileActionBar({
 				<motion.div
 					ref={bar}
 					data-slot="cms-mobile-action-bar"
-					className="cms-overlay cms-glass fixed inset-x-0 bottom-0 z-(--z-dock) flex items-center gap-2 border-t px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] lg:hidden"
+					className="cms-overlay cms-glass fixed inset-x-[var(--cms-chrome-inset)] bottom-[max(var(--cms-chrome-inset),env(safe-area-inset-bottom))] z-(--z-dock) flex items-center gap-2 rounded-[20px] p-2 lg:hidden"
 					initial={{ y: reduce ? 0 : 20, opacity: 0 }}
 					animate={{ y: 0, opacity: 1 }}
 					exit={{ y: reduce ? 0 : 20, opacity: 0, pointerEvents: "none" }}

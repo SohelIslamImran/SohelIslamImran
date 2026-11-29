@@ -32,17 +32,7 @@
 
 	.cms-review-heading {
 		position: relative;
-		scroll-margin-top: max(
-			12px,
-			calc(64px + var(--cms-topbar-extra, 0px) - var(--cms-review-scroll-padding, 0px))
-		);
-	}
-
-	/* The document scroller already adds the sticky bar offset. */
-	html:has(.cms-layout) {
-		--cms-review-scroll-padding: calc(
-			56px + env(safe-area-inset-top) + var(--cms-topbar-extra, 0px)
-		);
+		scroll-margin-top: 12px;
 	}
 
 	.cms-review-heading::before,

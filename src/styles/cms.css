@@ -1,68 +1,242 @@
-/*
- * CMS density tier ("Control plane"). Imported by tailwind.css so it ships in
- * the same stylesheet as the Trace tokens. Uses Trace tokens only; tool radii
- * are concentric: panels 18px, nested cards 12px, inputs and rows 10px.
- */
+/* CMS materials use the shared Trace foreground, accent, and status colors. */
 
 @layer components {
-	.cms-root {
-		--cms-radius-panel: 18px;
-		--cms-radius-nested: 12px;
+	:root {
+		--cms-radius-panel: 20px;
+		--cms-radius-nested: 13px;
 		--cms-radius-control: 10px;
-		--cms-rail-width: 248px;
-		--cms-rail-collapsed: 56px;
-		--cms-topbar-height: 56px;
-		background: var(--theme-paper);
+		--cms-radius-toolbar: 15px;
+		--cms-canvas: #f8f9fc;
+		--cms-wash: color-mix(in srgb, var(--theme-accent) 18%, var(--cms-canvas));
+		--cms-wash-soft: color-mix(in srgb, var(--theme-accent) 9%, var(--cms-canvas));
+		--cms-glass-base: color-mix(in srgb, var(--theme-accent) 4%, white);
+		--cms-glass-rim: #ffffff8c;
+		--cms-glass-glint: #ffffffeb;
+		--cms-glass-depth: color-mix(in srgb, var(--theme-accent) 26%, #334155);
+		--cms-glass-opacity: 76%;
+		--cms-well: color-mix(in srgb, var(--cms-glass-depth) 6%, transparent);
+		--cms-glass-shadow:
+			inset 0 1px 0 color-mix(in srgb, var(--cms-glass-glint) 55%, transparent),
+			0 1px 2px color-mix(in srgb, var(--cms-glass-depth) 8%, transparent),
+			0 6px 22px -12px color-mix(in srgb, var(--cms-glass-depth) 24%, transparent);
+	}
+
+	html[data-theme-resolved="dark"] {
+		--cms-canvas: #0b0c0f;
+		--cms-wash: color-mix(in srgb, var(--theme-accent) 7.5%, var(--cms-canvas));
+		--cms-wash-soft: color-mix(in srgb, var(--theme-accent) 3%, var(--cms-canvas));
+		--cms-glass-base: color-mix(in srgb, var(--theme-accent) 4%, #18191d);
+		--cms-glass-rim: #ffffff15;
+		--cms-glass-glint: #ffffff14;
+		--cms-glass-depth: #000000;
+		--cms-glass-opacity: 86%;
+		--cms-well: #05070b38;
+	}
+
+	.cms-root {
+		--cms-rail-width: 258px;
+		--cms-rail-collapsed: 66px;
+		background:
+			radial-gradient(ellipse at 100% 6%, var(--cms-wash-soft), transparent 56%),
+			radial-gradient(ellipse at 83% 84%, var(--cms-wash), transparent 53%),
+			linear-gradient(124deg, var(--cms-wash), transparent 45%, var(--cms-wash-soft) 79%),
+			var(--cms-canvas);
+		background-attachment: fixed;
 		color: var(--theme-ink);
 		font-size: 14px;
 	}
 
-	/* No accent glow under the CMS's primary buttons. */
+	/* Extend the site's continuous corners to CMS surfaces with CSS-defined radii. */
+	@supports (corner-shape: superellipse(1.25)) {
+		:where(
+			.cms-root,
+			.cms-root *,
+			.cms-overlay,
+			.cms-overlay *,
+			.cms-field-popup,
+			.cms-field-popup *
+		) {
+			corner-shape: superellipse(1.25);
+		}
+
+		:where(.cms-seg-track, .cms-seg-pill) {
+			corner-shape: round;
+		}
+	}
+
+	/* Reveal a small, quiet thumb during scroll without changing the gutter. */
+	@media (pointer: fine) and (prefers-contrast: no-preference) and (forced-colors: none) {
+		:where(html:has(.cms-root), .cms-root *, .cms-overlay, .cms-overlay *, .cms-field-popup) {
+			--cms-scrollbar-color: transparent;
+			scrollbar-width: thin;
+			scrollbar-color: var(--cms-scrollbar-color) transparent;
+		}
+
+		[data-cms-scrolling] {
+			--cms-scrollbar-color: color-mix(in srgb, var(--theme-ink) 27%, transparent);
+		}
+
+		@supports selector(::-webkit-scrollbar) {
+			:where(html:has(.cms-root), .cms-root *, .cms-overlay, .cms-overlay *, .cms-field-popup) {
+				scrollbar-width: auto;
+				scrollbar-color: auto;
+			}
+
+			:where(
+				html:has(.cms-root),
+				.cms-root *,
+				.cms-overlay,
+				.cms-overlay *,
+				.cms-field-popup
+			)::-webkit-scrollbar {
+				width: 4px;
+				height: 4px;
+			}
+
+			:where(
+				html:has(.cms-root),
+				.cms-root *,
+				.cms-overlay,
+				.cms-overlay *,
+				.cms-field-popup
+			)::-webkit-scrollbar-thumb {
+				border-radius: 99px;
+				background: var(--cms-scrollbar-color);
+			}
+
+			:where(
+					html:has(.cms-root),
+					.cms-root *,
+					.cms-overlay,
+					.cms-overlay *,
+					.cms-field-popup
+				)::-webkit-scrollbar-thumb:hover {
+				background: color-mix(in srgb, var(--theme-ink) 44%, transparent);
+			}
+		}
+	}
+
+	/* Keep focus rings and the Trace accent, with no extra glow on primary buttons. */
 	:is(.cms-root, .cms-overlay) {
 		--theme-accent-shadow: transparent;
 	}
 
+	/* Keep secondary text legible over the strongest accent tint. */
+	@media (prefers-contrast: no-preference) {
+		html[data-theme-resolved="light"] :is(.cms-root, .cms-overlay, .cms-field-popup) {
+			--theme-muted: #555c67;
+		}
+	}
+
+	/* Content lets the canvas through without a backdrop filter on every card. */
 	.cms-panel {
-		border: 1px solid var(--theme-line);
+		border: 1px solid var(--cms-glass-rim);
 		border-radius: var(--cms-radius-panel);
-		background: var(--theme-surface-solid);
-		box-shadow:
-			0 1px 2px var(--theme-shadow-soft),
-			inset 0 1px var(--theme-highlight);
+		background-color: color-mix(in srgb, var(--cms-glass-base) 53%, transparent);
+		background-image: linear-gradient(
+			145deg,
+			color-mix(in srgb, var(--cms-glass-base) 48%, transparent),
+			transparent 74%
+		);
+		box-shadow: var(--cms-glass-shadow);
 	}
 
 	.cms-nested {
 		border: 1px solid var(--theme-line);
 		border-radius: var(--cms-radius-nested);
-		background: var(--theme-surface-raised);
+		background: var(--cms-well);
 	}
 
-	/* Floating chrome glass: scrolled pipeline bar, command bar, mobile drawer, bottom action bar. */
-	.cms-glass {
-		background: color-mix(in srgb, var(--theme-surface-solid) 82%, transparent);
-		backdrop-filter: blur(22px) saturate(180%);
-		-webkit-backdrop-filter: blur(22px) saturate(180%);
-		border-color: var(--theme-glass-border);
-		box-shadow: var(--shadow-glass);
+	/* The shared appearance picker is portalled outside the CMS layout. */
+	html:has(.cms-layout) .appearance-pop {
+		--theme-glass: color-mix(in srgb, var(--cms-glass-base) var(--cms-glass-opacity), transparent);
+		--shadow-glass: var(--cms-glass-shadow);
+	}
+
+	/* Floating controls and sheets are denser so content can scroll behind them. */
+	:is(
+		.cms-glass,
+		.cms-rail-desktop,
+		.cms-topbar,
+		.cms-modal,
+		.cms-field-popup,
+		.cms-chart-tooltip
+	) {
+		background-color: color-mix(
+			in srgb,
+			var(--cms-glass-base) var(--cms-glass-opacity),
+			transparent
+		);
+		background-image: linear-gradient(
+			145deg,
+			color-mix(in srgb, var(--cms-glass-glint) 60%, transparent),
+			transparent 64%
+		);
+		backdrop-filter: blur(24px) saturate(145%);
+		-webkit-backdrop-filter: blur(24px) saturate(145%);
+		border-color: var(--cms-glass-rim);
+		box-shadow: var(--cms-glass-shadow);
 	}
 
 	.cms-topbar {
-		background: var(--theme-paper);
-		border-bottom: 1px solid var(--theme-line);
-		transition:
-			background-color 200ms var(--ease-trace),
-			border-color 200ms var(--ease-trace),
-			box-shadow 200ms var(--ease-trace);
+		--cms-toolbar-padding: 6px;
+		top: var(--cms-topbar-inset);
+		width: min(
+			calc(100% - 2 * var(--cms-chrome-inset)),
+			calc(var(--cms-content-max) + 2 * var(--cms-toolbar-padding))
+		);
+		margin: var(--cms-topbar-inset) auto 0;
+		padding-inline: var(--cms-toolbar-padding);
+		border-radius: 24px;
+		transition: background-color 200ms var(--ease-trace);
 	}
 
 	.cms-topbar[data-scrolled="true"] {
-		background: color-mix(in srgb, var(--theme-surface-solid) 80%, transparent);
-		backdrop-filter: blur(20px) saturate(180%);
-		-webkit-backdrop-filter: blur(20px) saturate(180%);
-		border-bottom-color: var(--theme-glass-border);
-		box-shadow:
-			0 1px 0 var(--theme-highlight) inset,
-			0 8px 28px -12px var(--theme-shadow-strong);
+		--cms-glass-opacity: 88%;
+	}
+
+	@media (width >= 1024px) {
+		.cms-topbar {
+			--cms-toolbar-padding: 22px;
+		}
+	}
+
+	@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+		.cms-root {
+			background: var(--theme-paper);
+		}
+
+		:is(
+			.cms-panel,
+			.cms-nested,
+			.cms-glass,
+			.cms-rail-desktop,
+			.cms-topbar,
+			.cms-modal,
+			.cms-field-popup,
+			.cms-chart-tooltip
+		) {
+			background: var(--theme-surface-solid);
+			border-color: var(--theme-line);
+			backdrop-filter: none;
+			-webkit-backdrop-filter: none;
+			box-shadow: none;
+		}
+	}
+
+	@media (forced-colors: active) {
+		:is(
+			.cms-panel,
+			.cms-nested,
+			.cms-glass,
+			.cms-rail-desktop,
+			.cms-topbar,
+			.cms-modal,
+			.cms-field-popup,
+			.cms-chart-tooltip
+		) {
+			border: 1px solid CanvasText;
+		}
 	}
 
 	/* One-shot luminous trace sweep across the pipeline bar after publish. */

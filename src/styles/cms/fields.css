@@ -100,8 +100,8 @@
 	.cms-root,
 	.cms-field-popup {
 		/* Surface */
-		--cms-field-bg: color-mix(in srgb, var(--theme-ink) 1.5%, var(--theme-paper));
-		--cms-field-bg-hover: color-mix(in srgb, var(--theme-ink) 2.5%, var(--theme-paper));
+		--cms-field-bg: var(--cms-well);
+		--cms-field-bg-hover: color-mix(in srgb, var(--theme-ink) 6%, transparent);
 		--cms-field-bg-focus: var(--theme-surface-solid);
 		--cms-field-edge: color-mix(in srgb, var(--theme-ink) 15%, transparent);
 		--cms-field-edge-hover: color-mix(in srgb, var(--theme-ink) 22%, transparent);
@@ -125,8 +125,8 @@
 	}
 
 	html[data-theme-resolved="dark"] :is(.cms-root, .cms-field-popup) {
-		--cms-field-bg: color-mix(in srgb, var(--theme-paper) 55%, var(--theme-surface-solid));
-		--cms-field-bg-hover: color-mix(in srgb, var(--theme-paper) 35%, var(--theme-surface-solid));
+		--cms-field-bg: var(--cms-well);
+		--cms-field-bg-hover: color-mix(in srgb, var(--theme-ink) 8%, transparent);
 		--cms-field-bg-focus: color-mix(in srgb, var(--theme-ink) 3%, var(--theme-surface-solid));
 		--cms-field-edge: color-mix(in srgb, var(--theme-ink) 13%, transparent);
 		--cms-field-edge-hover: color-mix(in srgb, var(--theme-ink) 22%, transparent);
@@ -792,12 +792,8 @@
 		max-width: min(24rem, var(--available-width));
 		transform-origin: var(--transform-origin);
 		border-radius: 14px;
-		border: 1px solid var(--theme-glass-border);
-		background: color-mix(in srgb, var(--theme-surface-solid) 94%, transparent);
-		backdrop-filter: blur(18px);
-		-webkit-backdrop-filter: blur(18px);
+		border: 1px solid var(--cms-glass-rim);
 		padding: 4px;
-		box-shadow: var(--shadow-float);
 		font-size: 14px;
 		/*
 		 * Base UI keeps popups mounted and sets these attributes on every open
@@ -1150,7 +1146,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 6px;
-		border-radius: 9px;
+		border-radius: var(--cms-radius-control);
 		padding-inline: 0.75rem;
 		background: color-mix(in srgb, var(--theme-ink) 5%, var(--theme-surface-solid));
 		color: var(--theme-ink);
@@ -1347,15 +1343,20 @@
 		background: var(--theme-accent);
 	}
 
-	.cms-editor-button.cms-add-button:not(.cms-editor-primary) {
+	.cms-editor-button.cms-add-button {
 		min-height: var(--cms-field-h-sm);
-		border-radius: 9px;
-		background: color-mix(in srgb, var(--theme-ink) 5%, var(--theme-surface-solid));
+		border: 1px solid color-mix(in srgb, var(--theme-accent) 14%, transparent);
+		background: color-mix(in srgb, var(--theme-accent) 8%, transparent);
+		color: var(--theme-accent-text);
+	}
+
+	.cms-editor-button.cms-add-button.cms-editor-primary {
+		background: var(--theme-accent-soft);
 	}
 
 	@media (hover: hover) and (pointer: fine) {
 		.cms-editor-button.cms-add-button:hover:not(:disabled, .cms-editor-primary) {
-			background: color-mix(in srgb, var(--theme-ink) 8%, var(--theme-surface-solid));
+			background: color-mix(in srgb, var(--theme-accent) 13%, transparent);
 		}
 
 		:is(.cms-stack-row, .cms-repeater-row) :is(.cms-drag-handle, .cms-row-tool) {
@@ -1603,7 +1604,7 @@
 		min-height: var(--cms-field-h);
 		padding-inline: var(--cms-field-pad);
 		border-radius: 0 0 11px 11px;
-		color: var(--theme-ink-soft);
+		color: var(--theme-accent-text);
 		font-size: 13px;
 		font-weight: 500;
 		text-align: start;
@@ -1629,8 +1630,7 @@
 
 	@media (hover: hover) and (pointer: fine) {
 		.cms-stack-add:hover:not(:disabled) {
-			background: color-mix(in srgb, var(--theme-ink) 3%, transparent);
-			color: var(--theme-accent-text);
+			background: color-mix(in srgb, var(--theme-accent) 8%, transparent);
 		}
 	}
 
@@ -1965,7 +1965,7 @@
 		}
 
 		.cms-collection-back {
-			top: calc(var(--cms-topbar-height) + env(safe-area-inset-top));
+			top: calc(var(--cms-topbar-height) + 0.375rem);
 		}
 
 		.cms-collection-detail > [data-detail-pane] :focus {
@@ -2028,7 +2028,6 @@
 			flex: 1;
 			min-height: 0;
 			overflow: auto;
-			scrollbar-width: thin;
 		}
 
 		/* The detail's header card carries Back, so the list and detail tops align. */

@@ -1,17 +1,15 @@
-/**
- * Overview (`/cms`): answers three questions in order — does anything need
- * publishing, is the site healthy, and what changed recently.
- */
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { CloudflarePanel } from "../../components/cms/CloudflarePanel";
+import { TrafficChart } from "../../components/cms/analytics/TrafficChart";
 import { RelativeTime } from "../../components/cms/analytics/RelativeTime";
 import {
 	AnalyticsUnavailable,
+	KpiStrip,
 	PageHeader,
 	Panel,
-	TickingNumber,
+	countLabel,
 	inlineLinkClass,
 	pageClass,
 	staggerStyle,
@@ -23,6 +21,7 @@ import { diffPortfolioDocuments } from "../../components/cms/release/diff";
 import { SECTIONS } from "../../components/cms/sections/registry";
 import {
 	AlertTriangleIcon,
+	AnalyticsIcon,
 	CheckCircleIcon,
 	HistoryIcon,
 	ReleaseChangesIcon,
@@ -32,6 +31,7 @@ import { Button } from "../../components/ui/button";
 import { cn } from "../../lib/utils";
 import { getAnalyticsOverview } from "../../server/analytics.functions";
 import { listAuditEvents } from "../../server/cms-history.functions";
+import type { AnalyticsCount } from "../../server/analytics.server";
 import type { AuditEventItem } from "../../server/cms-storage.server";
 
 export const Route = createFileRoute("/cms/")({
@@ -52,9 +52,10 @@ function OverviewSkeleton() {
 				<div className="cms-skeleton size-9 rounded-[10px]" />
 				<div className="cms-skeleton h-5 w-56 max-w-full" />
 			</div>
-			<div className="grid gap-4 md:grid-cols-2">
-				<div className="cms-skeleton h-[148px] w-full rounded-[18px]" />
-				<div className="cms-skeleton h-[148px] w-full rounded-[18px]" />
+			<div className="cms-skeleton h-24 w-full rounded-[20px]" />
+			<div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+				<div className="cms-skeleton h-64 w-full rounded-[20px]" />
+				<div className="cms-skeleton h-32 w-full rounded-[20px] xl:h-64" />
 			</div>
 			<div className="cms-panel grid gap-2.5 p-5">
 				<div className="cms-skeleton h-4 w-28" />
@@ -243,7 +244,7 @@ function RecentActivityCard() {
 	return (
 		<Panel
 			title="Recent activity"
-			stagger={3}
+			stagger={4}
 			action={
 				<Link to="/cms/activity" className={inlineLinkClass}>
 					<span>View all</span>
@@ -279,103 +280,114 @@ function CmsOverview() {
 		<div className={pageClass}>
 			<PageHeader
 				title="Overview"
-				description="Release readiness, site health, and recent changes."
+				description="Traffic, release readiness, and recent activity."
+				actions={
+					<Link
+						to="/cms/analytics"
+						search={{ range: "30d" }}
+						className="cms-header-action cms-press cms-page-focus"
+					>
+						<AnalyticsIcon className="size-3.5" />
+						<span>View analytics</span>
+					</Link>
+				}
 			/>
 
 			<DraftStatus />
+			<TrafficSummary />
 
-			<div className="grid min-w-0 items-stretch gap-4 md:grid-cols-2">
-				<TrafficSummary />
-				<CloudflarePanel stagger={2} />
+			<div className="grid min-w-0 items-start gap-4 md:grid-cols-2">
+				<CloudflarePanel stagger={3} />
+				<RecentActivityCard />
 			</div>
-
-			<RecentActivityCard />
 		</div>
 	);
 }
 
-/** Compact traffic summary (Today, Past 7 days in UTC) paired beside Hosting. */
 function TrafficSummary() {
 	const overview = Route.useLoaderData();
-
 	if (!overview) return <AnalyticsUnavailable />;
-
-	const noVisits = overview.allTime.totals.pageviews === 0 && overview.today.value === 0;
-
-	const stats = [
-		{
-			label: "Today",
-			window: "Since 00:00 UTC",
-			value: overview.today.value,
-			title: "Visitors since midnight UTC",
-		},
-		{
-			label: "Past 7 days",
-			window: "Completed UTC days",
-			value: overview.week.value,
-			title: `Visitor-days over the last 7 completed UTC days. ${visitorDayDescription}`,
-		},
-	];
+	const { today, week, recent } = overview;
 
 	return (
-		<Link
-			to="/cms/analytics"
-			style={staggerStyle(1)}
-			aria-label={
-				noVisits
-					? "Traffic: no visits yet. Open analytics"
-					: `Traffic: ${stats.map((stat) => `${stat.label} ${stat.value ?? "unknown"}`).join(", ")}. Open analytics`
-			}
-			className="cms-panel cms-jump-card cms-signal-card cms-enter cms-page-focus group flex h-full min-w-0 flex-col justify-between gap-3.5 p-4 no-underline sm:p-5"
-		>
-			<div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-				<div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-					<h2 className="cms-signal-title m-0 text-[15px] font-semibold tracking-[-0.01em] text-foreground">
-						Traffic
-					</h2>
-					<span className="text-[12px] text-muted-foreground">Today · 7 days (UTC)</span>
-				</div>
-				<span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-primary-text">
-					<span>Analytics</span>
-					<span
-						aria-hidden="true"
-						className="transition-[translate,color] duration-150 group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:group-hover:translate-x-0"
-					>
-						→
-					</span>
-				</span>
-			</div>
+		<section aria-label="Traffic summary" className="grid min-w-0 gap-4">
+			<KpiStrip
+				stagger={1}
+				comparison="vs the previous equivalent UTC window"
+				items={[
+					{
+						label: "Visitors today",
+						title: "Unique visitors since midnight UTC",
+						value: today.value,
+						delta: today.delta,
+					},
+					{
+						label: "7-day visitor-days",
+						title: `Last 7 completed UTC days. ${visitorDayDescription}`,
+						value: week.value,
+						delta: week.delta,
+					},
+					{
+						label: "30-day pageviews",
+						title: "Last 30 completed UTC days",
+						value: recent.totals.pageviews,
+						delta: recent.deltas.pageviews,
+					},
+				]}
+			/>
 
-			{noVisits ? (
-				<div className="grid gap-1">
-					<h3 className="m-0 text-[14px] font-semibold text-foreground">No visits yet</h3>
-					<p className="m-0 text-[13px] text-muted-foreground">
-						Traffic appears here once people browse your site.
-					</p>
-				</div>
-			) : (
-				<dl className="m-0 grid min-w-0 grid-cols-2 gap-x-4 gap-y-2">
-					{stats.map((stat) => (
-						<div key={stat.label} title={stat.title} className="grid min-w-0 content-start gap-1">
-							<dt className="text-[12px] leading-snug font-medium text-muted-foreground">
-								{stat.label}
+			<div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+				<TrafficChart
+					title="Traffic over 30 days"
+					rangeLabel="the last 30 completed UTC days"
+					points={recent.series}
+					stagger={2}
+				/>
+				<Panel title="Traffic breakdown" description="Last 30 completed UTC days" stagger={2}>
+					<TrafficRanking
+						title="Top pages"
+						rows={recent.topPages}
+						empty="No pageviews in this period."
+					/>
+					<TrafficRanking
+						title="Traffic sources"
+						rows={recent.referrers}
+						empty="No sources recorded."
+					/>
+				</Panel>
+			</div>
+		</section>
+	);
+}
+
+function TrafficRanking({
+	title,
+	rows,
+	empty,
+}: {
+	title: string;
+	rows: readonly AnalyticsCount[];
+	empty: string;
+}) {
+	return (
+		<div className="grid min-w-0 gap-1.5 border-t border-line pt-2.5">
+			<h3 className="m-0 text-[12px] font-semibold text-muted-foreground">{title}</h3>
+			{rows.length > 0 ? (
+				<dl className="m-0 grid gap-1.5">
+					{rows.slice(0, 3).map((row) => (
+						<div key={row.value} className="flex min-w-0 items-baseline justify-between gap-3">
+							<dt className="text-[13px] text-foreground [overflow-wrap:anywhere]">
+								{row.label ?? row.value}
 							</dt>
-							<dd className="m-0 text-[22px] leading-none font-semibold tracking-[-0.03em] text-foreground tabular-nums sm:text-[24px]">
-								<TickingNumber value={stat.value} />
-							</dd>
-							<dd className="m-0 text-[11.5px] leading-snug text-muted-foreground">
-								{stat.window}
+							<dd className="m-0 shrink-0 font-mono text-[12px] tabular-nums">
+								{countLabel(row.count)}
 							</dd>
 						</div>
 					))}
 				</dl>
+			) : (
+				<p className="m-0 text-[13px] text-muted-foreground">{empty}</p>
 			)}
-
-			{noVisits ? null : (
-				<p className="m-0 border-t border-line pt-2.5 text-[12px] text-muted-foreground">
-					Cookieless visitor-days · live count in the sidebar
-				</p>
-			)}
-		</Link>
+		</div>
 	);
 }

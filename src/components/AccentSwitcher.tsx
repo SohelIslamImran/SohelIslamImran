@@ -13,12 +13,12 @@ import { cn } from "../lib/utils";
  * - `meta[name="theme-color"]` mirrors the resolved paper color.
  */
 export const accentOptions = [
-	{ id: "cobalt", name: "Cobalt", color: "#0066d6", darkColor: "#4c9aff" },
-	{ id: "sky", name: "Sky", color: "#00739e", darkColor: "#3fbde8" },
-	{ id: "azure", name: "Azure", color: "#4b55e0", darkColor: "#8e96ff" },
-	{ id: "tangerine", name: "Tangerine", color: "#c2410c", darkColor: "#ff9257" },
-	{ id: "violet", name: "Violet", color: "#7c3aed", darkColor: "#b69aff" },
-	{ id: "mint", name: "Mint", color: "#047857", darkColor: "#34d399" },
+	{ id: "cobalt", name: "Cobalt", color: "#0066d6", darkColor: "#86aaf0" },
+	{ id: "sky", name: "Sky", color: "#00739e", darkColor: "#81bed2" },
+	{ id: "azure", name: "Azure", color: "#4b55e0", darkColor: "#a5a8ee" },
+	{ id: "tangerine", name: "Tangerine", color: "#c2410c", darkColor: "#eab091" },
+	{ id: "violet", name: "Violet", color: "#7c3aed", darkColor: "#bfa7ed" },
+	{ id: "mint", name: "Mint", color: "#047857", darkColor: "#83c8ad" },
 ] as const;
 
 export const themeModes = ["light", "dark", "auto"] as const;
