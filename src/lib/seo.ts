@@ -201,9 +201,8 @@ export function pageHead(content: PortfolioContent, options: PageHeadOptions) {
 		links: [
 			{ rel: "canonical", href: canonical },
 			// Profiles that link back here, for rel="me" identity verification.
-			...content.social
-				.map((link) => link.href.trim())
-				.filter((href) => /^https:\/\//iu.test(href) && !href.startsWith(ORIGIN))
+			...externalProfileUrls(content)
+				.filter((href) => href.startsWith("https:"))
 				.map((href) => ({ rel: "me", href })),
 		],
 		scripts: [
@@ -214,6 +213,24 @@ export function pageHead(content: PortfolioContent, options: PageHeadOptions) {
 			...(options.structuredData ?? []).map((item) => jsonLdScript(item)),
 		],
 	};
+}
+
+/**
+ * Social profile URLs on other sites. The host is compared after parsing, so
+ * "https://sohelislamimran.com.example.net" is not mistaken for this site.
+ */
+export function externalProfileUrls(content: PortfolioContent) {
+	const site = new URL(ORIGIN).hostname;
+	return content.social.flatMap((link) => {
+		const href = link.href.trim();
+		try {
+			const url = new URL(href);
+			const local = url.hostname === site || url.hostname === `www.${site}`;
+			return (url.protocol === "https:" || url.protocol === "http:") && !local ? [href] : [];
+		} catch {
+			return [];
+		}
+	});
 }
 
 export function personJsonLd(content: PortfolioContent) {
@@ -233,9 +250,7 @@ export function personJsonLd(content: PortfolioContent) {
 		...(employer ? { worksFor: { "@type": "Organization", name: employer } } : {}),
 		...(knowsAbout.length ? { knowsAbout } : {}),
 		email: `mailto:${content.identity.email}`,
-		sameAs: content.social
-			.map((link) => link.href.trim())
-			.filter((href) => /^https?:\/\//iu.test(href) && !href.startsWith(ORIGIN)),
+		sameAs: externalProfileUrls(content),
 	};
 }
 

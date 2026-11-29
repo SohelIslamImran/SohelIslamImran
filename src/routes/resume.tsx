@@ -13,6 +13,7 @@ import { buildSkillIndex, buildSkillTimeline } from "../components/pages/resume/
 import { SkillLayers, SkillProvider } from "../components/pages/resume/skills";
 import { PrintButton, ResumeDesk } from "../components/pages/resume/desk";
 import { FitSticky } from "../components/pages/resume/FitSticky";
+import { splitResumeProjects } from "../components/pages/resume/projects";
 import {
 	CoursesSection,
 	ExperienceSection,
@@ -81,12 +82,12 @@ function Resume() {
 	const role = content.identity.role.trim() || "Full-stack engineer";
 	const current = content.experience.find((item) => item.current);
 	const employer = current?.company.trim() || undefined;
-	const projects = useMemo(() => {
-		const featured = content.projects.filter((project) => project.featured);
-		return featured.length
-			? featured
-			: content.projects.filter((project) => project.category !== "experiment");
-	}, [content.projects]);
+	// Employer products (Kuno, Tilleli) sit under their company in Experience;
+	// Selected projects keeps only work that is not already a role.
+	const { products, selected: projects } = useMemo(
+		() => splitResumeProjects(content.experience, content.projects),
+		[content.experience, content.projects],
+	);
 	const testimonial = content.testimonials.find((item) => item.quote.trim().length > 0);
 	const summary =
 		content.resume.summary?.trim() ||
@@ -340,6 +341,7 @@ function Resume() {
 					>
 						<ExperienceSection
 							experience={content.experience}
+							products={products}
 							number={number("experience")}
 							className="min-w-0 lg:col-start-1"
 						/>

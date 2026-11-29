@@ -3769,6 +3769,14 @@ a.sd-depth-link:focus-visible .sd-depth-chapter {
 	[data-page="resume"] [data-slot="resume-company"] > div:first-child > p {
 		font-size: 12.5pt !important;
 	}
+	[data-page="resume"] [data-slot="resume-product"] {
+		margin: -0.6mm 0 1.6mm !important;
+		break-after: avoid !important;
+	}
+	[data-page="resume"] [data-slot="resume-product"] p {
+		font-size: 9.1pt !important;
+		line-height: 1.38 !important;
+	}
 	[data-page="resume"] [data-slot="resume-entry"],
 	[data-page="resume"] [data-slot="resume-side-entry"] {
 		display: block !important;
