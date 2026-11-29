@@ -436,7 +436,8 @@
 	--theme-surface: #ffffffe6;
 	--theme-surface-solid: #ffffff;
 	--theme-surface-raised: #ffffff;
-	--theme-glass: #fbfbfdb8;
+	--theme-glass: #eff5f5ca;
+	--theme-glass-wash: #cbdfe2;
 	--theme-glass-border: #ffffff99;
 	--theme-highlight: #ffffffcc;
 	--theme-shadow: #0000000f;
@@ -532,7 +533,8 @@ html[data-theme-resolved="dark"] {
 	--theme-surface: #161618eb;
 	--theme-surface-solid: #161618;
 	--theme-surface-raised: #1c1c1f;
-	--theme-glass: #1c1c1fa8;
+	--theme-glass: #20292bcb;
+	--theme-glass-wash: #19343a;
 	--theme-glass-border: #ffffff14;
 	--theme-highlight: #ffffff0f;
 	--theme-shadow: #0000004d;
@@ -781,6 +783,7 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 
 /* Floating chrome material. Never use for content cards. */
 @utility glass {
+	background-image: linear-gradient(155deg, var(--theme-highlight) -65%, transparent 55%);
 	background-color: var(--theme-glass);
 	-webkit-backdrop-filter: blur(22px) saturate(180%);
 	backdrop-filter: blur(22px) saturate(180%);

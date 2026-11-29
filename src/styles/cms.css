@@ -9,10 +9,12 @@
 		--cms-radius-panel: 18px;
 		--cms-radius-nested: 12px;
 		--cms-radius-control: 10px;
-		--cms-rail-width: 248px;
-		--cms-rail-collapsed: 56px;
+		--cms-rail-width: 258px;
+		--cms-rail-collapsed: 66px;
 		--cms-topbar-height: 56px;
-		background: var(--theme-paper);
+		background:
+			radial-gradient(ellipse at 0% 88%, var(--theme-glass-wash), transparent 67%) fixed,
+			color-mix(in srgb, var(--theme-paper) 94%, var(--theme-ink));
 		color: var(--theme-ink);
 		font-size: 14px;
 	}
@@ -25,7 +27,11 @@
 	.cms-panel {
 		border: 1px solid var(--theme-line);
 		border-radius: var(--cms-radius-panel);
-		background: var(--theme-surface-solid);
+		background: linear-gradient(
+			155deg,
+			var(--theme-surface-solid),
+			color-mix(in srgb, var(--theme-surface-raised) 83%, transparent)
+		);
 		box-shadow:
 			0 1px 2px var(--theme-shadow-soft),
 			inset 0 1px var(--theme-highlight);
@@ -47,7 +53,8 @@
 	}
 
 	.cms-topbar {
-		background: var(--theme-paper);
+		background: var(--theme-glass);
+		backdrop-filter: blur(18px);
 		border-bottom: 1px solid var(--theme-line);
 		transition:
 			background-color 200ms var(--ease-trace),

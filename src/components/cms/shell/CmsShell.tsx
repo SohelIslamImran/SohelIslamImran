@@ -1356,7 +1356,7 @@ function CmsShellLayout({ children, pulseSlot }: { children: ReactNode; pulseSlo
 			>
 				<aside
 					aria-label="Workspace navigation"
-					className="cms-rail-desktop sticky top-0 h-dvh min-h-0 min-w-0 flex-col"
+					className="cms-rail-desktop sticky top-2.5 h-[calc(100dvh-20px)] min-h-0 min-w-0 flex-col"
 				>
 					<Tooltip.Provider delay={450} closeDelay={0}>
 						<LayerRailContent
@@ -1423,7 +1423,7 @@ function CmsShellLayout({ children, pulseSlot }: { children: ReactNode; pulseSlo
 							onTouchEndCapture={finishSwipe}
 							onTouchCancelCapture={finishSwipe}
 							data-slot="cms-mobile-drawer"
-							className="cms-drawer-popup cms-overlay cms-glass pointer-events-auto fixed inset-y-0 left-0 z-(--z-palette) flex w-[min(288px,86vw)] flex-col border-r pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-foreground outline-hidden lg:hidden"
+							className="cms-drawer-popup cms-overlay cms-glass pointer-events-auto fixed inset-y-0 left-0 z-(--z-palette) flex w-[min(288px,86vw)] flex-col rounded-r-[18px] border-r pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-foreground outline-hidden lg:hidden"
 						>
 							<Drawer.Title className="sr-only">Control plane navigation</Drawer.Title>
 							<Drawer.Description className="sr-only">

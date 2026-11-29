@@ -53,8 +53,15 @@
 
 	.cms-rail-desktop {
 		display: none;
-		background: color-mix(in srgb, var(--theme-surface-solid) 58%, var(--theme-paper));
-		box-shadow: inset -1px 0 var(--theme-line);
+		margin: 10px 0 10px 10px;
+		border-radius: var(--cms-radius-panel);
+		background: linear-gradient(
+			160deg,
+			var(--theme-glass),
+			color-mix(in srgb, var(--theme-glass) 52%, transparent)
+		);
+		backdrop-filter: blur(20px);
+		box-shadow: var(--shadow-glass);
 	}
 
 	.cms-rail-scroll {
@@ -184,8 +191,10 @@
 	.cms-rail-pill,
 	.cms-command-highlight,
 	.cms-rail-region:not([data-indicator]) .cms-rail-link[aria-current="page"] {
-		background: color-mix(in srgb, var(--theme-accent) 11%, var(--theme-surface-solid));
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--theme-accent) 17%, var(--theme-line));
+		background: color-mix(in srgb, var(--theme-ink) 8%, var(--theme-glass));
+		box-shadow:
+			inset 0 1px var(--theme-highlight),
+			0 1px 3px var(--theme-shadow-soft);
 	}
 
 	/* The pill sits under the link: keep hover from tinting over it. */
@@ -702,7 +711,10 @@
 		box-shadow: var(--shadow-glass);
 	}
 
-	@media (prefers-reduced-transparency: reduce) {
+	@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+		.cms-panel,
+		.cms-rail-desktop,
+		.cms-topbar,
 		.cms-overlay.cms-glass,
 		.cms-drawer-popup,
 		.cms-topbar[data-scrolled="true"] {
