@@ -235,7 +235,7 @@ function CompanyProduct({ project }: { project: ProjectContent }) {
 	return (
 		<div data-slot="resume-product" className="-mt-1.5 mb-4 min-w-0 [overflow-wrap:anywhere]">
 			{summary ? (
-				<p className="m-0 max-w-[62ch] text-small leading-relaxed text-ink-soft">
+				<p className="m-0 text-small leading-relaxed text-ink-soft">
 					<Marked text={summary} />
 				</p>
 			) : null}
@@ -258,14 +258,22 @@ function Project({ project }: { project: ProjectContent }) {
 			className="min-w-0 rounded-inner [overflow-wrap:anywhere]"
 		>
 			<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-				<h3 className="m-0 text-[17px] font-semibold leading-snug tracking-[-0.015em]">{title}</h3>
+				<h3 className="m-0 text-[17px] font-semibold leading-snug tracking-[-0.015em]">
+					{title}
+					{project.role.trim() ? (
+						<span
+							data-slot="resume-project-role"
+							className="text-caption font-medium text-ink-soft"
+						>
+							{" · "}
+							{project.role}
+						</span>
+					) : null}
+				</h3>
 				{project.year.trim() ? (
 					<span className="mono-label shrink-0 text-muted-foreground">{project.year}</span>
 				) : null}
 			</div>
-			{project.role.trim() ? (
-				<p className="mt-0.5 text-caption font-medium text-ink-soft">{project.role}</p>
-			) : null}
 			{project.summary.trim() ? (
 				<p className="mt-1.5 text-small leading-relaxed text-ink-soft">
 					<Marked text={project.summary} />
