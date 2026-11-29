@@ -58,7 +58,13 @@ import { CommandBar } from "./CommandBar";
 import { ConflictDialog, PublishConfirmDialog } from "./Dialogs";
 import { draftActionAvailability, saveDraftIfAvailable } from "./draft-actions";
 import { MobileActionBar, PipelineBar, useSaveFeedback } from "./PipelineBar";
-import { initialOpenGroups, isFoldableGroup, type FoldableGroup } from "./rail-groups";
+import {
+	initialOpenGroups,
+	isFoldableGroup,
+	parseStoredOpenGroups,
+	RAIL_GROUPS_STORAGE_KEY,
+	type FoldableGroup,
+} from "./rail-groups";
 import { RAIL_STORAGE_KEY, type RailMode } from "./rail-preference";
 import { RailRouterLink } from "./RailRouterLink";
 import { RailTooltip } from "./RailTooltip";
@@ -1248,22 +1254,42 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 	}, [store]);
 	const pathname = useCommittedPathname();
 	const router = useRouter();
-	const [openGroups, setOpenGroups] = useState(() => initialOpenGroups(pathname));
+	const [initialGroups] = useState(() => initialOpenGroups(pathname));
+	// Null means the route defaults are still in use. An empty set can be saved.
+	const [savedGroups, setSavedGroups] = useState<ReadonlySet<FoldableGroup> | null>(null);
+	const openGroups = savedGroups ?? initialGroups;
+	useLayoutEffect(() => {
+		try {
+			setSavedGroups(parseStoredOpenGroups(localStorage.getItem(RAIL_GROUPS_STORAGE_KEY)));
+		} catch {
+			// Keep the route defaults when storage is unavailable.
+		}
+	}, []);
+	useEffect(() => {
+		if (!savedGroups) return;
+		try {
+			localStorage.setItem(RAIL_GROUPS_STORAGE_KEY, JSON.stringify([...savedGroups]));
+		} catch {
+			// Keep the in-memory preference.
+		}
+	}, [savedGroups]);
 	useEffect(
 		() =>
-			router.subscribe("onResolved", ({ toLocation }) => {
+			router.subscribe("onResolved", ({ fromLocation, toLocation, pathChanged }) => {
+				if (!fromLocation || !pathChanged) return;
 				const [destination] = initialOpenGroups(toLocation.pathname);
 				if (destination) {
-					setOpenGroups((current) =>
-						current.has(destination) ? current : new Set([...current, destination]),
-					);
+					setSavedGroups((current) => {
+						const groups = current ?? initialGroups;
+						return groups.has(destination) ? current : new Set([...groups, destination]);
+					});
 				}
 			}),
-		[router],
+		[initialGroups, router],
 	);
 	const toggleRailGroup = (group: FoldableGroup) => {
-		setOpenGroups((current) => {
-			const open = new Set(current);
+		setSavedGroups((current) => {
+			const open = new Set(current ?? initialGroups);
 			if (!open.delete(group)) open.add(group);
 			return open;
 		});
