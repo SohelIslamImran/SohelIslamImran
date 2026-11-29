@@ -42,6 +42,7 @@ import {
 	SearchIcon,
 } from "./cms-icons";
 import { draftActionAvailability, saveDraftIfAvailable } from "./draft-actions";
+import { LiveTrafficLink } from "./LiveTrafficLink";
 import { StatusMark } from "./StatusMark";
 import { useRelativeTime } from "./time";
 import { useLiveReducedMotion } from "./use-live-reduced-motion";
@@ -313,9 +314,9 @@ export function PipelineBar({
 			data-slot="cms-pipeline-bar"
 			data-stage={stage}
 			data-scrolled={scrolled || undefined}
-			className="cms-topbar sticky z-(--z-sticky)"
+			className="cms-topbar @container/cms-toolbar sticky z-(--z-sticky)"
 		>
-			<div className="cms-topbar-inner mx-auto flex min-h-14 items-center justify-between gap-2">
+			<div className="cms-topbar-inner mx-auto flex min-h-14 items-center justify-between gap-1 sm:gap-2">
 				<button
 					type="button"
 					onClick={onOpenDrawer}
@@ -326,14 +327,17 @@ export function PipelineBar({
 					<MenuIcon className="size-5" />
 				</button>
 
-				<div className="cms-pipeline flex min-w-0 items-center justify-center gap-2 tabular-nums lg:justify-start lg:gap-2.5">
-					<span className="sr-only sm:hidden">
+				<div className="cms-pipeline flex min-w-0 items-center justify-center gap-2 tabular-nums lg:justify-start xl:gap-2.5">
+					<span className="sr-only sm:max-lg:hidden lg:@min-[740px]/cms-toolbar:hidden">
 						Draft revision {draftRevision}, live revision {publishedRevision}
 					</span>
-					<span className="hidden font-mono text-[11px] whitespace-nowrap text-muted-foreground sm:inline">
+					<span className="hidden font-mono text-[11px] whitespace-nowrap text-muted-foreground sm:max-lg:inline lg:@min-[740px]/cms-toolbar:inline">
 						Draft r<RollingNumber value={draftRevision} pad={1} />
 					</span>
-					<span aria-hidden="true" className="cms-pipeline-connector" />
+					<span
+						aria-hidden="true"
+						className="cms-pipeline-connector max-sm:hidden lg:@max-[740px]/cms-toolbar:hidden"
+					/>
 					<PipelineStatus
 						stage={stage}
 						phase={phase}
@@ -344,12 +348,15 @@ export function PipelineBar({
 						onResolveConflict={onResolveConflict}
 						onReviewRelease={onReviewRelease}
 					/>
-					<span aria-hidden="true" className="cms-pipeline-connector" />
+					<span
+						aria-hidden="true"
+						className="cms-pipeline-connector max-sm:hidden lg:@max-[740px]/cms-toolbar:hidden"
+					/>
 					<Link
 						to="/cms/release"
 						preload="intent"
 						aria-label={`Live revision ${publishedRevision}`}
-						className="cms-chrome-control cms-press hidden min-h-8 shrink-0 items-center rounded-md px-1.5 font-mono text-[11px] whitespace-nowrap text-muted-foreground no-underline sm:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+						className="cms-chrome-control cms-press hidden min-h-8 shrink-0 items-center rounded-md px-1.5 font-mono text-[11px] whitespace-nowrap text-muted-foreground no-underline sm:max-lg:inline-flex lg:@min-[740px]/cms-toolbar:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11"
 					>
 						Live r<RollingNumber value={publishedRevision} pad={1} />
 					</Link>
@@ -358,7 +365,8 @@ export function PipelineBar({
 					</span>
 				</div>
 
-				<div className="flex shrink-0 items-center gap-2">
+				<div className="flex shrink-0 items-center gap-1 sm:gap-2">
+					<LiveTrafficLink />
 					<button
 						type="button"
 						onClick={(event) => onOpenCommandBar(event.currentTarget)}

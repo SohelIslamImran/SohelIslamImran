@@ -563,7 +563,7 @@ export function KpiStrip({
 					title={item.title}
 					className="grid min-w-0 content-start gap-1.5 p-3 sm:p-4"
 				>
-					<h2 className="m-0 truncate text-[12px] font-medium text-muted-foreground sm:text-[12.5px]">
+					<h2 className="m-0 text-[12px] leading-snug font-medium text-muted-foreground sm:text-[12.5px]">
 						{item.label}
 					</h2>
 					<div className="text-[21px] leading-none font-semibold tracking-[-0.03em] text-foreground sm:text-[28px]">

@@ -3,7 +3,7 @@
  * - Skip link + exactly one `<main id="main-content" tabIndex={-1}>`
  * - Responsive Layer Rail (248px at >=1280px, 56px icon rail at 1024-1279px,
  *   collapsible via ⌘\ / Ctrl+\, slide-over glass drawer on phones/tablets)
- * - Live-pulse slot at the top of the rail (`RailPulseSlot` or `pulseSlot` prop)
+ * - Live visitor count in the pipeline bar
  * - Release group pinned to the bottom of the rail + AccentSwitcher + Live site ↗ + Cloudflare ↗
  * - Sticky 56px five-state Pipeline Bar + phone bottom action bar while dirty
  * - ⌘K Command Bar, ⌘S save shortcut, Conflict AlertDialog, Auth expired banner
@@ -60,7 +60,6 @@ import { draftActionAvailability, saveDraftIfAvailable } from "./draft-actions";
 import { MobileActionBar, PipelineBar, useSaveFeedback } from "./PipelineBar";
 import { initialOpenGroups, isFoldableGroup, type FoldableGroup } from "./rail-groups";
 import { RAIL_STORAGE_KEY, type RailMode } from "./rail-preference";
-import { RailPulseSlot } from "./RailPulseSlot";
 import { RailRouterLink } from "./RailRouterLink";
 import { RailTooltip } from "./RailTooltip";
 import { useLiveReducedMotion } from "./use-live-reduced-motion";
@@ -147,14 +146,12 @@ function RailIndicator({
 	);
 }
 
-export { RailPulseSlot };
-
 /** Element id of the Changes page's publish gate. See the file comment. */
 export const RELEASE_GATE_ID = "release-gate";
 
 export const CMS_NAV = {
+	overview: { to: "/cms", label: "Overview" },
 	signals: [
-		{ to: "/cms", label: "Overview" },
 		{ to: "/cms/analytics", label: "Analytics" },
 		{ to: "/cms/infrastructure", label: "Infrastructure" },
 	],
@@ -180,8 +177,6 @@ function isEditableTarget(target: EventTarget | null): boolean {
 
 function NavIconFor({ to }: { to: string }) {
 	switch (to) {
-		case "/cms":
-			return <OverviewIcon />;
 		case "/cms/analytics":
 			return <AnalyticsIcon />;
 		case "/cms/infrastructure":
@@ -449,7 +444,6 @@ function RailGroupHeading({
 
 function LayerRailContent({
 	layoutScope,
-	pulseSlot,
 	collapsed,
 	railReady,
 	openGroups,
@@ -458,7 +452,6 @@ function LayerRailContent({
 	onNavigate,
 }: {
 	layoutScope: "desktop" | "drawer";
-	pulseSlot?: ReactNode;
 	collapsed?: boolean;
 	railReady?: boolean;
 	openGroups: ReadonlySet<FoldableGroup>;
@@ -508,7 +501,7 @@ function LayerRailContent({
 
 	return (
 		<div className="flex h-full min-h-0 flex-col">
-			<div className="cms-rail-header grid shrink-0 grid-cols-1 gap-2 px-2 pt-3 pb-1">
+			<div className="cms-rail-header grid shrink-0 grid-cols-1 px-2 pt-3 pb-2">
 				<div className="cms-rail-top-row relative flex min-h-11 min-w-0 items-center pl-1.5">
 					<span className="cms-rail-brand flex items-center gap-2.5 whitespace-nowrap">
 						<span
@@ -541,7 +534,6 @@ function LayerRailContent({
 						</RailTooltip>
 					) : null}
 				</div>
-				{pulseSlot ?? <RailPulseSlot onNavigate={onNavigate} />}
 			</div>
 
 			{/* Scrollable middle sections */}
@@ -552,6 +544,14 @@ function LayerRailContent({
 			>
 				<div className="cms-rail-region relative">
 					<RailIndicator active={pathname} openGroups={openGroups} collapsed={iconOnly} />
+					<RailLink
+						to={CMS_NAV.overview.to}
+						icon={<OverviewIcon />}
+						label={CMS_NAV.overview.label}
+						active={isPathActive(CMS_NAV.overview.to)}
+						layoutScope={layoutScope}
+						onNavigate={onNavigate}
+					/>
 					<RailHeading>Signals</RailHeading>
 					<div className="grid grid-cols-1 gap-0.5">
 						{CMS_NAV.signals.map((item) => (
@@ -984,7 +984,7 @@ export function useCommittedPathname() {
 	});
 }
 
-export function CmsShell(props: { children: ReactNode; pulseSlot?: ReactNode }) {
+export function CmsShell(props: { children: ReactNode }) {
 	return (
 		<SettledIssuesProvider>
 			<CmsShellLayout {...props} />
@@ -992,7 +992,7 @@ export function CmsShell(props: { children: ReactNode; pulseSlot?: ReactNode }) 
 	);
 }
 
-function CmsShellLayout({ children, pulseSlot }: { children: ReactNode; pulseSlot?: ReactNode }) {
+function CmsShellLayout({ children }: { children: ReactNode }) {
 	const store = useDraftStore();
 	const saveFeedback = useSaveFeedback();
 	const [railMode, setRailMode] = useState<RailMode>("auto");
@@ -1363,7 +1363,6 @@ function CmsShellLayout({ children, pulseSlot }: { children: ReactNode; pulseSlo
 							layoutScope="desktop"
 							openGroups={openGroups}
 							onToggleGroup={toggleRailGroup}
-							pulseSlot={pulseSlot}
 							collapsed={collapsed}
 							railReady={railReady}
 							onToggleRail={toggleRail}
@@ -1441,7 +1440,6 @@ function CmsShellLayout({ children, pulseSlot }: { children: ReactNode; pulseSlo
 								layoutScope="drawer"
 								openGroups={openGroups}
 								onToggleGroup={toggleRailGroup}
-								pulseSlot={pulseSlot}
 								onNavigate={() => setDrawerVisible(false)}
 							/>
 						</Drawer.Popup>
