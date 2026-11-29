@@ -126,7 +126,11 @@ export function Marked({ text }: { text: string }) {
 	);
 }
 
-/** Technologies/tags as a quiet inline list; the active skill's tokens light up. */
+/**
+ * The tools behind a match. Hidden until a skill is active, so the tool list
+ * lives once, in the skills column, and each entry only says which of its
+ * tools lit it up.
+ */
 export function TokenLine({
 	label,
 	tokens,
@@ -137,19 +141,19 @@ export function TokenLine({
 	targetId: string;
 }) {
 	const { isHit } = useSkillTarget(targetId);
-	const items = tokens.map((token) => token.trim()).filter(Boolean);
-	if (!items.length) return null;
+	const hits = tokens.map((token) => token.trim()).filter((token) => token && isHit(token));
+	if (!hits.length) return null;
 	return (
 		<p data-slot="resume-tokens" className="mt-3 text-caption text-muted-foreground">
 			<span className="sr-only">{label}: </span>
-			{items.map((token, index) => (
+			{hits.map((token, index) => (
 				<span key={token}>
 					{index > 0 ? (
 						<span aria-hidden="true" className="text-line-strong">
 							{" · "}
 						</span>
 					) : null}
-					<span data-token="" data-hit={isHit(token) || undefined}>
+					<span data-token="" data-hit="">
 						{token}
 					</span>
 				</span>

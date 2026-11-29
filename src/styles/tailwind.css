@@ -3699,48 +3699,52 @@ a.sd-depth-link:focus-visible .sd-depth-chapter {
 	[data-page="resume"] .mono-label {
 		font-size: 6.8pt !important;
 	}
+	/* The glance row is for the screen; paper carries location in the contact line. */
 	[data-page="resume"] [data-slot="resume-glance"] {
-		grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-		margin-top: 3mm !important;
-		border: 0.3mm solid #9ca3af !important;
-		border-radius: 2mm !important;
-		break-inside: avoid;
+		display: none !important;
 	}
-	[data-page="resume"] [data-slot="resume-glance"] {
-		gap: 0 !important;
-		background: none !important;
-	}
-	[data-page="resume"] [data-slot="resume-glance"] > div {
-		grid-column: auto !important;
-		background: none !important;
-		padding: 1.6mm 2.6mm !important;
-		border-top: 0 !important;
-		border-left: 0.3mm solid #9ca3af !important;
-	}
-	[data-page="resume"] [data-slot="resume-glance"] > div:first-child {
-		border-left: 0 !important;
-	}
-	[data-page="resume"] [data-slot="resume-glance"] dd {
-		margin-top: 0.5mm !important;
-		font-size: 8.6pt !important;
-	}
-	[data-page="resume"] [data-slot="resume-glance"] dd + dd {
-		font-size: 7.6pt !important;
-	}
+	/*
+	 * One A4 page: Experience runs down the left; Skills, Reference, and
+	 * Courses stack in the right column beside it (the flexible third row
+	 * absorbs Experience's extra height); Projects follow Experience.
+	 */
 	[data-page="resume"] [data-slot="resume-layout"] {
 		display: grid !important;
 		grid-template-columns: minmax(0, 1fr) 52mm !important;
+		grid-template-rows: auto auto 1fr auto !important;
 		column-gap: 6.5mm !important;
-		row-gap: 4.5mm !important;
+		row-gap: 0 !important;
 		margin-top: 4.5mm !important;
 		padding-top: 0 !important;
 	}
 	[data-page="resume"] [data-slot="resume-layout"] > * {
 		grid-column: 1 !important;
 	}
-	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-side"] {
+	[data-page="resume"] [data-slot="resume-layout"] > #experience {
+		grid-row: 1 / 4 !important;
+	}
+	[data-page="resume"] [data-slot="resume-layout"] > #projects {
+		grid-row: 4 !important;
+		margin-top: 4mm !important;
+	}
+	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-side"],
+	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-reference"],
+	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-courses"] {
 		grid-column: 2 !important;
-		grid-row: 1 / span var(--rows) !important;
+		align-self: start;
+		padding-left: 5mm !important;
+		border-left: 0.3mm solid #cbd5e1 !important;
+	}
+	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-side"] {
+		grid-row: 1 !important;
+	}
+	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-reference"] {
+		grid-row: 2 !important;
+		padding-top: 4mm !important;
+	}
+	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-courses"] {
+		grid-row: 3 !important;
+		padding-top: 4mm !important;
 	}
 	[data-page="resume"] [data-era] {
 		opacity: 1 !important;
@@ -3752,8 +3756,6 @@ a.sd-depth-link:focus-visible .sd-depth-chapter {
 	}
 	[data-page="resume"] [data-slot="resume-side"] {
 		gap: 4.5mm !important;
-		padding: 0 0 0 5mm !important;
-		border-left: 0.3mm solid #cbd5e1 !important;
 		position: static !important;
 	}
 	[data-page="resume"] [data-slot="resume-layout"] h2[data-slot="resume-section-title"] {

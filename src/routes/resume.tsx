@@ -131,7 +131,6 @@ function Resume() {
 	const leftCount = order.length - (hasSkills ? 1 : 0);
 
 	const glance = [
-		current ? { label: "Now", value: current.role.trim(), detail: current.company.trim() } : null,
 		since
 			? {
 					label: "Shipping since",
@@ -256,6 +255,11 @@ function Resume() {
 										) : null}
 									</li>
 								))}
+							{location ? (
+								<li className="hidden whitespace-nowrap text-ink-soft print:flex">
+									{timezone ? `${location} · ${timezone}` : location}
+								</li>
+							) : null}
 						</ul>
 					</div>
 					<div
@@ -283,7 +287,8 @@ function Resume() {
 				{glance.length ? (
 					<dl
 						data-slot="resume-glance"
-						className="m-0 mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-inner border border-line bg-line lg:grid-cols-4"
+						className="m-0 mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-inner border border-line bg-line lg:grid-cols-[repeat(var(--cells),minmax(0,1fr))]"
+						style={{ "--cells": glance.length } as CSSProperties}
 					>
 						{glance.map((item, position) => (
 							<div

@@ -61,7 +61,7 @@ describe("CMS editor rendering", () => {
 		expect(legacy).toContain("Choose a calendar date");
 		const iso = renderEditor(element);
 		expect(iso).toContain('type="date"');
-		expect(iso).toContain('value="2026-10-27"');
+		expect(iso).toContain(`value="${INITIAL_PORTFOLIO_CONTENT.resume.updatedAt}"`);
 	});
 
 	it("shows a private portrait's alt without requesting its media URL", () => {
