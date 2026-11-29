@@ -55,7 +55,7 @@ export function EditorLayout({
 	);
 }
 
-/** A titled group of fields on a solid CMS panel. */
+/** A titled group of fields on a shared CMS panel. */
 export function EditorGroup({
 	title,
 	description,

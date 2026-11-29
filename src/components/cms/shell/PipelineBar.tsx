@@ -313,7 +313,7 @@ export function PipelineBar({
 			data-slot="cms-pipeline-bar"
 			data-stage={stage}
 			data-scrolled={scrolled || undefined}
-			className="cms-topbar sticky top-0 z-(--z-sticky) px-3 pt-[env(safe-area-inset-top)] lg:px-8"
+			className="cms-topbar sticky z-(--z-sticky)"
 		>
 			<div className="cms-topbar-inner mx-auto flex min-h-14 items-center justify-between gap-2">
 				<button
@@ -366,7 +366,7 @@ export function PipelineBar({
 						aria-haspopup="dialog"
 						aria-keyshortcuts="Meta+K Control+K"
 						data-slot="cms-command-trigger"
-						className="cms-press cms-chrome-control flex size-11 shrink-0 items-center justify-center gap-2 rounded-[10px] text-ink-soft lg:h-9 lg:w-auto lg:border lg:border-line lg:bg-surface-solid lg:px-2.5 pointer-coarse:min-h-11"
+						className="cms-press cms-chrome-control flex size-11 shrink-0 items-center justify-center gap-2 rounded-[10px] text-ink-soft lg:h-9 lg:w-auto lg:border lg:border-line lg:bg-(--cms-well) lg:px-2.5 pointer-coarse:min-h-11"
 					>
 						<SearchIcon />
 						<span className="hidden text-[12px] xl:inline">Search</span>
@@ -530,7 +530,7 @@ export function MobileActionBar({
 				<motion.div
 					ref={bar}
 					data-slot="cms-mobile-action-bar"
-					className="cms-overlay cms-glass fixed inset-x-0 bottom-0 z-(--z-dock) flex items-center gap-2 border-t px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] lg:hidden"
+					className="cms-overlay cms-glass fixed inset-x-[var(--cms-chrome-inset)] bottom-[max(var(--cms-chrome-inset),env(safe-area-inset-bottom))] z-(--z-dock) flex items-center gap-2 rounded-[20px] p-2 lg:hidden"
 					initial={{ y: reduce ? 0 : 20, opacity: 0 }}
 					animate={{ y: 0, opacity: 1 }}
 					exit={{ y: reduce ? 0 : 20, opacity: 0, pointerEvents: "none" }}

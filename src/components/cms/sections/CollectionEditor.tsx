@@ -725,7 +725,7 @@ export function CollectionEditor<T extends { id: string }>({
 			>
 				{/* Phones keep Back in a sticky bar; desktop sets it in the header card. */}
 				{detailOpen ? (
-					<div className="cms-collection-back sticky z-10 rounded-[10px] bg-background py-1">
+					<div className="cms-collection-back cms-glass sticky z-10 w-fit rounded-full p-1">
 						<BackButton label={label} onClick={() => back()} disabled={pane === "leaving"} />
 					</div>
 				) : null}

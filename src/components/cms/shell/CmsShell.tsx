@@ -1402,7 +1402,7 @@ function CmsShellLayout({ children, pulseSlot }: { children: ReactNode; pulseSlo
 						tabIndex={-1}
 						className={cn(
 							"min-w-0 flex-1 px-4 py-6 outline-hidden lg:px-8 lg:py-7",
-							mobileActionVisible && "max-lg:pb-24",
+							mobileActionVisible && "max-lg:pb-[max(6rem,calc(5rem+env(safe-area-inset-bottom)))]",
 						)}
 					>
 						<div className="cms-content-frame mx-auto">{children}</div>
