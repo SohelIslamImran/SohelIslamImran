@@ -107,10 +107,13 @@ function Role({ role }: { role: ExperienceContent }) {
 
 export function ExperienceSection({
 	experience,
+	products,
 	number,
 	className,
 }: {
 	experience: ExperienceContent[];
+	/** Employer products by lower-case company name, shown under the company. */
+	products?: ReadonlyMap<string, ProjectContent>;
 	number: string;
 	className?: string;
 }) {
@@ -130,6 +133,7 @@ export function ExperienceSection({
 					{groups.map((group) => {
 						const span = group.roles.length > 1 ? companySpan(group.roles) : null;
 						const current = group.roles.some((role) => role.current);
+						const product = products?.get(group.company.toLowerCase());
 						return (
 							<div
 								key={`${group.company}-${group.roles[0].id}`}
@@ -152,6 +156,7 @@ export function ExperienceSection({
 										</span>
 									) : null}
 								</div>
+								{product ? <CompanyProduct project={product} /> : null}
 								<ol
 									data-slot="resume-roles"
 									data-multi={group.roles.length > 1 || undefined}
@@ -196,6 +201,49 @@ function ExternalLink({ href, children }: { href: string; children: string }) {
 	);
 }
 
+function ProjectLinks({ project, className }: { project: ProjectContent; className?: string }) {
+	const slug = project.slug.trim();
+	const href = project.href?.trim();
+	const repository = project.repository?.trim();
+	if (!slug && !href && !repository) return null;
+	return (
+		<div
+			data-slot="resume-project-links"
+			className={cn(
+				"flex flex-wrap gap-x-4 text-caption font-semibold text-primary-text",
+				className,
+			)}
+		>
+			{slug ? (
+				<Link
+					className="pressable inline-flex min-h-11 items-center gap-1.5 rounded-full print:hidden"
+					to="/work/$slug"
+					params={{ slug }}
+				>
+					Project <span aria-hidden="true">→</span>
+				</Link>
+			) : null}
+			{href ? <ExternalLink href={href}>Visit site</ExternalLink> : null}
+			{repository ? <ExternalLink href={repository}>Source</ExternalLink> : null}
+		</div>
+	);
+}
+
+/** The product an employer's roles worked on: one line of context and its links. */
+function CompanyProduct({ project }: { project: ProjectContent }) {
+	const summary = project.summary.trim();
+	return (
+		<div data-slot="resume-product" className="-mt-1.5 mb-4 min-w-0 [overflow-wrap:anywhere]">
+			{summary ? (
+				<p className="m-0 max-w-[62ch] text-small leading-relaxed text-ink-soft">
+					<Marked text={summary} />
+				</p>
+			) : null}
+			<ProjectLinks project={project} />
+		</div>
+	);
+}
+
 function Project({ project }: { project: ProjectContent }) {
 	const targetId = `project-${project.id}`;
 	const { state, era } = useSkillTarget(targetId);
@@ -236,24 +284,7 @@ function Project({ project }: { project: ProjectContent }) {
 				</dl>
 			) : null}
 			<TokenLine label="Tags" tokens={project.tags} targetId={targetId} />
-			<div
-				data-slot="resume-project-links"
-				className="mt-1 flex flex-wrap gap-x-4 text-caption font-semibold text-primary-text"
-			>
-				{project.slug.trim() ? (
-					<Link
-						className="pressable inline-flex min-h-11 items-center gap-1.5 rounded-full print:hidden"
-						to="/work/$slug"
-						params={{ slug: project.slug }}
-					>
-						Project <span aria-hidden="true">→</span>
-					</Link>
-				) : null}
-				{project.href?.trim() ? <ExternalLink href={project.href}>Visit site</ExternalLink> : null}
-				{project.repository?.trim() ? (
-					<ExternalLink href={project.repository}>Source</ExternalLink>
-				) : null}
-			</div>
+			<ProjectLinks project={project} className="mt-1" />
 		</article>
 	);
 }
