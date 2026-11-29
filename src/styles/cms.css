@@ -22,10 +22,12 @@
 	}
 
 	html[data-theme-resolved="dark"] {
-		--cms-canvas: #101216;
-		--cms-glass-base: color-mix(in srgb, var(--theme-accent) 9%, #22262c);
+		--cms-canvas: #0b0c0f;
+		--cms-wash: color-mix(in srgb, var(--theme-accent) 7.5%, var(--cms-canvas));
+		--cms-wash-soft: color-mix(in srgb, var(--theme-accent) 3%, var(--cms-canvas));
+		--cms-glass-base: color-mix(in srgb, var(--theme-accent) 4%, #18191d);
 		--cms-glass-rim: #ffffff15;
-		--cms-glass-glint: #ffffff1f;
+		--cms-glass-glint: #ffffff14;
 		--cms-glass-depth: #000000;
 		--cms-glass-opacity: 86%;
 		--cms-well: #05070b38;
