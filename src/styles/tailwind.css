@@ -436,8 +436,11 @@
 	--theme-surface: #ffffffe6;
 	--theme-surface-solid: #ffffff;
 	--theme-surface-raised: #ffffff;
-	--theme-glass: #eff5f5ca;
-	--theme-glass-wash: #cbdfe2;
+	--theme-glass: color-mix(
+		in srgb,
+		color-mix(in srgb, var(--theme-accent) 6%, var(--theme-surface-solid)) 80%,
+		transparent
+	);
 	--theme-glass-border: #ffffff99;
 	--theme-highlight: #ffffffcc;
 	--theme-shadow: #0000000f;
@@ -533,8 +536,11 @@ html[data-theme-resolved="dark"] {
 	--theme-surface: #161618eb;
 	--theme-surface-solid: #161618;
 	--theme-surface-raised: #1c1c1f;
-	--theme-glass: #20292bcb;
-	--theme-glass-wash: #19343a;
+	--theme-glass: color-mix(
+		in srgb,
+		color-mix(in srgb, var(--theme-accent) 12%, var(--theme-surface-raised)) 80%,
+		transparent
+	);
 	--theme-glass-border: #ffffff14;
 	--theme-highlight: #ffffff0f;
 	--theme-shadow: #0000004d;

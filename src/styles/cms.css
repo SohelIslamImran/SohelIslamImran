@@ -2,16 +2,15 @@
 
 @layer components {
 	:root {
-		--cms-canvas: #f7f9fd;
-		--cms-light-blue: #d7e3f7;
-		--cms-light-violet: #e6e4f8;
-		--cms-light-sky: #e4f1fa;
-		--cms-glass-base: #ffffff;
+		--cms-canvas: #f8f9fc;
+		--cms-wash: color-mix(in srgb, var(--theme-accent) 18%, var(--cms-canvas));
+		--cms-wash-soft: color-mix(in srgb, var(--theme-accent) 9%, var(--cms-canvas));
+		--cms-glass-base: color-mix(in srgb, var(--theme-accent) 4%, white);
 		--cms-glass-rim: #ffffffdc;
 		--cms-glass-glint: #ffffffeb;
-		--cms-glass-depth: #3b5780;
+		--cms-glass-depth: color-mix(in srgb, var(--theme-accent) 26%, #334155);
 		--cms-glass-opacity: 76%;
-		--cms-well: #4059830a;
+		--cms-well: color-mix(in srgb, var(--cms-glass-depth) 6%, transparent);
 		--cms-glass-shadow:
 			inset 0 1px 0 var(--cms-glass-glint),
 			inset 0 -1px 0 color-mix(in srgb, var(--cms-glass-glint) 40%, transparent),
@@ -20,13 +19,10 @@
 	}
 
 	html[data-theme-resolved="dark"] {
-		--cms-canvas: #10141b;
-		--cms-light-blue: #192b43;
-		--cms-light-violet: #272339;
-		--cms-light-sky: #142c36;
-		--cms-glass-base: #222932;
-		--cms-glass-rim: #d5e4ff23;
-		--cms-glass-glint: #d5e4ff2b;
+		--cms-canvas: #101216;
+		--cms-glass-base: color-mix(in srgb, var(--theme-accent) 9%, #22262c);
+		--cms-glass-rim: #ffffff23;
+		--cms-glass-glint: #ffffff2b;
 		--cms-glass-depth: #000000;
 		--cms-glass-opacity: 86%;
 		--cms-well: #05070b38;
@@ -39,9 +35,9 @@
 		--cms-rail-width: 258px;
 		--cms-rail-collapsed: 66px;
 		background:
-			radial-gradient(ellipse at 100% 6%, var(--cms-light-sky), transparent 56%),
-			radial-gradient(ellipse at 83% 84%, var(--cms-light-violet), transparent 53%),
-			linear-gradient(124deg, var(--cms-light-blue), transparent 45%, var(--cms-light-sky) 79%),
+			radial-gradient(ellipse at 100% 6%, var(--cms-wash-soft), transparent 56%),
+			radial-gradient(ellipse at 83% 84%, var(--cms-wash), transparent 53%),
+			linear-gradient(124deg, var(--cms-wash), transparent 45%, var(--cms-wash-soft) 79%),
 			var(--cms-canvas);
 		background-attachment: fixed;
 		color: var(--theme-ink);
@@ -53,10 +49,10 @@
 		--theme-accent-shadow: transparent;
 	}
 
-	/* Keep secondary text legible where the blue wash is strongest. */
+	/* Keep secondary text legible over the strongest accent tint. */
 	@media (prefers-contrast: no-preference) {
 		html[data-theme-resolved="light"] :is(.cms-root, .cms-overlay, .cms-field-popup) {
-			--theme-muted: #5b626e;
+			--theme-muted: #555c67;
 		}
 	}
 
