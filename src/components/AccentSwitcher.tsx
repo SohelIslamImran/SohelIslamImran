@@ -29,12 +29,18 @@ export type ResolvedTheme = "light" | "dark";
 /** Browser chrome colors; keep equal to `--theme-paper` in each theme. */
 export const themeColors = { light: "#fbfbfd", dark: "#0a0a0c" } as const;
 
-const accentIds = accentOptions.map(({ id }) => id);
-const accentStorageKey = "portfolio-accent";
-const themeStorageKey = "portfolio-theme";
+export const accentIds = accentOptions.map(({ id }) => id);
+export const accentStorageKey = "portfolio-accent";
+export const themeStorageKey = "portfolio-theme";
 const defaultAccent: AccentId = "cobalt";
 
-export const accentBootScript = `(()=>{try{const r=document.documentElement,a=localStorage.getItem("${accentStorageKey}"),m=localStorage.getItem("${themeStorageKey}"),t=${JSON.stringify(themeModes)}.includes(m)?m:"auto",d=t==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;if(${JSON.stringify(accentIds)}.includes(a))r.dataset.accent=a;r.dataset.theme=t;r.dataset.themeResolved=d;r.classList.toggle("dark",d==="dark");document.querySelector('meta[name="theme-color"]')?.setAttribute("content",d==="dark"?"${themeColors.dark}":"${themeColors.light}")}catch{}})()`;
+/**
+ * Runs inline before paint, so it is a static string: no values are
+ * interpolated into executable code. accent-boot-script.test.ts keeps the ids,
+ * storage keys, and colors here in step with the constants above.
+ */
+export const accentBootScript =
+	'(()=>{try{const r=document.documentElement,a=localStorage.getItem("portfolio-accent"),m=localStorage.getItem("portfolio-theme"),t=["light","dark","auto"].includes(m)?m:"auto",d=t==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;if(["cobalt","sky","azure","tangerine","violet","mint"].includes(a))r.dataset.accent=a;r.dataset.theme=t;r.dataset.themeResolved=d;r.classList.toggle("dark",d==="dark");document.querySelector(\'meta[name="theme-color"]\')?.setAttribute("content",d==="dark"?"#0a0a0c":"#fbfbfd")}catch{}})()';
 
 export function isAccent(value: string | null | undefined): value is AccentId {
 	return accentIds.some((accent) => accent === value);
