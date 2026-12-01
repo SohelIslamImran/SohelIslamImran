@@ -58,3 +58,30 @@ bun run build
 ```
 
 Use the in-app browser for visual, responsive, keyboard, and reduced-motion QA.
+
+## Lighthouse
+
+- For changes to public rendering, styles, assets, or hydration, compare the
+  base and proposed production builds with the same Lighthouse and Chromium
+  versions, content, compression, and throttling. Build with `bun run build`
+  and apply the local migrations with `bun run db:migrate`. Audit cold
+  navigations with Lighthouse's default mobile settings and `--preset=desktop`.
+  Use a Brotli-capable preview to match production delivery. When serving the
+  built Worker with Wrangler locally, use `--infer-origin-from-routes=false`
+  and `--var ENVIRONMENT:development` so the analytics origin check sees the
+  loopback origin. Keep production origin checks enabled.
+- Audit the affected public HTML routes from `/sitemap.xml`. Include the full
+  sitemap when changing shared CSS, fonts, navigation, or hydration. Aim for
+  100 in every Lighthouse category on both devices. Save the reports and compare
+  LCP, CLS, and total blocking time even when the rounded scores match. Repeat
+  variable runs under the same conditions and report the range.
+- Keep critical text and layout available in SSR. Reserve space for media and
+  client-rendered controls, and preload fonts used in the first viewport when
+  late font loading shifts the layout. Keep CMS styles out of the public
+  startup bundle. Defer interaction-only code when the first interaction
+  stays responsive and cancellable. Use immutable caching for fingerprinted
+  build assets.
+- Check first interaction and focus restoration when deferring code. Verify
+  responsive layouts, reduced motion, accessible names, and text contrast
+  throughout animations and across themes. Check the console for hydration,
+  CSP, and resource errors. Keep CSP protections enabled.

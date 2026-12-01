@@ -152,7 +152,7 @@ export function FilterStrip<T extends string>({
 								aria-describedby={hintId}
 								aria-controls={resultsId}
 								className={cn(
-									"relative isolate h-auto min-h-11 min-w-fit flex-1 basis-auto scroll-mx-6 rounded-full! border-0 bg-transparent px-4! text-center text-[14px] font-medium whitespace-nowrap text-muted-foreground shadow-none",
+									"relative isolate h-auto min-h-11 min-w-fit flex-1 basis-auto scroll-mx-6 rounded-full! border-0 bg-transparent px-4! text-center text-[14px] font-medium whitespace-nowrap text-ink-soft shadow-none",
 									"transition-[color,transform,translate,scale] duration-200 ease-trace hover:bg-transparent hover:text-foreground active:scale-[.97]",
 									"aria-pressed:bg-transparent aria-pressed:text-foreground aria-pressed:shadow-none data-[pressed]:bg-transparent",
 									"focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",

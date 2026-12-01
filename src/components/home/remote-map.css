@@ -1,0 +1,107 @@
+.rmap-arc {
+	transition:
+		opacity 220ms var(--theme-ease),
+		stroke-width 220ms var(--theme-ease);
+}
+.rmap [data-armed] .rmap-arc {
+	stroke-dasharray: 1;
+	stroke-dashoffset: 1;
+}
+.rmap [data-armed] .rmap-destination {
+	scale: 0;
+}
+.rmap-destination,
+.rmap-ping {
+	transform-box: fill-box;
+	transform-origin: center;
+}
+.rmap [data-armed][data-entered] .rmap-arc {
+	animation: rmap-draw 900ms var(--theme-ease) var(--route-delay) both;
+}
+.rmap [data-armed][data-entered] .rmap-destination {
+	animation: rmap-arrive 240ms var(--theme-ease) calc(var(--route-delay) + 900ms) both;
+}
+.rmap-packet {
+	/* The hero dot's travel curve, so the packet reads mid-arc. */
+	animation: rmap-packet 900ms cubic-bezier(0.65, 0, 0.35, 1) both;
+	filter: drop-shadow(0 0 3px color-mix(in srgb, var(--theme-accent) 70%, transparent));
+}
+.rmap-ping {
+	opacity: 0;
+	animation: rmap-ping 600ms var(--theme-ease) 900ms forwards;
+}
+.rmap-row-dot {
+	transition: box-shadow 220ms var(--theme-ease);
+}
+.rmap-row[aria-pressed="true"] {
+	background: color-mix(in srgb, var(--theme-ink) 4%, transparent);
+}
+.rmap-row[aria-pressed="true"] .rmap-row-dot {
+	box-shadow: 0 0 0 3px var(--theme-accent-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+	.rmap-row:hover {
+		background: color-mix(in srgb, var(--theme-ink) 4%, transparent);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.rmap .rmap-arc,
+	.rmap-row-dot {
+		transition: none;
+	}
+	.rmap [data-armed][data-entered] .rmap-arc,
+	.rmap [data-armed] .rmap-arc {
+		animation: none;
+		stroke-dasharray: none;
+		stroke-dashoffset: 0;
+	}
+	.rmap [data-armed][data-entered] .rmap-destination,
+	.rmap [data-armed] .rmap-destination {
+		animation: none;
+		scale: 1;
+	}
+	.rmap :is(.rmap-packet, .rmap-ping) {
+		display: none;
+	}
+}
+@keyframes rmap-draw {
+	from {
+		stroke-dashoffset: 1;
+	}
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+@keyframes rmap-arrive {
+	from {
+		scale: 0;
+	}
+	to {
+		scale: 1;
+	}
+}
+@keyframes rmap-packet {
+	from {
+		stroke-dashoffset: 1.08;
+		opacity: 1;
+	}
+	/* The last dash spans 0.92–1 while it fades, with the preceding dash off the path. */
+	96% {
+		stroke-dashoffset: 0.16;
+		opacity: 1;
+	}
+	to {
+		stroke-dashoffset: 0.16;
+		opacity: 0;
+	}
+}
+@keyframes rmap-ping {
+	from {
+		opacity: 0.5;
+		scale: 1;
+	}
+	to {
+		opacity: 0;
+		scale: 2.75;
+	}
+}

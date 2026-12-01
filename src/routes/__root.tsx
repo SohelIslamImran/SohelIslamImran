@@ -24,6 +24,8 @@ import { buttonVariants } from "../components/ui/button";
 import { Kbd } from "../components/ui/portfolio";
 import { resolveCommittedRouteKey } from "../lib/route-focus";
 import { cn } from "../lib/utils";
+import geistLatin from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+import geistMonoLatin from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
 import "../styles/tailwind.css";
 
 // Flipped from a client effect once the root route has hydrated. Module scope is
@@ -51,6 +53,20 @@ export const Route = createRootRoute({
 			{ name: "format-detection", content: "telephone=no" },
 		],
 		links: [
+			{
+				rel: "preload",
+				as: "font",
+				type: "font/woff2",
+				href: geistLatin,
+				crossOrigin: "anonymous",
+			},
+			{
+				rel: "preload",
+				as: "font",
+				type: "font/woff2",
+				href: geistMonoLatin,
+				crossOrigin: "anonymous",
+			},
 			{ rel: "icon", href: "/favicon.ico", sizes: "32x32" },
 			{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
 			{ rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },

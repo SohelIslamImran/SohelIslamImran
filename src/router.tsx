@@ -1,3 +1,4 @@
+import "./lib/zod-config";
 import { createRouter } from "@tanstack/react-router";
 import { cmsHostRewrite } from "./lib/cms-host";
 import { routeTree } from "./routeTree.gen";
