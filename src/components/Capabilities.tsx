@@ -51,8 +51,11 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 	const hasSupports = count > 0;
 	// Odd steps take a support out. Even steps let the plate settle.
 	const demoOut = demoStep % 2 === 1;
+	const demoIndex = Math.floor(demoStep / 2);
 	const gone =
-		phase === "demonstrating" && !reducedMotion && demoOut ? Math.floor(demoStep / 2) : manualGone;
+		phase === "demonstrating" && !reducedMotion && demoOut && demoIndex < count
+			? demoIndex
+			: manualGone;
 
 	useEffect(() => {
 		const scene = sceneRef.current;
@@ -100,7 +103,11 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 	}, [phase, buildPlaced, count, reducedMotion]);
 
 	useEffect(() => {
-		if (phase !== "demonstrating" || reducedMotion || !hasSupports) return;
+		if (phase !== "demonstrating" || reducedMotion) return;
+		if (demoIndex >= count) {
+			setPhase("standing");
+			return;
+		}
 		const timer = window.setTimeout(
 			() => {
 				if (demoStep + 1 >= count * 2) setPhase("standing");
@@ -109,7 +116,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 			demoOut ? DEMO_HOLD_MS : DEMO_REST_MS,
 		);
 		return () => window.clearTimeout(timer);
-	}, [phase, reducedMotion, hasSupports, count, demoStep, demoOut]);
+	}, [phase, reducedMotion, count, demoStep, demoOut, demoIndex]);
 
 	if (!hasSupports) return null;
 
