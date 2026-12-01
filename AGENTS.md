@@ -63,13 +63,10 @@ Use the in-app browser for visual, responsive, keyboard, and reduced-motion QA.
 
 - For changes to public rendering, styles, assets, or hydration, compare the
   base and proposed production builds with the same Lighthouse and Chromium
-  versions, content, compression, and throttling. Build with `bun run build`
-  and apply the local migrations with `bun run db:migrate`. Audit cold
-  navigations with Lighthouse's default mobile settings and `--preset=desktop`.
-  Use a Brotli-capable preview to match production delivery. When serving the
-  built Worker with Wrangler locally, use `--infer-origin-from-routes=false`
-  and `--var ENVIRONMENT:development` so the analytics origin check sees the
-  loopback origin. Keep production origin checks enabled.
+  versions, content, compression, and throttling. Use the local setup below
+  to serve the built Worker and match production's Brotli delivery. Audit
+  cold navigations with Lighthouse's default mobile settings and
+  `--preset=desktop`. Keep production origin checks enabled.
 - Audit the affected public HTML routes from `/sitemap.xml`. Include the full
   sitemap when changing shared CSS, fonts, navigation, or hydration. Aim for
   100 in every Lighthouse category on both devices. Save the reports and compare
@@ -85,3 +82,24 @@ Use the in-app browser for visual, responsive, keyboard, and reduced-motion QA.
   responsive layouts, reduced motion, accessible names, and text contrast
   throughout animations and across themes. Check the console for hydration,
   CSP, and resource errors. Keep CSP protections enabled.
+
+From the repository root, build and start the local Worker against the migrated
+database.
+
+```sh
+bun run db:migrate
+bun run build
+bunx wrangler dev --config dist/server/wrangler.json \
+  --persist-to "$PWD/.wrangler/state" --ip 127.0.0.1 --port 4173 \
+  --infer-origin-from-routes=false --var ENVIRONMENT:development --var OWNER_EMAIL:
+```
+
+In another terminal, start the Brotli proxy with
+`node scripts/lighthouse-proxy.mjs`. Audit `http://127.0.0.1:4174` with
+Chrome or Chromium installed. The Worker flags keep analytics on the local
+origin and the preview signed out of owner routes.
+
+```sh
+bunx lighthouse@13.6.0 http://127.0.0.1:4174/ --output=html --output-path=./home-mobile.html
+bunx lighthouse@13.6.0 http://127.0.0.1:4174/ --preset=desktop --output=html --output-path=./home-desktop.html
+```

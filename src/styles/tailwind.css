@@ -4850,12 +4850,6 @@ html[data-xray] body {
 .hw-control[data-pending] {
 	border-style: dashed;
 }
-.hw[data-intro] .hw-control {
-	transition:
-		border-color 220ms var(--ease-trace),
-		background-color 220ms var(--ease-trace),
-		scale 220ms var(--ease-trace);
-}
 .hw-floor {
 	display: block;
 	height: 1px;

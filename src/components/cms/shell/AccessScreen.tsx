@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+// The CMS route imports this screen in both its normal and error paths.
+// Keep the shared CMS styles available to the whole route when splitting code.
 import "../../../styles/cms.css";
 import "../../../styles/cms/motion.css";
 import "../../../styles/cms/shell.css";
