@@ -10,8 +10,10 @@ const BUILD_STEP_MS = 320;
 /** The final support's landing effect lasts 380ms + 900ms. */
 const BUILD_SETTLE_MS = 1280;
 const BUILD_IN_VIEW = 0.6;
+const DEMO_HOLD_MS = 2600;
+const DEMO_REST_MS = 1300;
 
-type Phase = "standing" | "armed" | "building";
+type Phase = "standing" | "waiting" | "armed" | "building" | "demonstrating";
 
 /**
  * How I work, as one object anyone can read: a plate ("Your product") resting
@@ -23,7 +25,8 @@ type Phase = "standing" | "armed" | "building";
  * - The supports' labels are toggle buttons (aria-pressed), one out at a time.
  * - On their first entrance, the supports rise from the floor one by one, with
  *   an impact line per landing and a sweep across the plate at the end.
- * - Once built, the object keeps the visitor's selection across scrolls.
+ * - After the build, each support comes out and goes back once, in order.
+ * - A visitor's selection ends playback and persists across scrolls.
  * - Every readout is in the server HTML (stacked in one cell, so the height
  *   never changes), and the server HTML shows the finished object.
  */
@@ -34,17 +37,25 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 	const reducedMotion = usePrefersReducedMotion();
 	const pointerFine = usePointerFine();
 	const [goneId, setGoneId] = useState<string | null>(null);
-	const gone = supports.findIndex((support) => support.id === goneId);
-	if (goneId !== null && gone < 0) setGoneId(null);
+	const manualGone = supports.findIndex((support) => support.id === goneId);
+	if (goneId !== null && manualGone < 0) setGoneId(null);
 	const [hovered, setHovered] = useState<string | null>(null);
 	const [phase, setPhase] = useState<Phase>("standing");
 	const [buildPlaced, setBuildPlaced] = useState(0);
+	const [demoStep, setDemoStep] = useState(0);
 	const [buildSkipped, setBuildSkipped] = useState(false);
 	const [announce, setAnnounce] = useState(false);
 	const sceneRef = useRef<HTMLDivElement>(null);
 	const checkedScene = useRef(false);
 	const controlRefs = useRef(new Map<string, HTMLButtonElement>());
 	const hasSupports = count > 0;
+	// Odd steps take a support out. Even steps let the plate settle.
+	const demoOut = demoStep % 2 === 1;
+	const demoIndex = Math.floor(demoStep / 2);
+	const gone =
+		phase === "demonstrating" && !reducedMotion && demoOut && demoIndex < count
+			? demoIndex
+			: manualGone;
 
 	useEffect(() => {
 		const scene = sceneRef.current;
@@ -55,18 +66,20 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 		if (checkedScene.current) return;
 		checkedScene.current = true;
 		if (prefersReducedMotion() || typeof IntersectionObserver === "undefined") return;
-		if (scene.getBoundingClientRect().top >= window.innerHeight) setPhase("armed");
+		setPhase(scene.getBoundingClientRect().top >= window.innerHeight ? "armed" : "waiting");
 	}, [hasSupports]);
 
 	useEffect(() => {
 		const scene = sceneRef.current;
-		if (!scene || phase !== "armed" || reducedMotion) return;
+		if (!scene || (phase !== "armed" && phase !== "waiting") || reducedMotion) return;
 		const observer = new IntersectionObserver(
 			([entry]) => {
 				if (!entry || entry.intersectionRatio < BUILD_IN_VIEW) return;
 				observer.disconnect();
-				const nextPhase = prefersReducedMotion() ? "standing" : "building";
-				setPhase((current) => (current === "armed" ? nextPhase : current));
+				const nextPhase = phase === "armed" ? "building" : "demonstrating";
+				setPhase((current) =>
+					current === phase ? (prefersReducedMotion() ? "standing" : nextPhase) : current,
+				);
 			},
 			{ threshold: BUILD_IN_VIEW },
 		);
@@ -84,21 +97,37 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 			buildPlaced === 0 ? BUILD_START_MS : buildPlaced < count ? BUILD_STEP_MS : BUILD_SETTLE_MS;
 		const timer = window.setTimeout(() => {
 			if (buildPlaced < count) setBuildPlaced(buildPlaced + 1);
-			else setPhase("standing");
+			else setPhase("demonstrating");
 		}, delay);
 		return () => window.clearTimeout(timer);
 	}, [phase, buildPlaced, count, reducedMotion]);
 
+	useEffect(() => {
+		if (phase !== "demonstrating" || reducedMotion) return;
+		if (demoIndex >= count) {
+			setPhase("standing");
+			return;
+		}
+		const timer = window.setTimeout(
+			() => {
+				if (demoStep + 1 >= count * 2) setPhase("standing");
+				else setDemoStep(demoStep + 1);
+			},
+			demoOut ? DEMO_HOLD_MS : DEMO_REST_MS,
+		);
+		return () => window.clearTimeout(timer);
+	}, [phase, reducedMotion, count, demoStep, demoOut, demoIndex]);
+
 	if (!hasSupports) return null;
 
 	const takeOver = () => {
-		setBuildSkipped(phase !== "standing");
+		setBuildSkipped(phase === "armed" || phase === "building");
 		setPhase("standing");
 		setAnnounce(true);
 	};
 	const toggle = (id: string) => {
 		takeOver();
-		setGoneId((value) => (value === id ? null : id));
+		setGoneId(supports[gone]?.id === id ? null : id);
 	};
 	const restore = () => {
 		takeOver();
@@ -107,7 +136,8 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 		if (goneId !== null) controlRefs.current.get(goneId)?.focus();
 	};
 
-	const placed = reducedMotion || phase === "standing" ? count : buildPlaced;
+	const placed =
+		!reducedMotion && (phase === "armed" || phase === "building") ? buildPlaced : count;
 	const building = placed < count;
 	// While building, the plate pivots on its supported (left) end and sags
 	// toward the right, less with every support that lands.
@@ -315,13 +345,13 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 					<button
 						type="button"
 						onClick={restore}
-						tabIndex={gone >= 0 ? 0 : -1}
-						aria-hidden={gone < 0 || undefined}
+						tabIndex={manualGone >= 0 ? 0 : -1}
+						aria-hidden={manualGone < 0 || undefined}
 						className={cn(
 							"hw-restore inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-[13px] font-medium text-ink-soft pointer-fine:hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-							gone < 0 && "pointer-events-none",
+							manualGone < 0 && "pointer-events-none",
 						)}
-						data-on={gone >= 0 ? "" : undefined}
+						data-on={manualGone >= 0 ? "" : undefined}
 					>
 						<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="size-3.5">
 							<path
