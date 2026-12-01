@@ -17,7 +17,16 @@ const uuid = z.uuidv4();
 const host = z.string().max(253).toLowerCase().regex(analyticsHostnamePattern);
 const eventFields = { event_id: uuid };
 const common = { path: z.string().min(1).max(2048), tab_id: uuid };
+const vitalsSchema = z.strictObject({
+	kind: z.literal("vital"),
+	route: z.enum(["/", "/work", "/work/$slug", "/story", "/resume", "/links", "/field-notes"]),
+	release: z.string().regex(/^[a-f0-9]{40}$/u),
+	metric: z.enum(["LCP", "INP", "CLS"]),
+	value: z.number().min(0).max(86_400_000),
+	target: z.enum(["input", "button", "a", "img", "h1", "other"]),
+});
 const eventSchema = z.union([
+	vitalsSchema,
 	z.strictObject({
 		...common,
 		...eventFields,
@@ -46,7 +55,7 @@ const eventSchema = z.union([
 	z.strictObject({ ...common, kind: z.literal("heartbeat") }),
 ]);
 
-type Event = z.infer<typeof eventSchema>;
+type Event = Exclude<z.infer<typeof eventSchema>, z.infer<typeof vitalsSchema>>;
 type CollectorEnvironment = {
 	DB?: D1Database;
 	APP_ORIGIN?: string;
@@ -342,6 +351,10 @@ export async function collectAnalytics(
 	}
 	const event = await readEvent(request);
 	if (typeof event === "number") return respond(event);
+	if (event.kind === "vital") {
+		console.log(event);
+		return respond(204);
+	}
 	const path = canonicalAnalyticsPath(event.path);
 	if (!path) return respond(400);
 	if (!env.DB) return respond(503);

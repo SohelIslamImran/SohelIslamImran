@@ -5,6 +5,9 @@ import { routeTree } from "./routeTree.gen";
 export function getRouter() {
 	return createRouter({
 		routeTree,
+		defaultPreload: "intent",
+		defaultPreloadDelay: 50,
+		defaultPreloadStaleTime: 0,
 		scrollRestoration: true,
 		scrollRestorationBehavior: "instant",
 		defaultViewTransition: false,

@@ -1,6 +1,6 @@
 import { Counter } from "./TextFields";
 import { AnimatePresence, Reorder } from "motion/react";
-import { memo, useCallback, useRef, useState, type ComponentType } from "react";
+import { memo, useCallback, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { MAX_COLLECTION_ITEMS } from "../../../lib/validation";
 import { cn } from "../../../lib/utils";
 import { useChangedAt, useDraftSelector, useDraftStore, useIssuesAt } from "../draft/context";
@@ -46,7 +46,9 @@ export function RepeaterField<T extends object>({
 	const removals = usePendingRemovals<T>(path, max);
 	const { keys, move: moveRow, insert: insertRow, remove: removeRow } = removals;
 	const keysRef = useRef(keys);
-	keysRef.current = keys;
+	useLayoutEffect(() => {
+		keysRef.current = keys;
+	}, [keys]);
 	const reorderFeedback = useReorderFeedback();
 	const { markMoved, startDrag, endDrag } = reorderFeedback;
 	const handleDragEnd = useCallback(() => endDrag(keysRef.current), [endDrag]);

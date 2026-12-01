@@ -1,3 +1,4 @@
+import "@/styles/story-notes.css";
 import { useRef, type CSSProperties } from "react";
 import { PortfolioImage } from "../../PortfolioImage";
 import { useDepthTilt } from "../../work/useDepthTilt";

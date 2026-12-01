@@ -104,3 +104,53 @@ bun run build
 ```
 
 `bun run check` runs Oxlint and Oxfmt. These checks do not replace browser QA or a remote Cloudflare status review.
+
+### Renderer and performance
+
+React DOM is the default. Build the browser-only Redact candidate with
+`PORTFOLIO_RENDERER=redact bun run build`. Both builds use React Compiler 1.0.0
+and the same React DOM server renderer. Use the pinned Bun package version in
+`package.json` (the canary binary reports its own development version).
+
+To measure a production build, install Chromium with
+`bun run playwright install chromium`, run `bun run db:migrate`, and start
+`bun run preview --host 127.0.0.1 --port 4173`. Run
+`PERF_TRACE=/tmp/cold-entry.zip bun run perf` in another terminal. Repeat with
+the other renderer from the same revision and compare the home p75 readings.
+The replay uses the published seed and independent Chromium contexts with 4×
+CPU throttling. The usable-content measurement ends when the search input can
+accept input. The input measurement uses Event Timing during palette filtering.
+The warm-navigation measurement covers a repeat trip from Home to Work.
+
+Budgets apply to the union of same-origin JS and CSS requested before the first
+interaction, assets referenced by the document, and static Vite manifest
+dependencies. Route-specific JS excludes the entry's static dependency closure.
+CSS includes the emitted stylesheets and inline style blocks. Each external
+asset is compressed once with Brotli quality 11 for accounting.
+
+For one interaction in a production preview, run
+`bun run react-doctor scan "$PREVIEW_URL" --trace-out interaction.json.gz`.
+Reproduce the interaction once, then press Enter to stop recording.
+
+Ten percent of eligible public documents report LCP, INP, and CLS through the
+first-party analytics collector. Worker logs contain the metric, value,
+document route template, build commit, and a coarse element type. Analytics
+opt-out and Do Not Track apply. Review each release's field p75 against LCP
+≤ 2.5 s, INP ≤ 200 ms, and CLS ≤ 0.1. The separate warm-navigation target
+is ≤ 200 ms in the browser replay.
+
+Public route loaders share the hydrated published snapshot for 30 seconds.
+TanStack Router retains route-specific loader results and revalidates stale
+matches in the background. Reconnect invalidates the public snapshot and
+matches. Returning to a stale tab or restoring it from the browser back-forward
+cache does the same. The published RPC reads D1 when called. Owner routes have
+their own cache and mutation lifecycle.
+
+Successful public document responses can be shared at the edge for up to 30
+seconds and must be revalidated by the browser. A publish is visible to the
+next uncached read. Tabs and edge caches refresh within their respective
+freshness windows as visitors return or navigate. This policy does not depend
+on a Workers Cache binding or a global purge. The service worker keeps a standalone offline fallback in Cache Storage. It does not cache live HTML, media, or API responses.
+
+Run `bun run test:pwa` against the production preview to check installation,
+keyboard navigation from the hydrated snapshot, offline fallback, and recovery.

@@ -1,3 +1,4 @@
+import "@/styles/capabilities.css";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import type { CapabilityContent } from "../types/content";
 import { prefersReducedMotion, usePointerFine, usePrefersReducedMotion } from "@/components/motion";

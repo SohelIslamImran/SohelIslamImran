@@ -188,11 +188,8 @@ export function UndoRemovalHost({ children }: { children: ReactNode }) {
 	}, [expanded, hovered, total]);
 
 	const toggleExpanded = useCallback(() => {
-		setExpanded((current) => {
-			const next = !current;
-			if (next) setHovered(false);
-			return next;
-		});
+		setExpanded((current) => !current);
+		setHovered(false);
 	}, []);
 
 	return (

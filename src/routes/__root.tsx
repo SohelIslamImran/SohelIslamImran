@@ -12,13 +12,20 @@ import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import { Beacon } from "../components/analytics/Beacon";
 import { railBootScript } from "../components/cms/shell/rail-preference";
 import { accentBootScript, themeColors } from "../components/AccentSwitcher";
-import { CommandPaletteProvider, useCommandPalette } from "../components/chrome/CommandPalette";
+import {
+	CommandPaletteProvider,
+	useCommandPalette,
+} from "../components/chrome/CommandPaletteProvider";
 import { NavDock } from "../components/chrome/NavDock";
 import { RouteProgress } from "../components/chrome/RouteProgress";
+import { registerPublicServiceWorker } from "../components/chrome/service-worker";
 import { SiteFooter } from "../components/chrome/SiteFooter";
 import { NotFoundPrompt } from "../components/chrome/NotFoundPrompt";
 import { suggestDestinations } from "../components/chrome/lost-routes";
-import { usePublicContent } from "../components/chrome/public-content";
+import {
+	usePublicContent,
+	usePublishedContentLifecycle,
+} from "../components/chrome/public-content";
 import { TraceStack, type TraceStackLayer } from "../components/chrome/StatusScene";
 import { buttonVariants } from "../components/ui/button";
 import { Kbd } from "../components/ui/portfolio";
@@ -84,6 +91,7 @@ function RootComponent() {
 		hasHydratedRootRoute = true;
 	}, []);
 	useRouteViewTransitions();
+	usePublishedContentLifecycle(!isCmsRoute);
 
 	if (isCmsRoute) {
 		return (
@@ -359,6 +367,9 @@ function RouteOutlet({ focusOnClientNavigation }: { focusOnClientNavigation: boo
 }
 
 function RootDocument({ children, cms }: Readonly<{ children: ReactNode; cms?: boolean }>) {
+	useEffect(() => {
+		if (!cms) return registerPublicServiceWorker();
+	}, [cms]);
 	return (
 		<html lang="en" suppressHydrationWarning>
 			<head>

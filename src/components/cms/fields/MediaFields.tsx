@@ -2,7 +2,7 @@ import { Counter } from "./TextFields";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
 import { AnimatePresence, Reorder } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { listMedia } from "../../../server/cms-history.functions";
 import type { MediaAsset } from "../../../types/content";
 import {
@@ -253,7 +253,9 @@ export function MediaIdsField({ path }: { path: string }) {
 	const removals = usePendingRemovals<string>(path, MAX_TRAVEL_MEDIA, sameValue);
 	const { keys } = removals;
 	const keysRef = useRef(keys);
-	keysRef.current = keys;
+	useLayoutEffect(() => {
+		keysRef.current = keys;
+	}, [keys]);
 	const reorderFeedback = useReorderFeedback();
 	const move = (from: number, to: number) => {
 		if (from === to || to < 0 || to >= ids.length) return;

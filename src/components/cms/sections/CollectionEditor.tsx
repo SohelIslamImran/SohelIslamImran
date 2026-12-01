@@ -121,7 +121,9 @@ export function CollectionEditor<T extends { id: string }>({
 	const removals = usePendingRemovals<T>(path, MAX_COLLECTION_ITEMS, sameRow);
 	const { keys: rowKeys, move: moveRow } = removals;
 	const rowKeysRef = useRef(rowKeys);
-	rowKeysRef.current = rowKeys;
+	useLayoutEffect(() => {
+		rowKeysRef.current = rowKeys;
+	}, [rowKeys]);
 	const reorderFeedback = useReorderFeedback();
 	const { markMoved, startDrag, endDrag } = reorderFeedback;
 	const handleDragEnd = useCallback(() => endDrag(rowKeysRef.current), [endDrag]);

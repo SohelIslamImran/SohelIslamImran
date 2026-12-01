@@ -382,7 +382,7 @@ function PublishConfirmDialogBody({
 						) : authExpired ? (
 							<a
 								ref={signInRef}
-								href={new URL("/", window.location.origin).href}
+								href="/"
 								target="_blank"
 								rel="noopener"
 								onClick={() => {

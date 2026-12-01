@@ -1,0 +1,7 @@
+/sw.js
+  Cache-Control: no-cache
+/offline.html
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex
+/site.webmanifest
+  Cache-Control: no-cache

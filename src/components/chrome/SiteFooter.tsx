@@ -6,7 +6,7 @@ import { TraceLine } from "../motion/TraceLine";
 import { Kbd, MonoLabel, StatusDot } from "../ui/portfolio";
 import { buttonVariants } from "../ui/button";
 import { cn } from "@/lib/utils";
-import { useCommandPalette } from "./CommandPalette";
+import { useCommandPalette } from "./CommandPaletteProvider";
 import { ArrowRightIcon } from "./icons";
 import { useRoutePublicContent } from "./public-content";
 import { TraceStack } from "./StatusScene";
@@ -193,22 +193,27 @@ export function SiteFooter() {
 						<MonoLabel className="mb-3 block">Site</MonoLabel>
 						<ul className="m-0 grid list-none p-0">
 							<li>
-								<Link to="/" className={footerLinkClassName}>
+								<Link preload={false} to="/" className={footerLinkClassName}>
 									Home
 								</Link>
 							</li>
 							<li>
-								<Link to="/work" search={{ group: "all" }} className={footerLinkClassName}>
+								<Link
+									preload={false}
+									to="/work"
+									search={{ group: "all" }}
+									className={footerLinkClassName}
+								>
 									Work
 								</Link>
 							</li>
 							<li>
-								<Link to="/story" className={footerLinkClassName}>
+								<Link preload={false} to="/story" className={footerLinkClassName}>
 									Story
 								</Link>
 							</li>
 							<li>
-								<Link to="/resume" className={footerLinkClassName}>
+								<Link preload={false} to="/resume" className={footerLinkClassName}>
 									Résumé
 								</Link>
 							</li>
@@ -218,12 +223,17 @@ export function SiteFooter() {
 						<MonoLabel className="mb-3 block">More</MonoLabel>
 						<ul className="m-0 grid list-none p-0">
 							<li>
-								<Link to="/links" search={{ kind: "all" }} className={footerLinkClassName}>
+								<Link
+									preload={false}
+									to="/links"
+									search={{ kind: "all" }}
+									className={footerLinkClassName}
+								>
 									Links
 								</Link>
 							</li>
 							<li>
-								<Link to="/field-notes" className={footerLinkClassName}>
+								<Link preload={false} to="/field-notes" className={footerLinkClassName}>
 									Field notes
 								</Link>
 							</li>

@@ -1,3 +1,4 @@
+import "@/styles/home.css";
 import { useRef, type CSSProperties } from "react";
 import type { HeroContent, IdentityContent } from "../../types/content";
 import { Magnetic } from "@/components/motion";

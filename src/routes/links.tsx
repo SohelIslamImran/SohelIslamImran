@@ -5,7 +5,7 @@ import { usePrefersReducedMotion } from "../components/motion/hooks";
 import { CopyButton } from "../components/motion/CopyButton";
 import { LinkIcon } from "../components/LinkIcon";
 import { LinksFilter, linkKindLabels, linkKinds, type LinkKind } from "../components/LinksFilter";
-import { getPublishedContent } from "../server/content";
+import { getPublishedContent, publicContentFreshnessMs } from "../server/content";
 import { pageHead } from "../lib/seo";
 import { linksSearchSchema } from "../lib/search";
 import { EMPTY_PORTFOLIO_CONTENT, type ProfileLinkContent } from "../types/content";
@@ -24,6 +24,7 @@ import {
 
 export const Route = createFileRoute("/links")({
 	validateSearch: linksSearchSchema,
+	staleTime: publicContentFreshnessMs,
 	loader: getPublishedContent,
 	head: ({ loaderData }) => {
 		const c = loaderData ?? EMPTY_PORTFOLIO_CONTENT;

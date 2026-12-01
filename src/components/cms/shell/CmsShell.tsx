@@ -1,3 +1,4 @@
+import "@/styles/cms-entry.css";
 /**
  * Control Plane CMS Shell:
  * - Skip link + exactly one `<main id="main-content" tabIndex={-1}>`
@@ -955,7 +956,7 @@ function SessionBanners({
 										) : (
 											<a
 												ref={signInRef}
-												href={new URL("/", window.location.origin).href}
+												href="/"
 												target="_blank"
 												rel="noopener"
 												onClick={() => {

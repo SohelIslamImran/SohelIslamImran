@@ -1,0 +1,56 @@
+name: Portfolio checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --global "bun@${BUN_VERSION}"
+        env:
+          BUN_VERSION: 1.4.5-canary.20261201.1
+      - run: bun ci
+      - run: bun lint
+      - run: bun fmt --check
+      - run: bun check
+      - run: bun run typecheck
+      - run: bun run test
+      - if: github.event_name == 'pull_request'
+        run: bun run react-doctor --scope changed --base "$PR_BASE" --blocking warning --no-score --no-supply-chain --yes
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+      - run: bun run build
+      - run: bun run playwright install --with-deps chromium
+      - run: bun run db:migrate
+      - name: Replay public routes and check Brotli budgets
+        run: |
+          bun run preview --host 127.0.0.1 --port 4173 --strictPort &
+          preview=$!
+          trap 'kill "$preview"' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent "$PREVIEW_URL" > /dev/null; then break; fi
+            sleep 1
+          done
+          bun run test:pwa
+          bun run perf
+        env:
+          PREVIEW_URL: http://127.0.0.1:4173
+          PERF_TRACE: cold-entry.zip
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cold-entry
+          path: cold-entry.zip
+          if-no-files-found: ignore

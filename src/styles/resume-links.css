@@ -1,0 +1,879 @@
+@reference "./tailwind.css";
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../components/pages/resume";
+@source "../components/pages/links";
+
+/* depth pass: resume+links */
+@media screen {
+	/* ── Résumé: a sheet resting on two others ─────────────────────────── */
+	[data-slot="resume-desk"] {
+		--sheet-radius: 22px;
+		isolation: isolate;
+		margin-bottom: 28px;
+	}
+	[data-slot="resume-desk"] > [data-sheet] {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		border: 1px solid var(--theme-line);
+		border-radius: var(--sheet-radius);
+		box-shadow: 0 20px 50px -34px var(--theme-shadow-strong);
+		transition: transform 800ms var(--theme-ease);
+	}
+	[data-slot="resume-desk"] > [data-sheet="2"] {
+		background: color-mix(in srgb, var(--theme-surface-solid) 97%, var(--theme-ink));
+		transform: translate(calc(9px + var(--pt-x, 0) * -16px), calc(11px + var(--pt-y, 0) * -10px))
+			rotate(calc(0.55deg + var(--pt-x, 0) * 0.9deg));
+	}
+	[data-slot="resume-desk"] > [data-sheet="3"] {
+		background: color-mix(in srgb, var(--theme-surface-solid) 93%, var(--theme-ink));
+		transform: translate(calc(-7px + var(--pt-x, 0) * -26px), calc(21px + var(--pt-y, 0) * -16px))
+			rotate(calc(-0.9deg + var(--pt-x, 0) * -1.4deg));
+	}
+	[data-slot="resume-desk"][data-tilting] > [data-sheet] {
+		transition-duration: 260ms;
+	}
+	[data-slot="resume-sheet"] {
+		isolation: isolate;
+		border: 1px solid var(--theme-line);
+		border-radius: var(--sheet-radius);
+		background: var(--theme-surface-solid);
+		padding: clamp(22px, 5.2vw, 64px) clamp(18px, 5.6vw, 72px) clamp(28px, 5.6vw, 72px);
+		box-shadow:
+			inset 0 1px 0 var(--theme-highlight),
+			0 1px 2px var(--theme-shadow-soft),
+			0 30px 80px -40px var(--theme-shadow-strong),
+			0 12px 28px -18px var(--theme-shadow);
+		transition:
+			transform 420ms var(--theme-ease),
+			box-shadow 420ms var(--theme-ease);
+		animation: resume-settle 900ms var(--theme-ease) backwards;
+	}
+	[data-sheet-light] {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		border-radius: inherit;
+		pointer-events: none;
+		opacity: 0;
+		background: radial-gradient(
+			620px circle at var(--pt-lx, 50%) var(--pt-ly, 0%),
+			color-mix(in srgb, var(--theme-accent) 5%, transparent),
+			transparent 70%
+		);
+		transition: opacity 500ms var(--theme-ease);
+	}
+	[data-slot="resume-desk"][data-tilting] [data-sheet-light] {
+		opacity: 1;
+	}
+	/* Print: the sheet lifts off the stack for a beat before the dialog opens. */
+	[data-slot="resume-desk"][data-printing] [data-slot="resume-sheet"] {
+		transform: translateY(-10px);
+		box-shadow:
+			inset 0 1px 0 var(--theme-highlight),
+			0 2px 4px var(--theme-shadow-soft),
+			0 44px 100px -40px var(--theme-shadow-strong);
+	}
+	[data-slot="resume-desk"][data-printing] > [data-sheet="2"] {
+		transform: translate(14px, 16px) rotate(1.4deg);
+	}
+	[data-slot="resume-desk"][data-printing] > [data-sheet="3"] {
+		transform: translate(-12px, 28px) rotate(-2deg);
+	}
+	[data-page="resume"] [data-status="lifting"] [data-paper] {
+		animation: resume-paper 340ms var(--theme-ease) both;
+	}
+	@keyframes resume-settle {
+		from {
+			transform: translateY(18px) scale(0.992);
+		}
+	}
+	@keyframes resume-paper {
+		to {
+			translate: 0 3px;
+		}
+	}
+
+	/* Roles at one company share a rail; the newest node is lit. */
+	[data-slot="resume-roles"] [data-slot="resume-node"] {
+		display: none;
+	}
+	[data-slot="resume-roles"][data-multi] {
+		position: relative;
+		padding-left: 22px;
+	}
+	[data-slot="resume-roles"][data-multi]::before {
+		content: "";
+		position: absolute;
+		top: 12px;
+		bottom: 12px;
+		left: 4px;
+		width: 1px;
+		background: linear-gradient(var(--theme-accent-line), var(--theme-line-strong) 60%);
+	}
+	[data-slot="resume-roles"][data-multi] [data-slot="resume-node"] {
+		display: block;
+		position: absolute;
+		top: 8px;
+		left: -22px;
+		width: 9px;
+		height: 9px;
+		border: 1.5px solid var(--theme-accent-line);
+		border-radius: 999px;
+		background: var(--theme-surface-solid);
+	}
+	[data-slot="resume-roles"][data-multi] > li:first-child [data-slot="resume-node"] {
+		background: var(--theme-accent-line);
+		box-shadow: 0 0 0 4px var(--theme-accent-soft);
+	}
+	[data-slot="resume-bullet"] {
+		position: relative;
+		padding-left: 14px;
+	}
+	[data-slot="resume-bullet"]::before {
+		content: "";
+		position: absolute;
+		top: 0.72em;
+		left: 0;
+		width: 5px;
+		height: 1px;
+		background: var(--theme-line-strong);
+	}
+
+	/* Skill highlight: matches glow softly. Everything else keeps full text
+	   contrast; fading it would drop body text below AA. */
+	[data-page="resume"] [data-slot="resume-entry"],
+	[data-page="resume"] [data-slot="resume-side-entry"] {
+		transition:
+			opacity 260ms var(--theme-ease),
+			background-color 260ms var(--theme-ease),
+			box-shadow 260ms var(--theme-ease);
+	}
+	[data-page="resume"] [data-skill-state="match"] {
+		background: color-mix(in srgb, var(--theme-accent) 6%, transparent);
+		box-shadow: 0 0 0 12px color-mix(in srgb, var(--theme-accent) 6%, transparent);
+	}
+	[data-page="resume"] mark[data-skill-mark] {
+		border-radius: 4px;
+		background: color-mix(in srgb, var(--theme-accent) 20%, transparent);
+		color: var(--theme-ink);
+		box-decoration-break: clone;
+		-webkit-box-decoration-break: clone;
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-accent) 20%, transparent);
+	}
+	[data-page="resume"] [data-token][data-hit] {
+		color: var(--theme-accent-text);
+		text-decoration: underline 1.5px;
+		text-underline-offset: 3px;
+	}
+	[data-slot="resume-skill"] > button {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		min-height: 28px;
+		padding: 0 9px;
+		border: 1px solid var(--theme-line);
+		border-radius: 999px;
+		background: var(--theme-surface-solid);
+		color: var(--theme-ink-soft);
+		font-size: 12.5px;
+		font-weight: 500;
+		cursor: pointer;
+		transition:
+			color 200ms var(--theme-ease),
+			background-color 200ms var(--theme-ease),
+			border-color 200ms var(--theme-ease),
+			opacity 260ms var(--theme-ease),
+			translate 200ms var(--theme-ease),
+			scale 160ms var(--theme-ease);
+	}
+	[data-slot="resume-skill"] > button[data-later] {
+		border-style: dashed;
+		color: var(--theme-muted);
+	}
+	[data-slot="resume-skill-layer"] h3 {
+		transition: color 260ms var(--theme-ease);
+	}
+	@media screen {
+		[data-slot="resume-skill-layer"][data-later] h3 {
+			color: var(--theme-muted);
+		}
+	}
+	[data-slot="resume-skill-layer"] path {
+		transition:
+			fill 260ms var(--theme-ease),
+			stroke 260ms var(--theme-ease);
+	}
+
+	/* The year scrubber: a real range input, styled as a trace. */
+	[data-slot="resume-years"] input[type="range"] {
+		--thumb: 18px;
+		display: block;
+		width: 100%;
+		height: 28px;
+		margin: 2px 0 0;
+		background: transparent;
+		cursor: pointer;
+		appearance: none;
+		-webkit-appearance: none;
+	}
+	[data-slot="resume-years"] input[type="range"]::-webkit-slider-runnable-track {
+		height: 4px;
+		border-radius: 999px;
+		background: linear-gradient(
+			90deg,
+			var(--theme-accent) calc(var(--fill) * 100%),
+			var(--theme-line-strong) calc(var(--fill) * 100%)
+		);
+	}
+	[data-slot="resume-years"] input[type="range"]::-moz-range-track {
+		height: 4px;
+		border-radius: 999px;
+		background: linear-gradient(
+			90deg,
+			var(--theme-accent) calc(var(--fill) * 100%),
+			var(--theme-line-strong) calc(var(--fill) * 100%)
+		);
+	}
+	[data-slot="resume-years"] input[type="range"]::-webkit-slider-thumb {
+		width: var(--thumb);
+		height: var(--thumb);
+		margin-top: calc((4px - var(--thumb)) / 2);
+		border: 2px solid var(--theme-surface-solid);
+		border-radius: 999px;
+		background: var(--theme-accent);
+		box-shadow:
+			0 0 0 1px var(--theme-accent-line),
+			0 4px 10px -4px var(--theme-accent-shadow);
+		appearance: none;
+		-webkit-appearance: none;
+		transition: scale 160ms var(--theme-ease);
+	}
+	[data-slot="resume-years"] input[type="range"]::-moz-range-thumb {
+		width: var(--thumb);
+		height: var(--thumb);
+		border: 2px solid var(--theme-surface-solid);
+		border-radius: 999px;
+		background: var(--theme-accent);
+		box-shadow: 0 0 0 1px var(--theme-accent-line);
+	}
+	[data-slot="resume-years"] input[type="range"]:active::-webkit-slider-thumb {
+		scale: 1.15;
+	}
+	[data-slot="resume-years"] input[type="range"]:focus-visible {
+		outline: 2px solid var(--theme-focus);
+		outline-offset: 1px;
+		border-radius: 8px;
+	}
+	[data-slot="resume-years-ticks"] {
+		position: relative;
+		height: 14px;
+		margin: 0 calc(var(--thumb, 18px) / 2);
+		font-family: var(--font-mono);
+		font-size: 10px;
+		line-height: 14px;
+		font-variant-numeric: tabular-nums;
+		color: var(--theme-muted);
+	}
+	[data-slot="resume-years-ticks"] > span {
+		position: absolute;
+		left: calc(var(--at) * 100%);
+		translate: -50% 0;
+		transition: color 200ms var(--theme-ease);
+	}
+	[data-slot="resume-years-ticks"] > span[data-on] {
+		color: var(--theme-ink-soft);
+	}
+	@media (pointer: coarse) {
+		[data-slot="resume-years"] input[type="range"] {
+			--thumb: 24px;
+			height: 40px;
+		}
+	}
+	/* Roles and projects against the chosen year. */
+	/* Not yet started at the chosen year: a dashed frame, like the dashed
+	   skills above, with the text left at full contrast. */
+	[data-page="resume"] [data-era="later"] {
+		border-radius: 6px;
+		outline: 1px dashed var(--theme-line-strong);
+		outline-offset: 11px;
+	}
+	[data-page="resume"] [data-era="now"]:not([data-skill-state]) {
+		background: color-mix(in srgb, var(--theme-accent) 5%, transparent);
+		box-shadow: 0 0 0 12px color-mix(in srgb, var(--theme-accent) 5%, transparent);
+	}
+	@media (min-width: 1024px) {
+		/* When the skills column is taller than the viewport it scrolls, and the
+		   one-line readout stays pinned under the dock so a hovered skill is explained. */
+		[data-slot="resume-skills"][data-unpinned] [data-slot="resume-skill-readout-slot"] {
+			position: sticky;
+			top: calc(var(--dock-space-top) + 12px);
+			z-index: 2;
+			margin-block: -6px;
+			padding-block: 6px;
+			background: var(--theme-surface-solid);
+		}
+		/* While pinned, a solid band runs from the viewport top down to the readout
+		   (nothing scrolls through the gap under the dock), and a short fade below
+		   it lets the chips slip away instead of being cut. */
+		[data-slot="resume-skills"][data-unpinned]
+			[data-slot="resume-skill-readout-slot"][data-stuck]::before,
+		[data-slot="resume-skills"][data-unpinned]
+			[data-slot="resume-skill-readout-slot"][data-stuck]::after {
+			content: "";
+			position: absolute;
+			inset-inline: -12px;
+			pointer-events: none;
+		}
+		[data-slot="resume-skills"][data-unpinned]
+			[data-slot="resume-skill-readout-slot"][data-stuck]::before {
+			bottom: 100%;
+			height: calc(var(--dock-space-top) + 12px);
+			background: var(--theme-surface-solid);
+		}
+		[data-slot="resume-skills"][data-unpinned]
+			[data-slot="resume-skill-readout-slot"][data-stuck]::after {
+			top: 100%;
+			height: 24px;
+			border-top: 1px solid var(--theme-line);
+			background: linear-gradient(
+				to bottom,
+				var(--theme-surface-solid),
+				color-mix(in srgb, var(--theme-surface-solid) 0%, transparent)
+			);
+		}
+	}
+	[data-slot="resume-skill"] > button:active {
+		scale: 0.96;
+	}
+	[data-slot="resume-skill"] > button[aria-pressed="true"] {
+		border-color: transparent;
+		background: var(--theme-accent);
+		color: var(--theme-accent-foreground);
+	}
+	[data-slot="resume-skill"] [data-count] {
+		display: inline-grid;
+		place-items: center;
+		min-width: 17px;
+		height: 17px;
+		padding: 0 4px;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--theme-ink) 7%, transparent);
+		color: var(--theme-muted);
+		font-family: var(--font-mono);
+		font-size: 10px;
+		font-variant-numeric: tabular-nums;
+	}
+	[data-slot="resume-skill"] > button[aria-pressed="true"] [data-count] {
+		background: color-mix(in srgb, var(--theme-accent-foreground) 22%, transparent);
+		color: var(--theme-accent-foreground);
+	}
+	@media (hover: hover) and (pointer: fine) {
+		/* No lift on hover: moving the chip out from under a pointer resting on
+		   its edge drops the hover, the chip falls back, and it flickers. */
+		[data-slot="resume-skill"] > button:not([aria-pressed="true"]):hover {
+			border-color: var(--theme-line-strong);
+			background: color-mix(in srgb, var(--theme-ink) 4%, var(--theme-surface-solid));
+			color: var(--theme-ink);
+		}
+	}
+	@media (pointer: coarse) {
+		[data-slot="resume-skill"] > button {
+			min-height: 40px;
+			padding: 0 13px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		[data-slot="resume-sheet"] {
+			animation: none;
+		}
+		[data-page="resume"] [data-slot="resume-entry"],
+		[data-page="resume"] [data-slot="resume-side-entry"],
+		[data-slot="resume-skill"] > button,
+		[data-slot="resume-skill-layer"] h3,
+		[data-slot="resume-skill-layer"] path,
+		[data-slot="resume-years-ticks"] > span,
+		[data-slot="resume-years"] input[type="range"]::-webkit-slider-thumb {
+			transition: none;
+		}
+		[data-slot="resume-desk"] > [data-sheet],
+		[data-slot="resume-sheet"],
+		[data-sheet-light] {
+			transition: none;
+		}
+		[data-slot="resume-desk"][data-printing] [data-slot="resume-sheet"] {
+			transform: none;
+		}
+	}
+}
+
+@media print {
+	/* Black on white whatever the theme: no dark canvas around the page. */
+	html,
+	html[data-theme-resolved],
+	body,
+	[data-slot="app-frame"] {
+		background: #fff !important;
+		color-scheme: light !important;
+	}
+	[data-page="resume"] {
+		max-width: none !important;
+		margin: 0 !important;
+		font-size: 8.8pt;
+		line-height: 1.34;
+	}
+	[data-slot="resume-desk"] > [data-sheet],
+	[data-sheet-light],
+	[data-page="resume"] nav,
+	[data-slot="resume-skill-readout"],
+	[data-slot="resume-skill"] [data-count] {
+		display: none !important;
+	}
+	[data-slot="resume-desk"] {
+		margin: 0 !important;
+	}
+	[data-page="resume"] [data-slot="resume-skills"] {
+		position: static !important;
+	}
+	[data-slot="resume-sheet"] {
+		border: 0 !important;
+		border-radius: 0 !important;
+		padding: 0 !important;
+		background: #fff !important;
+		box-shadow: none !important;
+	}
+	[data-page="resume"] [data-slot="resume-header"] {
+		grid-template-columns: minmax(0, 1fr) 30mm !important;
+		gap: 6mm !important;
+		padding: 0 0 3.5mm !important;
+		border-bottom: 0.5mm solid #111827 !important;
+	}
+	[data-page="resume"] [data-slot="resume-portrait"] {
+		grid-row: auto !important;
+		width: 30mm !important;
+		height: 30mm !important;
+		border: 0 !important;
+		border-radius: 3mm !important;
+	}
+	[data-page="resume"] [data-slot="resume-title"] {
+		margin-top: 1.5mm !important;
+		font-size: 25pt !important;
+		line-height: 1 !important;
+	}
+	[data-page="resume"] [data-slot="resume-header"] p {
+		margin-top: 1.8mm !important;
+		font-size: 9.4pt !important;
+		line-height: 1.38 !important;
+	}
+	[data-page="resume"] [data-slot="resume-header"] [data-slot="eyebrow"] {
+		margin-top: 0 !important;
+	}
+	[data-page="resume"] [data-slot="resume-contact"] {
+		margin-top: 2mm !important;
+		font-size: 8.4pt !important;
+	}
+	[data-page="resume"] .mono-label {
+		font-size: 6.8pt !important;
+	}
+	/* The glance row is for the screen; paper carries location in the contact line. */
+	[data-page="resume"] [data-slot="resume-glance"] {
+		display: none !important;
+	}
+	/*
+	 * One A4 page: Experience runs down the left; Skills, Reference, and
+	 * Courses stack in the right column beside it (the flexible third row
+	 * absorbs Experience's extra height); Projects follow Experience.
+	 */
+	[data-page="resume"] [data-slot="resume-layout"] {
+		display: grid !important;
+		grid-template-columns: minmax(0, 1fr) 52mm !important;
+		grid-template-rows: auto auto 1fr auto !important;
+		column-gap: 6.5mm !important;
+		row-gap: 0 !important;
+		margin-top: 4.5mm !important;
+		padding-top: 0 !important;
+	}
+	[data-page="resume"] [data-slot="resume-layout"] > * {
+		grid-column: 1 !important;
+	}
+	[data-page="resume"] [data-slot="resume-layout"] > #experience {
+		grid-row: 1 / 4 !important;
+	}
+	[data-page="resume"] [data-slot="resume-layout"] > #projects {
+		grid-row: 4 !important;
+		margin-top: 4mm !important;
+	}
+	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-side"],
+	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-reference"],
+	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-courses"] {
+		grid-column: 2 !important;
+		align-self: start;
+		padding-left: 5mm !important;
+		border-left: 0.3mm solid #cbd5e1 !important;
+	}
+	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-side"] {
+		grid-row: 1 !important;
+	}
+	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-reference"] {
+		grid-row: 2 !important;
+		padding-top: 4mm !important;
+	}
+	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-courses"] {
+		grid-row: 3 !important;
+		padding-top: 4mm !important;
+	}
+	[data-page="resume"] [data-era] {
+		opacity: 1 !important;
+		background: none !important;
+		box-shadow: none !important;
+	}
+	[data-page="resume"] [data-slot="resume-skill"] > button[data-later] {
+		opacity: 1 !important;
+	}
+	[data-page="resume"] [data-slot="resume-side"] {
+		gap: 4.5mm !important;
+		position: static !important;
+	}
+	[data-page="resume"] [data-slot="resume-layout"] h2[data-slot="resume-section-title"] {
+		margin: 0 0 2.4mm !important;
+		padding-bottom: 1mm !important;
+		border-bottom: 0.3mm solid #111827 !important;
+		font-size: 8pt !important;
+		line-height: 1.2 !important;
+	}
+	[data-page="resume"] [data-slot="resume-company"] > div:first-child {
+		margin-bottom: 1.4mm !important;
+	}
+	[data-page="resume"] [data-slot="resume-company"] > div:first-child > p {
+		font-size: 12.5pt !important;
+	}
+	[data-page="resume"] [data-slot="resume-product"] {
+		margin: -0.6mm 0 1.6mm !important;
+		break-after: avoid !important;
+	}
+	[data-page="resume"] [data-slot="resume-product"] p {
+		font-size: 9.1pt !important;
+		line-height: 1.38 !important;
+	}
+	[data-page="resume"] [data-slot="resume-entry"],
+	[data-page="resume"] [data-slot="resume-side-entry"] {
+		display: block !important;
+		padding: 0 !important;
+		break-inside: avoid !important;
+	}
+	[data-page="resume"] [data-slot="resume-entry"] h3,
+	[data-page="resume"] [data-slot="resume-side-entry"] h3 {
+		margin: 0 !important;
+		font-size: 10.6pt !important;
+		line-height: 1.25 !important;
+	}
+	[data-page="resume"] [data-slot="resume-entry"] p,
+	[data-page="resume"] [data-slot="resume-entry"] ul,
+	[data-page="resume"] [data-slot="resume-side-entry"] p {
+		margin-top: 0.8mm !important;
+		font-size: 9.1pt !important;
+		line-height: 1.38 !important;
+	}
+	[data-page="resume"] [data-slot="resume-entry"] ul {
+		gap: 0.5mm !important;
+	}
+	[data-page="resume"] [data-slot="resume-tokens"] {
+		margin-top: 1mm !important;
+		font-size: 8pt !important;
+	}
+	[data-page="resume"] [data-slot="resume-side-entry"] dl {
+		margin-top: 1mm !important;
+		gap: 0.6mm 4mm !important;
+	}
+	[data-page="resume"] [data-slot="resume-side-entry"] dd {
+		font-size: 9pt !important;
+	}
+	[data-page="resume"] [data-slot="resume-side-entry"] dt {
+		font-size: 7.6pt !important;
+	}
+	[data-page="resume"] [data-slot="resume-project-links"] {
+		margin-top: 0.6mm !important;
+		font-size: 7.8pt !important;
+	}
+	[data-page="resume"] [data-slot="resume-roles"][data-multi] {
+		padding-left: 4mm !important;
+	}
+	[data-page="resume"] [data-slot="resume-roles"][data-multi]::before {
+		left: 0.8mm !important;
+		background: #9ca3af !important;
+	}
+	[data-page="resume"] [data-slot="resume-roles"] [data-slot="resume-node"] {
+		display: none !important;
+	}
+	[data-page="resume"] [data-slot="resume-bullet"] {
+		position: relative !important;
+		padding-left: 3mm !important;
+	}
+	[data-page="resume"] [data-slot="resume-bullet"]::before {
+		content: "•" !important;
+		position: absolute !important;
+		left: 0.4mm !important;
+		top: 0 !important;
+		width: auto !important;
+		height: auto !important;
+		background: none !important;
+		color: #4b5563 !important;
+	}
+	/* Never strand a company name at the foot of a page. */
+	[data-page="resume"] [data-slot="resume-company"] > div:first-child {
+		break-after: avoid !important;
+	}
+	[data-page="resume"] [data-slot="resume-company"]:has(> ol:not([data-multi])) {
+		break-inside: avoid !important;
+	}
+	[data-page="resume"] [data-skill-state] {
+		opacity: 1 !important;
+		background: none !important;
+		box-shadow: none !important;
+	}
+	[data-page="resume"] mark[data-skill-mark] {
+		background: none !important;
+		box-shadow: none !important;
+		color: inherit !important;
+	}
+	[data-page="resume"] [data-token][data-hit] {
+		color: inherit !important;
+		text-decoration: none !important;
+	}
+	[data-page="resume"] [data-slot="resume-skill-layer"] {
+		display: block !important;
+		break-inside: avoid;
+	}
+	[data-page="resume"] [data-slot="resume-skill-layer"] h3 {
+		font-size: 8.4pt !important;
+	}
+	[data-page="resume"] [data-slot="resume-skill-layer"] ul {
+		display: block !important;
+		font-size: 8.2pt !important;
+		line-height: 1.38 !important;
+	}
+	[data-page="resume"] [data-slot="resume-skill"] {
+		display: inline !important;
+	}
+	[data-page="resume"] [data-slot="resume-skill"] > button {
+		display: inline !important;
+		min-height: 0 !important;
+		padding: 0 !important;
+		border: 0 !important;
+		background: none !important;
+		color: #1f2937 !important;
+		font: inherit !important;
+	}
+	[data-page="resume"] [data-slot="resume-skill"]:not(:last-child)::after {
+		content: ", ";
+	}
+	[data-page="resume"] [data-slot="resume-reference"] figure {
+		gap: 1mm !important;
+		padding-left: 3mm !important;
+		border-left: 0.5mm solid #1e3a8a !important;
+	}
+	[data-page="resume"] [data-slot="resume-reference"] blockquote {
+		font-size: 10.5pt !important;
+	}
+	[data-page="resume"] [data-slot="resume-reference"] figcaption {
+		font-size: 7.8pt !important;
+	}
+	[data-page="resume"] [data-slot="resume-courses"] p {
+		font-size: 8.2pt !important;
+	}
+}
+@media screen {
+	/* ── Links: a calling card and physical tiles ───────────────────────── */
+	[data-slot="links-profile"] {
+		position: relative;
+		isolation: isolate;
+		perspective: 1200px;
+		padding-bottom: 18px;
+	}
+	[data-slot="links-profile"] > [data-card-back] {
+		position: absolute;
+		inset: 0 0 18px;
+		z-index: -1;
+		border: 1px solid var(--theme-line);
+		border-radius: 32px;
+		box-shadow: 0 18px 40px -30px var(--theme-shadow-strong);
+		transition: transform 800ms var(--theme-ease);
+	}
+	[data-slot="links-profile"] > [data-card-back="1"] {
+		background: color-mix(in srgb, var(--theme-surface-solid) 96%, var(--theme-ink));
+		transform: translate(calc(var(--pt-x, 0) * -10px), calc(9px + var(--pt-y, 0) * -6px))
+			scale(0.965);
+	}
+	[data-slot="links-profile"] > [data-card-back="2"] {
+		background: color-mix(in srgb, var(--theme-surface-solid) 91%, var(--theme-ink));
+		transform: translate(calc(var(--pt-x, 0) * -18px), calc(18px + var(--pt-y, 0) * -10px))
+			scale(0.93);
+	}
+	[data-slot="links-card"] {
+		position: relative;
+		isolation: isolate;
+		padding: clamp(20px, 5vw, 28px);
+		border: 1px solid var(--theme-line);
+		border-radius: 32px;
+		background: var(--theme-surface-solid);
+		box-shadow:
+			inset 0 1px 0 var(--theme-highlight),
+			0 1px 2px var(--theme-shadow-soft),
+			0 28px 70px -36px var(--theme-shadow-strong);
+		transform-style: preserve-3d;
+		transform: rotateX(calc(var(--pt-y, 0) * -7deg)) rotateY(calc(var(--pt-x, 0) * 9deg));
+		transition: transform 700ms var(--theme-ease);
+		animation: links-deal 850ms var(--theme-ease) backwards;
+	}
+	[data-slot="links-profile"][data-tilting] [data-slot="links-card"],
+	[data-slot="links-profile"][data-tilting] > [data-card-back] {
+		transition-duration: 200ms;
+	}
+	[data-slot="links-card"] [data-depth] {
+		transform: translateZ(28px);
+		translate: calc(var(--pt-x, 0) * 6px) calc(var(--pt-y, 0) * 6px);
+		transition: translate 700ms var(--theme-ease);
+	}
+	[data-card-light],
+	[data-tile-light] {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		border-radius: inherit;
+		pointer-events: none;
+		opacity: 0;
+		background: radial-gradient(
+			420px circle at var(--pt-lx, 50%) var(--pt-ly, 0%),
+			color-mix(in srgb, var(--theme-accent) 9%, transparent),
+			transparent 65%
+		);
+		transition: opacity 400ms var(--theme-ease);
+	}
+	[data-tilting] [data-card-light],
+	[data-tilting] > [data-tile-light] {
+		opacity: 1;
+	}
+	@keyframes links-deal {
+		from {
+			transform: translateY(14px) rotateX(8deg);
+		}
+	}
+
+	[data-slot="link-tile"] {
+		position: relative;
+		isolation: isolate;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		min-height: 156px;
+		padding: 16px 16px 18px;
+		border: 1px solid var(--theme-line);
+		border-radius: 26px;
+		background: var(--theme-surface-solid);
+		box-shadow:
+			inset 0 1px 0 var(--theme-highlight),
+			0 1px 2px var(--theme-shadow-soft),
+			0 14px 34px -24px var(--theme-shadow-strong);
+		transform: perspective(900px) rotateX(calc(var(--pt-y, 0) * -10deg))
+			rotateY(calc(var(--pt-x, 0) * 12deg)) translateY(var(--tile-lift, 0px));
+		transition:
+			transform 600ms var(--theme-ease),
+			scale 160ms var(--theme-ease),
+			box-shadow 300ms var(--theme-ease),
+			border-color 300ms var(--theme-ease);
+	}
+	[data-slot="link-tile"] [data-tile-face],
+	[data-slot="link-tile"] [data-tile-arrow] {
+		transition: translate 600ms var(--theme-ease);
+	}
+	[data-slot="link-tile"] [data-tile-face] {
+		translate: calc(var(--pt-x, 0) * 8px) calc(var(--pt-y, 0) * 8px);
+	}
+	[data-slot="link-tile"][data-tilting] {
+		--tile-lift: -4px;
+		border-color: var(--theme-line-strong);
+		box-shadow:
+			inset 0 1px 0 var(--theme-highlight),
+			0 2px 4px var(--theme-shadow-soft),
+			0 30px 60px -30px var(--theme-shadow-strong);
+		transition-duration: 160ms, 160ms, 300ms, 300ms;
+	}
+	[data-slot="link-tile"][data-tilting] [data-tile-face] {
+		transition-duration: 160ms;
+	}
+	[data-slot="link-tile"][data-tilting] [data-tile-arrow] {
+		translate: 2px -2px;
+	}
+	[data-slot="link-tile"]:has(a:focus-visible) {
+		--tile-lift: -4px;
+		outline: 2px solid var(--theme-focus);
+		outline-offset: 3px;
+	}
+	[data-slot="link-tile"]:has(a:active) {
+		scale: 0.97;
+	}
+	@media (min-width: 640px) {
+		[data-slot="link-tile"] {
+			min-height: 196px;
+			padding: 20px 20px 22px;
+		}
+	}
+
+	[data-slot="links-filter-bar"] {
+		position: sticky;
+		top: calc(var(--dock-space-top) + 10px);
+		z-index: var(--z-sticky);
+	}
+
+	[data-slot="link-row"] {
+		position: relative;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 14px;
+		min-height: 72px;
+		padding: 12px 8px 12px 12px;
+		border: 1px solid var(--theme-line);
+		border-radius: 20px;
+		background: var(--theme-surface-solid);
+		transition:
+			border-color 220ms var(--theme-ease),
+			box-shadow 220ms var(--theme-ease),
+			translate 220ms var(--theme-ease),
+			scale 160ms var(--theme-ease);
+	}
+	[data-slot="link-row"] [data-row-arrow] {
+		transition: translate 220ms var(--theme-ease);
+	}
+	@media (hover: hover) and (pointer: fine) {
+		[data-slot="link-row"]:hover {
+			border-color: var(--theme-line-strong);
+			box-shadow: var(--shadow-raised);
+			translate: 0 -1px;
+		}
+		[data-slot="link-row"]:hover [data-row-arrow] {
+			translate: 2px -2px;
+		}
+	}
+	[data-slot="link-row"]:has([data-slot="link-item"]:focus-visible) {
+		outline: 2px solid var(--theme-focus);
+		outline-offset: 3px;
+	}
+	[data-slot="link-row"]:has([data-slot="link-item"]:active) {
+		scale: 0.985;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		[data-slot="links-card"] {
+			animation: none;
+		}
+		[data-slot="links-card"],
+		[data-slot="links-profile"] > [data-card-back],
+		[data-slot="link-tile"],
+		[data-slot="link-row"] {
+			transition: none;
+		}
+	}
+}
+/* end depth pass: resume+links */

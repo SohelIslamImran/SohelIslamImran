@@ -58,3 +58,25 @@ bun run build
 ```
 
 Use the in-app browser for visual, responsive, keyboard, and reduced-motion QA.
+
+## Performance and caching
+
+- Keep public critical reads in route loaders so data and route chunks can load
+  in parallel. Use intent preload on likely destinations and disable it on
+  side-effecting routes and low-value links. Public loader freshness is bounded
+  and applies only to published content.
+- Treat the browser's shared published snapshot and Router's loader cache as
+  related. Clear the snapshot before explicitly invalidating public matches.
+  Keep owner queries, Access responses, drafts, and mutations out of shared
+  caches and service-worker storage.
+- The service worker handles offline navigation for public documents. Cache
+  only the offline fallback. Bump its cache version when the fallback changes.
+  Keep the service worker and manifest revalidatable.
+- Run the pinned React Doctor PR scan with `--scope changed --base <base>`
+  and `--blocking warning`. Reproduce suspected regressions before changing
+  behavior. Preserve existing semantics and verify keyboard, reduced-motion,
+  and responsive flows touched by fixes. Do not suppress findings to improve
+  the score.
+- Run `bun run perf` against a production preview. Retain the 150 kB total JS,
+  50 kB route JS, and 20 kB first-view CSS Brotli budgets. Compare cold entry,
+  filtering input latency, and warm navigation before changing the renderer.

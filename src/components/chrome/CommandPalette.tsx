@@ -1,7 +1,6 @@
+import "@/styles/command-palette.css";
 import {
-	createContext,
 	useCallback,
-	useContext,
 	useEffect,
 	useId,
 	useLayoutEffect,
@@ -39,7 +38,7 @@ import {
 } from "./terminal";
 import { terminalContextFromContent, withCurrentClock } from "./terminal-context";
 import { TerminalLineText } from "./TerminalLineText";
-import { toggleXray, XrayEasterEgg } from "./xray";
+import { toggleXray } from "./xray";
 import {
 	CheckIcon,
 	CopyIcon,
@@ -111,88 +110,6 @@ interface PaletteItem {
 	run: (origin?: Element | null) => void;
 }
 
-interface CommandPaletteContextValue {
-	open: () => void;
-	close: () => void;
-	toggle: () => void;
-	isOpen: boolean;
-}
-
-const CommandPaletteContext = createContext<CommandPaletteContextValue | null>(null);
-
-/** Open the palette from anywhere (null outside the provider, e.g. isolated tests). */
-export function useCommandPalette(): CommandPaletteContextValue | null {
-	return useContext(CommandPaletteContext);
-}
-
-function isEditableTarget(target: EventTarget | null): boolean {
-	if (!(target instanceof HTMLElement)) return false;
-	if (target.isContentEditable) return true;
-	const tag = target.tagName;
-	if (tag === "TEXTAREA" || tag === "SELECT") return true;
-	if (tag !== "INPUT") return false;
-	const type = (target as HTMLInputElement).type;
-	return !["button", "checkbox", "radio", "range", "reset", "submit", "color", "file"].includes(
-		type,
-	);
-}
-
-/**
- * Owns palette state and the global shortcuts: ⌘K / Ctrl+K toggles anywhere,
- * "/" opens when focus is not in a text field.
- */
-export function CommandPaletteProvider({ children }: { children: ReactNode }) {
-	const [isOpen, setIsOpen] = useState(false);
-	const returnFocusRef = useRef<HTMLElement | null>(null);
-
-	const open = useCallback(() => {
-		const active = document.activeElement;
-		returnFocusRef.current =
-			active instanceof HTMLElement && active !== document.body ? active : null;
-		setIsOpen(true);
-	}, []);
-	const close = useCallback(() => setIsOpen(false), []);
-	const toggle = useCallback(() => {
-		if (isOpen) setIsOpen(false);
-		else open();
-	}, [isOpen, open]);
-
-	useEffect(() => {
-		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.defaultPrevented || event.isComposing) return;
-			const key = event.key.toLowerCase();
-			if (key === "k" && (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey) {
-				event.preventDefault();
-				toggle();
-				return;
-			}
-			if (
-				event.key === "/" &&
-				!isOpen &&
-				!event.metaKey &&
-				!event.ctrlKey &&
-				!event.altKey &&
-				!isEditableTarget(event.target)
-			) {
-				event.preventDefault();
-				open();
-			}
-		};
-		window.addEventListener("keydown", onKeyDown);
-		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [isOpen, open, toggle]);
-
-	const value = useMemo(() => ({ open, close, toggle, isOpen }), [open, close, toggle, isOpen]);
-
-	return (
-		<CommandPaletteContext.Provider value={value}>
-			{children}
-			<CommandPalette open={isOpen} onOpenChange={setIsOpen} returnFocusRef={returnFocusRef} />
-			<XrayEasterEgg />
-		</CommandPaletteContext.Provider>
-	);
-}
-
 function hostOf(href: string): string | undefined {
 	try {
 		const url = new URL(href);
@@ -203,7 +120,7 @@ function hostOf(href: string): string | undefined {
 	}
 }
 
-function CommandPalette({
+export default function CommandPalette({
 	open,
 	onOpenChange,
 	returnFocusRef,

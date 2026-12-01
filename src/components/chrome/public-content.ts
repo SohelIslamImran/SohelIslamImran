@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
-import { useRouterState } from "@tanstack/react-router";
-import { getPublishedContent } from "../../server/content";
+import { useRouter, useRouterState } from "@tanstack/react-router";
+import {
+	clearPublishedContent,
+	getPublishedContent,
+	isPublishedContentFresh,
+	publicContentRouteIds,
+	seedPublishedContent,
+} from "../../server/content";
 import type { PortfolioContent } from "../../types/content";
 
 /**
@@ -8,16 +14,6 @@ import type { PortfolioContent } from "../../types/content";
  * reads loader data only from these ids, so owner-only data (the CMS loader
  * returns drafts) can never leak into the nav, footer, or command palette.
  */
-const PUBLIC_CONTENT_ROUTE_IDS: ReadonlySet<string> = new Set([
-	"/",
-	"/work",
-	"/work_/$slug",
-	"/story",
-	"/resume",
-	"/links",
-	"/field-notes",
-]);
-
 function isPortfolioContent(value: unknown): value is PortfolioContent {
 	if (!value || typeof value !== "object") return false;
 	const candidate = value as Partial<PortfolioContent>;
@@ -36,7 +32,7 @@ export function useRoutePublicContent(): PortfolioContent | null {
 	return useRouterState({
 		select: (state) => {
 			for (const match of state.matches) {
-				if (PUBLIC_CONTENT_ROUTE_IDS.has(match.routeId) && isPortfolioContent(match.loaderData)) {
+				if (publicContentRouteIds.has(match.routeId) && isPortfolioContent(match.loaderData)) {
 					return match.loaderData;
 				}
 			}
@@ -45,24 +41,43 @@ export function useRoutePublicContent(): PortfolioContent | null {
 	});
 }
 
-let cachedContent: PortfolioContent | null = null;
-let pendingContent: Promise<PortfolioContent> | null = null;
+export function usePublishedContentLifecycle(enabled: boolean) {
+	const router = useRouter();
+	useEffect(() => {
+		if (!enabled) return;
+		for (const match of router.state.matches) {
+			if (publicContentRouteIds.has(match.routeId) && isPortfolioContent(match.loaderData)) {
+				seedPublishedContent(match.loaderData);
+				break;
+			}
+		}
 
-/** Fetches published content once per page session (public server function). */
-export function loadPublicContent(): Promise<PortfolioContent> {
-	if (cachedContent) return Promise.resolve(cachedContent);
-	pendingContent ??= getPublishedContent().then(
-		(content) => {
-			cachedContent = content;
-			return content;
-		},
-		(error: unknown) => {
-			pendingContent = null;
-			throw error;
-		},
-	);
-	return pendingContent;
+		const revalidate = () => {
+			if (!navigator.onLine || document.visibilityState === "hidden") return;
+			clearPublishedContent();
+			void router
+				.invalidate({ filter: (match) => publicContentRouteIds.has(match.routeId) })
+				.catch(() => {});
+		};
+		const revalidateIfStale = () => {
+			if (!isPublishedContentFresh()) revalidate();
+		};
+		const onPageShow = (event: PageTransitionEvent) => {
+			if (event.persisted) revalidateIfStale();
+		};
+
+		window.addEventListener("online", revalidate);
+		window.addEventListener("pageshow", onPageShow);
+		document.addEventListener("visibilitychange", revalidateIfStale);
+		return () => {
+			window.removeEventListener("online", revalidate);
+			window.removeEventListener("pageshow", onPageShow);
+			document.removeEventListener("visibilitychange", revalidateIfStale);
+		};
+	}, [enabled, router]);
 }
+
+export const loadPublicContent = getPublishedContent;
 
 /**
  * Route content when available; otherwise fetches lazily once `enabled` turns
@@ -73,15 +88,11 @@ export function usePublicContent(enabled: boolean): {
 	status: "ready" | "loading" | "error" | "idle";
 } {
 	const routeContent = useRoutePublicContent();
-	const [fetched, setFetched] = useState<PortfolioContent | null>(cachedContent);
+	const [fetched, setFetched] = useState<PortfolioContent | null>(null);
 	const [status, setStatus] = useState<"loading" | "error" | "idle">("idle");
 
 	useEffect(() => {
-		if (routeContent) cachedContent ??= routeContent;
-	}, [routeContent]);
-
-	useEffect(() => {
-		if (!enabled || routeContent || fetched) return;
+		if (!enabled || routeContent) return;
 		let cancelled = false;
 		setStatus("loading");
 		loadPublicContent().then(
@@ -97,7 +108,7 @@ export function usePublicContent(enabled: boolean): {
 		return () => {
 			cancelled = true;
 		};
-	}, [enabled, routeContent, fetched]);
+	}, [enabled, routeContent]);
 
 	const content = routeContent ?? fetched;
 	return { content, status: content ? "ready" : status };

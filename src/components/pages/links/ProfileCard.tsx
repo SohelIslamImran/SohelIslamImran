@@ -1,3 +1,4 @@
+import "@/styles/resume-links.css";
 import type { PortfolioContent } from "@/types/content";
 import { mediaHref } from "@/lib/media";
 import { cn } from "@/lib/utils";
