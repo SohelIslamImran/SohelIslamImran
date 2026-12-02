@@ -19,14 +19,9 @@ async function select() {
 	for (let index = 0; index < entries.length; index += 2) {
 		const status = entries[index];
 		const path = entries[index + 1];
-		if (!path) return tests;
+		if (!path || status === "D") return tests;
 		if (docs.test(path)) continue;
-		if (
-			status === "D" ||
-			!files.has(path) ||
-			path.endsWith(".css") ||
-			path === "src/test-support/reset.ts"
-		)
+		if (!files.has(path) || /\.(?:css|json)$/u.test(path) || path === "src/test-support/reset.ts")
 			return tests;
 		changed.add(path);
 	}

@@ -22,6 +22,10 @@ function include(asset, files) {
 	for (const key of asset.imports ?? []) include(manifest[key], files);
 }
 if (entry) include(entry, shared);
+// LazyMotion requests these on every root mount, even when fonts finish first.
+const rootMotion = new Set();
+include(manifest?.["src/components/motion/features.ts"], rootMotion);
+
 const brotliSizes = new Map();
 const assets = new Map(Object.values(manifest ?? {}).map((asset) => [asset.file, asset]));
 
@@ -104,6 +108,8 @@ try {
 			if (response?.status() !== 200) throw new Error(`Failed to load ${route}`);
 			await expect(page.locator("main h1").first()).toBeVisible();
 			await page.evaluate(() => document.fonts.ready.then(() => undefined));
+			if (!baseline)
+				await expect(page.locator("html")).toHaveAttribute("data-portfolio-search-ready", "");
 			const startupRequests = new Set(files);
 			if (trace) await context.tracing.stop({ path: process.env.PERF_TRACE });
 			const input = page.getByPlaceholder("Find a page, project, or action…");
@@ -115,7 +121,6 @@ try {
 					await page.waitForTimeout(50);
 				}
 			} else {
-				await expect(page.locator("html")).toHaveAttribute("data-portfolio-search-ready", "");
 				await search.click();
 			}
 			await expect(input).toBeVisible();
@@ -129,7 +134,7 @@ try {
 				const file = url && assetPath(url);
 				if (file) startupRequests.add(file);
 			}
-			const startupFiles = new Set(startupRequests);
+			const startupFiles = new Set([...startupRequests, ...rootMotion]);
 			for (const file of startupRequests) {
 				const closure = new Set();
 				include(assets.get(file), closure);

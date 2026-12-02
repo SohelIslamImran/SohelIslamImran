@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import babel from "@rolldown/plugin-babel";
+import { reactCompiler } from "./scripts/ci/react-compiler";
 import { redact } from "@tanstack/redact/vite";
-import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
@@ -46,7 +46,7 @@ export default defineConfig({
 			},
 		}),
 		react(),
-		babel({ parallel: true, presets: [reactCompilerPreset()] }),
+		reactCompiler(),
 		renderer === "redact" && redact({ environments: ["client"] }),
 		cloudflare({ viteEnvironment: { name: "ssr" } }),
 		tailwindcss(),

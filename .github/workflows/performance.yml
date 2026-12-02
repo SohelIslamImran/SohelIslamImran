@@ -139,6 +139,13 @@ jobs:
           PREVIEW_URL: http://127.0.0.1:4173
           PERF_RUNS: "1"
           PERF_TRACE: cold-entry.zip
+          PORTFOLIO_COMPILER_CACHE: .ci/react-compiler
+      # Keep completed transforms even if a subsequent browser budget fails.
+      - if: "!cancelled() && steps.bootstrap.outputs.compiler-cache-key != '' && hashFiles('.ci/react-compiler/*') != ''"
+        uses: actions/cache/save@v5
+        with:
+          path: .ci/react-compiler
+          key: ${{ steps.bootstrap.outputs.compiler-cache-key }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:

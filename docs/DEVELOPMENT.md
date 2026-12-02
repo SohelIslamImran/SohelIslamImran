@@ -126,7 +126,9 @@ samples on the same machine and with the same motion preference.
 
 Budgets apply to the union of same-origin JS and CSS requested before the first
 interaction, assets referenced by the document, and static Vite manifest
-dependencies. Route-specific JS excludes the entry's static dependency closure.
+dependencies. The root loads Motion features after hydration on every route, so
+the replay includes their manifest closure even if fonts finish first.
+Route-specific JS excludes the entry's static dependency closure.
 CSS includes the emitted stylesheets and inline style blocks. Each external
 asset is compressed once with Brotli quality 11 for accounting.
 
@@ -173,14 +175,17 @@ keyboard navigation from the hydrated snapshot, offline fallback, and recovery.
 
 The workflow checks types, lint, and formatting in one job while the test,
 React Doctor, and production jobs run independently. The production job builds
-once and reuses the same preview for the PWA and browser-budget checks. Native
+once and reuses the same preview for the PWA and browser-budget checks. CI
+caches successful React Compiler transforms by source, module ID and type,
+toolchain, and compiler configuration. Bundling and both browser checks still
+run on each build. Native
 Bun test workers use module isolation, randomized execution, and the timings
 recorded by the most recent main run. One CI shard uses all four hosted Linux
 cores. Each file in the shard must appear in the observed timing record.
 
 On a PR, selection follows the reverse graph of static source imports. Lockfile,
-dependency, configuration, CSS, deletion, and unknown runtime changes run
-everything. Documentation-only changes select no unit tests. The full check
+dependency, configuration, CSS, JSON, deletion, and unknown runtime changes run
+everything. Markdown edits and additions select no unit tests. The full check
 still runs on every PR for repositories without a merge queue. Only set
 `PORTFOLIO_MERGE_QUEUE=enabled` after configuring a queue that requires the
 full test check on merge-group commits.

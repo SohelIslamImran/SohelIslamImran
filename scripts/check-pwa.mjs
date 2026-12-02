@@ -78,6 +78,15 @@ try {
 	expect(onlineDocument?.fromServiceWorker()).toBe(true);
 
 	await context.setOffline(true);
+	// First intent can arrive after connectivity is lost and before the popup is cached.
+	const appearance = page.getByRole("button", { name: /^Appearance:/u });
+	await appearance.focus();
+	await appearance.press("Enter");
+	await expect(
+		page.getByRole("status").filter({ hasText: "Appearance could not load" }),
+	).toBeAttached();
+	await expect(page.locator('[data-page="story"]')).toBeVisible();
+	await expect(appearance).toBeFocused();
 	const offlineUrl = new URL("/story/?ref=offline", url).href;
 	const offlineDocument = await page.goto(offlineUrl);
 	expect(offlineDocument?.status()).toBe(503);

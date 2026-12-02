@@ -1,6 +1,4 @@
 import {
-	lazy,
-	Suspense,
 	useCallback,
 	useEffect,
 	useId,
@@ -298,7 +296,8 @@ export function ThemeModeIcon({ mode, className }: { mode: ThemeMode; className?
 	);
 }
 
-const AppearancePanel = lazy(() => import("./AppearancePanel"));
+type AppearancePanelComponent = typeof import("./AppearancePanel").default;
+const loadAppearancePanel = () => import("./AppearancePanel");
 
 /**
  * Appearance popover: theme mode (light / dark / auto) and accent. Sits in the
@@ -313,12 +312,28 @@ export function AccentSwitcher({ className }: { className?: string }) {
 	const [handle] = useState(Popover.createHandle);
 	const triggerId = useId();
 	const [open, setOpen] = useState(false);
-	const [armed, setArmed] = useState(false);
+	const [AppearancePanel, setPanel] = useState<AppearancePanelComponent | null>(null);
+	const [loadFailed, setLoadFailed] = useState(false);
+	const loading = useRef(false);
 	const ready = useRef(false);
 	const markReady = useCallback(() => {
 		ready.current = true;
 	}, []);
-	const arm = () => setArmed(true);
+	const arm = () => {
+		if (AppearancePanel || loading.current) return;
+		loading.current = true;
+		void loadAppearancePanel().then(
+			({ default: panel }) => {
+				loading.current = false;
+				setLoadFailed(false);
+				setPanel(() => panel);
+			},
+			() => {
+				loading.current = false;
+				setLoadFailed(true);
+			},
+		);
+	};
 	const { theme, accent } = useAppearance();
 	useSystemThemeSync();
 	const currentAccent = accentOptions.find(({ id }) => id === accent) ?? accentOptions[0];
@@ -335,6 +350,9 @@ export function AccentSwitcher({ className }: { className?: string }) {
 				)}
 				aria-label={`Appearance: ${themeModeLabels[theme]} theme, ${currentAccent.name} accent`}
 				aria-haspopup="dialog"
+				title={
+					loadFailed ? "Appearance could not load. Reload when connected to try again." : undefined
+				}
 				onPointerEnter={arm}
 				onFocus={arm}
 				onTouchStart={arm}
@@ -352,17 +370,20 @@ export function AccentSwitcher({ className }: { className?: string }) {
 					aria-hidden="true"
 				/>
 			</Popover.Trigger>
-			{armed ? (
-				<Suspense>
-					<AppearancePanel
-						handle={handle}
-						triggerId={triggerId}
-						open={open}
-						onOpenChange={setOpen}
-						onReady={markReady}
-					/>
-				</Suspense>
-			) : null}
+			{open && loadFailed && (
+				<span role="status" className="sr-only">
+					Appearance could not load. Reload the page when connected to try again.
+				</span>
+			)}
+			{AppearancePanel && (
+				<AppearancePanel
+					handle={handle}
+					triggerId={triggerId}
+					open={open}
+					onOpenChange={setOpen}
+					onReady={markReady}
+				/>
+			)}
 		</>
 	);
 }

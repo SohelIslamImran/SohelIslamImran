@@ -11,6 +11,9 @@ inputs:
     description: Seed the toolchain cache for this branch and lockfile
     default: "false"
 outputs:
+  compiler-cache-key:
+    description: Cache key to save after compiling new client modules
+    value: ${{ steps.compiler.outputs.cache-hit != 'true' && steps.compiler.outputs.cache-primary-key || '' }}
   setup-ms:
     description: Setup duration in milliseconds
     value: ${{ steps.elapsed.outputs.ms }}
@@ -79,6 +82,14 @@ runs:
     - if: inputs.browser == 'true' && steps.chromium.outputs.cache-hit != 'true'
       shell: bash
       run: bun run playwright install --only-shell chromium
+    - if: inputs.browser == 'true'
+      id: compiler
+      uses: actions/cache/restore@v5
+      with:
+        path: .ci/react-compiler
+        key: compiler-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'package.json', 'vite.config.ts', 'scripts/ci/react-compiler.ts') }}-${{ github.sha }}
+        restore-keys: |
+          compiler-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'package.json', 'vite.config.ts', 'scripts/ci/react-compiler.ts') }}-
     - id: elapsed
       shell: bash
       env:
