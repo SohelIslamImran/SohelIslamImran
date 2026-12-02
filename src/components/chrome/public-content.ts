@@ -1,10 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
-import {
-	getPublishedContent,
-	publicContentRouteIds,
-	publishedContentQuery,
-} from "../../server/content";
+import { publicContentRouteIds } from "../../server/content";
 import type { PortfolioContent } from "../../types/content";
 
 /**
@@ -41,16 +37,12 @@ export function useRoutePublicContent(): PortfolioContent | null {
 
 export function usePublishedContentLifecycle(enabled: boolean) {
 	const router = useRouter();
-	const { queryClient } = router.options.context;
+	const { publishedContent } = router.options.context;
 	useEffect(() => {
 		if (!enabled) return;
 		for (const match of router.state.matches) {
 			if (publicContentRouteIds.has(match.routeId) && isPortfolioContent(match.loaderData)) {
-				if (!queryClient.getQueryState(publishedContentQuery.queryKey)) {
-					queryClient.setQueryData(publishedContentQuery.queryKey, match.loaderData, {
-						updatedAt: match.updatedAt,
-					});
-				}
+				publishedContent.seed(match.loaderData, match.updatedAt);
 				break;
 			}
 		}
@@ -59,17 +51,14 @@ export function usePublishedContentLifecycle(enabled: boolean) {
 		let refreshing = false;
 		const revalidate = () => {
 			if (!navigator.onLine || refreshing) return;
-			void queryClient.invalidateQueries({
-				queryKey: publishedContentQuery.queryKey,
-				exact: true,
-				refetchType: "none",
-			});
+			publishedContent.invalidate();
 			if (document.visibilityState === "hidden") return;
 
 			refreshing = true;
 			// A rejected loader can replace the current match with an error page.
 			// Fetch successfully before asking the router to adopt the new snapshot.
-			void getPublishedContent(queryClient)
+			void publishedContent
+				.read({ keepStaleOnError: false })
 				.then(() => {
 					if (!disposed)
 						return router.invalidate({
@@ -82,13 +71,7 @@ export function usePublishedContentLifecycle(enabled: boolean) {
 				});
 		};
 		const revalidateIfStale = () => {
-			const state = queryClient.getQueryState(publishedContentQuery.queryKey);
-			if (
-				!state ||
-				state.isInvalidated ||
-				Date.now() - state.dataUpdatedAt >= publishedContentQuery.staleTime
-			)
-				revalidate();
+			if (!publishedContent.isFresh()) revalidate();
 		};
 		const onPageShow = (event: PageTransitionEvent) => {
 			if (event.persisted) revalidateIfStale();
@@ -103,7 +86,7 @@ export function usePublishedContentLifecycle(enabled: boolean) {
 			window.removeEventListener("pageshow", onPageShow);
 			document.removeEventListener("visibilitychange", revalidateIfStale);
 		};
-	}, [enabled, queryClient, router]);
+	}, [enabled, publishedContent, router]);
 }
 
 /**
@@ -115,7 +98,7 @@ export function usePublicContent(enabled: boolean): {
 	status: "ready" | "loading" | "error" | "idle";
 } {
 	const routeContent = useRoutePublicContent();
-	const { queryClient } = useRouter().options.context;
+	const { publishedContent } = useRouter().options.context;
 	const [fetched, setFetched] = useState<PortfolioContent | null>(null);
 	const [status, setStatus] = useState<"loading" | "error" | "idle">("idle");
 
@@ -123,7 +106,7 @@ export function usePublicContent(enabled: boolean): {
 		if (!enabled || routeContent) return;
 		let cancelled = false;
 		setStatus("loading");
-		getPublishedContent(queryClient).then(
+		publishedContent.read().then(
 			(content) => {
 				if (cancelled) return;
 				setFetched(content);
@@ -136,7 +119,7 @@ export function usePublicContent(enabled: boolean): {
 		return () => {
 			cancelled = true;
 		};
-	}, [enabled, queryClient, routeContent]);
+	}, [enabled, publishedContent, routeContent]);
 
 	const content = routeContent ?? fetched;
 	return { content, status: content ? "ready" : status };

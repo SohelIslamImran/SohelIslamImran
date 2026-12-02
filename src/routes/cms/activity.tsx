@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { z } from "zod/mini";
+import * as v from "valibot";
 import { useLiveReducedMotion } from "../../components/cms/shell/use-live-reduced-motion";
 import {
 	EmptyState,
@@ -27,9 +27,9 @@ import { listAuditEvents } from "../../server/cms-history.functions";
 import type { AuditEventItem, AuditEventKind } from "../../server/cms-storage.server";
 
 export const Route = createFileRoute("/cms/activity")({
-	validateSearch: z.object({
-		kind: z.catch(
-			z.optional(z.enum(["publish", "save", "restore", "discard", "media"])),
+	validateSearch: v.object({
+		kind: v.fallback(
+			v.optional(v.picklist(["publish", "save", "restore", "discard", "media"])),
 			undefined,
 		),
 	}),

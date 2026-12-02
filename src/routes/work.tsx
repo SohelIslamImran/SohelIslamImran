@@ -1,5 +1,4 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { getPublishedContent } from "../server/content";
 import { absolute, pageHead } from "../lib/seo";
 import { workSearchSchema } from "../lib/search";
 import { EMPTY_PORTFOLIO_CONTENT } from "../types/content";
@@ -9,7 +8,7 @@ import { linkableProjects } from "../components/work/project-utils";
 
 export const Route = createFileRoute("/work")({
 	validateSearch: workSearchSchema,
-	loader: ({ context }) => getPublishedContent(context.queryClient),
+	loader: ({ context }) => context.publishedContent.read(),
 	head: ({ loaderData }) => {
 		const c = loaderData ?? EMPTY_PORTFOLIO_CONTENT;
 		const name = c.identity.name.trim() || "Sohel Islam Imran";

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
-import { z } from "zod/mini";
+import * as v from "valibot";
 import { requireOwner } from "./auth.server";
 import { runtime } from "./cms.server";
 import { INSIGHTS_RANGES } from "../lib/cloudflare-dashboard";
@@ -9,8 +9,8 @@ import {
 	type CloudflareInsightsResult,
 } from "./cloudflare-insights.server";
 
-export const insightsSearch = z.object({
-	range: z._default(z.catch(z.enum(INSIGHTS_RANGES), "24h"), "24h"),
+export const insightsSearch = v.object({
+	range: v.optional(v.fallback(v.picklist(INSIGHTS_RANGES), "24h"), "24h"),
 });
 
 interface InsightsEnvironment {

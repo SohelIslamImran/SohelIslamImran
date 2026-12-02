@@ -64,9 +64,13 @@ Use the in-app browser for visual, responsive, keyboard, and reduced-motion QA.
   in parallel. Use intent preload on likely destinations and disable it on
   side-effecting routes and low-value links. Public loader freshness is bounded
   and applies only to published content.
-- Keep one TanStack Query client per router. Invalidate the published query
-  before invalidating public matches. Seed it from SSR loader data instead
-  of serializing the portfolio twice.
+- Keep view-only helpers private to their route so auto code splitting can
+  remove them from the shared entry. Import static component CSS as a
+  stylesheet so SSR can discover it and browsers can reuse it across routes.
+- Keep one published-content snapshot per router to deduplicate public loaders
+  and intent preloads across routes. Seed it from SSR loader data and refresh
+  the snapshot successfully before invalidating public matches. The Router
+  retains its own per-route loader data for navigation.
   Keep owner queries, Access responses, drafts, and mutations out of shared
   caches and service-worker storage.
 - The service worker handles offline navigation for public documents. Cache
@@ -80,7 +84,6 @@ Use the in-app browser for visual, responsive, keyboard, and reduced-motion QA.
 - Run `bun run perf` against a production preview. Retain the 150 kB total JS,
   50 kB route JS, and 20 kB first-view CSS Brotli budgets. Compare cold entry,
   filtering input latency, and warm navigation before changing the renderer.
-
 
 ## CI reliability
 

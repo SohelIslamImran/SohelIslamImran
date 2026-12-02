@@ -105,6 +105,7 @@ try {
 			await expect(page.locator("main h1").first()).toBeVisible();
 			await page.evaluate(() => document.fonts.ready.then(() => undefined));
 			const startupRequests = new Set(files);
+			if (trace) await context.tracing.stop({ path: process.env.PERF_TRACE });
 			const input = page.getByPlaceholder("Find a page, project, or action…");
 			const search = page.getByRole("button", { name: "Search", exact: true });
 			if (baseline) {
@@ -134,9 +135,9 @@ try {
 				include(assets.get(file), closure);
 				for (const dependency of closure) startupFiles.add(dependency);
 			}
-			const size = await bytes(startupFiles);
-			if (inline) size.css += (await compress(inline, brotliOptions)).length;
 			if (run === 0) {
+				const size = await bytes(startupFiles);
+				if (inline) size.css += (await compress(inline, brotliOptions)).length;
 				console.log(
 					route,
 					baseline ? { ...size, routeJs: null } : size,
@@ -199,7 +200,6 @@ try {
 				});
 			}
 			if (errors.length) throw new Error(errors.join("\n"));
-			if (trace) await context.tracing.stop({ path: process.env.PERF_TRACE });
 			await context.close();
 		}
 	}

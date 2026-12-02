@@ -8,6 +8,7 @@ import { DateField, MediaField } from "../fields";
 import { HeroEditor, StoryEditor } from "./object-editors";
 import { CollectionEditor } from "./CollectionEditor";
 import { LinksEditor, ProjectsEditor } from "./collection-editors";
+import { parse } from "valibot";
 import { sectionSearch } from "../../../routes/cms/content.$section";
 
 vi.mock("@/lib/utils", () => import("../../../lib/utils"));
@@ -93,11 +94,11 @@ describe("CMS editor rendering", () => {
 	});
 
 	it("ignores malformed item and tab query values", () => {
-		expect(sectionSearch.parse({ item: ["one"], tab: "bad" })).toEqual({
+		expect(parse(sectionSearch, { item: ["one"], tab: "bad" })).toEqual({
 			item: undefined,
 			tab: undefined,
 		});
-		expect(sectionSearch.parse({ item: "x".repeat(161), tab: "social" })).toEqual({
+		expect(parse(sectionSearch, { item: "x".repeat(161), tab: "social" })).toEqual({
 			item: undefined,
 			tab: "social",
 		});

@@ -1,3 +1,4 @@
+import { parse } from "valibot";
 import { Link, createFileRoute, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 import { useLiveReducedMotion } from "../../components/cms/shell/use-live-reduced-motion";
@@ -107,8 +108,8 @@ function Analytics() {
 			state.status === "pending" &&
 			state.resolvedLocation !== undefined &&
 			state.location.pathname === state.resolvedLocation.pathname &&
-			analyticsSearch.parse(state.location.search ?? {}).range !==
-				analyticsSearch.parse(state.resolvedLocation.search ?? {}).range,
+			parse(analyticsSearch, state.location.search ?? {}).range !==
+				parse(analyticsSearch, state.resolvedLocation.search ?? {}).range,
 	});
 	const publicOrigin = usePublicOrigin();
 	const profileLinks = useDraftSelector((state) => state.published.profileLinks);

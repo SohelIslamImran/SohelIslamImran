@@ -127,6 +127,14 @@ dependencies. Route-specific JS excludes the entry's static dependency closure.
 CSS includes the emitted stylesheets and inline style blocks. Each external
 asset is compressed once with Brotli quality 11 for accounting.
 
+Run `node scripts/analyze-bundle.mjs` to write `.ci/bundle-analysis.json`.
+Pass an output path and an installed comparison checkout as the first and
+second arguments to profile another revision. Compare asset Brotli bytes across
+builds. Per-module rendered bytes locate what Rolldown retained in the static
+entry before minification and compression. Use `bun run perf` for route totals.
+Keep view-only exports out of route definition files so auto code splitting
+can move the views and their dependencies out of the shared entry.
+
 For one interaction in a production preview, run
 `bun run react-doctor scan "$PREVIEW_URL" --trace-out interaction.json.gz`.
 Reproduce the interaction once, then press Enter to stop recording.
@@ -138,14 +146,16 @@ opt-out and Do Not Track apply. Review each release's field p75 against LCP
 ≤ 2.5 s, INP ≤ 200 ms, and CLS ≤ 0.1. The separate warm-navigation target
 is ≤ 200 ms in the browser replay.
 
-Public route loaders share a TanStack Query snapshot with a 30-second stale
-time. Each Start router owns its QueryClient. The browser seeds the query from
-SSR loader data so the portfolio is serialized once.
-TanStack Router retains route-specific loader results and revalidates stale
-matches in the background. Reconnect invalidates the public snapshot and
-matches. Returning to a stale tab or restoring it from the browser back-forward
-cache does the same. The published RPC reads D1 when called. Owner routes have
-their own cache and mutation lifecycle.
+Public route loaders share one published snapshot per Start router with a
+30-second freshness window. The browser seeds it from SSR loader data so the
+portfolio is serialized once. A single pending read serves concurrent loaders
+and intent preloads. TanStack Router retains per-route loader results and runs
+stale loaders in the background. After reconnecting, returning to a stale tab,
+or restoring a stale page from the back-forward cache, the app refreshes the
+snapshot before invalidating public matches. Failed background reads leave the
+page visible. Warm route loads can use the last published snapshot when a
+refresh fails. The published RPC reads D1 when called. Owner routes have their
+own cache and mutation lifecycle.
 
 Successful public document responses can be shared at the edge for up to 30
 seconds and must be revalidated by the browser. A publish is visible to the

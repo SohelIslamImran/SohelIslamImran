@@ -1,12 +1,12 @@
-import { QueryClient } from "@tanstack/query-core";
 import { createRouter } from "@tanstack/react-router";
 import { cmsHostRewrite } from "./lib/cms-host";
 import { routeTree } from "./routeTree.gen";
+import { createPublishedContentCache } from "./server/content";
 
 export function getRouter() {
 	return createRouter({
 		routeTree,
-		context: { queryClient: new QueryClient() },
+		context: { publishedContent: createPublishedContentCache() },
 		defaultPreload: "intent",
 		defaultPreloadDelay: 50,
 		defaultPreloadStaleTime: 0,

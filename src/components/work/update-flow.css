@@ -1,0 +1,58 @@
+[data-update-flow] .uf-figure {
+	container-type: inline-size;
+}
+[data-update-flow] .uf-wire,
+[data-update-flow] .uf-pulse {
+	fill: none;
+	vector-effect: non-scaling-stroke;
+}
+[data-update-flow] .uf-wire {
+	stroke: var(--theme-line-strong);
+	stroke-width: 1.5;
+}
+[data-update-flow] .uf-wire[data-lit] {
+	stroke: var(--theme-accent-line);
+	stroke-width: 2;
+}
+[data-update-flow] .uf-pulse {
+	display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+	[data-update-flow] .uf-pulse {
+		display: block;
+		stroke: var(--theme-accent);
+		stroke-width: 4;
+		stroke-linecap: round;
+		stroke-dasharray: 12 112;
+		stroke-dashoffset: -106;
+		opacity: 0;
+		animation: uf-pulse 600ms var(--theme-ease) both;
+	}
+}
+@keyframes uf-pulse {
+	from {
+		stroke-dashoffset: 12;
+		opacity: 1;
+	}
+	85% {
+		opacity: 1;
+	}
+	to {
+		stroke-dashoffset: -106;
+		opacity: 0;
+	}
+}
+[data-update-flow] .uf-short {
+	display: none;
+}
+@container (width < 400px) {
+	[data-update-flow] .uf-fork {
+		display: none;
+	}
+	[data-update-flow] .uf-short {
+		display: block;
+	}
+	[data-update-flow] .uf-branches {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

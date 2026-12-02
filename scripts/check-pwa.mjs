@@ -50,7 +50,28 @@ try {
 		() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
 	);
 	await expect(page.locator('[data-page="work"]')).toBeVisible();
+	const home = page.locator('[data-slot="nav-dock"] a[href="/"]').first();
+	const failedWarmNavigation = page.waitForResponse(
+		(response) => response.url().includes("/_serverFn/") && response.status() === 503,
+	);
+	await home.click();
+	await failedWarmNavigation;
+	await page.evaluate(
+		() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+	);
+	await expect(page.locator('[data-page="home"]')).toBeVisible();
 	await page.unroute("**/_serverFn/**", failRefresh);
+	const queriesAfterFailure = publicQueries.length;
+	const recoveredRefresh = page.waitForResponse(
+		(response) => response.url().includes("/_serverFn/") && response.ok(),
+	);
+	await page.evaluate(() =>
+		window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })),
+	);
+	await recoveredRefresh;
+	await work.click();
+	await expect(page.locator('[data-page="work"]')).toBeVisible();
+	expect(publicQueries).toHaveLength(queriesAfterFailure + 1);
 
 	const onlineDocument = await page.goto(new URL("/story", url).href);
 	expect(onlineDocument?.status()).toBe(200);

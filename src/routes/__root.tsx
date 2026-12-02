@@ -1,4 +1,3 @@
-import type { QueryClient } from "@tanstack/query-core";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
 	HeadContent,
@@ -32,6 +31,7 @@ import { buttonVariants } from "../components/ui/button";
 import { Kbd } from "../components/ui/portfolio";
 import { resolveCommittedRouteKey } from "../lib/route-focus";
 import { cn } from "../lib/utils";
+import type { createPublishedContentCache } from "../server/content";
 import "../styles/tailwind.css";
 
 // Flipped from a client effect once the root route has hydrated. Module scope is
@@ -40,7 +40,9 @@ import "../styles/tailwind.css";
 // component when a client navigation fails.
 let hasHydratedRootRoute = false;
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+export const Route = createRootRouteWithContext<{
+	publishedContent: ReturnType<typeof createPublishedContentCache>;
+}>()({
 	head: ({ matches }) => ({
 		meta: [
 			{ charSet: "utf-8" },

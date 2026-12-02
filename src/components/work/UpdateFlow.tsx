@@ -1,3 +1,4 @@
+import "./update-flow.css";
 import { useState } from "react";
 import type { ProjectContent } from "../../types/content";
 import { cn } from "../../lib/utils";
@@ -87,38 +88,6 @@ export function updateFlowModel(project: ProjectContent): UpdateFlowModel | null
 	};
 }
 
-const flowStyles = String.raw`
-[data-update-flow] .uf-figure { container-type: inline-size; }
-[data-update-flow] .uf-wire,
-[data-update-flow] .uf-pulse { fill: none; vector-effect: non-scaling-stroke; }
-[data-update-flow] .uf-wire { stroke: var(--theme-line-strong); stroke-width: 1.5; }
-[data-update-flow] .uf-wire[data-lit] { stroke: var(--theme-accent-line); stroke-width: 2; }
-[data-update-flow] .uf-pulse { display: none; }
-@media (prefers-reduced-motion: no-preference) {
-	[data-update-flow] .uf-pulse {
-		display: block;
-		stroke: var(--theme-accent);
-		stroke-width: 4;
-		stroke-linecap: round;
-		stroke-dasharray: 12 112;
-		stroke-dashoffset: -106;
-		opacity: 0;
-		animation: uf-pulse 600ms var(--theme-ease) both;
-	}
-}
-@keyframes uf-pulse {
-	from { stroke-dashoffset: 12; opacity: 1; }
-	85% { opacity: 1; }
-	to { stroke-dashoffset: -106; opacity: 0; }
-}
-[data-update-flow] .uf-short { display: none; }
-@container (width < 400px) {
-	[data-update-flow] .uf-fork { display: none; }
-	[data-update-flow] .uf-short { display: block; }
-	[data-update-flow] .uf-branches { grid-template-columns: minmax(0, 1fr); }
-}
-`;
-
 export function UpdateFlow({ model }: { model: UpdateFlowModel }) {
 	const [{ branch, revision }, setPlatform] = useState<{ branch: Platform; revision: number }>({
 		branch: "both",
@@ -166,9 +135,6 @@ export function UpdateFlow({ model }: { model: UpdateFlowModel }) {
 
 	return (
 		<div data-slot="update-flow" data-update-flow="" className="grid min-w-0 gap-8 md:gap-10">
-			<style href="trace-work-update-flow" precedence="default">
-				{flowStyles}
-			</style>
 			<figure className="uf-figure m-0 grid min-w-0 justify-items-center rounded-tile border border-line bg-[radial-gradient(circle_at_1px_1px,var(--theme-line)_1px,transparent_1.3px)] [background-size:18px_18px] px-3 py-6 sm:px-6 sm:py-8">
 				<div
 					className={cn(

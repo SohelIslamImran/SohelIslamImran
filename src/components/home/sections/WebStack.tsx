@@ -31,28 +31,6 @@ const LOOP_REST_MS = 3600;
 const ANNOUNCE =
 	"Invite sent. Permission checked, seats counted, invite row written, email job queued. 201 Created in 84 milliseconds.";
 
-const STACK_CSS = `
-.ws-spin { display: inline-block; width: 9px; height: 9px; border-radius: 999px; border: 1.5px solid color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor; }
-.ws-bar { transform-origin: left center; transition: scale 0ms linear, opacity 200ms var(--theme-ease); }
-.ws-bar[data-state="now"], .ws-bar[data-state="done"] { scale: 1 1; opacity: 1; }
-.ws-bar[data-state="idle"] { scale: 0 1; opacity: 0; }
-.ws-newrow { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 420ms var(--theme-ease); }
-.ws-newrow[data-on] { grid-template-rows: 1fr; }
-.ws-caret { opacity: 1; }
-@media (prefers-reduced-motion: no-preference) {
-	.ws-spin { animation: ws-spin 760ms linear infinite; }
-	.ws-bar[data-state="now"] { transition: scale var(--d, 520ms) cubic-bezier(0.3, 0.7, 0.4, 1), opacity 160ms var(--theme-ease); }
-	.ws-caret[data-blink] { animation: ws-blink 1s steps(1, end) infinite; }
-	.ws-pop { animation: ws-pop 360ms var(--theme-ease) both; }
-}
-@media (prefers-reduced-motion: reduce) {
-	.ws-newrow { transition: none; }
-}
-@keyframes ws-spin { to { rotate: 1turn; } }
-@keyframes ws-blink { 50% { opacity: 0; } }
-@keyframes ws-pop { from { opacity: 0; scale: 0.92; } }
-`;
-
 const bar = "block rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_9%,transparent)]";
 
 const MEMBERS = [
@@ -152,7 +130,6 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 
 	return (
 		<div ref={rootRef} className={cn("grid min-w-0 gap-6", className)}>
-			<style dangerouslySetInnerHTML={{ __html: STACK_CSS }} />
 			<div className="grid min-w-0 items-start gap-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
 				{/* The app */}
 				<div

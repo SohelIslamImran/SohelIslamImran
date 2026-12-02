@@ -1,4 +1,3 @@
-import type { QueryClient } from "@tanstack/query-core";
 import type { PortfolioContent, ProfileLinkContent } from "../types/content";
 import { getPublishedContent as getPublishedFromServer } from "./cms.functions";
 
@@ -13,20 +12,43 @@ export const publicContentRouteIds: ReadonlySet<string> = new Set([
 	"/field-notes",
 ]);
 
-export const publishedContentQuery = {
-	queryKey: ["portfolio", "published"] as const,
-	queryFn: ({ signal }: { signal: AbortSignal }) => getPublishedFromServer({ signal }),
-	staleTime: publicContentFreshnessMs,
-	networkMode: "always" as const,
-	retry: false,
-};
+/** One published snapshot shared by the public loaders of a single router. */
+export function createPublishedContentCache() {
+	let snapshot: { content: PortfolioContent; updatedAt: number } | undefined;
+	let pending: Promise<PortfolioContent> | undefined;
+	let invalidated = false;
 
-export function getPublishedContent(queryClient: QueryClient): Promise<PortfolioContent> {
-	const cached = queryClient.getQueryData<PortfolioContent>(publishedContentQuery.queryKey);
-	if (cached && typeof navigator !== "undefined" && navigator.onLine === false) {
-		return Promise.resolve(cached);
+	function isFresh() {
+		return !invalidated && !!snapshot && Date.now() - snapshot.updatedAt < publicContentFreshnessMs;
 	}
-	return queryClient.fetchQuery(publishedContentQuery);
+
+	return {
+		isFresh,
+		seed(content: PortfolioContent, updatedAt: number) {
+			snapshot ??= { content, updatedAt };
+		},
+		invalidate() {
+			invalidated = true;
+		},
+		read({ keepStaleOnError = true } = {}): Promise<PortfolioContent> {
+			if (snapshot && (isFresh() || globalThis.navigator?.onLine === false)) {
+				return Promise.resolve(snapshot.content);
+			}
+			pending ??= getPublishedFromServer()
+				.then((content) => {
+					snapshot = { content, updatedAt: Date.now() };
+					invalidated = false;
+					return content;
+				})
+				.finally(() => {
+					pending = undefined;
+				});
+			const stale = snapshot?.content;
+			// Warm navigation can reload a match in the background. Keep its
+			// published data available when that refresh fails.
+			return keepStaleOnError && stale ? pending.catch(() => stale) : pending;
+		},
+	};
 }
 
 /** Redirects must resolve the current destination without speculative reads. */

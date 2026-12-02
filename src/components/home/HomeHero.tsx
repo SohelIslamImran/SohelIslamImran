@@ -6,7 +6,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { MonoLabel, StatusDot } from "@/components/ui/portfolio";
 import { cn } from "@/lib/utils";
 import { PortfolioImage } from "../PortfolioImage";
-import { HERO_CSS } from "./hero/hero-css";
 import { groupShortWords, splitHeadline } from "./hero/headline";
 import { useHeroScroll } from "./hero/useHeroScroll";
 import { SmartLink } from "./links";
@@ -82,7 +81,6 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 			data-slot="home-hero"
 			className="relative min-w-0 overflow-x-clip pt-[clamp(16px,3vw,40px)] pb-[calc(var(--section-space)/2)] lg:flex lg:min-h-[min(calc(100svh-var(--dock-space-top)),980px)] lg:flex-col lg:justify-center lg:pb-[clamp(72px,8vw,112px)]"
 		>
-			<style dangerouslySetInnerHTML={{ __html: HERO_CSS }} />
 			<div className="grid min-w-0 items-center gap-x-[clamp(32px,5vw,72px)] gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
 				<div className="hero-copy min-w-0">
 					<div className="hero-fade flex min-w-0 items-center gap-4" style={delay(0)}>

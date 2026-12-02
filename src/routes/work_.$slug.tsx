@@ -1,6 +1,5 @@
 import { Fragment, type ReactNode } from "react";
 import { Link, createFileRoute, notFound, useLocation } from "@tanstack/react-router";
-import { getPublishedContent } from "../server/content";
 import { absolute, jsonLd, mediaSocialImage, pageHead } from "../lib/seo";
 import { cn } from "../lib/utils";
 import { EMPTY_PORTFOLIO_CONTENT, type ProjectContent } from "../types/content";
@@ -35,7 +34,7 @@ import {
  */
 export const Route = createFileRoute("/work_/$slug")({
 	loader: async ({ context, params }) => {
-		const content = await getPublishedContent(context.queryClient);
+		const content = await context.publishedContent.read();
 		if (!findProjectBySlug(content.projects, params.slug)) throw notFound();
 		return content;
 	},

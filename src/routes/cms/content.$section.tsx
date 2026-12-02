@@ -1,7 +1,7 @@
 import { Popover } from "@base-ui/react/popover";
 import { useCallback, useRef, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { z } from "zod/mini";
+import * as v from "valibot";
 import { useDraftStore } from "../../components/cms/draft/context";
 import { useSettledIssues } from "../../components/cms/draft/use-settled-issues";
 import { formatPath, isPathWithin, parsePath } from "../../components/cms/draft/paths";
@@ -15,15 +15,17 @@ import { issueLabel, itemForIssue } from "../../components/cms/sections/collecti
 import { SECTION_EDITORS } from "../../components/cms/sections/editors";
 import { findSection, isSectionId, type SectionMeta } from "../../components/cms/sections/registry";
 
-export const sectionSearch = z.object({
-	item: z.catch(z.optional(z.string().check(z.maxLength(160))), undefined),
-	tab: z.catch(z.optional(z.literal("social")), undefined),
-	field: z.catch(
-		z.optional(
-			z.string().check(z.regex(/^social\[(?:0|[1-9]\d{0,5})\]\.(?:label|platform|handle|href)$/u)),
-		),
-		undefined,
+const socialField = v.fallback(
+	v.optional(
+		v.pipe(v.string(), v.regex(/^social\[(?:0|[1-9]\d{0,5})\]\.(?:label|platform|handle|href)$/u)),
 	),
+	undefined,
+);
+
+export const sectionSearch = v.object({
+	item: v.fallback(v.optional(v.pipe(v.string(), v.maxLength(160))), undefined),
+	tab: v.fallback(v.optional(v.literal("social")), undefined),
+	field: socialField,
 });
 
 export const Route = createFileRoute("/cms/content/$section")({
@@ -135,7 +137,7 @@ function SectionIssues({ section }: { section: SectionMeta }) {
 									section.id === "links" && isPathWithin(issue.path, "social")
 										? ("social" as const)
 										: undefined;
-								const field = tab ? sectionSearch.shape.field.parse(issue.path) : undefined;
+								const field = tab ? v.parse(socialField, issue.path) : undefined;
 								return (
 									<li key={`${issue.path}-${index}`}>
 										<Link
