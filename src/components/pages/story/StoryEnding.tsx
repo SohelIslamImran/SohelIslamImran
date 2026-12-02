@@ -26,7 +26,7 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 	const handoffLinkClass =
 		"after:absolute after:inset-0 after:rounded-[28px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[3px] focus-visible:after:outline-ring";
 	const arrowClass =
-		"absolute top-6 right-6 grid size-10 place-items-center rounded-full border border-line-strong text-foreground [transition:translate_var(--motion-control)_var(--theme-ease),background-color_var(--motion-control)_var(--theme-ease)] motion-safe:pointer-fine:group-hover/handoff:translate-x-1 motion-safe:pointer-fine:group-hover/handoff:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]";
+		"absolute top-6 right-6 grid size-10 place-items-center rounded-full border border-line-strong text-foreground transition-[translate,background-color] duration-(--motion-control) ease-route motion-safe:pointer-fine:group-hover/handoff:translate-x-1 motion-safe:pointer-fine:group-hover/handoff:bg-ink/5";
 
 	return (
 		<section className="pt-[clamp(64px,9vw,128px)]" aria-labelledby="story-end-title">

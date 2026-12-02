@@ -300,7 +300,7 @@ function DeploymentsPanel({ deployments }: { deployments: DeploymentItem[] | nul
 							type="button"
 							aria-expanded={expanded}
 							onClick={() => setExpanded((open) => !open)}
-							className="cms-press cms-page-focus inline-flex min-h-8 w-fit items-center rounded-full px-2.5 text-[12.5px] font-medium text-muted-foreground hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)] hover:text-foreground pointer-coarse:min-h-11"
+							className="cms-press cms-page-focus inline-flex min-h-8 w-fit items-center rounded-full px-2.5 text-[12.5px] font-medium text-muted-foreground hover:bg-ink/5 hover:text-foreground pointer-coarse:min-h-11"
 						>
 							{expanded ? "Show fewer" : `Show ${hiddenCount} more`}
 						</button>

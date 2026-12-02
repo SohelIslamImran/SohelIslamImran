@@ -78,7 +78,7 @@ export function CountryMap({ rows }: { rows: AnalyticsCount[] }) {
 
 	return (
 		<div className="grid gap-3">
-			<div className="relative overflow-hidden rounded-[12px] border border-line bg-[color-mix(in_srgb,var(--theme-ink)_2%,transparent)] p-3">
+			<div className="relative overflow-hidden rounded-[12px] border border-line bg-ink/2 p-3">
 				<svg
 					viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
 					aria-hidden="true"

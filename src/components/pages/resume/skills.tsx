@@ -247,7 +247,7 @@ function Readout() {
 				data-slot="resume-skill-readout"
 				data-active={active ? "" : undefined}
 				data-floating={pinned ? "" : undefined}
-				className="flex min-h-10 min-w-0 flex-col justify-center rounded-inner border border-line bg-[color-mix(in_srgb,var(--theme-ink)_3%,var(--theme-surface-solid))] px-3 py-1.5 max-lg:data-floating:fixed max-lg:data-floating:inset-x-3 max-lg:data-floating:bottom-[calc(var(--dock-space-bottom)+10px)] max-lg:data-floating:z-(--z-toast) max-lg:data-floating:gap-2.5 max-lg:data-floating:p-3.5 max-lg:data-floating:shadow-float"
+				className="flex min-h-10 min-w-0 flex-col justify-center rounded-inner border border-line bg-surface-tint-3 px-3 py-1.5 max-lg:data-floating:fixed max-lg:data-floating:inset-x-3 max-lg:data-floating:bottom-[calc(var(--dock-space-bottom)+10px)] max-lg:data-floating:z-(--z-toast) max-lg:data-floating:gap-2.5 max-lg:data-floating:p-3.5 max-lg:data-floating:shadow-float"
 			>
 				<div className="flex min-w-0 items-center justify-between gap-3">
 					<div aria-live="polite" aria-atomic="true" className="min-w-0">
@@ -475,7 +475,7 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 													aria-pressed={pinned === skill.name}
 													aria-describedby={`${titleId}-hint`}
 													data-later={!usedBy(skill) || undefined}
-													className="group/chip inline-flex min-h-7 cursor-pointer items-center gap-[5px] rounded-full border border-line bg-surface-solid px-[9px] text-[12.5px] font-medium text-ink-soft [transition:color_200ms_var(--theme-ease),background-color_200ms_var(--theme-ease),border-color_200ms_var(--theme-ease),opacity_260ms_var(--theme-ease),translate_200ms_var(--theme-ease),scale_160ms_var(--theme-ease)] pointer-coarse:min-h-10 pointer-coarse:px-[13px] pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-[color-mix(in_srgb,var(--theme-ink)_4%,var(--theme-surface-solid))] pointer-fine:hover:not-aria-pressed:text-foreground active:scale-[0.96] aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground data-[later]:border-dashed data-[later]:text-muted-foreground motion-reduce:transition-none"
+													className="skill-chip-motion group/chip inline-flex min-h-7 cursor-pointer items-center gap-[5px] rounded-full border border-line bg-surface-solid px-[9px] text-[12.5px] font-medium text-ink-soft pointer-coarse:min-h-10 pointer-coarse:px-[13px] pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-surface-tint-4 pointer-fine:hover:not-aria-pressed:text-foreground active:scale-[0.96] aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground data-[later]:border-dashed data-[later]:text-muted-foreground"
 													onPointerEnter={(event) => {
 														if (event.pointerType === "mouse") preview(skill.name);
 													}}
@@ -497,7 +497,7 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 															<span
 																data-count=""
 																aria-hidden="true"
-																className="inline-grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_7%,transparent)] px-1 font-mono text-[10px] text-muted-foreground tabular-nums group-aria-pressed/chip:bg-[color-mix(in_srgb,var(--theme-accent-foreground)_22%,transparent)] group-aria-pressed/chip:text-primary-foreground"
+																className="inline-grid h-[17px] min-w-[17px] place-items-center rounded-full bg-ink/7 px-1 font-mono text-[10px] text-muted-foreground tabular-nums group-aria-pressed/chip:bg-primary-foreground/22 group-aria-pressed/chip:text-primary-foreground"
 															>
 																{count}
 															</span>

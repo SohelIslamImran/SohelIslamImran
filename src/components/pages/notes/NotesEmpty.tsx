@@ -9,7 +9,7 @@ function Arrow() {
 	return (
 		<span
 			aria-hidden="true"
-			className="grid size-10 shrink-0 place-items-center rounded-full border border-line-strong [transition:translate_var(--motion-control)_var(--theme-ease),background-color_var(--motion-control)_var(--theme-ease),color_var(--motion-control)_var(--theme-ease)] pointer-fine:group-hover/way:translate-x-1 pointer-fine:group-hover/way:bg-foreground pointer-fine:group-hover/way:text-paper"
+			className="grid size-10 shrink-0 place-items-center rounded-full border border-line-strong transition-[translate,background-color,color] duration-(--motion-control) ease-route pointer-fine:group-hover/way:translate-x-1 pointer-fine:group-hover/way:bg-foreground pointer-fine:group-hover/way:text-paper"
 		>
 			→
 		</span>

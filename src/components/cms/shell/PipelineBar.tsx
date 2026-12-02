@@ -246,7 +246,7 @@ function PipelineStatus({
 										<button
 											type="button"
 											onClick={() => jumpToIssue(issue.path)}
-											className="cms-press cms-chrome-control grid min-h-11 w-full gap-0.5 rounded-[10px] border border-transparent px-2.5 py-2 text-left transition-colors duration-150 hover:border-line hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]"
+											className="cms-press cms-chrome-control grid min-h-11 w-full gap-0.5 rounded-[10px] border border-transparent px-2.5 py-2 text-left transition-colors duration-150 hover:border-line hover:bg-ink/5"
 										>
 											<div className="flex items-center justify-between gap-2">
 												<span className="text-[12.5px] font-medium text-foreground">

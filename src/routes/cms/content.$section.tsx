@@ -105,7 +105,7 @@ function SectionIssues({ section }: { section: SectionMeta }) {
 				setOpen(open);
 			}}
 		>
-			<Popover.Trigger className="cms-press cms-enter inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--theme-destructive)_10%,var(--theme-surface-solid))] ps-2.5 pe-3 text-[13px] font-semibold whitespace-nowrap text-destructive data-[popup-open]:bg-[color-mix(in_srgb,var(--theme-destructive)_16%,var(--theme-surface-solid))]">
+			<Popover.Trigger className="cms-press cms-enter inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full bg-destructive-soft ps-2.5 pe-3 text-[13px] font-semibold whitespace-nowrap text-destructive data-[popup-open]:bg-destructive-soft-hover">
 				<AlertTriangleIcon className="size-3.5" />
 				{count}
 				<span className="sr-only"> to fix</span>
@@ -168,7 +168,7 @@ function SectionIssues({ section }: { section: SectionMeta }) {
 													resetScroll: false,
 												}).then(() => revealIssue(issue.path, popup));
 											}}
-											className="block rounded-[9px] px-2.5 py-2 pointer-coarse:min-h-11 pointer-coarse:py-3 text-[13px] leading-[1.45] text-foreground wrap-anywhere outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--theme-focus)] pointer-fine:hover:bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)]"
+											className="block rounded-[9px] px-2.5 py-2 pointer-coarse:min-h-11 pointer-coarse:py-3 text-[13px] leading-[1.45] text-foreground wrap-anywhere outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--theme-focus)] pointer-fine:hover:bg-ink/6"
 										>
 											<span className="font-semibold">{issueLabel(draftNow, issue.path)}</span>{" "}
 											<span className="text-muted-foreground">

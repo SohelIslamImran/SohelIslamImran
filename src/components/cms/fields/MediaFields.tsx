@@ -29,7 +29,7 @@ const MAX_TRAVEL_MEDIA = 30;
 const NO_ASSET = "none";
 const embedChoice = (id: string) => `asset:${id}`;
 const mediaThumbnailClass =
-	"cms-media-thumbnail grid h-[42px] w-[56px] flex-none place-items-center overflow-hidden rounded-[6px] bg-[color-mix(in_srgb,var(--theme-ink)_7%,var(--theme-surface-solid))] text-ink-soft";
+	"cms-media-thumbnail grid h-[42px] w-[56px] flex-none place-items-center overflow-hidden rounded-[6px] bg-surface-tint-7 text-ink-soft";
 
 function mediaOption(asset: MediaAsset) {
 	return {
@@ -153,7 +153,7 @@ export function MediaField({ path, label }: { path: string; label: string }) {
 				<span
 					className={cn(
 						mediaThumbnailClass,
-						"border border-dashed border-[color-mix(in_srgb,var(--theme-ink)_18%,transparent)] bg-transparent text-muted-foreground",
+						"border border-dashed border-ink/18 bg-transparent text-muted-foreground",
 					)}
 				>
 					<ImageIcon className="size-5" />

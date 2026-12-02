@@ -664,7 +664,7 @@ export function CollectionEditor<T extends { id: string }>({
 					{addTrigger}
 				</div>
 			) : length && visible.length === 0 ? (
-				<div className="m-0 rounded-[12px] bg-[color-mix(in_srgb,var(--theme-ink)_3%,var(--theme-surface-solid))] p-4 text-[13px] leading-normal text-ink-soft">
+				<div className="m-0 rounded-[12px] bg-surface-tint-3 p-4 text-[13px] leading-normal text-ink-soft">
 					<p className="m-0 font-medium text-foreground">No matches</p>
 					<p className="m-0 mt-1">Try another search.</p>
 				</div>

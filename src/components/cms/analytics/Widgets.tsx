@@ -18,23 +18,18 @@ import { REDUCED, SPRING_MOVE, SPRING_SNAPPY } from "../motion";
 import { AlertTriangleIcon, CheckCircleIcon } from "../shell/cms-icons";
 
 export const controlClass =
-	"cms-press cms-page-focus inline-flex min-h-9 items-center justify-center gap-1.5 rounded-(--cms-radius-control) border border-line bg-surface-solid px-3.5 text-[13px] font-medium text-foreground no-underline shadow-[0_1px_2px_var(--theme-shadow-soft)] hover:border-[color-mix(in_srgb,var(--theme-ink)_28%,transparent)] hover:bg-surface-raised pointer-coarse:min-h-11";
+	"cms-press cms-page-focus inline-flex min-h-9 items-center justify-center gap-1.5 rounded-(--cms-radius-control) border border-line bg-surface-solid px-3.5 text-[13px] font-medium text-foreground no-underline shadow-control hover:border-ink/28 hover:bg-surface-raised pointer-coarse:min-h-11";
 
 /** Header action link (Analytics, Infrastructure, section editors): hairline glass button, 44px on phones/touch. */
-export const headerActionClass =
-	"cms-press cms-page-focus inline-flex min-h-9 items-center justify-center gap-1.5 rounded-(--cms-radius-control) border border-(--cms-glass-rim) bg-[color-mix(in_srgb,var(--cms-glass-base)_64%,transparent)] px-3 text-[13px] font-medium whitespace-nowrap text-ink-soft no-underline shadow-[0_1px_2px_var(--theme-shadow-soft)] [transition:background-color_var(--cms-dur-fast,160ms)_var(--cms-ease-out,cubic-bezier(0.22,1,0.36,1)),border-color_var(--cms-dur-fast,160ms)_var(--cms-ease-out,cubic-bezier(0.22,1,0.36,1)),color_var(--cms-dur-fast,160ms)_var(--cms-ease-out,cubic-bezier(0.22,1,0.36,1)),scale_var(--cms-dur-press,100ms)_var(--cms-ease-out,cubic-bezier(0.22,1,0.36,1))] max-sm:min-h-11 pointer-coarse:min-h-11 pointer-fine:hover:border-[color-mix(in_srgb,var(--theme-ink)_28%,transparent)] pointer-fine:hover:bg-surface-raised pointer-fine:hover:text-foreground active:not-disabled:scale-[0.97] motion-reduce:transition-[color,background-color,border-color,opacity] motion-reduce:duration-[120ms]! motion-reduce:ease-linear motion-reduce:active:not-disabled:scale-100";
+export const headerActionClass = "cms-press cms-page-focus cms-header-action";
 
-export const segTrackClass =
-	"cms-seg-track relative inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto rounded-full border border-line bg-(--cms-well) p-[3px] shadow-[inset_0_1px_2px_var(--theme-shadow-soft)] [scrollbar-width:none]";
+export const segTrackClass = "cms-seg-track";
 
-export const segTrackFillClass =
-	"max-sm:w-full [&>.cms-seg-item]:min-w-[3.25rem] [&>.cms-seg-item]:flex-1 [&>.cms-seg-item]:px-2";
+export const segTrackFillClass = "cms-seg-track-fill";
 
-export const segItemClass =
-	"cms-seg-item relative z-0 inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium tracking-[-0.005em] whitespace-nowrap text-[color-mix(in_srgb,var(--color-muted-foreground)_78%,var(--color-foreground))] no-underline select-none [transition:color_var(--cms-dur-fast,160ms)_var(--cms-ease-out,cubic-bezier(0.22,1,0.36,1)),scale_var(--cms-dur-press,100ms)_var(--cms-ease-out,cubic-bezier(0.22,1,0.36,1))] max-sm:px-[9.5px] pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:px-3.5 pointer-fine:hover:text-foreground focus-visible:outline-2 focus-visible:outline-transparent focus-visible:shadow-(--cms-ring) active:not-disabled:scale-[0.97] data-[compact=true]:min-h-7 data-[compact=true]:px-2.5 data-[compact=true]:text-[12px] pointer-coarse:data-[compact=true]:min-h-11 pointer-coarse:data-[compact=true]:px-3.5 data-[active=true]:font-semibold data-[active=true]:text-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground aria-pressed:font-semibold aria-pressed:text-foreground aria-selected:font-semibold aria-selected:text-foreground motion-reduce:transition-[color,background-color,border-color,opacity] motion-reduce:duration-[120ms]! motion-reduce:ease-linear motion-reduce:active:not-disabled:scale-100";
+export const segItemClass = "cms-seg-item";
 
-export const segPillClass =
-	"cms-seg-pill absolute inset-0 -z-10 rounded-full border border-line-strong bg-surface-solid shadow-[0_1px_2px_var(--theme-shadow-soft),0_4px_12px_-4px_var(--theme-shadow),inset_0_1px_var(--theme-highlight)]";
+export const segPillClass = "cms-seg-pill";
 
 export const visitorDayDescription =
 	"Each visitor counts once per UTC day and can count again on another day.";
@@ -261,7 +256,7 @@ function SegmentedOptionContent<T extends string>({
 			)}
 			{option.badge !== undefined ? (
 				<span
-					className="font-mono text-[10.5px] text-[color-mix(in_srgb,var(--color-muted-foreground)_78%,var(--color-foreground))] tabular-nums data-[active=true]:text-primary-text"
+					className="font-mono text-[10.5px] text-ink-muted tabular-nums data-[active=true]:text-primary-text"
 					data-active={active ? "true" : "false"}
 				>
 					{option.badge}
@@ -509,7 +504,7 @@ export function RankedList({
 						data-linked={onHoverValue ? "true" : undefined}
 						onMouseEnter={onHoverValue ? () => onHoverValue(row.value) : undefined}
 						onMouseLeave={onHoverValue ? () => onHoverValue(null) : undefined}
-						className="group/row grid min-w-0 gap-1.5 rounded-[10px] px-2.5 pt-2 pb-2.5 [transition:background-color_var(--cms-dur-fast,160ms)_var(--cms-ease-out,cubic-bezier(0.22,1,0.36,1))] data-[active=true]:bg-[color-mix(in_srgb,var(--theme-ink)_4%,transparent)] pointer-fine:data-[linked=true]:hover:bg-[color-mix(in_srgb,var(--theme-ink)_3%,transparent)]"
+						className="group/row grid min-w-0 gap-1.5 rounded-[10px] px-2.5 pt-2 pb-2.5 transition-colors duration-(--cms-dur-fast) ease-(--cms-ease-out) data-[active=true]:bg-ink/4 pointer-fine:data-[linked=true]:hover:bg-ink/3"
 					>
 						<div className="flex min-w-0 items-baseline justify-between gap-3">
 							<span className="min-w-0 text-[13.5px] font-medium text-foreground [overflow-wrap:anywhere]">
@@ -524,12 +519,9 @@ export function RankedList({
 								) : null}
 							</span>
 						</div>
-						<span
-							aria-hidden="true"
-							className="block h-1 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)]"
-						>
+						<span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-ink/6">
 							<span
-								className="cms-bar-fill block h-full origin-left rounded-[inherit] bg-[color-mix(in_srgb,var(--theme-accent)_70%,transparent)] group-data-[active=true]/row:bg-primary"
+								className="cms-bar-fill block h-full origin-left rounded-[inherit] bg-primary/70 group-data-[active=true]/row:bg-primary"
 								style={{ "--cms-bar": ratio } as CSSProperties}
 							/>
 						</span>
@@ -749,7 +741,7 @@ export function PageNotice({
 			<button
 				type="button"
 				onClick={onDismiss}
-				className="cms-press cms-page-focus inline-flex min-h-9 shrink-0 items-center rounded-full px-3 text-[12.5px] font-medium hover:bg-[color-mix(in_srgb,currentColor_10%,transparent)] pointer-coarse:min-h-11"
+				className="cms-press cms-page-focus inline-flex min-h-9 shrink-0 items-center rounded-full px-3 text-[12.5px] font-medium hover:bg-current/10 pointer-coarse:min-h-11"
 			>
 				Dismiss
 			</button>

@@ -207,7 +207,7 @@ export function DepthRail({ chapters, activeId, onSelect, progress }: RailProps)
 									onClick={() => onSelect(chapter.domId)}
 									aria-current={isActive ? "location" : undefined}
 									data-passed={index < activeIndex ? "" : undefined}
-									className="group/rlink flex min-h-11 gap-3 rounded-[14px] px-2.5 py-[9px] text-muted-foreground [transition:background-color_var(--motion-control)_var(--theme-ease),color_var(--motion-control)_var(--theme-ease)] data-[passed]:text-ink-soft aria-[current]:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)] aria-[current]:text-foreground pointer-fine:hover:bg-[color-mix(in_srgb,var(--theme-ink)_4%,transparent)] pointer-fine:hover:text-foreground"
+									className="group/rlink flex min-h-11 gap-3 rounded-[14px] px-2.5 py-[9px] text-muted-foreground transition-[background-color,color] duration-(--motion-control) ease-route data-[passed]:text-ink-soft aria-[current]:bg-ink/5 aria-[current]:text-foreground pointer-fine:hover:bg-ink/4 pointer-fine:hover:text-foreground"
 								>
 									<span className="shrink-0 pt-0.5 font-mono text-[12px] tabular-nums group-aria-[current]/rlink:text-primary-text">
 										{chapter.numeral}

@@ -167,7 +167,7 @@ export function RepeaterField<T extends object>({
 				{reorderFeedback.announcement}
 			</p>
 			{keys.length === 0 ? (
-				<div className="flex min-h-[52px] flex-wrap items-center justify-between gap-3 rounded-[12px] border border-dashed border-line-strong bg-[color-mix(in_srgb,var(--theme-ink)_2%,var(--theme-surface-solid))] py-[0.65rem] ps-[0.9rem] pe-3">
+				<div className="flex min-h-[52px] flex-wrap items-center justify-between gap-3 rounded-[12px] border border-dashed border-line-strong bg-surface-tint-2 py-[0.65rem] ps-[0.9rem] pe-3">
 					<p className="m-0 text-[13px] text-muted-foreground">No {label.toLowerCase()} yet.</p>
 					<AddButton
 						id={fieldId(path)}

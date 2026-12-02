@@ -324,7 +324,7 @@ export function AccentSwitcher({ open, onOpenChange, className }: AccentSwitcher
 		<Popover open={isOpen} onOpenChange={setOpen}>
 			<PopoverTrigger
 				className={cn(
-					"pressable relative grid size-11 shrink-0 place-items-center rounded-full border-0 bg-transparent p-0 text-ink-soft outline-hidden hover:bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)] hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-expanded:bg-[color-mix(in_srgb,var(--theme-ink)_7%,transparent)] aria-expanded:text-foreground",
+					"pressable relative grid size-11 shrink-0 place-items-center rounded-full border-0 bg-transparent p-0 text-ink-soft outline-hidden hover:bg-ink/6 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-expanded:bg-ink/7 aria-expanded:text-foreground",
 					className,
 				)}
 				aria-label={`Appearance: ${themeModeLabels[theme]} theme, ${currentAccent.name} accent`}
@@ -352,7 +352,7 @@ export function AccentSwitcher({ open, onOpenChange, className }: AccentSwitcher
 						Theme
 					</p>
 					<div
-						className="grid grid-cols-3 gap-1 rounded-[18px] bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)] p-1"
+						className="grid grid-cols-3 gap-1 rounded-[18px] bg-ink/5 p-1"
 						role="group"
 						aria-label="Theme"
 					>

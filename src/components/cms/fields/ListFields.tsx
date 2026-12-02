@@ -152,7 +152,7 @@ export function TagsField({
 											else focusField(path, touch);
 										});
 									}}
-									className="cms-press relative grid size-5 flex-none place-items-center rounded-full text-muted-foreground group-data-[armed]/tag:text-inherit pointer-fine:hover:bg-[color-mix(in_srgb,var(--theme-ink)_10%,transparent)] pointer-fine:hover:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']"
+									className="cms-press relative grid size-5 flex-none place-items-center rounded-full text-muted-foreground group-data-[armed]/tag:text-inherit pointer-fine:hover:bg-ink/10 pointer-fine:hover:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']"
 								>
 									<CloseIcon className="size-3" />
 									<span className="sr-only">Remove {tag}</span>
@@ -208,7 +208,7 @@ export function TagsField({
 				/>
 				{draft ? (
 					<kbd
-						className="rounded-[5px] bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)] px-1 font-mono text-[11px] leading-[18px] text-muted-foreground opacity-0 transition-opacity duration-(--cms-dur-fast) ease-(--cms-ease-out) group-has-[input:focus]/tags:opacity-100"
+						className="rounded-[5px] bg-ink/6 px-1 font-mono text-[11px] leading-[18px] text-muted-foreground opacity-0 transition-opacity duration-(--cms-dur-fast) ease-(--cms-ease-out) group-has-[input:focus]/tags:opacity-100"
 						aria-hidden="true"
 					>
 						↵

@@ -14,8 +14,7 @@ import { editorButton } from "./UndoRemoval";
 
 type AddButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "type">;
 
-const addButtonTone =
-	"min-h-(--cms-field-h-sm) border border-[color-mix(in_srgb,var(--theme-accent)_14%,transparent)] text-primary-text";
+const addButtonTone = "min-h-(--cms-field-h-sm) border border-primary/14 text-primary-text";
 
 function AddButtonFrame({ className, children, ...props }: AddButtonProps) {
 	return (
@@ -34,7 +33,7 @@ export function AddButton({ className, ...props }: AddButtonProps) {
 			className={cn(
 				editorButton,
 				addButtonTone,
-				"bg-[color-mix(in_srgb,var(--theme-accent)_8%,transparent)] pointer-fine:hover:enabled:bg-[color-mix(in_srgb,var(--theme-accent)_13%,transparent)]",
+				"bg-primary/8 pointer-fine:hover:enabled:bg-primary/13",
 				className,
 			)}
 		/>
@@ -49,7 +48,7 @@ export function PrimaryAddButton({ className, ...props }: AddButtonProps) {
 			className={cn(
 				editorButton,
 				addButtonTone,
-				"bg-primary-soft pointer-fine:hover:enabled:bg-[color-mix(in_srgb,var(--theme-accent)_16%,var(--theme-surface-solid))]",
+				"bg-primary-soft pointer-fine:hover:enabled:bg-primary-tint-16",
 				className,
 			)}
 		/>
@@ -94,7 +93,7 @@ export function RowMenu({
 				data-row-menu=""
 				aria-label={`More actions for ${label}`}
 				className={cn(
-					"cms-row-tool cms-press inline-grid size-8 pointer-coarse:size-11 flex-none place-items-center rounded-full text-muted-foreground data-[popup-open]:bg-[color-mix(in_srgb,var(--theme-ink)_8%,transparent)] data-[popup-open]:text-foreground pointer-fine:hover:bg-[color-mix(in_srgb,var(--theme-ink)_7%,transparent)] pointer-fine:hover:text-foreground",
+					"cms-row-tool cms-press inline-grid size-8 pointer-coarse:size-11 flex-none place-items-center rounded-full text-muted-foreground data-[popup-open]:bg-ink/8 data-[popup-open]:text-foreground pointer-fine:hover:bg-ink/7 pointer-fine:hover:text-foreground",
 					className,
 				)}
 			>
@@ -160,7 +159,7 @@ function MenuItem({
 			onPointerDown={pointer.onPointerDown}
 			onClick={(event) => onClick(pointer.isTouchClick(event))}
 			data-destructive={destructive || undefined}
-			className="flex min-h-[34px] pointer-coarse:min-h-11 cursor-default items-center gap-2.5 rounded-[8px] px-2.5 text-[13.5px] text-foreground outline-none transition-[background-color] duration-(--cms-dur-press) ease-(--cms-ease-out) [&_svg]:text-muted-foreground data-[highlighted]:bg-[color-mix(in_srgb,var(--theme-ink)_7%,transparent)] data-[highlighted]:shadow-[inset_0_0_0_2px_var(--theme-accent)] data-[destructive]:text-destructive data-[destructive]:[&_svg]:text-destructive data-[destructive]:data-[highlighted]:bg-[color-mix(in_srgb,var(--theme-destructive)_10%,transparent)] data-[destructive]:data-[highlighted]:shadow-[inset_0_0_0_2px_var(--theme-destructive)] data-[disabled]:opacity-40"
+			className="flex min-h-[34px] pointer-coarse:min-h-11 cursor-default items-center gap-2.5 rounded-[8px] px-2.5 text-[13.5px] text-foreground outline-none transition-[background-color] duration-(--cms-dur-press) ease-(--cms-ease-out) [&_svg]:text-muted-foreground data-[highlighted]:bg-ink/7 data-[highlighted]:shadow-[inset_0_0_0_2px_var(--theme-accent)] data-[destructive]:text-destructive data-[destructive]:[&_svg]:text-destructive data-[destructive]:data-[highlighted]:bg-destructive/10 data-[destructive]:data-[highlighted]:shadow-[inset_0_0_0_2px_var(--theme-destructive)] data-[disabled]:opacity-40"
 		>
 			{icon}
 			{children}

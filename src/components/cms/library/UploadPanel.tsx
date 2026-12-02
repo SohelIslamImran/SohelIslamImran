@@ -200,7 +200,7 @@ export function UploadPanel({
 							const file = event.dataTransfer.files?.[0] ?? null;
 							if (file) acceptFile(file);
 						}}
-						className="group/dropzone flex flex-wrap items-center justify-between gap-4 rounded-[12px] border-[1.5px] border-dashed border-line-strong bg-[color-mix(in_srgb,var(--theme-ink)_2%,transparent)] p-4 [transition:border-color_var(--cms-dur-fast)_var(--cms-ease-out),background-color_var(--cms-dur-fast)_var(--cms-ease-out)] data-[dragging=true]:border-primary-line data-[dragging=true]:bg-[color-mix(in_srgb,var(--theme-accent)_10%,var(--theme-surface-solid))] motion-reduce:transition-[color,background-color,border-color,opacity] motion-reduce:duration-[120ms]! motion-reduce:ease-linear"
+						className="group/dropzone flex flex-wrap items-center justify-between gap-4 rounded-[12px] border-[1.5px] border-dashed border-line-strong bg-ink/2 p-4 transition-[border-color,background-color] duration-(--cms-dur-fast) ease-(--cms-ease-out) data-[dragging=true]:border-primary-line data-[dragging=true]:bg-primary-tint-10 motion-reduce:transition-[color,background-color,border-color,opacity] motion-reduce:duration-[120ms]! motion-reduce:ease-linear"
 					>
 						<input
 							id="cms-media-file"

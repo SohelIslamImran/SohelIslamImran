@@ -66,7 +66,7 @@ export function DraftStack({ headline, published }: { headline: string; publishe
 							{[88, 96, 72, 0, 92, 64].map((width, index) => (
 								<span
 									key={index}
-									className="h-2 w-[var(--w)] rounded-[4px] bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]"
+									className="h-2 w-[var(--w)] rounded-[4px] bg-ink/5"
 									style={{ "--w": `${width}%` } as CSSProperties}
 								/>
 							))}

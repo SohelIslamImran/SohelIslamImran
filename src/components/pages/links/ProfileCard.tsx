@@ -93,7 +93,7 @@ export function ProfileCard({
 			<span aria-hidden="true" data-card-back="1" />
 			<div
 				data-slot="links-card"
-				className="relative isolate rounded-tile border border-line bg-surface-solid p-[clamp(20px,5vw,28px)] shadow-[inset_0_1px_0_var(--theme-highlight),0_1px_2px_var(--theme-shadow-soft),0_28px_70px_-36px_var(--theme-shadow-strong)]"
+				className="relative isolate rounded-tile border border-line bg-surface-solid p-[clamp(20px,5vw,28px)] shadow-card-lg"
 			>
 				<span aria-hidden="true" data-card-light="" />
 				<div className="flex items-center gap-4">

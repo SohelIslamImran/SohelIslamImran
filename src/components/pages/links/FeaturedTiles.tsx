@@ -14,7 +14,7 @@ function Tile({ link, kind }: { link: ProfileLinkContent; kind: LinkKind }) {
 	return (
 		<div
 			data-slot="link-tile"
-			className="group relative isolate flex min-h-[156px] min-w-0 flex-col rounded-[26px] border border-line bg-surface-solid px-4 pt-4 pb-[18px] shadow-[inset_0_1px_0_var(--theme-highlight),0_1px_2px_var(--theme-shadow-soft),0_14px_34px_-24px_var(--theme-shadow-strong)] has-[a:active]:scale-[0.97] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-[3px] has-[a:focus-visible]:outline-ring data-[tilting]:border-line-strong data-[tilting]:shadow-[inset_0_1px_0_var(--theme-highlight),0_2px_4px_var(--theme-shadow-soft),0_30px_60px_-30px_var(--theme-shadow-strong)] sm:min-h-[196px] sm:px-5 sm:pt-5 sm:pb-[22px]"
+			className="group relative isolate flex min-h-[156px] min-w-0 flex-col rounded-[26px] border border-line bg-surface-solid px-4 pt-4 pb-[18px] shadow-card has-[a:active]:scale-[0.97] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-[3px] has-[a:focus-visible]:outline-ring data-[tilting]:border-line-strong data-[tilting]:shadow-tile-tilt sm:min-h-[196px] sm:px-5 sm:pt-5 sm:pb-[22px]"
 			{...tilt}
 		>
 			<span aria-hidden="true" data-tile-light="" />

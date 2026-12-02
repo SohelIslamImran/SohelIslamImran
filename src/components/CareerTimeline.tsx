@@ -56,9 +56,7 @@ function CoreSample({ layers, className }: { layers: CareerLayerId[]; className?
 					aria-hidden="true"
 					className={cn(
 						"h-3 w-[5px] rounded-[2px] transition-[background-color,opacity] duration-300",
-						layers.includes(layer.id)
-							? "bg-primary"
-							: "bg-[color-mix(in_srgb,var(--theme-ink)_12%,transparent)]",
+						layers.includes(layer.id) ? "bg-primary" : "bg-ink/12",
 					)}
 					style={{ opacity: layers.includes(layer.id) ? 1 - index * 0.09 : 1 }}
 				/>
@@ -89,7 +87,7 @@ function DepthGauge({ role, layers }: { role?: ExperienceContent; layers: Career
 					{CAREER_LAYERS.map((layer, index) => (
 						<div
 							key={layer.id}
-							className="depth-gauge-plane absolute inset-0 flex items-end rounded-[22px] border border-line-strong bg-[color-mix(in_srgb,var(--theme-surface-solid)_82%,transparent)] px-3 py-2.5 text-muted-foreground data-[lit]:border-[color-mix(in_srgb,var(--theme-accent-line)_70%,transparent)] data-[lit]:bg-[color-mix(in_srgb,var(--theme-accent-soft)_88%,transparent)] data-[lit]:text-primary-text data-[lit]:shadow-[0_0_22px_color-mix(in_srgb,var(--theme-accent)_14%,transparent)]"
+							className="depth-gauge-plane absolute inset-0 flex items-end rounded-[22px] border border-line-strong bg-surface-solid/82 px-3 py-2.5 text-muted-foreground data-[lit]:border-primary-line/70 data-[lit]:bg-primary-soft/88 data-[lit]:text-primary-text data-[lit]:shadow-[0_0_22px_color-mix(in_srgb,var(--theme-accent)_14%,transparent)]"
 							data-lit={layers.includes(layer.id) ? "" : undefined}
 							style={{ "--i": index } as CSSProperties}
 						>
@@ -282,7 +280,7 @@ export function CareerTimeline({
 															if (pressedId.current === role.id) pressedId.current = null;
 														}}
 														className="group/role min-w-0 rounded-[20px] transition-[background-color,box-shadow] duration-300 ease-trace open:bg-surface-solid open:shadow-raised"
-														summaryClassName="relative flex min-h-14 cursor-pointer items-center gap-x-4 gap-y-1 rounded-[20px] px-4 py-3 select-none transition-[background-color,scale] duration-200 ease-trace active:scale-[0.99] pointer-fine:hover:bg-[color-mix(in_srgb,var(--theme-ink)_4%,transparent)] group-open/role:pointer-fine:hover:bg-transparent sm:px-5"
+														summaryClassName="relative flex min-h-14 cursor-pointer items-center gap-x-4 gap-y-1 rounded-[20px] px-4 py-3 select-none transition-[background-color,scale] duration-200 ease-trace active:scale-[0.99] pointer-fine:hover:bg-ink/4 group-open/role:pointer-fine:hover:bg-transparent sm:px-5"
 														summary={
 															<>
 																<span
@@ -309,7 +307,7 @@ export function CareerTimeline({
 																		</MonoLabel>
 																	</span>
 																</span>
-																<span className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-[rotate,background-color] duration-300 ease-trace group-open/role:rotate-180 group-open/role:bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)]">
+																<span className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-[rotate,background-color] duration-300 ease-trace group-open/role:rotate-180 group-open/role:bg-ink/6">
 																	<ChevronIcon className="size-4" />
 																</span>
 															</>

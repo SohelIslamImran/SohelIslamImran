@@ -103,7 +103,7 @@ export function StoryOpening({
 						<span>Start at the surface</span>
 						<span
 							aria-hidden="true"
-							className="grid size-9 place-items-center rounded-full bg-foreground text-paper [transition:translate_var(--motion-control)_var(--theme-ease)] motion-safe:pointer-fine:group-hover/begin:translate-y-[3px]"
+							className="grid size-9 place-items-center rounded-full bg-foreground text-paper transition-[translate] duration-(--motion-control) ease-route motion-safe:pointer-fine:group-hover/begin:translate-y-[3px]"
 						>
 							↓
 						</span>

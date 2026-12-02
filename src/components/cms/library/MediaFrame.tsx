@@ -80,7 +80,7 @@ export function MediaFrame({
 			data-state={status}
 			style={hasDimensions ? { aspectRatio: `${width} / ${height}` } : undefined}
 			className={cn(
-				"cms-media-frame group/frame @container relative grid place-items-center overflow-hidden bg-[color-mix(in_srgb,var(--theme-ink)_4%,var(--theme-surface-solid))] text-muted-foreground",
+				"cms-media-frame group/frame @container relative grid place-items-center overflow-hidden bg-surface-tint-4 text-muted-foreground",
 				className,
 			)}
 		>
@@ -99,7 +99,7 @@ export function MediaFrame({
 					decoding="async"
 					onLoad={() => setLoadState({ src, status: "loaded" })}
 					onError={() => setLoadState({ src, status: "error" })}
-					className="cms-media-frame-img relative block size-full scale-[1.015] object-cover opacity-0 [transition:opacity_var(--cms-dur-base)_var(--cms-ease-out),scale_var(--cms-dur-base)_var(--cms-ease-out)] group-data-[state=loaded]/frame:scale-100 group-data-[state=loaded]/frame:opacity-100 motion-reduce:scale-100 motion-reduce:transition-opacity motion-reduce:duration-[120ms]! motion-reduce:ease-linear"
+					className="cms-media-frame-img relative block size-full scale-[1.015] object-cover opacity-0 transition-[opacity,scale] duration-(--cms-dur-base) ease-(--cms-ease-out) group-data-[state=loaded]/frame:scale-100 group-data-[state=loaded]/frame:opacity-100 motion-reduce:scale-100 motion-reduce:transition-opacity motion-reduce:duration-[120ms]! motion-reduce:ease-linear"
 				/>
 			) : (
 				<span className="grid place-items-center gap-1 p-2 text-center text-muted-foreground @max-[110px]:gap-[1px] @max-[110px]:p-[2px]">

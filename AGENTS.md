@@ -39,12 +39,16 @@ full-document SSR, streaming, and a Cloudflare Workers runtime.
 
 ## Styling
 
-- Prefer Tailwind v4 utility classes (and shared class constants or `cn()`) for
+- Prefer Tailwind v4 utility classes, `@theme inline` tokens, and native
+  opacity modifiers (`bg-ink/5`, `bg-surface-tint-5`, `shadow-card`) for
   layout, spacing, typography, colors, borders, radii, responsive grids, and
-  simple hover/focus/data-state styling.
+  simple hover/focus/data-state styling. Avoid long one-off arbitrary
+  `[transition:...]`, `shadow-[...]`, or `bg-[color-mix(...)]` utilities that
+  cannot deduplicate across components.
 - Reserve `src/styles/*.css` (inside `@layer components`, except unlayered
   `@media print`) for theme and accent tokens, `@keyframes`, `animation-timeline`,
-  `@starting-style`, CSS 3D/pointer-driven `calc(var(--...))` math, custom
+  `@starting-style`, multi-property custom-timed transitions, bespoke artwork
+  gradients/shadows, CSS 3D/pointer-driven `calc(var(--...))` math, custom
   scrollbars, browser-specific pseudo-elements (`::details-content`,
   `::-webkit-*`, `:-webkit-autofill`), `:has(...)`/`@container` multi-child
   cascades, and `forced-colors` / `prefers-contrast` / `prefers-reduced-transparency`

@@ -176,7 +176,7 @@ function FieldFrameShell({
 							frame.current?.focus({ preventScroll: true });
 						}
 					}}
-					className="cms-field-revert cms-press -my-1 inline-flex min-h-6 items-center gap-1 rounded-full bg-primary-soft px-2 text-xs font-medium text-primary-text pointer-fine:hover:bg-[color-mix(in_srgb,var(--theme-accent)_14%,transparent)] pointer-coarse:-my-3 pointer-coarse:min-h-11"
+					className="cms-field-revert cms-press -my-1 inline-flex min-h-6 items-center gap-1 rounded-full bg-primary-soft px-2 text-xs font-medium text-primary-text pointer-fine:hover:bg-primary/14 pointer-coarse:-my-3 pointer-coarse:min-h-11"
 				>
 					<RevertIcon className="size-3.5" /> Revert
 					<span className="sr-only"> {typeof label === "string" ? label : "field"} to live</span>

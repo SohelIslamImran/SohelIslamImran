@@ -213,40 +213,40 @@ function UpdatePhoneDevice({
 				data-platform={platform}
 				data-step={step}
 			>
-				<div className="absolute inset-0 rounded-[34px] bg-[color-mix(in_srgb,var(--theme-ink)_34%,var(--theme-surface-solid))] shadow-[30px_40px_60px_-20px_color-mix(in_srgb,var(--theme-ink)_28%,transparent)] [transform:translateZ(-9px)]" />
-				<div className="absolute inset-0 rounded-[34px] bg-[color-mix(in_srgb,var(--theme-ink)_82%,var(--theme-surface-solid))] p-[7px] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--theme-surface-solid)_22%,transparent),inset_0_1px_0_color-mix(in_srgb,var(--theme-surface-solid)_40%,transparent)]">
+				<div className="phone-back absolute inset-0 rounded-[34px]" />
+				<div className="phone-bezel absolute inset-0 rounded-[34px] p-[7px]">
 					<div className="relative h-full overflow-hidden rounded-[28px] bg-surface-solid">
 						<div className="absolute top-[9px] left-1/2 z-[3] h-[17px] w-[58px] -translate-x-1/2 rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_88%,var(--theme-surface-solid))]" />
-						<div className="phone-app absolute inset-0 [transition:opacity_400ms_var(--theme-ease),filter_400ms_var(--theme-ease),scale_400ms_var(--theme-ease)]">
+						<div className="phone-app absolute inset-0">
 							<div className="flex items-center justify-between px-3.5 pt-9">
-								<span className="h-2 w-14 rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_22%,transparent)]" />
-								<span className="size-5 rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_10%,transparent)]" />
+								<span className="h-2 w-14 rounded-full bg-ink/22" />
+								<span className="size-5 rounded-full bg-ink/10" />
 							</div>
 							<div className="mx-3.5 mt-4 h-[74px] rounded-[14px] bg-primary-soft" />
 							<div className="mx-3.5 mt-3 grid gap-2">
 								{[88, 64, 76, 52].map((width) => (
 									<span
 										key={width}
-										className="h-2 rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_9%,transparent)]"
+										className="h-2 rounded-full bg-ink/9"
 										style={{ width: `${width}%` }}
 									/>
 								))}
 							</div>
 							<div className="mx-3.5 mt-4 grid grid-cols-2 gap-2">
-								<span className="h-14 rounded-[12px] bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)]" />
-								<span className="h-14 rounded-[12px] bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)]" />
+								<span className="h-14 rounded-[12px] bg-ink/6" />
+								<span className="h-14 rounded-[12px] bg-ink/6" />
 							</div>
 							{step === "checking" ? (
 								<div className="absolute inset-x-0 top-9 flex justify-center">
-									<span className="inline-flex items-center gap-1.5 rounded-full bg-surface-solid px-2.5 py-[5px] text-[10.5px] font-medium text-foreground shadow-float [animation:home-rise_360ms_var(--theme-ease)_both]">
-										<span className="inline-block size-2.5 rounded-full border-[1.5px] border-[color-mix(in_srgb,currentColor_25%,transparent)] border-t-current text-primary-line motion-safe:[animation:home-spin_800ms_linear_infinite]" />{" "}
+									<span className="phone-toast inline-flex items-center gap-1.5 rounded-full bg-surface-solid px-2.5 py-[5px] text-[10.5px] font-medium text-foreground shadow-float">
+										<span className="phone-spinner inline-block size-2.5 rounded-full border-[1.5px] border-current/25 border-t-current text-primary-line" />{" "}
 										Checking for updates
 									</span>
 								</div>
 							) : null}
 							{step === "done" ? (
 								<div className="absolute inset-x-0 top-9 flex justify-center">
-									<span className="inline-flex items-center gap-1.5 rounded-full bg-surface-solid px-2.5 py-[5px] text-[10.5px] font-medium text-foreground shadow-float [animation:home-rise_360ms_var(--theme-ease)_both]">
+									<span className="phone-toast inline-flex items-center gap-1.5 rounded-full bg-surface-solid px-2.5 py-[5px] text-[10.5px] font-medium text-foreground shadow-float">
 										<span className="text-success">✓</span> Up to date
 									</span>
 								</div>
@@ -256,15 +256,15 @@ function UpdatePhoneDevice({
 							className="pointer-events-none absolute inset-0 grid place-content-center justify-items-center bg-surface-solid opacity-0 transition-opacity duration-[360ms] ease-route data-[on]:opacity-100"
 							data-on={step === "restarting" ? "" : undefined}
 						>
-							<span className="inline-block size-2.5 rounded-full border-[1.5px] border-[color-mix(in_srgb,currentColor_25%,transparent)] border-t-current text-primary-line motion-safe:[animation:home-spin_800ms_linear_infinite]" />
+							<span className="phone-spinner inline-block size-2.5 rounded-full border-[1.5px] border-current/25 border-t-current text-primary-line" />
 						</div>
 						<div
-							className="pointer-events-none absolute inset-0 grid translate-y-[12%] place-content-start justify-center justify-items-center bg-surface-solid pt-16 opacity-0 [transition:opacity_360ms_var(--theme-ease),translate_520ms_var(--theme-ease)] data-[on]:translate-y-0 data-[on]:opacity-100"
+							className="phone-store pointer-events-none absolute inset-0 grid translate-y-[12%] place-content-start justify-center justify-items-center bg-surface-solid pt-16 opacity-0 data-[on]:translate-y-0 data-[on]:opacity-100"
 							data-on={step === "store" ? "" : undefined}
 						>
 							<span className="mono-label text-muted-foreground">App Store</span>
 							<span className="mt-3 size-12 rounded-[12px] bg-primary-soft" />
-							<span className="mt-2 h-2 w-20 rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_22%,transparent)]" />
+							<span className="mt-2 h-2 w-20 rounded-full bg-ink/22" />
 							<span className="mt-4 rounded-full bg-primary px-4 py-1 text-[11px] font-semibold text-primary-foreground">
 								Update
 							</span>
@@ -273,7 +273,7 @@ function UpdatePhoneDevice({
 				</div>
 				{/* Layers that float in front of the glass. */}
 				<div
-					className="pointer-events-none absolute inset-x-1.5 bottom-3 rounded-[22px] bg-surface-solid px-3.5 pt-2.5 pb-3.5 opacity-0 shadow-[0_18px_40px_-12px_color-mix(in_srgb,var(--theme-ink)_38%,transparent),0_0_0_1px_var(--theme-line)] [transform:translateZ(0)_translateY(26px)] [transition:opacity_380ms_var(--theme-ease),transform_620ms_var(--theme-ease)] data-[on]:opacity-100 data-[on]:[transform:translateZ(34px)_translateY(0)]"
+					className="phone-float-card pointer-events-none absolute inset-x-1.5 bottom-3 rounded-[22px] bg-surface-solid px-3.5 pt-2.5 pb-3.5"
 					data-on={sheetUp ? "" : undefined}
 				>
 					<span className="mx-auto mb-2.5 block h-1 w-8 rounded-full bg-line-strong" />
@@ -285,7 +285,7 @@ function UpdatePhoneDevice({
 					</span>
 					{step === "downloading" ? (
 						<span className="mt-3 block">
-							<span className="block h-1.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_10%,transparent)]">
+							<span className="block h-1.5 overflow-hidden rounded-full bg-ink/10">
 								<span
 									className="block h-full origin-left rounded-full bg-primary"
 									style={{ transform: `scaleX(${progress / 100})` }}
@@ -302,7 +302,7 @@ function UpdatePhoneDevice({
 					)}
 				</div>
 				<div
-					className="pointer-events-none absolute inset-x-1.5 bottom-[18px] flex justify-between gap-2 rounded-[22px] bg-surface-solid px-3.5 py-2.5 text-[10.5px] text-foreground opacity-0 shadow-[0_18px_40px_-12px_color-mix(in_srgb,var(--theme-ink)_38%,transparent),0_0_0_1px_var(--theme-line)] [transform:translateZ(0)_translateY(26px)] [transition:opacity_380ms_var(--theme-ease),transform_620ms_var(--theme-ease)] data-[on]:opacity-100 data-[on]:[transform:translateZ(34px)_translateY(0)]"
+					className="phone-float-card pointer-events-none absolute inset-x-1.5 bottom-[18px] flex justify-between gap-2 rounded-[22px] bg-surface-solid px-3.5 py-2.5 text-[10.5px] text-foreground"
 					data-on={snackbar ? "" : undefined}
 				>
 					<span>Update downloaded.</span>
@@ -319,7 +319,7 @@ function UpdatePhonePlatformToggle() {
 		<div
 			role="group"
 			aria-label="Platform"
-			className="inline-flex rounded-full border border-line bg-[color-mix(in_srgb,var(--theme-ink)_3%,transparent)] p-0.5"
+			className="inline-flex rounded-full border border-line bg-ink/3 p-0.5"
 		>
 			{(["android", "ios"] as const).map((item) => (
 				<button

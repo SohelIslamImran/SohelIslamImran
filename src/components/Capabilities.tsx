@@ -191,7 +191,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 			>
 				<div
 					aria-hidden="true"
-					className="pointer-events-none absolute inset-x-0 -top-40 -z-10 mx-auto h-[420px] w-[min(900px,100%)] rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--theme-accent)_9%,transparent),transparent)]"
+					className="hw-glow pointer-events-none absolute inset-x-0 -top-40 -z-10 mx-auto h-[420px] w-[min(900px,100%)] rounded-full"
 				/>
 
 				{/* Readout: one state per support plus the whole one, stacked in one cell. */}
@@ -297,7 +297,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 							</span>
 						))}
 					</div>
-					<span className="block h-px bg-[linear-gradient(90deg,transparent,var(--theme-line-strong)_12%,var(--theme-line-strong)_88%,transparent)]" />
+					<span className="hw-rule block h-px" />
 				</div>
 
 				{/* Controls, under their supports on wide screens. */}
@@ -324,7 +324,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 								if (pointerFine && event.pointerType === "mouse") setHovered(support.id);
 							}}
 							onPointerLeave={() => setHovered(null)}
-							className="group/control min-h-16 min-w-0 cursor-pointer rounded-inner border border-line bg-[color-mix(in_srgb,var(--theme-ink)_2%,transparent)] px-3.5 py-3 text-left text-foreground [transition:border-color_220ms_var(--ease-trace),background-color_220ms_var(--ease-trace),scale_220ms_var(--ease-trace)] group-data-[intro]/hw:[transition:border-color_220ms_var(--ease-trace),background-color_220ms_var(--ease-trace),scale_220ms_var(--ease-trace),opacity_420ms_var(--ease-trace)_260ms] pointer-fine:hover:border-line-strong pointer-fine:hover:bg-[color-mix(in_srgb,var(--theme-ink)_4%,transparent)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-[color-mix(in_srgb,var(--theme-signal)_45%,transparent)] aria-pressed:bg-[color-mix(in_srgb,var(--theme-signal)_7%,transparent)] data-[pending]:opacity-40 motion-reduce:transition-none"
+							className="hw-control group/control min-h-16 min-w-0 cursor-pointer rounded-inner border border-line bg-ink/2 px-3.5 py-3 text-left text-foreground pointer-fine:hover:border-line-strong pointer-fine:hover:bg-ink/4 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-signal/45 aria-pressed:bg-signal/7 data-[pending]:opacity-40"
 						>
 							<span className="flex min-w-0 items-center justify-between gap-2">
 								<span className="truncate text-[15px] font-semibold tracking-tight">
@@ -332,7 +332,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 								</span>
 								<span
 									aria-hidden="true"
-									className="grid size-4 flex-none text-muted-foreground [transition:rotate_360ms_var(--ease-spring),color_220ms_var(--ease-trace)] group-aria-pressed/control:rotate-180 group-aria-pressed/control:text-signal motion-reduce:transition-none"
+									className="hw-control-icon grid size-4 flex-none text-muted-foreground group-aria-pressed/control:rotate-180 group-aria-pressed/control:text-signal"
 								>
 									<svg viewBox="0 0 16 16" fill="none">
 										<path
@@ -359,7 +359,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 						tabIndex={manualGone >= 0 ? 0 : -1}
 						aria-hidden={manualGone < 0 || undefined}
 						className={cn(
-							"inline-flex min-h-11 translate-y-1.5 items-center gap-2 rounded-full border border-line-strong px-4 text-[13px] font-medium text-ink-soft opacity-0 [transition:opacity_240ms_var(--ease-trace),translate_360ms_var(--ease-trace),color_200ms_var(--ease-trace)] pointer-fine:hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[on]:translate-y-0 data-[on]:opacity-100 motion-reduce:transition-none",
+							"hw-reset inline-flex min-h-11 translate-y-1.5 items-center gap-2 rounded-full border border-line-strong px-4 text-[13px] font-medium text-ink-soft opacity-0 pointer-fine:hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[on]:translate-y-0 data-[on]:opacity-100",
 							manualGone < 0 && "pointer-events-none",
 						)}
 						data-on={manualGone >= 0 ? "" : undefined}

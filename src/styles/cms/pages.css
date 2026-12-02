@@ -1,6 +1,4 @@
-/* CMS pages animations, masks, pseudo-elements, and accessibility overrides.
-   Layout, segmented controls, header actions, and ranked lists live in
-   src/components/cms/analytics/Widgets.tsx and route components. */
+/* CMS pages styles: animations, masks, multi-state segmented/header controls, and a11y overrides. */
 
 @layer components {
 	/* Unified focus ring for custom page controls. */
@@ -8,6 +6,161 @@
 		outline: 2px solid transparent;
 		outline-offset: 2px;
 		box-shadow: var(--cms-ring);
+	}
+
+	/* Header action links (Analytics, Infrastructure, section editors): hairline glass button, 44px on phones/touch. */
+	.cms-header-action {
+		display: inline-flex;
+		min-height: 36px;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		border-radius: var(--cms-radius-control);
+		border: 1px solid var(--cms-glass-rim);
+		background-color: color-mix(in srgb, var(--cms-glass-base) 64%, transparent);
+		padding-inline: 0.75rem;
+		color: var(--theme-ink-soft);
+		font-size: 13px;
+		font-weight: 500;
+		text-decoration: none;
+		white-space: nowrap;
+		box-shadow: 0 1px 2px var(--theme-shadow-soft);
+		transition:
+			background-color var(--cms-dur-fast, 160ms)
+				var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+			border-color var(--cms-dur-fast, 160ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+			color var(--cms-dur-fast, 160ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+			scale var(--cms-dur-press, 100ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+	}
+
+	.cms-header-action:active:not(:disabled) {
+		scale: 0.97;
+	}
+
+	@media (max-width: 639px) {
+		.cms-header-action {
+			min-height: 44px;
+		}
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.cms-header-action:hover {
+			border-color: color-mix(in srgb, var(--theme-ink) 28%, transparent);
+			background: var(--theme-surface-raised);
+			color: var(--theme-ink);
+		}
+	}
+
+	/* Segmented control track and sliding elevated pill (never hue alone). */
+	.cms-seg-track {
+		position: relative;
+		display: inline-flex;
+		max-width: 100%;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+		align-items: center;
+		gap: 2px;
+		padding: 3px;
+		border-radius: 999px;
+		border: 1px solid var(--theme-line);
+		background: var(--cms-well);
+		box-shadow: inset 0 1px 2px var(--theme-shadow-soft);
+	}
+
+	.cms-seg-track-fill > .cms-seg-item {
+		flex: 1 1 0;
+		min-width: 3.25rem;
+		padding-inline: 0.5rem;
+	}
+
+	@media (width < 640px) {
+		.cms-seg-track-fill {
+			width: 100%;
+		}
+	}
+
+	.cms-seg-item {
+		position: relative;
+		z-index: 0;
+		display: inline-flex;
+		min-height: 32px;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		border-radius: 999px;
+		padding: 0 12px;
+		font-size: 12.5px;
+		font-weight: 500;
+		letter-spacing: -0.005em;
+		color: var(--color-ink-muted);
+		text-decoration: none;
+		white-space: nowrap;
+		cursor: pointer;
+		user-select: none;
+		transition:
+			color var(--cms-dur-fast, 160ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+			scale var(--cms-dur-press, 100ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+	}
+
+	.cms-seg-item[data-active="true"],
+	.cms-seg-item[aria-current="page"],
+	.cms-seg-item[aria-pressed="true"],
+	.cms-seg-item[aria-selected="true"] {
+		color: var(--theme-ink);
+		font-weight: 600;
+	}
+
+	.cms-seg-item:active:not(:disabled) {
+		scale: 0.97;
+	}
+
+	.cms-seg-item[data-compact="true"] {
+		min-height: 28px;
+		padding-inline: 10px;
+		font-size: 12px;
+	}
+
+	.cms-seg-item:focus-visible {
+		outline: 2px solid transparent;
+		box-shadow: var(--cms-ring);
+	}
+
+	.cms-seg-pill {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		border-radius: 999px;
+		border: 1px solid var(--theme-line-strong);
+		background: var(--theme-surface-solid);
+		box-shadow:
+			0 1px 2px var(--theme-shadow-soft),
+			0 4px 12px -4px var(--theme-shadow),
+			inset 0 1px var(--theme-highlight);
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.cms-seg-item:hover {
+			color: var(--theme-ink);
+		}
+	}
+
+	@media (max-width: 639px) {
+		.cms-seg-item {
+			padding: 0 9.5px;
+		}
+	}
+
+	@media (pointer: coarse) {
+		.cms-header-action {
+			min-height: 44px;
+		}
+		.cms-seg-item,
+		.cms-seg-item[data-compact="true"] {
+			min-width: 44px;
+			min-height: 44px;
+			padding-inline: 14px;
+		}
 	}
 
 	/* Gentle <= 1 Hz live visitor pulse (0.42 Hz, scale + opacity only). */
@@ -245,6 +398,8 @@
 		.cms-chart-series {
 			clip-path: none;
 		}
+		.cms-header-action,
+		.cms-seg-item,
 		.cms-jump-card,
 		.cms-map-dot,
 		.cms-bar-fill {
@@ -258,6 +413,8 @@
 		.cms-jump-card:hover {
 			translate: 0 0;
 		}
+		.cms-header-action:active:not(:disabled),
+		.cms-seg-item:active:not(:disabled),
 		.cms-jump-card:active {
 			scale: 1;
 		}
