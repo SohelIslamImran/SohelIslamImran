@@ -73,6 +73,13 @@ full-document SSR, streaming, and a Cloudflare Workers runtime.
   properties. Include the matching longhands, or use `transition-transform`,
   which covers `transform`, `translate`, `scale`, and `rotate`. Check the
   generated or computed CSS for hover, active, focus, and data-state motion.
+- Render Motion elements with `m` (`m.div`), not `motion`. The root
+  `LazyMotion` loads `domMax` after hydration, so `motion.*` would put every
+  feature back in the entry chunk.
+- Keep popup machinery (Base UI roots, positioners, popups) out of always-mounted
+  chrome. Mount it on first intent, as `AccentSwitcher` does with a detached
+  trigger handle, and import that trigger from Base UI rather than a wrapper
+  module that also exports the popup.
 
 ## Validation
 
