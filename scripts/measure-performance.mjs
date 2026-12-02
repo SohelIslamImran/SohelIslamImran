@@ -107,10 +107,15 @@ try {
 			const startupRequests = new Set(files);
 			const input = page.getByPlaceholder("Find a page, project, or action…");
 			const search = page.getByRole("button", { name: "Search", exact: true });
-			const deadline = Date.now() + 10_000;
-			while (!(await input.isVisible()) && Date.now() < deadline) {
-				if ((await search.getAttribute("aria-expanded")) === "false") await search.click();
-				await page.waitForTimeout(50);
+			if (baseline) {
+				const deadline = Date.now() + 10_000;
+				while (!(await input.isVisible()) && Date.now() < deadline) {
+					if ((await search.getAttribute("aria-expanded")) === "false") await search.click();
+					await page.waitForTimeout(50);
+				}
+			} else {
+				await expect(page.locator("html")).toHaveAttribute("data-portfolio-search-ready", "");
+				await search.click();
 			}
 			await expect(input).toBeVisible();
 			const usable = await page.evaluate(() => performance.now());

@@ -98,7 +98,12 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 	useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => onKeyDown(event);
 		window.addEventListener("keydown", handleKeyDown);
-		return () => window.removeEventListener("keydown", handleKeyDown);
+		const root = document.documentElement;
+		root.dataset.portfolioSearchReady = "";
+		return () => {
+			delete root.dataset.portfolioSearchReady;
+			window.removeEventListener("keydown", handleKeyDown);
+		};
 	}, []);
 
 	const value = useMemo(() => ({ open, close, toggle, isOpen }), [open, close, toggle, isOpen]);
