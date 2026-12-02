@@ -20,11 +20,6 @@ interface AppearancePopoverProps {
 	children: ReactNode;
 }
 
-/**
- * The appearance popover with its trigger. `AccentSwitcher` loads it on first
- * hover, focus, touch, or press, so Base UI's popover and Floating UI stay out
- * of the entry chunk, and renders it in place of its placeholder button.
- */
 export default function AppearancePopover({
 	className,
 	label,

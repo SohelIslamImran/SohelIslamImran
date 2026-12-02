@@ -11,8 +11,7 @@ import {
 } from "react";
 import { XrayEasterEgg } from "./xray";
 
-type PaletteComponent = typeof import("./CommandPalette").default;
-const loadPalette = () => import("./CommandPalette");
+import CommandPalette from "./CommandPalette";
 
 interface CommandPaletteContextValue {
 	open: () => void;
@@ -46,8 +45,6 @@ function isEditableTarget(target: EventTarget | null): boolean {
  */
 export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 	const [isOpen, setIsOpen] = useState(false);
-	const [Palette, setPalette] = useState<PaletteComponent | null>(null);
-	const loading = useRef(false);
 	const returnFocusRef = useRef<HTMLElement | null>(null);
 
 	const open = useCallback(() => {
@@ -55,20 +52,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 		returnFocusRef.current =
 			active instanceof HTMLElement && active !== document.body ? active : null;
 		setIsOpen(true);
-		if (Palette || loading.current) return;
-		loading.current = true;
-		void loadPalette().then(
-			({ default: component }) => {
-				loading.current = false;
-				setPalette(() => component);
-			},
-			() => {
-				loading.current = false;
-				setIsOpen(false);
-				returnFocusRef.current?.focus({ preventScroll: true });
-			},
-		);
-	}, [Palette]);
+	}, []);
 	const close = useCallback(() => setIsOpen(false), []);
 	const toggle = useCallback(() => {
 		if (isOpen) setIsOpen(false);
@@ -111,9 +95,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 	return (
 		<CommandPaletteContext.Provider value={value}>
 			{children}
-			{Palette && (
-				<Palette open={isOpen} onOpenChange={setIsOpen} returnFocusRef={returnFocusRef} />
-			)}
+			<CommandPalette open={isOpen} onOpenChange={setIsOpen} returnFocusRef={returnFocusRef} />
 			<XrayEasterEgg />
 		</CommandPaletteContext.Provider>
 	);

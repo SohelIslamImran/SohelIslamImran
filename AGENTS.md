@@ -76,11 +76,9 @@ full-document SSR, streaming, and a Cloudflare Workers runtime.
 - Render Motion elements with `m` (`m.div`), not `motion`. The root
   `LazyMotion` loads `domMax` after hydration, so `motion.*` would put every
   feature back in the entry chunk.
-- Keep popup machinery (Base UI roots, triggers, positioners, popups) out of
-  always-mounted chrome. Render a plain button with the same look and ARIA,
-  load the popover on first intent, and swap it in only after activation, as
-  `AccentSwitcher` does. Keep the focused button mounted during a key press.
-  A Base UI trigger alone brings its hover, focus-guard, and Floating UI code.
+- Keep Search and Appearance available after the document has loaded, even if
+  the browser loses its connection before the visitor uses them. Preserve the
+  focused trigger through activation and verify Escape returns focus.
 
 ## Validation
 
@@ -103,6 +101,8 @@ Use the in-app browser for visual, responsive, keyboard, and reduced-motion QA.
 - Keep view-only helpers private to their route so auto code splitting can
   remove them from the shared entry. Import static component CSS as a
   stylesheet so SSR can discover it and browsers can reuse it across routes.
+  Generate Tailwind utilities from the full source tree. Verify emitted utility
+  styles at desktop and mobile sizes if changing the scan configuration.
 - Keep one published-content snapshot per router to deduplicate public loaders
   and intent preloads across routes. Seed it from SSR loader data and refresh
   the snapshot successfully before invalidating public matches. The Router

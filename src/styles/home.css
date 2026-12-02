@@ -1,7 +1,3 @@
-@reference "./tailwind.css";
-@import "tailwindcss/utilities.css" layer(utilities) source(none);
-@source "../components/home";
-
 /* depth pass: home sections */
 @layer components {
 	@media screen {

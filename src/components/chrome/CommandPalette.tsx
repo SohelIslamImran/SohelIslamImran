@@ -1,4 +1,3 @@
-import "@/styles/command-palette.css";
 import {
 	useCallback,
 	useEffect,

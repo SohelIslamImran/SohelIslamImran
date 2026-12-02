@@ -10,16 +10,17 @@ const baseline = process.env.PERF_BASELINE === "1";
 const smoke = process.argv.includes("--smoke");
 const runs = smoke ? 1 : Number(process.env.PERF_RUNS ?? 5);
 // Targets remain the default for new routes. Existing over-target routes use
-// the dddc762 measurement plus 1%, rounded up to the next decimal kilobyte.
+// the measured payload plus 1%, rounded up to the next decimal kilobyte.
+// This baseline includes complete utility CSS and offline-capable shared controls.
 const target = { js: 150_000, routeJs: 50_000, css: 20_000 };
 const budgets = {
-	"/": { js: 259_000, routeJs: 96_000, css: 35_000 },
-	"/work": { js: 231_000, routeJs: 69_000, css: 28_000 },
-	"/work/kuno": { js: 227_000, routeJs: 65_000, css: 29_000 },
-	"/story": { js: 213_000, routeJs: target.routeJs, css: 27_000 },
-	"/resume": { js: 217_000, routeJs: 55_000, css: 28_000 },
-	"/links": { js: 222_000, routeJs: 60_000, css: 28_000 },
-	"/field-notes": { js: 200_000, routeJs: target.routeJs, css: 27_000 },
+	"/": { js: 294_000, routeJs: 96_000, css: 43_000 },
+	"/work": { js: 262_000, routeJs: 64_000, css: 37_000 },
+	"/work/kuno": { js: 262_000, routeJs: 65_000, css: 38_000 },
+	"/story": { js: 248_000, routeJs: target.routeJs, css: 36_000 },
+	"/resume": { js: 252_000, routeJs: 55_000, css: 37_000 },
+	"/links": { js: 253_000, routeJs: 55_000, css: 37_000 },
+	"/field-notes": { js: 235_000, routeJs: target.routeJs, css: 36_000 },
 };
 const manifest =
 	baseline || smoke
@@ -121,6 +122,12 @@ try {
 			const response = await page.goto(new URL(route, origin).href);
 			if (response?.status() !== 200) throw new Error(`Failed to load ${route}`);
 			await expect(page.locator("main h1").first()).toBeVisible();
+			if (smoke && route === "/") {
+				await expect(page.locator('[data-slot="home-hero"] > .grid')).toHaveCSS(
+					"grid-template-columns",
+					/^\d+(?:\.\d+)?px \d+(?:\.\d+)?px$/u,
+				);
+			}
 			await page.evaluate(() => document.fonts.ready.then(() => undefined));
 			if (!baseline)
 				await expect(page.locator("html")).toHaveAttribute("data-portfolio-search-ready", "");
@@ -231,6 +238,12 @@ try {
 					input: Math.max(0, ...metrics.input),
 					navigation: Math.round(metrics.navigation),
 				});
+			}
+			if (smoke && route === "/field-notes") {
+				await page.setViewportSize({ width: 375, height: 800 });
+				await expect
+					.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+					.toBe(0);
 			}
 			if (errors.length) throw new Error(errors.join("\n"));
 			await context.close();

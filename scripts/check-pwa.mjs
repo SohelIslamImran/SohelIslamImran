@@ -76,17 +76,23 @@ try {
 	const onlineDocument = await page.goto(new URL("/story", url).href);
 	expect(onlineDocument?.status()).toBe(200);
 	expect(onlineDocument?.fromServiceWorker()).toBe(true);
+	await expect(page.locator("html")).toHaveAttribute("data-portfolio-search-ready", "");
 
 	await context.setOffline(true);
-	// First intent can arrive after connectivity is lost and before the popup is cached.
+	// Shared chrome already loaded with the page remains usable offline.
 	const appearance = page.getByRole("button", { name: /^Appearance:/u });
-	await appearance.focus();
+	const appearanceDialog = page.getByRole("dialog", { name: "Appearance" });
 	await appearance.press("Enter");
-	await expect(
-		page.getByRole("status").filter({ hasText: "Appearance could not load" }),
-	).toBeAttached();
-	await expect(page.locator('[data-page="story"]')).toBeVisible();
+	await expect(appearanceDialog).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(appearanceDialog).toBeHidden();
 	await expect(appearance).toBeFocused();
+	const search = page.getByRole("button", { name: "Search", exact: true });
+	await search.press("Enter");
+	await expect(page.getByPlaceholder("Find a page, project, or action…")).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(search).toBeFocused();
+	await expect(page.locator('[data-page="story"]')).toBeVisible();
 	const offlineUrl = new URL("/story/?ref=offline", url).href;
 	const offlineDocument = await page.goto(offlineUrl);
 	expect(offlineDocument?.status()).toBe(503);
@@ -121,16 +127,12 @@ try {
 	await context.setOffline(false);
 	await page.getByRole("link", { name: "Retry on the home page" }).click();
 	await expect(page.locator('[data-page="home"]')).toBeVisible();
-	const popupChunk = page.waitForResponse((response) =>
-		new URL(response.url()).pathname.startsWith("/assets/AppearancePanel-"),
-	);
+	await expect(page.locator("html")).toHaveAttribute("data-portfolio-search-ready", "");
 	await appearance.focus();
 	await page.keyboard.down("Space");
-	await popupChunk;
 	await expect(appearance).toBeFocused();
 	await expect(appearance).toHaveAttribute("aria-expanded", "false");
 	await page.keyboard.up("Space");
-	const appearanceDialog = page.getByRole("dialog", { name: "Appearance" });
 	await expect(appearanceDialog).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(appearanceDialog).toBeHidden();

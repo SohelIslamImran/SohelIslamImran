@@ -4,13 +4,6 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
-@source not "../components/cms";
-@source not "../routes/cms";
-@source not "../routes/cms.tsx";
-@source not "../components/pages";
-@source not "../components/home";
-@source not "../components/chrome/CommandPalette.tsx";
-
 /*
  * Trace design system — tokens, base styles, and shared motion utilities.
  * Page code consumes tokens through the Tailwind mappings below (bg-surface,

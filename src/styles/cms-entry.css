@@ -1,9 +1,3 @@
-@reference "./tailwind.css";
-@import "tailwindcss/utilities.css" layer(utilities) source(none);
-@source "../components/cms";
-@source "../routes/cms";
-@source "../routes/cms.tsx";
-
 @import "./cms.css";
 @import "./cms/motion.css";
 @import "./cms/shell.css";
