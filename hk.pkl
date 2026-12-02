@@ -15,6 +15,9 @@ hooks {
         steps {
             ["static-checks"] { check = "bun scripts/ci/checks.ts" }
             ["unit-tests"] { check = "bun scripts/ci/tests.ts" }
+            ["react-doctor"] {
+                check = "bun run react-doctor --scope changed --base origin/main --blocking warning --no-score --no-supply-chain --yes"
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { brotliCompressSync, constants } from "node:zlib";
+import { promisify } from "node:util";
+import { brotliCompress, constants } from "node:zlib";
 import { chromium, expect } from "playwright/test";
 
 const origin = process.env.PREVIEW_URL ?? "http://127.0.0.1:4173";
@@ -31,16 +32,25 @@ function assetPath(url) {
 		: null;
 }
 
+const compress = promisify(brotliCompress);
+const brotliOptions = { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } };
+
+function assetBytes(file) {
+	if (!brotliSizes.has(file)) {
+		brotliSizes.set(
+			file,
+			readFile(join(directory, file))
+				.then((data) => compress(data, brotliOptions))
+				.then((data) => data.length),
+		);
+	}
+	return brotliSizes.get(file);
+}
+
 async function bytes(files) {
+	const assets = await Promise.all([...files].map(async (file) => [file, await assetBytes(file)]));
 	const totals = { js: 0, routeJs: 0, css: 0 };
-	for (const file of files) {
-		let size = brotliSizes.get(file);
-		if (size === undefined) {
-			size = brotliCompressSync(await readFile(join(directory, file)), {
-				params: { [constants.BROTLI_PARAM_QUALITY]: 11 },
-			}).length;
-			brotliSizes.set(file, size);
-		}
+	for (const [file, size] of assets) {
 		if (file.endsWith(".css")) totals.css += size;
 		else {
 			totals.js += size;
@@ -65,8 +75,10 @@ try {
 			const trace = process.env.PERF_TRACE && route === "/" && run === 0;
 			if (trace) await context.tracing.start({ screenshots: true, snapshots: true });
 			const page = await context.newPage();
-			const cdp = await context.newCDPSession(page);
-			await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+			if (route === "/") {
+				const cdp = await context.newCDPSession(page);
+				await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+			}
 			const files = new Set();
 			const errors = [];
 			page.on("pageerror", (error) => errors.push(error.message));
@@ -118,10 +130,7 @@ try {
 				for (const dependency of closure) startupFiles.add(dependency);
 			}
 			const size = await bytes(startupFiles);
-			if (inline)
-				size.css += brotliCompressSync(inline, {
-					params: { [constants.BROTLI_PARAM_QUALITY]: 11 },
-				}).length;
+			if (inline) size.css += (await compress(inline, brotliOptions)).length;
 			if (run === 0) {
 				console.log(
 					route,

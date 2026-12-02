@@ -4,19 +4,19 @@
 
 ## Routes and filters
 
-| Path | Purpose |
-| --- | --- |
-| `/` | Home page with the published hero, selected work, career timeline, capabilities, background, and contact sections. |
-| `/work` | Work index with the `group` search parameter set to `all`, `product`, `open-source`, or `experiment`. |
-| `/work/$slug` | Project detail page for a published project slug (file `src/routes/work_.$slug.tsx`, not nested under `/work`). Unknown slugs return `notFound()`. |
-| `/story` | Long-form story with chapter anchors, progress navigation, and the published source link. |
-| `/field-notes` | Public travel journal. Only entries with `visibility: "public"` are shown. |
-| `/resume` | Web résumé and print/PDF view. |
-| `/links` | Curated directory with the `kind` search parameter set to `all`, `social`, `contact`, `work`, `story`, or `other`. |
-| `/links/:linkId` | Published link redirect. Unknown IDs use the shared not-found state. |
-| `/cms` | Owner-only editor. The public host redirects here; the CMS host serves the editor. |
-| `/resume/edit` | Compatibility redirect to the CMS host. |
-| `/media/:assetId` | Published R2 media when the optional `MEDIA` binding exists. |
+| Path              | Purpose                                                                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`               | Home page with the published hero, selected work, career timeline, capabilities, background, and contact sections.                                 |
+| `/work`           | Work index with the `group` search parameter set to `all`, `product`, `open-source`, or `experiment`.                                              |
+| `/work/$slug`     | Project detail page for a published project slug (file `src/routes/work_.$slug.tsx`, not nested under `/work`). Unknown slugs return `notFound()`. |
+| `/story`          | Long-form story with chapter anchors, progress navigation, and the published source link.                                                          |
+| `/field-notes`    | Public travel journal. Only entries with `visibility: "public"` are shown.                                                                         |
+| `/resume`         | Web résumé and print/PDF view.                                                                                                                     |
+| `/links`          | Curated directory with the `kind` search parameter set to `all`, `social`, `contact`, `work`, `story`, or `other`.                                 |
+| `/links/:linkId`  | Published link redirect. Unknown IDs use the shared not-found state.                                                                               |
+| `/cms`            | Owner-only editor. The public host redirects here; the CMS host serves the editor.                                                                 |
+| `/resume/edit`    | Compatibility redirect to the CMS host.                                                                                                            |
+| `/media/:assetId` | Published R2 media when the optional `MEDIA` binding exists.                                                                                       |
 
 The app also serves `robots.txt`, `sitemap.xml`, and `rss.xml`. Public routes provide canonical URLs, Open Graph and Twitter metadata, and JSON-LD. CMS and redirect responses are marked private and no-store, with no-index directives.
 
@@ -156,7 +156,6 @@ on a Workers Cache binding or a global purge. The service worker keeps a standal
 Run `bun run test:pwa` against the production preview to check installation,
 keyboard navigation from the hydrated snapshot, offline fallback, and recovery.
 
-
 ### CI execution
 
 The workflow checks types, lint, and formatting in one job while the test,
@@ -175,5 +174,5 @@ full test check on merge-group commits.
 
 Install the project hk hooks with `hk install` using the pinned Bun on your
 PATH. Pre-commit formats and lints staged files. Pre-push shares the static
-and full unit-test commands with CI. Production browser and deployment-runtime
+full unit-test, and changed-code React Doctor commands with CI. Production browser and deployment-runtime
 checks run on the Linux runner.

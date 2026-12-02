@@ -18,6 +18,8 @@ jobs:
     name: Static checks
     runs-on: ${{ vars.PORTFOLIO_RUNNER || 'ubuntu-latest' }}
     steps:
+      - id: clock
+        run: echo "start=$(date +%s%3N)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
           filter: blob:none
@@ -27,16 +29,23 @@ jobs:
           seed: "true"
       - run: timeout 35s bun scripts/ci/checks.ts
 
-      - name: Enforce setup budget
-        if: always() && steps.bootstrap.outputs.setup-ms != ''
-        run: test "$SETUP_MS" -le 10000
+      - name: Enforce job and setup budgets
+        if: always() && steps.clock.outputs.start != ''
+        run: |
+          elapsed=$(( $(date +%s%3N) - START_MS ))
+          echo "Job: ${elapsed}ms / 35000ms"
+          echo "Setup: ${SETUP_MS:-unavailable}ms / 10000ms"
+          [[ "$elapsed" -le 35000 && "${SETUP_MS:-10001}" -le 10000 ]]
         env:
+          START_MS: ${{ steps.clock.outputs.start }}
           SETUP_MS: ${{ steps.bootstrap.outputs.setup-ms }}
 
   doctor:
     name: React Doctor
     runs-on: ${{ vars.PORTFOLIO_RUNNER || 'ubuntu-latest' }}
     steps:
+      - id: clock
+        run: echo "start=$(date +%s%3N)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
           filter: blob:none
@@ -54,10 +63,15 @@ jobs:
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
 
-      - name: Enforce setup budget
-        if: always() && steps.bootstrap.outputs.setup-ms != ''
-        run: test "$SETUP_MS" -le 10000
+      - name: Enforce job and setup budgets
+        if: always() && steps.clock.outputs.start != ''
+        run: |
+          elapsed=$(( $(date +%s%3N) - START_MS ))
+          echo "Job: ${elapsed}ms / 35000ms"
+          echo "Setup: ${SETUP_MS:-unavailable}ms / 10000ms"
+          [[ "$elapsed" -le 35000 && "${SETUP_MS:-10001}" -le 10000 ]]
         env:
+          START_MS: ${{ steps.clock.outputs.start }}
           SETUP_MS: ${{ steps.bootstrap.outputs.setup-ms }}
 
   tests:
@@ -68,6 +82,8 @@ jobs:
         suite: ${{ fromJSON(github.event_name == 'pull_request' && (vars.PORTFOLIO_MERGE_QUEUE == 'enabled' && '["selected"]' || '["selected","full"]') || '["full"]') }}
     runs-on: ${{ vars.PORTFOLIO_RUNNER || 'ubuntu-latest' }}
     steps:
+      - id: clock
+        run: echo "start=$(date +%s%3N)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
           filter: blob:none
@@ -91,16 +107,23 @@ jobs:
           path: .ci/main.json
           key: portfolio-test-timings-${{ runner.os }}-${{ github.sha }}
 
-      - name: Enforce setup budget
-        if: always() && steps.bootstrap.outputs.setup-ms != ''
-        run: test "$SETUP_MS" -le 10000
+      - name: Enforce job and setup budgets
+        if: always() && steps.clock.outputs.start != ''
+        run: |
+          elapsed=$(( $(date +%s%3N) - START_MS ))
+          echo "Job: ${elapsed}ms / 35000ms"
+          echo "Setup: ${SETUP_MS:-unavailable}ms / 10000ms"
+          [[ "$elapsed" -le 35000 && "${SETUP_MS:-10001}" -le 10000 ]]
         env:
+          START_MS: ${{ steps.clock.outputs.start }}
           SETUP_MS: ${{ steps.bootstrap.outputs.setup-ms }}
 
   production:
     name: Production build and browser checks
     runs-on: ${{ vars.PORTFOLIO_RUNNER || 'ubuntu-latest' }}
     steps:
+      - id: clock
+        run: echo "start=$(date +%s%3N)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
           filter: blob:none
@@ -119,8 +142,13 @@ jobs:
           name: cold-entry
           path: cold-entry.zip
           if-no-files-found: ignore
-      - name: Enforce setup budget
-        if: always() && steps.bootstrap.outputs.setup-ms != ''
-        run: test "$SETUP_MS" -le 10000
+      - name: Enforce job and setup budgets
+        if: always() && steps.clock.outputs.start != ''
+        run: |
+          elapsed=$(( $(date +%s%3N) - START_MS ))
+          echo "Job: ${elapsed}ms / 35000ms"
+          echo "Setup: ${SETUP_MS:-unavailable}ms / 10000ms"
+          [[ "$elapsed" -le 35000 && "${SETUP_MS:-10001}" -le 10000 ]]
         env:
+          START_MS: ${{ steps.clock.outputs.start }}
           SETUP_MS: ${{ steps.bootstrap.outputs.setup-ms }}
