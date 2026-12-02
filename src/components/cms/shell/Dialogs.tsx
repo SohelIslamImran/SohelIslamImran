@@ -81,7 +81,7 @@ function ConflictDialogBody() {
 
 	return (
 		<>
-			<AlertDialog.Backdrop className="cms-backdrop fixed inset-0 z-(--z-palette)" />
+			<AlertDialog.Backdrop className="cms-backdrop fixed inset-0 z-(--z-palette) bg-black/32 dark:bg-black/56" />
 			<AlertDialog.Popup
 				data-slot="cms-conflict-dialog"
 				ref={popupRef}
@@ -279,7 +279,7 @@ function PublishConfirmDialogBody({
 
 	return (
 		<>
-			<AlertDialog.Backdrop className="cms-backdrop fixed inset-0 z-(--z-palette)" />
+			<AlertDialog.Backdrop className="cms-backdrop fixed inset-0 z-(--z-palette) bg-black/32 dark:bg-black/56" />
 			<AlertDialog.Popup
 				data-slot="cms-publish-dialog"
 				initialFocus={authExpired ? signInRef : cancelRef}

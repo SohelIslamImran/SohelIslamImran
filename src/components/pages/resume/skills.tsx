@@ -1,7 +1,7 @@
 import {
 	createContext,
+	use,
 	useCallback,
-	useContext,
 	useMemo,
 	useId,
 	useRef,
@@ -78,11 +78,11 @@ export function SkillProvider({
 		() => ({ index, active, pinned, preview, toggle, clear, timeline, year, scrubbed, setYear }),
 		[index, active, pinned, preview, toggle, clear, timeline, year, scrubbed, setYear],
 	);
-	return <SkillContext.Provider value={value}>{children}</SkillContext.Provider>;
+	return <SkillContext value={value}>{children}</SkillContext>;
 }
 
 function useSkills() {
-	return useContext(SkillContext);
+	return use(SkillContext);
 }
 
 /**
@@ -115,7 +115,11 @@ export function Marked({ text }: { text: string }) {
 		<>
 			{markSkill(text, state.active, state.index.known).map((part, index) =>
 				part.marked ? (
-					<mark key={index} data-skill-mark="">
+					<mark
+						key={index}
+						data-skill-mark=""
+						className="rounded-[4px] bg-[color-mix(in_srgb,var(--theme-accent)_20%,transparent)] text-foreground shadow-[0_0_0_2px_color-mix(in_srgb,var(--theme-accent)_20%,transparent)] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]"
+					>
 						{part.text}
 					</mark>
 				) : (
@@ -153,7 +157,11 @@ export function TokenLine({
 							{" · "}
 						</span>
 					) : null}
-					<span data-token="" data-hit="">
+					<span
+						data-token=""
+						data-hit=""
+						className="text-primary-text underline decoration-[1.5px] underline-offset-[3px]"
+					>
 						{token}
 					</span>
 				</span>
@@ -341,11 +349,16 @@ export function YearScrubber() {
 					.join(". ")}
 				style={{ "--fill": fill } as CSSProperties}
 			/>
-			<div aria-hidden="true" data-slot="resume-years-ticks">
+			<div
+				aria-hidden="true"
+				data-slot="resume-years-ticks"
+				className="relative mx-[calc(var(--thumb,18px)/2)] h-3.5 font-mono text-[10px] leading-[14px] text-muted-foreground tabular-nums"
+			>
 				{years.map((tick) => (
 					<span
 						key={tick}
 						data-on={tick <= year ? "" : undefined}
+						className="absolute left-[calc(var(--at)*100%)] -translate-x-1/2 transition-colors duration-200 ease-route data-[on]:text-ink-soft motion-reduce:transition-none"
 						style={
 							{ "--at": (tick - timeline.min) / (timeline.max - timeline.min) } as CSSProperties
 						}
@@ -421,7 +434,7 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 							aria-labelledby={groupId}
 							data-slot="resume-skill-layer"
 							data-later={reached ? undefined : ""}
-							className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-3"
+							className="group/layer grid grid-cols-[20px_minmax(0,1fr)] gap-x-3"
 						>
 							<span className="pt-1 print:hidden">
 								{group.id === "across" ? (
@@ -445,7 +458,7 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 							<div className="min-w-0">
 								<h3
 									id={groupId}
-									className="m-0 flex items-baseline gap-2 text-[13px] font-semibold tracking-tight text-foreground"
+									className="m-0 flex items-baseline gap-2 text-[13px] font-semibold tracking-tight text-foreground transition-colors duration-[260ms] ease-route group-data-[later]/layer:text-muted-foreground motion-reduce:transition-none"
 								>
 									{group.label}
 									<span className="text-caption font-normal text-muted-foreground print:hidden">
@@ -462,6 +475,7 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 													aria-pressed={pinned === skill.name}
 													aria-describedby={`${titleId}-hint`}
 													data-later={!usedBy(skill) || undefined}
+													className="group/chip inline-flex min-h-7 cursor-pointer items-center gap-[5px] rounded-full border border-line bg-surface-solid px-[9px] text-[12.5px] font-medium text-ink-soft [transition:color_200ms_var(--theme-ease),background-color_200ms_var(--theme-ease),border-color_200ms_var(--theme-ease),opacity_260ms_var(--theme-ease),translate_200ms_var(--theme-ease),scale_160ms_var(--theme-ease)] pointer-coarse:min-h-10 pointer-coarse:px-[13px] pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-[color-mix(in_srgb,var(--theme-ink)_4%,var(--theme-surface-solid))] pointer-fine:hover:not-aria-pressed:text-foreground active:scale-[0.96] aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground data-[later]:border-dashed data-[later]:text-muted-foreground motion-reduce:transition-none"
 													onPointerEnter={(event) => {
 														if (event.pointerType === "mouse") preview(skill.name);
 													}}
@@ -480,7 +494,11 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 													) : null}
 													{count ? (
 														<>
-															<span data-count="" aria-hidden="true">
+															<span
+																data-count=""
+																aria-hidden="true"
+																className="inline-grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_7%,transparent)] px-1 font-mono text-[10px] text-muted-foreground tabular-nums group-aria-pressed/chip:bg-[color-mix(in_srgb,var(--theme-accent-foreground)_22%,transparent)] group-aria-pressed/chip:text-primary-foreground"
+															>
 																{count}
 															</span>
 															<span className="sr-only">, used in {pluralize(count, "place")}</span>

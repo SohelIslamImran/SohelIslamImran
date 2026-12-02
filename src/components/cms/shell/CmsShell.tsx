@@ -170,7 +170,7 @@ function RailHoverRegion({ children, className }: { children: ReactNode; classNa
 		>
 			<motion.span
 				aria-hidden="true"
-				className="cms-rail-hover-highlight pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-(--cms-radius-control)"
+				className="pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-(--cms-radius-control) bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)]"
 				style={style}
 			/>
 			{children}
@@ -678,7 +678,7 @@ function LayerRailContent({
 			</nav>
 
 			{/* Bottom pinned Release zone + Appearance & Live site */}
-			<div className="cms-rail-footer shrink-0 border-t border-line px-2 pb-2.5">
+			<div className="cms-rail-footer shrink-0 border-t border-line bg-[color-mix(in_srgb,var(--theme-ink)_2%,transparent)] px-2 pb-2.5">
 				<RailHeading>Release</RailHeading>
 				<RailHoverRegion className="grid grid-cols-1 gap-0.5">
 					<RailIndicator active={pathname} />
@@ -908,13 +908,13 @@ function SessionBanners({
 					exit={{ opacity: 0, pointerEvents: "none" }}
 					transition={{ duration: 0.16 }}
 				>
-					<div className="cms-topbar-inner mx-auto pb-2.5">
+					<div className="mx-auto max-w-(--cms-content-max) pb-2.5">
 						<div
 							role="alert"
 							data-slot={
 								content.kind === "expired" ? "cms-auth-expired-banner" : "cms-error-banner"
 							}
-							className="cms-session-banner flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-[12px] py-2 pr-2 pl-3 text-[13px] text-foreground"
+							className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-[12px] border border-[color-mix(in_srgb,var(--theme-destructive)_30%,var(--theme-line))] bg-[color-mix(in_srgb,var(--theme-destructive)_8%,var(--theme-surface-solid))] py-2 pr-2 pl-3 text-[13px] text-foreground"
 						>
 							<span className="flex min-w-0 flex-[1_0_min(240px,100%)] items-center gap-2">
 								<AlertTriangleIcon className="size-4 shrink-0 text-destructive" />
@@ -1457,7 +1457,7 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 							mobileActionVisible && "max-lg:pb-[max(6rem,calc(5rem+env(safe-area-inset-bottom)))]",
 						)}
 					>
-						<div className="cms-content-frame mx-auto">{children}</div>
+						<div className="mx-auto max-w-(--cms-content-max)">{children}</div>
 					</main>
 				</div>
 			</div>
@@ -1467,7 +1467,7 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 				<Drawer.Portal>
 					<Drawer.Backdrop
 						ref={drawerScrim}
-						className="cms-backdrop cms-drawer-scrim fixed inset-0 z-(--z-palette) lg:hidden"
+						className="cms-backdrop cms-drawer-scrim fixed inset-0 z-(--z-palette) bg-black/32 dark:bg-black/56 lg:hidden"
 					/>
 					<Drawer.Viewport className="pointer-events-none fixed inset-0 z-(--z-palette) lg:hidden">
 						<Drawer.Popup

@@ -29,7 +29,7 @@ function DropzoneUploadIcon({ className }: { className?: string }) {
 				className,
 			)}
 		>
-			<g className="cms-dropzone-arrow">
+			<g className="[transition:translate_var(--cms-dur-fast)_var(--cms-ease-out)] group-data-[dragging=true]/dropzone:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-data-[dragging=true]/dropzone:translate-y-0">
 				<path d="M10 12.75V4.5M6.75 7.75 10 4.5l3.25 3.25" />
 			</g>
 			<path d="M4 13.5v1.25A1.25 1.25 0 0 0 5.25 16h9.5A1.25 1.25 0 0 0 16 14.75V13.5" />
@@ -200,7 +200,7 @@ export function UploadPanel({
 							const file = event.dataTransfer.files?.[0] ?? null;
 							if (file) acceptFile(file);
 						}}
-						className="cms-dropzone flex flex-wrap items-center justify-between gap-4 p-4"
+						className="group/dropzone flex flex-wrap items-center justify-between gap-4 rounded-[12px] border-[1.5px] border-dashed border-line-strong bg-[color-mix(in_srgb,var(--theme-ink)_2%,transparent)] p-4 [transition:border-color_var(--cms-dur-fast)_var(--cms-ease-out),background-color_var(--cms-dur-fast)_var(--cms-ease-out)] data-[dragging=true]:border-primary-line data-[dragging=true]:bg-[color-mix(in_srgb,var(--theme-accent)_10%,var(--theme-surface-solid))] motion-reduce:transition-[color,background-color,border-color,opacity] motion-reduce:duration-[120ms]! motion-reduce:ease-linear"
 					>
 						<input
 							id="cms-media-file"

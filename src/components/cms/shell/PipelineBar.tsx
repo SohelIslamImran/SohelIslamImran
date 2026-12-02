@@ -168,11 +168,11 @@ function PipelineStatus({
 			}}
 		>
 			<PopoverTrigger
-				className="cms-status-pill cms-chrome-control cms-press"
+				className="cms-status-pill cms-chrome-control cms-press min-h-[30px] w-[116px] flex-none rounded-(--cms-radius-toolbar) border border-(--status-line) bg-(--status-fill) px-2 text-[12px] font-[570] whitespace-nowrap text-(--status-ink) transition-[border-color] duration-(--cms-dur-fast) max-lg:min-h-11 max-sm:w-[112px] pointer-coarse:min-h-11 pointer-fine:hover:border-[color-mix(in_srgb,var(--status-ink)_26%,transparent)] aria-expanded:border-[color-mix(in_srgb,var(--status-ink)_27%,transparent)] aria-expanded:bg-[color-mix(in_srgb,var(--status-ink)_6%,var(--status-fill))]"
 				data-stage={stage}
 				aria-label={label}
 			>
-				<span className="cms-status-content" aria-hidden="true">
+				<span className="flex items-center justify-center gap-[5px]" aria-hidden="true">
 					<StatusMark phase={phase} />
 					<span key={phase === "saved" ? "Saved" : label} className="cms-status-copy">
 						{phase === "saved" ? "Saved" : label}
@@ -185,7 +185,7 @@ function PipelineStatus({
 				finalFocus={() => !reviewingGate.current && !jumping.current}
 				className="cms-release-positioner w-auto rounded-none border-0 bg-transparent p-0 shadow-none ring-0 data-[ending-style]:animate-none data-[starting-style]:animate-none"
 			>
-				<div className="cms-release-popover cms-overlay cms-glass grid w-[min(292px,calc(100vw-24px))] gap-2.5 p-3">
+				<div className="cms-release-popover cms-overlay cms-glass grid w-[min(292px,calc(100vw-24px))] gap-2.5 rounded-(--cms-radius-panel) border border-(--cms-glass-rim) p-3">
 					<PopoverHeader className="flex flex-row items-center gap-2.5">
 						<span
 							data-stage={stage}
@@ -332,7 +332,7 @@ export function PipelineBar({
 			data-scrolled={scrolled || undefined}
 			className="cms-topbar @container/cms-toolbar sticky z-(--z-sticky)"
 		>
-			<div className="cms-topbar-inner mx-auto flex min-h-14 items-center justify-between gap-1 sm:gap-2">
+			<div className="mx-auto flex min-h-14 max-w-(--cms-content-max) items-center justify-between gap-1 sm:gap-2">
 				<button
 					type="button"
 					onClick={onOpenDrawer}

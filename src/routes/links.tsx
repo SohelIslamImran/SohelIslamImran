@@ -82,7 +82,10 @@ function LinkListItem({
 			inert={!isPresent}
 			aria-hidden={!isPresent || undefined}
 		>
-			<article data-slot="link-row" className="group">
+			<article
+				data-slot="link-row"
+				className="group relative grid min-h-[72px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 rounded-[20px] border border-line bg-surface-solid py-3 pr-2 pl-3 [transition:border-color_220ms_var(--theme-ease),box-shadow_220ms_var(--theme-ease),translate_220ms_var(--theme-ease),scale_160ms_var(--theme-ease)] has-[[data-slot=link-item]:active]:scale-[0.985] has-[[data-slot=link-item]:focus-visible]:outline-2 has-[[data-slot=link-item]:focus-visible]:outline-offset-[3px] has-[[data-slot=link-item]:focus-visible]:outline-ring pointer-fine:hover:-translate-y-px pointer-fine:hover:border-line-strong pointer-fine:hover:shadow-raised motion-reduce:transition-none"
+			>
 				<LinkIcon platform={platform} />
 				<div className="min-w-0">
 					<h3 className="m-0 flex min-w-0 items-baseline gap-2 text-[16px] font-semibold leading-snug tracking-[-0.01em]">
@@ -136,7 +139,7 @@ function LinkListItem({
 					<span
 						aria-hidden="true"
 						data-row-arrow=""
-						className="grid w-6 place-items-center text-lg text-primary-text"
+						className="grid w-6 place-items-center text-lg text-primary-text [transition:translate_220ms_var(--theme-ease)] pointer-fine:group-hover:translate-x-0.5 pointer-fine:group-hover:-translate-y-0.5 motion-reduce:transition-none"
 					>
 						{destinationArrows[destination]}
 					</span>
@@ -243,7 +246,10 @@ function Links() {
 						id="link-results"
 						className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)]"
 					>
-						<div data-slot="links-filter-bar">
+						<div
+							data-slot="links-filter-bar"
+							className="sticky top-[calc(var(--dock-space-top)+10px)] z-(--z-sticky)"
+						>
 							<LinksFilter
 								counts={counts}
 								value={kind}

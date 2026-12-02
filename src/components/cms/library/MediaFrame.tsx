@@ -79,10 +79,13 @@ export function MediaFrame({
 			data-slot="cms-media-frame"
 			data-state={status}
 			style={hasDimensions ? { aspectRatio: `${width} / ${height}` } : undefined}
-			className={cn("cms-media-frame", className)}
+			className={cn(
+				"cms-media-frame group/frame @container relative grid place-items-center overflow-hidden bg-[color-mix(in_srgb,var(--theme-ink)_4%,var(--theme-surface-solid))] text-muted-foreground",
+				className,
+			)}
 		>
 			{status === "loading" ? (
-				<span aria-hidden="true" className="cms-skeleton cms-media-frame-skeleton" />
+				<span aria-hidden="true" className="cms-skeleton absolute inset-0 rounded-none" />
 			) : null}
 
 			{src && status !== "error" ? (
@@ -96,21 +99,28 @@ export function MediaFrame({
 					decoding="async"
 					onLoad={() => setLoadState({ src, status: "loaded" })}
 					onError={() => setLoadState({ src, status: "error" })}
-					className="cms-media-frame-img"
+					className="cms-media-frame-img relative block size-full scale-[1.015] object-cover opacity-0 [transition:opacity_var(--cms-dur-base)_var(--cms-ease-out),scale_var(--cms-dur-base)_var(--cms-ease-out)] group-data-[state=loaded]/frame:scale-100 group-data-[state=loaded]/frame:opacity-100 motion-reduce:scale-100 motion-reduce:transition-opacity motion-reduce:duration-[120ms]! motion-reduce:ease-linear"
 				/>
 			) : (
-				<span className="cms-media-frame-fallback">
-					<MediaLibraryIcon className="cms-media-frame-fallback-icon" />
+				<span className="grid place-items-center gap-1 p-2 text-center text-muted-foreground @max-[110px]:gap-[1px] @max-[110px]:p-[2px]">
+					<MediaLibraryIcon className="size-6 @max-[110px]:size-4" />
 					{isKnownNonImage && mimeType ? (
-						<span className="cms-media-frame-type">{nonImageTypeLabel(mimeType)}</span>
+						<span className="font-mono text-[11px] font-semibold tracking-[0.04em] text-ink-soft @max-[110px]:text-[9px] @max-[110px]:leading-none">
+							{nonImageTypeLabel(mimeType)}
+						</span>
 					) : assetId ? (
-						<span className="cms-media-frame-unavailable">Preview unavailable</span>
+						<span className="text-[12px] leading-[1.3] text-muted-foreground @max-[110px]:sr-only">
+							Preview unavailable
+						</span>
 					) : null}
 				</span>
 			)}
 
 			{chip ? (
-				<span className="cms-media-chip" data-status={chip}>
+				<span
+					className="pointer-events-none absolute top-2.5 left-2.5 z-[2] inline-flex items-center gap-1 rounded-full border border-line-strong bg-surface-solid px-[9px] py-[3px] text-[11.5px] leading-[1.2] font-semibold text-foreground shadow-[0_1px_3px_var(--theme-shadow-soft)] data-[status=draft]:border-primary-line data-[status=draft]:text-primary-text data-[status=published]:text-success"
+					data-status={chip}
+				>
 					{chip === "draft" ? (
 						<>
 							<span aria-hidden="true">Δ</span>

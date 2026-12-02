@@ -81,26 +81,32 @@ function DepthGauge({ role, layers }: { role?: ExperienceContent; layers: Career
 	const gap = 14 + layers.length * 3;
 	return (
 		<div className="mt-12 hidden lg:block" aria-hidden="true">
-			<div className="depth-gauge">
-				<div className="depth-gauge-stack" style={{ "--gap": `${gap}px` } as CSSProperties}>
+			<div className="grid h-[300px] place-items-center [perspective:1000px]">
+				<div
+					className="depth-gauge-stack relative size-[168px]"
+					style={{ "--gap": `${gap}px` } as CSSProperties}
+				>
 					{CAREER_LAYERS.map((layer, index) => (
 						<div
 							key={layer.id}
-							className="depth-gauge-plane"
+							className="depth-gauge-plane absolute inset-0 flex items-end rounded-[22px] border border-line-strong bg-[color-mix(in_srgb,var(--theme-surface-solid)_82%,transparent)] px-3 py-2.5 text-muted-foreground data-[lit]:border-[color-mix(in_srgb,var(--theme-accent-line)_70%,transparent)] data-[lit]:bg-[color-mix(in_srgb,var(--theme-accent-soft)_88%,transparent)] data-[lit]:text-primary-text data-[lit]:shadow-[0_0_22px_color-mix(in_srgb,var(--theme-accent)_14%,transparent)]"
 							data-lit={layers.includes(layer.id) ? "" : undefined}
 							style={{ "--i": index } as CSSProperties}
 						>
 							{layer.id === "interface" ? (
-								<span className="depth-gauge-window">
-									<i />
-									<i />
-									<i />
+								<span className="absolute inset-x-0 top-0 flex h-5 items-center gap-1 border-b border-current px-3 opacity-60">
+									<i className="size-[5px] rounded-full bg-current" />
+									<i className="size-[5px] rounded-full bg-current" />
+									<i className="size-[5px] rounded-full bg-current" />
 								</span>
 							) : null}
-							<span className="mono-label">{layer.label}</span>
+							<span className="mono-label text-[10px]">{layer.label}</span>
 						</div>
 					))}
-					<div className="depth-gauge-probe" style={{ "--i": deepest } as CSSProperties} />
+					<div
+						className="depth-gauge-probe absolute top-1/2 left-1/2 -mt-1.5 -ml-1.5 size-3 rounded-full bg-primary-line shadow-[0_0_0_5px_color-mix(in_srgb,var(--theme-accent)_18%,transparent)]"
+						style={{ "--i": deepest } as CSSProperties}
+					/>
 				</div>
 			</div>
 			<div className="mt-2 grid gap-1.5 border-t border-line pt-5">

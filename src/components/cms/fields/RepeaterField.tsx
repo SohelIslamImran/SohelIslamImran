@@ -6,7 +6,7 @@ import { cn } from "../../../lib/utils";
 import { useChangedAt, useDraftSelector, useDraftStore, useIssuesAt } from "../draft/context";
 import { useSettledIssues } from "../draft/use-settled-issues";
 import { childPath, isPathWithin } from "../draft/paths";
-import { FieldFrame, describedBy, fieldId, focusField } from "./FieldFrame";
+import { FieldFrame, HeadlessFieldFrame, describedBy, fieldId, focusField } from "./FieldFrame";
 import { SortableRow, useReorderFeedback } from "./SortableRow";
 import { AddButton, RowMenu } from "./RowControls";
 import { UndoRemoval, usePendingRemovals } from "./UndoRemoval";
@@ -110,12 +110,12 @@ export function RepeaterField<T extends object>({
 		[path, removeRow, store],
 	);
 
+	const Frame = labelHidden ? HeadlessFieldFrame : FieldFrame;
 	return (
-		<FieldFrame
+		<Frame
 			path={path}
 			label={label}
 			description={description}
-			labelHidden={labelHidden}
 			asGroup
 			issues={issues}
 			changed={changed}
@@ -167,7 +167,7 @@ export function RepeaterField<T extends object>({
 				{reorderFeedback.announcement}
 			</p>
 			{keys.length === 0 ? (
-				<div className="cms-repeater-empty">
+				<div className="flex min-h-[52px] flex-wrap items-center justify-between gap-3 rounded-[12px] border border-dashed border-line-strong bg-[color-mix(in_srgb,var(--theme-ink)_2%,var(--theme-surface-solid))] py-[0.65rem] ps-[0.9rem] pe-3">
 					<p className="m-0 text-[13px] text-muted-foreground">No {label.toLowerCase()} yet.</p>
 					<AddButton
 						id={fieldId(path)}
@@ -205,7 +205,7 @@ export function RepeaterField<T extends object>({
 					}}
 				/>
 			))}
-		</FieldFrame>
+		</Frame>
 	);
 }
 
@@ -266,59 +266,58 @@ function RepeaterRow<T extends object>({
 			onDragStart={() => onDragStart(rowKey, index, name)}
 			onDragEnd={onDragEnd}
 		>
-			{(handle) => (
-				<>
-					<details
-						className="cms-disclosure"
-						open={targeted || undefined}
-						onToggle={(event) => {
-							if (event.currentTarget.open) setOpened(true);
-						}}
-					>
-						<summary
-							id={fieldId(path)}
-							data-row-reorder=""
-							aria-keyshortcuts={reorderable ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
-							className="cms-repeater-summary"
-						>
-							{/* The count sits beside the name so a truncated name never hides it. */}
-							<span className="flex min-w-0 flex-1 items-baseline gap-2">
-								<span className={cn("min-w-0 wrap-break-word", summaryClassName)}>{name}</span>
-								{issueCount ? (
-									<span className="shrink-0 text-xs font-medium whitespace-nowrap text-destructive">
-										{issueCount} {issueCount === 1 ? "error" : "errors"}
-									</span>
-								) : null}
+			<details
+				className="cms-disclosure"
+				open={targeted || undefined}
+				onToggle={(event) => {
+					if (event.currentTarget.open) setOpened(true);
+				}}
+			>
+				<summary
+					id={fieldId(path)}
+					data-row-reorder=""
+					aria-keyshortcuts={reorderable ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
+					className="cms-repeater-summary"
+				>
+					{/* The count sits beside the name so a truncated name never hides it. */}
+					<span className="flex min-w-0 flex-1 items-baseline gap-2">
+						<span className={cn("min-w-0 wrap-break-word", summaryClassName)}>{name}</span>
+						{issueCount ? (
+							<span className="shrink-0 text-xs font-medium whitespace-nowrap text-destructive">
+								{issueCount} {issueCount === 1 ? "error" : "errors"}
 							</span>
-							{changed ? (
-								<>
-									<span className="cms-repeater-changed" aria-hidden="true" />
-									<span className="sr-only"> has changes</span>
-								</>
-							) : null}
-							<ChevronDownIcon className="cms-disclosure-chevron cms-disclosure-chevron-down size-3.5 text-muted-foreground" />
-						</summary>
-						{opened || targeted ? (
-							<div className="cms-repeater-body grid min-w-0 gap-5 px-4 pt-4 pb-[18px]">
-								<Editor path={path} />
-							</div>
 						) : null}
-					</details>
-					{handle ? <div className="cms-repeater-tool cms-repeater-handle">{handle}</div> : null}
-					<div className="cms-repeater-tool cms-repeater-menu">
-						<RowMenu
-							label={name}
-							canMoveUp={index > 0}
-							canMoveDown={canMoveDown}
-							onMoveUp={() => move(index, index - 1)}
-							onMoveDown={() => move(index, index + 1)}
-							onDuplicate={() => duplicate(index)}
-							duplicateDisabled={full}
-							onRemove={(touch) => remove(index, name, touch)}
-						/>
+					</span>
+					{changed ? (
+						<>
+							<span
+								className="mt-[calc(0.5lh-3px)] size-1.5 flex-none rounded-full bg-primary"
+								aria-hidden="true"
+							/>
+							<span className="sr-only"> has changes</span>
+						</>
+					) : null}
+					<ChevronDownIcon className="cms-disclosure-chevron cms-disclosure-chevron-down size-3.5 text-muted-foreground" />
+				</summary>
+				{opened || targeted ? (
+					<div className="cms-repeater-body grid min-w-0 gap-5 px-4 pt-4 pb-[18px]">
+						<Editor path={path} />
 					</div>
-				</>
-			)}
+				) : null}
+			</details>
+			<SortableRow.HandleSlot className="absolute top-0 start-1.5 pointer-coarse:start-0 flex h-11 items-center" />
+			<div className="absolute top-0 end-1.5 pointer-coarse:end-0 flex h-11 items-center">
+				<RowMenu
+					label={name}
+					canMoveUp={index > 0}
+					canMoveDown={canMoveDown}
+					onMoveUp={() => move(index, index - 1)}
+					onMoveDown={() => move(index, index + 1)}
+					onDuplicate={() => duplicate(index)}
+					duplicateDisabled={full}
+					onRemove={(touch) => remove(index, name, touch)}
+				/>
+			</div>
 		</SortableRow>
 	);
 }

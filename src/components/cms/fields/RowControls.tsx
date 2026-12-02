@@ -12,31 +12,53 @@ import {
 } from "./field-icons";
 import { editorButton } from "./UndoRemoval";
 
-/** The one way to add a row, item, or entry: a plus and "Add <thing>". */
-export function AddButton({
-	children,
-	className,
-	primary,
-	stack,
-	...props
-}: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "type"> & {
-	primary?: boolean;
-	stack?: boolean;
-}) {
+type AddButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "type">;
+
+const addButtonTone =
+	"min-h-(--cms-field-h-sm) border border-[color-mix(in_srgb,var(--theme-accent)_14%,transparent)] text-primary-text";
+
+function AddButtonFrame({ className, children, ...props }: AddButtonProps) {
 	return (
-		<button
-			type="button"
-			{...props}
-			className={cn(
-				stack ? "cms-stack-add" : cn(editorButton, "cms-add-button"),
-				primary && "cms-editor-primary",
-				className,
-			)}
-		>
+		<button type="button" {...props} className={className}>
 			<PlusIcon className="size-3.5" />
 			{children}
 		</button>
 	);
+}
+
+/** Standard editor add button (repeaters, secondary lists). */
+export function AddButton({ className, ...props }: AddButtonProps) {
+	return (
+		<AddButtonFrame
+			{...props}
+			className={cn(
+				editorButton,
+				addButtonTone,
+				"bg-[color-mix(in_srgb,var(--theme-accent)_8%,transparent)] pointer-fine:hover:enabled:bg-[color-mix(in_srgb,var(--theme-accent)_13%,transparent)]",
+				className,
+			)}
+		/>
+	);
+}
+
+/** Primary add CTA (collection toolbars and empty states). */
+export function PrimaryAddButton({ className, ...props }: AddButtonProps) {
+	return (
+		<AddButtonFrame
+			{...props}
+			className={cn(
+				editorButton,
+				addButtonTone,
+				"bg-primary-soft pointer-fine:hover:enabled:bg-[color-mix(in_srgb,var(--theme-accent)_16%,var(--theme-surface-solid))]",
+				className,
+			)}
+		/>
+	);
+}
+
+/** Full-width footer row add action inside a `.cms-stack` container. */
+export function StackAddButton({ className, ...props }: AddButtonProps) {
+	return <AddButtonFrame {...props} className={cn("cms-stack-add", className)} />;
 }
 
 /**
@@ -71,7 +93,10 @@ export function RowMenu({
 			<Menu.Trigger
 				data-row-menu=""
 				aria-label={`More actions for ${label}`}
-				className={cn("cms-row-tool cms-press", className)}
+				className={cn(
+					"cms-row-tool cms-press inline-grid size-8 pointer-coarse:size-11 flex-none place-items-center rounded-full text-muted-foreground data-[popup-open]:bg-[color-mix(in_srgb,var(--theme-ink)_8%,transparent)] data-[popup-open]:text-foreground pointer-fine:hover:bg-[color-mix(in_srgb,var(--theme-ink)_7%,transparent)] pointer-fine:hover:text-foreground",
+					className,
+				)}
 			>
 				<MoreIcon />
 			</Menu.Trigger>
@@ -82,7 +107,7 @@ export function RowMenu({
 					sideOffset={6}
 					className="isolate z-(--z-overlay) outline-none"
 				>
-					<Menu.Popup className="cms-field-popup cms-menu-popup">
+					<Menu.Popup className="cms-field-popup min-w-44 p-[5px]">
 						{onDuplicate ? (
 							<MenuItem icon={<DuplicateIcon />} disabled={duplicateDisabled} onClick={onDuplicate}>
 								Duplicate
@@ -100,7 +125,9 @@ export function RowMenu({
 						) : null}
 						{onRemove ? (
 							<>
-								{onDuplicate || movable ? <Menu.Separator className="cms-menu-separator" /> : null}
+								{onDuplicate || movable ? (
+									<Menu.Separator className="mx-1.5 my-1 h-px bg-line" />
+								) : null}
 								<MenuItem icon={<TrashIcon />} destructive onClick={onRemove}>
 									Remove
 								</MenuItem>
@@ -133,7 +160,7 @@ function MenuItem({
 			onPointerDown={pointer.onPointerDown}
 			onClick={(event) => onClick(pointer.isTouchClick(event))}
 			data-destructive={destructive || undefined}
-			className="cms-menu-item"
+			className="flex min-h-[34px] pointer-coarse:min-h-11 cursor-default items-center gap-2.5 rounded-[8px] px-2.5 text-[13.5px] text-foreground outline-none transition-[background-color] duration-(--cms-dur-press) ease-(--cms-ease-out) [&_svg]:text-muted-foreground data-[highlighted]:bg-[color-mix(in_srgb,var(--theme-ink)_7%,transparent)] data-[highlighted]:shadow-[inset_0_0_0_2px_var(--theme-accent)] data-[destructive]:text-destructive data-[destructive]:[&_svg]:text-destructive data-[destructive]:data-[highlighted]:bg-[color-mix(in_srgb,var(--theme-destructive)_10%,transparent)] data-[destructive]:data-[highlighted]:shadow-[inset_0_0_0_2px_var(--theme-destructive)] data-[disabled]:opacity-40"
 		>
 			{icon}
 			{children}

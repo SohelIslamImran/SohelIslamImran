@@ -5,7 +5,7 @@ import { cn } from "../../../lib/utils";
 import type { TrafficPoint } from "../../../server/analytics.server";
 import { REDUCED } from "../motion";
 import { AlertTriangleIcon, CheckCircleIcon } from "../shell/cms-icons";
-import { SegmentedControl, countLabel, staggerStyle } from "./Widgets";
+import { CompactSegmentedControl, countLabel, staggerStyle } from "./Widgets";
 
 const width = 640;
 const height = 188;
@@ -472,10 +472,9 @@ export function TrafficChart({
 					{title}
 				</h2>
 
-				<SegmentedControl
+				<CompactSegmentedControl
 					layoutId={`${id}-view-mode`}
 					ariaLabel="Chart display mode"
-					compact
 					value={mode}
 					onChange={setMode}
 					options={[
@@ -709,7 +708,7 @@ export function TrafficChart({
 								{activePoint ? (
 									<div
 										aria-hidden="true"
-										className="cms-chart-tooltip grid content-center gap-1 px-3"
+										className="cms-chart-tooltip pointer-events-none absolute top-1 z-10 grid content-center gap-1 rounded-[12px] border border-(--cms-glass-rim) px-3"
 										style={{
 											width: `${tooltipWidth}px`,
 											left: `${tooltipLeft}px`,

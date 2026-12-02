@@ -160,7 +160,7 @@ export function ExperienceSection({
 								<ol
 									data-slot="resume-roles"
 									data-multi={group.roles.length > 1 || undefined}
-									className="m-0 grid list-none gap-6 p-0 print:gap-[2.2mm]"
+									className="m-0 grid list-none gap-6 p-0 data-[multi]:relative data-[multi]:pl-[22px] print:gap-[2.2mm]"
 								>
 									{group.roles.map((role) => (
 										<Role key={role.id} role={role} />

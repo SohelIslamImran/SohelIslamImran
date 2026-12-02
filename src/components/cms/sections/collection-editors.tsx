@@ -35,6 +35,7 @@ import {
 	TextAreaField,
 	TextField,
 	VisibilityField,
+	WrappingLineField,
 } from "../fields";
 import { CollectionEditor, type EditorProps } from "./CollectionEditor";
 import { duplicateProject, uniqueProfileLinkSlug, uniqueProjectSlug } from "./collection-helpers";
@@ -87,7 +88,7 @@ function ProjectFields({ path }: { path: string }) {
 	return (
 		<>
 			<EditorGroup heading="h3" title="Basics">
-				<TextAreaField singleLine path={`${path}.title`} label="Title" maxLength={240} required />
+				<WrappingLineField path={`${path}.title`} label="Title" maxLength={240} required />
 				<ProjectSlug path={path} />
 				<SelectField path={`${path}.category`} label="Category" options={CATEGORY_OPTIONS} />
 				<SwitchField path={`${path}.featured`} label="Featured project" />
@@ -104,11 +105,11 @@ function ProjectFields({ path }: { path: string }) {
 				/>
 			</EditorGroup>
 			<EditorGroup heading="h3" title="Details">
-				<div className="cms-field-pair">
+				<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] items-start gap-x-4 gap-y-5">
 					<TextField path={`${path}.year`} label="Year" maxLength={32} />
 					<TextField path={`${path}.status`} label="Status" maxLength={120} />
 				</div>
-				<TextAreaField singleLine path={`${path}.role`} label="Role" maxLength={240} />
+				<WrappingLineField path={`${path}.role`} label="Role" maxLength={240} />
 				<TagsField path={`${path}.tags`} label="Tags" />
 			</EditorGroup>
 			<EditorGroup heading="h3" title="Measurements">
@@ -180,7 +181,7 @@ function ExperienceFields({ path }: { path: string }) {
 					spellCheck={false}
 					required
 				/>
-				<TextAreaField singleLine path={`${path}.role`} label="Role" maxLength={240} required />
+				<WrappingLineField path={`${path}.role`} label="Role" maxLength={240} required />
 				<TextField path={`${path}.period`} label="Period" maxLength={120} />
 				<TextField path={`${path}.location`} label="Location" maxLength={160} optional />
 				<SwitchField path={`${path}.current`} label="Current role" />
@@ -232,7 +233,7 @@ export function ExperienceEditor(props: EditorProps) {
 function CapabilityFields({ path }: { path: string }) {
 	return (
 		<EditorGroup heading="h3" title="Capability details">
-			<TextAreaField singleLine path={`${path}.title`} label="Title" maxLength={240} required />
+			<WrappingLineField path={`${path}.title`} label="Title" maxLength={240} required />
 			<TextAreaField path={`${path}.description`} label="Description" maxLength={1_200} />
 			<TagsField path={`${path}.tools`} label="Tools" />
 		</EditorGroup>
@@ -267,7 +268,7 @@ function TestimonialFields({ path }: { path: string }) {
 					spellCheck={false}
 					required
 				/>
-				<TextAreaField singleLine path={`${path}.role`} label="Author's role" maxLength={240} />
+				<WrappingLineField path={`${path}.role`} label="Author's role" maxLength={240} />
 			</EditorGroup>
 			<EditorGroup heading="h3" title="Testimonial">
 				<TextAreaField path={`${path}.quote`} label="Quote" maxLength={1_200} required />
@@ -305,7 +306,7 @@ function CredentialFields({ path }: { path: string }) {
 	return (
 		<>
 			<EditorGroup heading="h3" title="Credential details">
-				<TextAreaField singleLine path={`${path}.title`} label="Title" maxLength={240} required />
+				<WrappingLineField path={`${path}.title`} label="Title" maxLength={240} required />
 				<TextField
 					path={`${path}.issuer`}
 					label="Issuer"
@@ -349,7 +350,7 @@ function WritingFields({ path }: { path: string }) {
 	return (
 		<>
 			<EditorGroup heading="h3" title="Article">
-				<TextAreaField singleLine path={`${path}.title`} label="Title" maxLength={240} required />
+				<WrappingLineField path={`${path}.title`} label="Title" maxLength={240} required />
 				<TextAreaField path={`${path}.excerpt`} label="Excerpt" maxLength={1_200} />
 			</EditorGroup>
 			<EditorGroup heading="h3" title="Publication">
@@ -438,8 +439,8 @@ export function TravelEditor(props: EditorProps) {
 function TravelPageFields() {
 	return (
 		<EditorGroup title="Travel page">
-			<TextAreaField singleLine path="travel.eyebrow" label="Line above heading" maxLength={160} />
-			<TextAreaField singleLine path="travel.title" label="Heading" maxLength={240} required />
+			<WrappingLineField path="travel.eyebrow" label="Line above heading" maxLength={160} />
+			<WrappingLineField path="travel.title" label="Heading" maxLength={240} required />
 			<TextAreaField path="travel.intro" label="Introduction" maxLength={1_200} />
 			<TextField path="travel.origin" label="Travel origin" maxLength={160} />
 		</EditorGroup>
@@ -537,13 +538,13 @@ export function LinksEditor(props: EditorProps) {
 							) : null}
 							<span>{entry.label}</span>
 							{entry.changed ? (
-								<span className="cms-tab-mark cms-tab-mark-changed">
+								<span className="inline-flex items-center justify-center font-mono text-[11px] leading-none font-semibold text-primary-text">
 									<span aria-hidden="true">Δ</span>
 									<span className="sr-only"> has changes</span>
 								</span>
 							) : null}
 							{entry.hasErrors ? (
-								<span className="cms-tab-mark cms-tab-mark-error">
+								<span className="inline-flex items-center justify-center font-mono text-[11px] leading-none font-semibold text-destructive">
 									<span aria-hidden="true">!</span>
 									<span className="sr-only"> has errors</span>
 								</span>

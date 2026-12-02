@@ -1,7 +1,7 @@
 import {
 	createContext,
+	use,
 	useCallback,
-	useContext,
 	useEffect,
 	useId,
 	useLayoutEffect,
@@ -122,7 +122,7 @@ const CommandPaletteContext = createContext<CommandPaletteContextValue | null>(n
 
 /** Open the palette from anywhere (null outside the provider, e.g. isolated tests). */
 export function useCommandPalette(): CommandPaletteContextValue | null {
-	return useContext(CommandPaletteContext);
+	return use(CommandPaletteContext);
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -185,11 +185,11 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 	const value = useMemo(() => ({ open, close, toggle, isOpen }), [open, close, toggle, isOpen]);
 
 	return (
-		<CommandPaletteContext.Provider value={value}>
+		<CommandPaletteContext value={value}>
 			{children}
 			<CommandPalette open={isOpen} onOpenChange={setIsOpen} returnFocusRef={returnFocusRef} />
 			<XrayEasterEgg />
-		</CommandPaletteContext.Provider>
+		</CommandPaletteContext>
 	);
 }
 

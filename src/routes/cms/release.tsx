@@ -17,6 +17,9 @@ import {
 	PageNotice,
 	inlineLinkClass,
 	pageClass,
+	segItemClass,
+	segPillClass,
+	segTrackClass,
 } from "../../components/cms/analytics/Widgets";
 import {
 	useDraftSelector,
@@ -194,7 +197,7 @@ function ReleaseRoute() {
 				title="Changes"
 				description="Everything in your draft that differs from the live site."
 				actions={
-					<Tabs.List className="cms-seg-track">
+					<Tabs.List className={segTrackClass}>
 						{tabs.map((item) => {
 							const active = tab === item.value;
 							return (
@@ -202,14 +205,14 @@ function ReleaseRoute() {
 									key={item.value}
 									value={item.value}
 									data-active={active ? "true" : "false"}
-									className="cms-seg-item"
+									className={segItemClass}
 								>
 									{active ? (
 										<motion.span
 											layoutId={reduced ? undefined : "cms-release-tab-pill"}
 											aria-hidden="true"
 											transition={reduced ? REDUCED : SPRING_MOVE}
-											className="cms-seg-pill"
+											className={segPillClass}
 										/>
 									) : null}
 									<span>{item.label}</span>

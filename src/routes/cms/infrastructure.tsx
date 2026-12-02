@@ -17,6 +17,10 @@ import {
 	controlClass,
 	countLabel,
 	pageClass,
+	segItemClass,
+	segPillClass,
+	segTrackClass,
+	segTrackFillClass,
 	staggerStyle,
 } from "../../components/cms/analytics/Widgets";
 import { useCmsSession } from "../../components/cms/draft/context";
@@ -434,7 +438,7 @@ function Infrastructure() {
 				actions={
 					<div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:justify-end">
 						{showRangeControl ? (
-							<nav aria-label="Metrics range" className="cms-seg-track cms-seg-track-fill">
+							<nav aria-label="Metrics range" className={`${segTrackClass} ${segTrackFillClass}`}>
 								{ranges.map(([value, label]) => {
 									const isActive = range === value;
 									return (
@@ -446,7 +450,7 @@ function Infrastructure() {
 											activeOptions={{ exact: true, includeSearch: true }}
 											aria-label={`Last ${label}`}
 											data-active={isActive ? "true" : "false"}
-											className="cms-seg-item"
+											className={segItemClass}
 										>
 											{isActive ? (
 												<motion.span
@@ -455,7 +459,7 @@ function Infrastructure() {
 													animate={{ opacity: 1 }}
 													aria-hidden="true"
 													transition={reduced ? REDUCED : SPRING_MOVE}
-													className="cms-seg-pill"
+													className={segPillClass}
 												/>
 											) : null}
 											<span className="sm:hidden">{value}</span>

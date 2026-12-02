@@ -28,9 +28,12 @@ export function NotesList({
 	entries: TravelEntryContent[];
 	assets: Map<string, MediaAsset>;
 }) {
+	const nodeClass =
+		"absolute left-0 size-[15px] rounded-full border-[1.5px] border-primary-line bg-paper shadow-[0_0_0_5px_color-mix(in_srgb,var(--theme-accent)_10%,transparent)]";
+
 	return (
 		<>
-			<header className="fn-list-head">
+			<header className="pb-[clamp(56px,8vw,104px)]">
 				<p className="mono-label m-0 flex flex-wrap items-center gap-x-3 gap-y-1">
 					<span className="text-primary-text">{eyebrow}</span>
 					<span className="text-muted-foreground">
@@ -43,18 +46,21 @@ export function NotesList({
 				</p>
 			</header>
 
-			<section className="fn-log" aria-labelledby="field-notes-list-title">
+			<section
+				className="relative before:absolute before:top-2 before:bottom-0 before:left-[7px] before:w-px before:bg-[linear-gradient(180deg,var(--theme-accent-line),var(--theme-line)_30%,transparent)] before:content-['']"
+				aria-labelledby="field-notes-list-title"
+			>
 				<h2 id="field-notes-list-title" className="sr-only">
 					Public field notes
 				</h2>
 				{origin ? (
-					<p className="fn-origin">
-						<span className="fn-node" aria-hidden="true" />
+					<p className="relative m-0 flex min-h-4 flex-wrap items-center gap-x-3.5 gap-y-1.5 pl-[30px] min-[900px]:pl-10">
+						<span className={`${nodeClass} top-1/2 -translate-y-1/2`} aria-hidden="true" />
 						<span className="mono-label text-muted-foreground">Origin</span>
 						<span className="text-foreground">{origin}</span>
 					</p>
 				) : null}
-				<ol className="fn-entries">
+				<ol className="m-0 mt-10 grid list-none gap-[clamp(32px,5vw,56px)] p-0">
 					{entries.map((entry, index) => {
 						const place = entry.place?.trim() || "Untitled field note";
 						const season = entry.season?.trim() || "";
@@ -73,10 +79,13 @@ export function NotesList({
 							.map((id) => assets.get(id))
 							.filter((asset): asset is MediaAsset => Boolean(asset));
 						return (
-							<li key={key} className="fn-entry">
-								<span className="fn-node" aria-hidden="true" />
-								<article className="fn-note" aria-labelledby={titleId}>
-									<div className="fn-note-meta">
+							<li key={key} className="relative min-w-0 pl-[30px] min-[900px]:pl-10">
+								<span className={`${nodeClass} top-9`} aria-hidden="true" />
+								<article
+									className="grid gap-x-[clamp(24px,4vw,48px)] gap-y-5 rounded-card border border-line bg-surface-solid p-[clamp(24px,4vw,44px)] shadow-raised min-[900px]:grid-cols-[170px_minmax(0,1fr)]"
+									aria-labelledby={titleId}
+								>
+									<div className="flex flex-wrap gap-x-4 gap-y-1.5 min-[900px]:flex-col min-[900px]:pt-2.5">
 										<span className="mono-label text-primary-text" data-numeric="">
 											N° {String(index + 1).padStart(3, "0")}
 										</span>
@@ -97,7 +106,10 @@ export function NotesList({
 											</p>
 										) : null}
 										{media.length > 0 ? (
-											<div className="fn-media" data-count={Math.min(media.length, 3)}>
+											<div
+												className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))] gap-2 [&>*]:aspect-[4/3] [&>*]:overflow-hidden [&>*]:rounded-inner data-[count=1]:[&>*]:aspect-video"
+												data-count={Math.min(media.length, 3)}
+											>
 												{media.map((asset, assetIndex) => (
 													<PortfolioImage
 														key={asset.id || `${key}-${assetIndex}`}
@@ -110,12 +122,18 @@ export function NotesList({
 												))}
 											</div>
 										) : null}
-										{summary ? <p className="fn-summary">{summary}</p> : null}
+										{summary ? (
+											<p className="mt-[22px] mb-0 max-w-[62ch] text-[clamp(1.0625rem,0.35vw+0.98rem,1.1875rem)] leading-[1.7] text-ink-soft">
+												{summary}
+											</p>
+										) : null}
 										{reflection ? (
-											<figure className="fn-reflection">
-												<figcaption className="mono-label">Reflection</figcaption>
-												<blockquote>
-													<p>{reflection}</p>
+											<figure className="mt-6 mr-0 mb-0 ml-0 border-l-2 border-primary pl-5">
+												<figcaption className="mono-label text-primary-text">Reflection</figcaption>
+												<blockquote className="m-0">
+													<p className="mt-2 mb-0 max-w-[52ch] text-[clamp(1.125rem,1.6vw,1.3rem)] leading-[1.4] font-semibold tracking-[-0.015em] text-foreground">
+														{reflection}
+													</p>
 												</blockquote>
 											</figure>
 										) : null}

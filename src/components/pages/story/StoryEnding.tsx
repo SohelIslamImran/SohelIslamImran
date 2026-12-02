@@ -22,9 +22,15 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 	const hasSource = Boolean(sourceHref && sourceHref !== "/story");
 	const source = classifySource(sourceHref);
 
+	const cardClass = "group/handoff relative flex h-full flex-col gap-2.5 p-7 sm:min-h-[220px]";
+	const handoffLinkClass =
+		"after:absolute after:inset-0 after:rounded-[28px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[3px] focus-visible:after:outline-ring";
+	const arrowClass =
+		"absolute top-6 right-6 grid size-10 place-items-center rounded-full border border-line-strong text-foreground [transition:translate_var(--motion-control)_var(--theme-ease),background-color_var(--motion-control)_var(--theme-ease)] motion-safe:pointer-fine:group-hover/handoff:translate-x-1 motion-safe:pointer-fine:group-hover/handoff:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]";
+
 	return (
-		<section className="sd-end" aria-labelledby="story-end-title">
-			<div className="sd-end-plane">
+		<section className="pt-[clamp(64px,9vw,128px)]" aria-labelledby="story-end-title">
+			<div className="relative overflow-hidden rounded-tile border border-line bg-surface-solid bg-[radial-gradient(circle_at_88%_0%,color-mix(in_srgb,var(--theme-accent)_13%,transparent),transparent_55%)] p-[clamp(28px,5vw,64px)] shadow-surface">
 				<p className="mono-label m-0 text-muted-foreground">End of the story</p>
 				<h2 id="story-end-title" className="mt-5 mb-0 max-w-[18ch] text-title">
 					{line || "Thanks for reading."}
@@ -34,7 +40,7 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 				</p>
 				{hasSource ? (
 					<a
-						className="sd-source mt-8"
+						className="mt-8 inline-flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1.5 text-[15px] font-medium text-primary-text underline-offset-4 hover:underline"
 						href={sourceHref}
 						target={source.external ? "_blank" : undefined}
 						rel={source.external ? "noopener noreferrer" : undefined}
@@ -49,30 +55,31 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 				) : null}
 			</div>
 
-			<ul className="sd-handoff" aria-label="Where to go next">
-				<li>
-					<SpotlightCard as="article" className="sd-handoff-card">
-						<span className="mono-label text-muted-foreground">
+			<ul
+				className="m-0 mt-4 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4 p-0 lg:grid-cols-[1fr_1fr_1.35fr]"
+				aria-label="Where to go next"
+			>
+				<li className="min-w-0">
+					<SpotlightCard as="article" className={cardClass}>
+						<span className="mono-label pr-[52px] text-muted-foreground">
 							Next · Work{projectCount > 0 ? ` · ${projectCount} projects` : ""}
 						</span>
-						<h3 className="text-headline">
-							<Link
-								to="/work"
-								search={{ group: "all" }}
-								className="sd-handoff-link after:absolute after:inset-0 after:rounded-[28px]"
-							>
+						<h3 className="mt-1.5 mb-0 pr-[52px] text-headline">
+							<Link to="/work" search={{ group: "all" }} className={handoffLinkClass}>
 								See what I built
 							</Link>
 						</h3>
-						<p>The products and tools behind this story, and my part in each.</p>
-						<span aria-hidden="true" className="sd-handoff-arrow">
+						<p className="m-0 text-[15.5px] leading-normal text-muted-foreground">
+							The products and tools behind this story, and my part in each.
+						</p>
+						<span aria-hidden="true" className={arrowClass}>
 							→
 						</span>
 					</SpotlightCard>
 				</li>
-				<li>
-					<SpotlightCard as="article" className="sd-handoff-card">
-						<span className="mono-label text-muted-foreground">
+				<li className="min-w-0">
+					<SpotlightCard as="article" className={cardClass}>
+						<span className="mono-label pr-[52px] text-muted-foreground">
 							Résumé
 							{resumeUpdated ? (
 								<>
@@ -81,25 +88,28 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 								</>
 							) : null}
 						</span>
-						<h3 className="text-headline">
-							<Link
-								to="/resume"
-								className="sd-handoff-link after:absolute after:inset-0 after:rounded-[28px]"
-							>
+						<h3 className="mt-1.5 mb-0 pr-[52px] text-headline">
+							<Link to="/resume" className={handoffLinkClass}>
 								The short version
 							</Link>
 						</h3>
-						<p>A printable résumé with roles, tools, and dates.</p>
-						<span aria-hidden="true" className="sd-handoff-arrow">
+						<p className="m-0 text-[15.5px] leading-normal text-muted-foreground">
+							A printable résumé with roles, tools, and dates.
+						</p>
+						<span aria-hidden="true" className={arrowClass}>
 							→
 						</span>
 					</SpotlightCard>
 				</li>
-				<li>
-					<SpotlightCard as="article" className="sd-handoff-card sd-handoff-contact">
-						<span className="mono-label text-muted-foreground">Contact</span>
-						<h3 className="text-headline">{contactTitle}</h3>
-						{contactIntro ? <p>{contactIntro}</p> : null}
+				<li className="min-w-0">
+					<SpotlightCard as="article" className={cardClass}>
+						<span className="mono-label pr-[52px] text-muted-foreground">Contact</span>
+						<h3 className="mt-1.5 mb-0 pr-[52px] text-headline">{contactTitle}</h3>
+						{contactIntro ? (
+							<p className="m-0 text-[15.5px] leading-normal text-muted-foreground">
+								{contactIntro}
+							</p>
+						) : null}
 						{email ? (
 							<div className="relative z-[1] mt-auto flex flex-wrap items-center gap-2 pt-5">
 								<a className={buttonVariants()} href={`mailto:${email}`}>
@@ -118,7 +128,10 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 				</li>
 			</ul>
 
-			<a className="sd-top pressable" href="#main-content">
+			<a
+				className="pressable mt-7 inline-flex min-h-11 items-center gap-2 text-[15px] text-muted-foreground hover:text-foreground"
+				href="#main-content"
+			>
 				<span aria-hidden="true">↑</span> Back to the surface
 			</a>
 		</section>

@@ -37,6 +37,30 @@ full-document SSR, streaming, and a Cloudflare Workers runtime.
 - Describe skills concretely (permissions, schema migrations, single sign-on)
   rather than with vague nouns such as "rules" or "boundaries".
 
+## Styling
+
+- Prefer Tailwind v4 utility classes (and shared class constants or `cn()`) for
+  layout, spacing, typography, colors, borders, radii, responsive grids, and
+  simple hover/focus/data-state styling.
+- Reserve `src/styles/*.css` (inside `@layer components`, except unlayered
+  `@media print`) for theme and accent tokens, `@keyframes`, `animation-timeline`,
+  `@starting-style`, CSS 3D/pointer-driven `calc(var(--...))` math, custom
+  scrollbars, browser-specific pseudo-elements (`::details-content`,
+  `::-webkit-*`, `:-webkit-autofill`), `:has(...)`/`@container` multi-child
+  cascades, and `forced-colors` / `prefers-contrast` / `prefers-reduced-transparency`
+  overrides.
+
+## React Composition
+
+- Follow Vercel's React composition patterns: avoid boolean prop proliferation
+  (`compact`, `singleLine`, `primary`, `stack`, mode-switching enums) by
+  creating explicit variant components or compound components (`Root`, `Item`,
+  `Trigger`, `Handle`) backed by React context.
+- Prefer `children` composition over render-prop functions (`children: (x) => ReactNode`)
+  and lift shared state into provider components.
+- Use React 19 idioms: pass `ref` as a regular prop (no `forwardRef`), render
+  `<Context value={...}>` directly, and read context with `use(Context)`.
+
 ## Animation
 
 - Tailwind v4 `translate-*`, `scale-*`, and `rotate-*` utilities emit the CSS

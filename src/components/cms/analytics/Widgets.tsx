@@ -2,7 +2,10 @@ import { useRouter } from "@tanstack/react-router";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
 import { AnimatePresence, motion } from "motion/react";
 import {
+	createContext,
+	use,
 	useEffect,
+	useMemo,
 	useRef,
 	type CSSProperties,
 	type ReactNode,
@@ -16,6 +19,22 @@ import { AlertTriangleIcon, CheckCircleIcon } from "../shell/cms-icons";
 
 export const controlClass =
 	"cms-press cms-page-focus inline-flex min-h-9 items-center justify-center gap-1.5 rounded-(--cms-radius-control) border border-line bg-surface-solid px-3.5 text-[13px] font-medium text-foreground no-underline shadow-[0_1px_2px_var(--theme-shadow-soft)] hover:border-[color-mix(in_srgb,var(--theme-ink)_28%,transparent)] hover:bg-surface-raised pointer-coarse:min-h-11";
+
+/** Header action link (Analytics, Infrastructure, section editors): hairline glass button, 44px on phones/touch. */
+export const headerActionClass =
+	"cms-press cms-page-focus inline-flex min-h-9 items-center justify-center gap-1.5 rounded-(--cms-radius-control) border border-(--cms-glass-rim) bg-[color-mix(in_srgb,var(--cms-glass-base)_64%,transparent)] px-3 text-[13px] font-medium whitespace-nowrap text-ink-soft no-underline shadow-[0_1px_2px_var(--theme-shadow-soft)] [transition:background-color_var(--cms-dur-fast,160ms)_var(--cms-ease-out,cubic-bezier(0.22,1,0.36,1)),border-color_var(--cms-dur-fast,160ms)_var(--cms-ease-out,cubic-bezier(0.22,1,0.36,1)),color_var(--cms-dur-fast,160ms)_var(--cms-ease-out,cubic-bezier(0.22,1,0.36,1)),scale_var(--cms-dur-press,100ms)_var(--cms-ease-out,cubic-bezier(0.22,1,0.36,1))] max-sm:min-h-11 pointer-coarse:min-h-11 pointer-fine:hover:border-[color-mix(in_srgb,var(--theme-ink)_28%,transparent)] pointer-fine:hover:bg-surface-raised pointer-fine:hover:text-foreground active:not-disabled:scale-[0.97] motion-reduce:transition-[color,background-color,border-color,opacity] motion-reduce:duration-[120ms]! motion-reduce:ease-linear motion-reduce:active:not-disabled:scale-100";
+
+export const segTrackClass =
+	"cms-seg-track relative inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto rounded-full border border-line bg-(--cms-well) p-[3px] shadow-[inset_0_1px_2px_var(--theme-shadow-soft)] [scrollbar-width:none]";
+
+export const segTrackFillClass =
+	"max-sm:w-full [&>.cms-seg-item]:min-w-[3.25rem] [&>.cms-seg-item]:flex-1 [&>.cms-seg-item]:px-2";
+
+export const segItemClass =
+	"cms-seg-item relative z-0 inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium tracking-[-0.005em] whitespace-nowrap text-[color-mix(in_srgb,var(--color-muted-foreground)_78%,var(--color-foreground))] no-underline select-none [transition:color_var(--cms-dur-fast,160ms)_var(--cms-ease-out,cubic-bezier(0.22,1,0.36,1)),scale_var(--cms-dur-press,100ms)_var(--cms-ease-out,cubic-bezier(0.22,1,0.36,1))] max-sm:px-[9.5px] pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:px-3.5 pointer-fine:hover:text-foreground focus-visible:outline-2 focus-visible:outline-transparent focus-visible:shadow-(--cms-ring) active:not-disabled:scale-[0.97] data-[compact=true]:min-h-7 data-[compact=true]:px-2.5 data-[compact=true]:text-[12px] pointer-coarse:data-[compact=true]:min-h-11 pointer-coarse:data-[compact=true]:px-3.5 data-[active=true]:font-semibold data-[active=true]:text-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground aria-pressed:font-semibold aria-pressed:text-foreground aria-selected:font-semibold aria-selected:text-foreground motion-reduce:transition-[color,background-color,border-color,opacity] motion-reduce:duration-[120ms]! motion-reduce:ease-linear motion-reduce:active:not-disabled:scale-100";
+
+export const segPillClass =
+	"cms-seg-pill absolute inset-0 -z-10 rounded-full border border-line-strong bg-surface-solid shadow-[0_1px_2px_var(--theme-shadow-soft),0_4px_12px_-4px_var(--theme-shadow),inset_0_1px_var(--theme-highlight)]";
 
 export const visitorDayDescription =
 	"Each visitor counts once per UTC day and can count again on another day.";
@@ -130,79 +149,183 @@ function useOverflowFade(ref: RefObject<HTMLElement | null>, contentKey: string)
 	}, [ref, contentKey]);
 }
 
-/**
- * Apple-style segmented control with a sliding `layoutId` pill indicator.
- * State is communicated through surface elevation, border, weight, and an
- * optional subtle active dot — never hue alone.
- */
-export function SegmentedControl<T extends string>({
-	options,
+interface SegmentedContextValue {
+	value: string;
+	onChange: (next: string) => void;
+	layoutId: string;
+	density: "default" | "compact";
+	reduced: boolean;
+}
+
+const SegmentedContext = createContext<SegmentedContextValue | null>(null);
+
+function SegmentedRoot<T extends string>({
 	value,
 	onChange,
 	layoutId,
 	ariaLabel,
-	compact = false,
+	density = "default",
+	contentKey,
+	className,
+	children,
+}: {
+	value: T;
+	onChange: (next: T) => void;
+	layoutId: string;
+	ariaLabel: string;
+	density?: "default" | "compact";
+	contentKey?: string;
+	className?: string;
+	children: ReactNode;
+}) {
+	const reduced = useLiveReducedMotion();
+	const trackRef = useRef<HTMLDivElement>(null);
+	useOverflowFade(trackRef, contentKey ?? value);
+	const context = useMemo<SegmentedContextValue>(
+		() => ({
+			value,
+			onChange: (next) => onChange(next as T),
+			layoutId,
+			density,
+			reduced,
+		}),
+		[value, onChange, layoutId, density, reduced],
+	);
+	return (
+		<SegmentedContext value={context}>
+			<div
+				ref={trackRef}
+				role="group"
+				aria-label={ariaLabel}
+				className={cn(segTrackClass, className)}
+			>
+				{children}
+			</div>
+		</SegmentedContext>
+	);
+}
+
+function SegmentedItem({
+	value,
+	children,
 	className,
 }: {
+	value: string;
+	children: ReactNode;
+	className?: string;
+}) {
+	const ctx = use(SegmentedContext);
+	if (!ctx) throw new Error("SegmentedControl.Item must render inside SegmentedControl.Root");
+	const active = ctx.value === value;
+	return (
+		<button
+			type="button"
+			aria-pressed={active}
+			data-active={active ? "true" : "false"}
+			data-compact={ctx.density === "compact" ? "true" : undefined}
+			onClick={() => ctx.onChange(value)}
+			className={cn(segItemClass, "shrink-0", className)}
+		>
+			{active ? (
+				<motion.span
+					layoutId={ctx.reduced ? undefined : ctx.layoutId}
+					initial={ctx.reduced ? { opacity: 0 } : false}
+					animate={{ opacity: 1 }}
+					aria-hidden="true"
+					transition={ctx.reduced ? REDUCED : SPRING_MOVE}
+					className={segPillClass}
+				/>
+			) : null}
+			{children}
+		</button>
+	);
+}
+
+function SegmentedOptionContent<T extends string>({
+	option,
+	active,
+}: {
+	option: SegmentedOption<T>;
+	active: boolean;
+}) {
+	return (
+		<>
+			{option.icon ? <span className="shrink-0">{option.icon}</span> : null}
+			{option.shortLabel ? (
+				<>
+					<span className="sm:hidden">{option.shortLabel}</span>
+					<span className="hidden sm:inline">{option.label}</span>
+				</>
+			) : (
+				<span>{option.label}</span>
+			)}
+			{option.badge !== undefined ? (
+				<span
+					className="font-mono text-[10.5px] text-[color-mix(in_srgb,var(--color-muted-foreground)_78%,var(--color-foreground))] tabular-nums data-[active=true]:text-primary-text"
+					data-active={active ? "true" : "false"}
+				>
+					{option.badge}
+				</span>
+			) : null}
+		</>
+	);
+}
+
+interface SegmentedControlProps<T extends string> {
 	options: readonly SegmentedOption<T>[];
 	value: T;
 	onChange: (next: T) => void;
 	layoutId: string;
 	ariaLabel: string;
-	compact?: boolean;
 	className?: string;
-}) {
-	const reduced = useLiveReducedMotion();
-	const trackRef = useRef<HTMLDivElement>(null);
-	useOverflowFade(trackRef, `${options.map((option) => option.value).join(",")}|${value}`);
+}
+
+function SegmentedControlBase<T extends string>({
+	options,
+	value,
+	onChange,
+	layoutId,
+	ariaLabel,
+	density,
+	className,
+}: SegmentedControlProps<T> & { density: "default" | "compact" }) {
+	const contentKey = `${options.map((option) => option.value).join(",")}|${value}`;
 	return (
-		<div
-			ref={trackRef}
-			role="group"
-			aria-label={ariaLabel}
-			className={cn("cms-seg-track", className)}
+		<SegmentedRoot
+			value={value}
+			onChange={onChange}
+			layoutId={layoutId}
+			ariaLabel={ariaLabel}
+			density={density}
+			contentKey={contentKey}
+			className={className}
 		>
-			{options.map((option) => {
-				const active = option.value === value;
-				return (
-					<button
-						key={option.value}
-						type="button"
-						aria-pressed={active}
-						data-active={active ? "true" : "false"}
-						data-compact={compact ? "true" : undefined}
-						onClick={() => onChange(option.value)}
-						className="cms-seg-item shrink-0"
-					>
-						{active ? (
-							<motion.span
-								layoutId={reduced ? undefined : layoutId}
-								initial={reduced ? { opacity: 0 } : false}
-								animate={{ opacity: 1 }}
-								aria-hidden="true"
-								transition={reduced ? REDUCED : SPRING_MOVE}
-								className="cms-seg-pill"
-							/>
-						) : null}
-						{option.icon ? <span className="shrink-0">{option.icon}</span> : null}
-						{option.shortLabel ? (
-							<>
-								<span className="sm:hidden">{option.shortLabel}</span>
-								<span className="hidden sm:inline">{option.label}</span>
-							</>
-						) : (
-							<span>{option.label}</span>
-						)}
-						{option.badge !== undefined ? (
-							<span className="cms-seg-badge" data-active={active ? "true" : "false"}>
-								{option.badge}
-							</span>
-						) : null}
-					</button>
-				);
-			})}
-		</div>
+			{options.map((option) => (
+				<SegmentedItem key={option.value} value={option.value}>
+					<SegmentedOptionContent option={option} active={option.value === value} />
+				</SegmentedItem>
+			))}
+		</SegmentedRoot>
 	);
+}
+
+/**
+ * Apple-style segmented control with a sliding `layoutId` pill indicator.
+ * Compose directly with `SegmentedControl.Root` + `SegmentedControl.Item` or
+ * pass `options` for standard option arrays.
+ */
+function SegmentedControlDefault<T extends string>(props: SegmentedControlProps<T>) {
+	return <SegmentedControlBase {...props} density="default" />;
+}
+
+export const SegmentedControl = Object.assign(SegmentedControlDefault, {
+	Root: SegmentedRoot,
+	Item: SegmentedItem,
+});
+
+/** Compact segmented control variant for card headers (e.g. Chart / Table toggles). */
+export function CompactSegmentedControl<T extends string>(props: SegmentedControlProps<T>) {
+	return <SegmentedControlBase {...props} density="compact" />;
 }
 
 /** Every CMS page uses the same container width so rail navigation never shifts the header. */
@@ -229,7 +352,7 @@ export function PageHeader({
 				</p>
 			) : null}
 			{actions ? (
-				<div className="cms-page-header-actions flex min-w-0 max-w-full flex-wrap items-center gap-1.5 sm:col-start-2 sm:row-start-1 sm:flex-nowrap sm:justify-self-end">
+				<div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 sm:col-start-2 sm:row-start-1 sm:flex-nowrap sm:justify-self-end [&>.cms-seg-track]:-my-0.5 pointer-coarse:[&>.cms-seg-track]:-my-1">
 					{actions}
 				</div>
 			) : null}
@@ -386,7 +509,7 @@ export function RankedList({
 						data-linked={onHoverValue ? "true" : undefined}
 						onMouseEnter={onHoverValue ? () => onHoverValue(row.value) : undefined}
 						onMouseLeave={onHoverValue ? () => onHoverValue(null) : undefined}
-						className="cms-ranked-row grid min-w-0 gap-1.5 rounded-[10px] px-2.5 pt-2 pb-2.5"
+						className="group/row grid min-w-0 gap-1.5 rounded-[10px] px-2.5 pt-2 pb-2.5 [transition:background-color_var(--cms-dur-fast,160ms)_var(--cms-ease-out,cubic-bezier(0.22,1,0.36,1))] data-[active=true]:bg-[color-mix(in_srgb,var(--theme-ink)_4%,transparent)] pointer-fine:data-[linked=true]:hover:bg-[color-mix(in_srgb,var(--theme-ink)_3%,transparent)]"
 					>
 						<div className="flex min-w-0 items-baseline justify-between gap-3">
 							<span className="min-w-0 text-[13.5px] font-medium text-foreground [overflow-wrap:anywhere]">
@@ -401,8 +524,14 @@ export function RankedList({
 								) : null}
 							</span>
 						</div>
-						<span aria-hidden="true" className="cms-bar-track">
-							<span className="cms-bar-fill" style={{ "--cms-bar": ratio } as CSSProperties} />
+						<span
+							aria-hidden="true"
+							className="block h-1 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)]"
+						>
+							<span
+								className="cms-bar-fill block h-full origin-left rounded-[inherit] bg-[color-mix(in_srgb,var(--theme-accent)_70%,transparent)] group-data-[active=true]/row:bg-primary"
+								style={{ "--cms-bar": ratio } as CSSProperties}
+							/>
 						</span>
 					</li>
 				);

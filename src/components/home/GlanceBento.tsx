@@ -23,7 +23,7 @@ import { RemoteMap, type RemoteMapTeam } from "./RemoteMap";
 import { REMOTE_TEAMS } from "./remote-map";
 import { MiniTerminal, type TerminalFacts } from "./sections/MiniTerminal";
 import { TiltTile } from "./sections/TiltTile";
-import { UpdatePhone } from "./sections/UpdatePhone";
+import { CompactUpdatePhone } from "./sections/UpdatePhone";
 import { WebStack } from "./sections/WebStack";
 
 const INSTALL_COMMAND = "npx expo install expo-in-app-updates";
@@ -275,7 +275,7 @@ function OpenSourceTile({
 				) : null}
 			</div>
 			<figure className="m-0 flex min-w-0 flex-col items-center justify-center">
-				<UpdatePhone compact />
+				<CompactUpdatePhone />
 				<figcaption className="sr-only">
 					A demo of the update flow expo-in-app-updates gives an app.
 				</figcaption>

@@ -165,7 +165,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 
 			<div
 				data-slot="supports"
-				className="hw relative isolate min-w-0 overflow-hidden rounded-tile border border-line bg-surface-solid px-[clamp(20px,4vw,56px)] pt-[clamp(28px,4vw,52px)] pb-[clamp(20px,3vw,36px)] shadow-raised"
+				className="hw group/hw relative isolate min-w-0 overflow-hidden rounded-tile border border-line bg-surface-solid px-[clamp(20px,4vw,56px)] pt-[clamp(28px,4vw,52px)] pb-[clamp(20px,3vw,36px)] shadow-raised"
 				style={
 					{
 						"--n": count,
@@ -191,15 +191,11 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 			>
 				<div
 					aria-hidden="true"
-					className="hw-glow pointer-events-none absolute inset-x-0 -top-40 -z-10 mx-auto h-[420px] w-[min(900px,100%)] rounded-full"
+					className="pointer-events-none absolute inset-x-0 -top-40 -z-10 mx-auto h-[420px] w-[min(900px,100%)] rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--theme-accent)_9%,transparent),transparent)]"
 				/>
 
 				{/* Readout: one state per support plus the whole one, stacked in one cell. */}
-				<div
-					className="hw-readouts grid min-w-0"
-					aria-live={announce ? "polite" : "off"}
-					aria-atomic="true"
-				>
+				<div className="grid min-w-0" aria-live={announce ? "polite" : "off"} aria-atomic="true">
 					<div className="hw-readout" data-on={gone < 0 ? "" : undefined} inert={gone >= 0}>
 						<p
 							className={cn(
@@ -220,7 +216,9 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 							</span>
 							<span className="sr-only">All {count} in place</span>
 						</p>
-						<p className="hw-line m-0 mt-4">Your users never notice any of this.</p>
+						<p className="m-0 mt-4 max-w-[24ch] text-[clamp(1.75rem,3.6vw,3rem)] leading-[1.06] font-[620] tracking-[-0.035em] text-balance text-foreground">
+							Your users never notice any of this.
+						</p>
 						<p className="m-0 mt-4 max-w-[58ch] text-body text-ink-soft">
 							That’s the point. Take a support out below to see why each one matters.
 						</p>
@@ -236,7 +234,9 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 								<span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
 								Without {support.label.toLowerCase()}
 							</p>
-							<p className="hw-line m-0 mt-4">{support.without}</p>
+							<p className="m-0 mt-4 max-w-[24ch] text-[clamp(1.75rem,3.6vw,3rem)] leading-[1.06] font-[620] tracking-[-0.035em] text-balance text-foreground">
+								{support.without}
+							</p>
 							<div className="mt-5 grid min-w-0 gap-1.5 border-l-2 border-primary-line/50 pl-4">
 								<p className="m-0 text-small text-muted-foreground">
 									What I do about it ·{" "}
@@ -256,25 +256,31 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 				</div>
 
 				{/* The object. Decorative; the buttons below are the controls. */}
-				<div ref={sceneRef} aria-hidden="true" className="hw-scene mt-[clamp(28px,4vw,44px)]">
-					<div className="hw-plate">
-						<span className="hw-plate-name">Your product</span>
-						<span className="hw-plate-status">
-							<span className="hw-plate-dot" />
+				<div
+					ref={sceneRef}
+					aria-hidden="true"
+					className="relative mt-[clamp(28px,4vw,44px)] [--gap:clamp(8px,2vw,20px)]"
+				>
+					<div className="hw-plate relative z-[2] flex h-[clamp(52px,6vw,64px)] items-center justify-between gap-3 rounded-[18px] border border-line-strong px-[clamp(16px,2.4vw,26px)] group-data-[broken]/hw:border-[color-mix(in_srgb,var(--theme-signal)_38%,var(--theme-line-strong))]">
+						<span className="text-[15px] font-[620] tracking-[-0.012em] whitespace-nowrap">
+							Your product
+						</span>
+						<span className="inline-flex min-w-0 items-center gap-2 text-[13px] whitespace-nowrap text-ink-soft">
+							<span className="hw-plate-dot relative size-[7px] flex-none rounded-full" />
 							<span className="hw-plate-ok">Everything works</span>
 							<span className="hw-plate-wait">Not ready yet</span>
 							<span className="hw-plate-bad">Something’s wrong</span>
 						</span>
-						<span className="hw-sweep" />
+						<span className="hw-sweep pointer-events-none absolute inset-0 overflow-clip rounded-[inherit]" />
 						<svg className="hw-crack" viewBox="0 0 24 40" preserveAspectRatio="none">
 							<path pathLength={1} d="M11 0 L14 12 L9 22 L13 31 L12 40" />
 						</svg>
 					</div>
-					<div className="hw-pillars">
+					<div className="grid [grid-template-columns:repeat(var(--n),minmax(0,1fr))] gap-[var(--gap)]">
 						{supports.map((support, index) => (
 							<span
 								key={support.id}
-								className="hw-pillar"
+								className="hw-pillar relative grid h-[clamp(84px,11vw,136px)] justify-items-center overflow-clip"
 								data-out={index === gone ? "" : undefined}
 								data-pending={index >= placed ? "" : undefined}
 								data-hover={
@@ -282,21 +288,23 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 								}
 							>
 								<span className="hw-ghost" />
-								<span className="hw-pillar-body">
-									<span className="hw-pillar-index">{String(index + 1).padStart(2, "0")}</span>
+								<span className="hw-pillar-body flex items-end justify-center pb-2.5">
+									<span className="hw-pillar-index font-mono text-[10.5px] tracking-[0.08em] text-muted-foreground">
+										{String(index + 1).padStart(2, "0")}
+									</span>
 								</span>
-								<span className="hw-impact" />
+								<span className="hw-impact pointer-events-none absolute bottom-0 left-1/2 h-[2px] w-[clamp(26px,38%,76px)] -translate-x-1/2 rounded-full bg-primary opacity-0 shadow-[0_0_10px_color-mix(in_srgb,var(--theme-accent)_60%,transparent)]" />
 							</span>
 						))}
 					</div>
-					<span className="hw-floor" />
+					<span className="block h-px bg-[linear-gradient(90deg,transparent,var(--theme-line-strong)_12%,var(--theme-line-strong)_88%,transparent)]" />
 				</div>
 
 				{/* Controls, under their supports on wide screens. */}
 				<div
 					role="group"
 					aria-labelledby={`${baseId}-controls`}
-					className="hw-controls mt-4 grid min-w-0 gap-2"
+					className="mt-4 grid min-w-0 grid-cols-2 gap-2 md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] md:gap-[clamp(8px,2vw,20px)]"
 				>
 					<p id={`${baseId}-controls`} className="sr-only">
 						Take a support out
@@ -316,13 +324,16 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 								if (pointerFine && event.pointerType === "mouse") setHovered(support.id);
 							}}
 							onPointerLeave={() => setHovered(null)}
-							className="hw-control group/control"
+							className="group/control min-h-16 min-w-0 cursor-pointer rounded-inner border border-line bg-[color-mix(in_srgb,var(--theme-ink)_2%,transparent)] px-3.5 py-3 text-left text-foreground [transition:border-color_220ms_var(--ease-trace),background-color_220ms_var(--ease-trace),scale_220ms_var(--ease-trace)] group-data-[intro]/hw:[transition:border-color_220ms_var(--ease-trace),background-color_220ms_var(--ease-trace),scale_220ms_var(--ease-trace),opacity_420ms_var(--ease-trace)_260ms] pointer-fine:hover:border-line-strong pointer-fine:hover:bg-[color-mix(in_srgb,var(--theme-ink)_4%,transparent)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-[color-mix(in_srgb,var(--theme-signal)_45%,transparent)] aria-pressed:bg-[color-mix(in_srgb,var(--theme-signal)_7%,transparent)] data-[pending]:opacity-40 motion-reduce:transition-none"
 						>
 							<span className="flex min-w-0 items-center justify-between gap-2">
 								<span className="truncate text-[15px] font-semibold tracking-tight">
 									{support.label}
 								</span>
-								<span aria-hidden="true" className="hw-control-icon">
+								<span
+									aria-hidden="true"
+									className="grid size-4 flex-none text-muted-foreground [transition:rotate_360ms_var(--ease-spring),color_220ms_var(--ease-trace)] group-aria-pressed/control:rotate-180 group-aria-pressed/control:text-signal motion-reduce:transition-none"
+								>
 									<svg viewBox="0 0 16 16" fill="none">
 										<path
 											d="M8 3v10M4 9l4 4 4-4"
@@ -348,7 +359,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 						tabIndex={manualGone >= 0 ? 0 : -1}
 						aria-hidden={manualGone < 0 || undefined}
 						className={cn(
-							"hw-restore inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-[13px] font-medium text-ink-soft pointer-fine:hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+							"inline-flex min-h-11 translate-y-1.5 items-center gap-2 rounded-full border border-line-strong px-4 text-[13px] font-medium text-ink-soft opacity-0 [transition:opacity_240ms_var(--ease-trace),translate_360ms_var(--ease-trace),color_200ms_var(--ease-trace)] pointer-fine:hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[on]:translate-y-0 data-[on]:opacity-100 motion-reduce:transition-none",
 							manualGone < 0 && "pointer-events-none",
 						)}
 						data-on={manualGone >= 0 ? "" : undefined}

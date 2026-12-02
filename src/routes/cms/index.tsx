@@ -10,13 +10,14 @@ import {
 	PageHeader,
 	Panel,
 	countLabel,
+	headerActionClass,
 	inlineLinkClass,
 	pageClass,
 	staggerStyle,
 	visitorDayDescription,
 } from "../../components/cms/analytics/Widgets";
 import { useDraftSelector } from "../../components/cms/draft/context";
-import { AuditEventSummary } from "../../components/cms/history/audit-events";
+import { CompactAuditEventSummary } from "../../components/cms/history/audit-events";
 import { diffPortfolioDocuments } from "../../components/cms/release/diff";
 import { SECTIONS } from "../../components/cms/sections/registry";
 import {
@@ -70,7 +71,7 @@ function OverviewSkeleton() {
 function RecentActivityRow({ event }: { event: AuditEventItem }) {
 	return (
 		<li className="flex min-w-0 items-center justify-between gap-3 px-2 py-1.5">
-			<AuditEventSummary event={event} compact />
+			<CompactAuditEventSummary event={event} />
 			<RelativeTime
 				iso={event.createdAt}
 				className="shrink-0 text-right text-[12px] text-muted-foreground"
@@ -282,11 +283,7 @@ function CmsOverview() {
 				title="Overview"
 				description="Traffic, release readiness, and recent activity."
 				actions={
-					<Link
-						to="/cms/analytics"
-						search={{ range: "30d" }}
-						className="cms-header-action cms-press cms-page-focus"
-					>
+					<Link to="/cms/analytics" search={{ range: "30d" }} className={headerActionClass}>
 						<AnalyticsIcon className="size-3.5" />
 						<span>View analytics</span>
 					</Link>

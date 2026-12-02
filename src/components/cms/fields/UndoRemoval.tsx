@@ -1,8 +1,8 @@
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import {
 	createContext,
+	use,
 	useCallback,
-	useContext,
 	useEffect,
 	useId,
 	useLayoutEffect,
@@ -30,7 +30,18 @@ import {
 } from "./row-list";
 import { stackSlot } from "./undo-stack";
 
-export const editorButton = "cms-editor-button cms-press";
+export const editorButton =
+	"cms-press inline-flex min-h-9 pointer-coarse:min-h-11 items-center justify-center gap-1.5 rounded-(--cms-radius-control) bg-[color-mix(in_srgb,var(--theme-ink)_5%,var(--theme-surface-solid))] px-3 text-[13px] font-medium text-foreground disabled:opacity-45 pointer-fine:hover:enabled:bg-[color-mix(in_srgb,var(--theme-ink)_6%,var(--theme-surface-solid))]";
+
+export const editorButtonPrimary = cn(
+	editorButton,
+	"bg-primary-soft text-primary-text pointer-fine:hover:enabled:bg-[color-mix(in_srgb,var(--theme-accent)_16%,var(--theme-surface-solid))]",
+);
+
+export const editorButtonDestructive = cn(
+	editorButton,
+	"text-destructive pointer-fine:hover:enabled:bg-[color-mix(in_srgb,var(--theme-destructive)_10%,var(--theme-surface-solid))]",
+);
 
 interface RemovalToast {
 	id: string;
@@ -98,7 +109,7 @@ export function UndoRemovalScope({
 	children: ReactNode;
 }) {
 	const value = useMemo(() => ({ collection, id, path }), [collection, id, path]);
-	return <RemovalScope.Provider value={value}>{children}</RemovalScope.Provider>;
+	return <RemovalScope value={value}>{children}</RemovalScope>;
 }
 
 function focusFallbackAfterScopedClose() {
@@ -196,8 +207,8 @@ export function UndoRemovalHost({ children }: { children: ReactNode }) {
 	}, []);
 
 	return (
-		<UndoHost.Provider value={setToasts}>
-			<RemovalListsContext.Provider value={removals}>{children}</RemovalListsContext.Provider>
+		<UndoHost value={setToasts}>
+			<RemovalListsContext value={removals}>{children}</RemovalListsContext>
 			{host
 				? createPortal(
 						<div
@@ -246,7 +257,7 @@ export function UndoRemovalHost({ children }: { children: ReactNode }) {
 						host,
 					)
 				: null}
-		</UndoHost.Provider>
+		</UndoHost>
 	);
 }
 
@@ -259,7 +270,7 @@ export function UndoRemoval({
 	onUndo: () => void;
 	onDismiss: () => void;
 }) {
-	const setToasts = useContext(UndoHost);
+	const setToasts = use(UndoHost);
 	const instanceId = useId();
 	const id = removal?.scopeKey ?? instanceId;
 	const scoped = removal?.scopeKey !== undefined;
@@ -296,8 +307,8 @@ export function usePendingRemovals<T>(
 	sameValue?: (a: T, b: T) => boolean,
 ) {
 	const store = useDraftStore();
-	const host = useContext(RemovalListsContext);
-	const scope = useContext(RemovalScope);
+	const host = use(RemovalListsContext);
+	const scope = use(RemovalScope);
 	const field = scope
 		? `${scope.collection}\0${JSON.stringify(scope.id)}\0${path.slice(scope.path.length)}`
 		: path;
@@ -525,7 +536,7 @@ function UndoToast({
 				expanded && "w-full",
 				expanded && index > 0 && "[contain:inline-size]",
 				slot.interactive ? "pointer-events-auto relative" : "pointer-events-none",
-				stackedBehind && "cms-undo-behind",
+				stackedBehind && "absolute inset-0 origin-top overflow-hidden",
 			)}
 		>
 			<p
@@ -539,7 +550,7 @@ function UndoToast({
 			</p>
 			<button
 				type="button"
-				className={`${editorButton} cms-editor-primary`}
+				className={editorButtonPrimary}
 				onClick={toast.onUndo}
 				disabled={!toast.canUndo}
 			>
