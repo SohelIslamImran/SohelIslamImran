@@ -9,3 +9,14 @@
   X-Portfolio-Offline-Fallback: 1
 /site.webmanifest
   Cache-Control: no-cache
+/sw.js
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+/offline*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'
+/site.webmanifest
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer

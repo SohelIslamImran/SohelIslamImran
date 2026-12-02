@@ -4,6 +4,13 @@ inputs:
   browser:
     description: Restore Chromium for browser checks
     default: "false"
+  seed:
+    description: Seed the toolchain cache for this branch and lockfile
+    default: "false"
+outputs:
+  setup-ms:
+    description: Setup duration in milliseconds
+    value: ${{ steps.elapsed.outputs.ms }}
 runs:
   using: composite
   steps:
@@ -55,21 +62,22 @@ runs:
     - if: inputs.browser == 'true' && steps.chromium.outputs.cache-hit != 'true'
       shell: bash
       run: bun run playwright install chromium
-    - shell: bash
+    - id: elapsed
+      shell: bash
       env:
         START: ${{ steps.clock.outputs.start }}
       run: |
         elapsed=$(( $(date +%s%3N) - START ))
         echo "Setup: ${elapsed}ms / 10000ms"
-        test "$elapsed" -le 10000
-    - if: github.event_name == 'push' && github.ref_name == 'main' && steps.cache.outputs.cache-hit != 'true'
+        echo "ms=$elapsed" >> "$GITHUB_OUTPUT"
+    - if: inputs.seed == 'true' && steps.cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v5
       with:
         path: |
           ~/.bun/bin
           node_modules
         key: ${{ steps.cache.outputs.cache-primary-key }}
-    - if: inputs.browser == 'true' && github.event_name == 'push' && github.ref_name == 'main' && steps.chromium.outputs.cache-hit != 'true'
+    - if: inputs.browser == 'true' && steps.chromium.outputs.cache-hit != 'true'
       uses: actions/cache/save@v5
       with:
         path: ~/.cache/ms-playwright

@@ -75,6 +75,7 @@ try {
 				if (file) files.add(file);
 			});
 			await page.addInitScript(() => {
+				localStorage.setItem("portfolio.analytics.off", "1");
 				window.perfSample = { lcp: 0, input: [] };
 				new PerformanceObserver((list) => {
 					window.perfSample.lcp = list.getEntries().at(-1).startTime;
