@@ -44,6 +44,8 @@ jobs:
   doctor:
     name: React Doctor
     runs-on: ${{ vars.PORTFOLIO_RUNNER || 'ubuntu-latest' }}
+    env:
+      REACT_DOCTOR_CACHE_DIR: ${{ github.workspace }}/.ci/react-doctor
     steps:
       - id: clock
         run: echo "start=$(date +%s%3N)" >> "$GITHUB_OUTPUT"
@@ -53,7 +55,14 @@ jobs:
           fetch-depth: 0
       - id: bootstrap
         uses: ./.github/actions/bootstrap
-      - run: |
+      - id: doctor-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: .ci/react-doctor
+          key: portfolio-doctor-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-${{ github.sha }}
+          restore-keys: portfolio-doctor-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-
+      - id: scan
+        run: |
           if [[ -z "$PR_BASE" ]]; then
             PR_BASE="$(git merge-base HEAD origin/main)"
             if [[ "$PR_BASE" == "$(git rev-parse HEAD)" ]]; then
@@ -65,6 +74,11 @@ jobs:
           timeout 35s bun run react-doctor --scope changed --base "$PR_BASE" --blocking warning --no-score --no-supply-chain --yes
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+      - if: steps.scan.outcome == 'success' && steps.doctor-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: .ci/react-doctor
+          key: ${{ steps.doctor-cache.outputs.cache-primary-key }}
 
       - name: Enforce job and setup budgets
         if: always() && steps.clock.outputs.start != ''

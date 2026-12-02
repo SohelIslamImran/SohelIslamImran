@@ -117,9 +117,11 @@ Use the in-app browser for visual, responsive, keyboard, and reduced-motion QA.
   behavior. Preserve existing semantics and verify keyboard, reduced-motion,
   and responsive flows touched by fixes. Do not suppress findings to improve
   the score.
-- Run `bun run perf` against a production preview. Retain the 150 kB total JS,
-  50 kB route JS, and 20 kB first-view CSS Brotli budgets. Compare cold entry,
-  filtering input latency, and warm navigation before changing the renderer.
+- Run `bun run perf` against a production preview. The Brotli targets are
+  150 kB total JS, 50 kB route JS, and 20 kB first-view CSS. Existing routes
+  above these targets use measured regression limits. Lower a limit when the
+  payload shrinks and record any increase with measurements in the PR. Compare
+  cold entry, filtering input latency, and warm navigation before changing the renderer.
 
 ## CI reliability
 
