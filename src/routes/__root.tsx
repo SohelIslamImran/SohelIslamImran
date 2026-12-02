@@ -575,7 +575,7 @@ function NotFoundPage() {
 										onPointerLeave={() => setTarget(null)}
 										onFocus={() => setTarget(destination.path)}
 										onBlur={() => setTarget(null)}
-										className="group/route pressable -mx-3 flex min-h-11 items-center justify-between gap-4 rounded-full px-3 text-[15px] text-ink-soft no-underline hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)] hover:text-foreground focus-visible:text-foreground"
+										className="group/route pressable -mx-3 flex min-h-11 items-center justify-between gap-4 rounded-full px-3 text-[15px] text-ink-soft no-underline hover:bg-ink/5 hover:text-foreground focus-visible:text-foreground"
 									>
 										<span className="font-medium">{destination.label}</span>
 										<span className="flex items-center gap-2 font-mono text-[12px] text-muted-foreground">

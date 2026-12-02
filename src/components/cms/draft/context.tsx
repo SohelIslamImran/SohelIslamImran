@@ -1,7 +1,7 @@
 import {
 	createContext,
+	use,
 	useCallback,
-	useContext,
 	useEffect,
 	useMemo,
 	useRef,
@@ -104,11 +104,11 @@ export function CmsDraftProvider({
 		return () => window.removeEventListener("beforeunload", onBeforeUnload);
 	}, [store]);
 
-	return <CmsDraftContext.Provider value={value}>{children}</CmsDraftContext.Provider>;
+	return <CmsDraftContext value={value}>{children}</CmsDraftContext>;
 }
 
 function useCmsContext(): CmsContextValue {
-	const value = useContext(CmsDraftContext);
+	const value = use(CmsDraftContext);
 	if (!value) throw new Error("CMS draft hooks must be used inside <CmsDraftProvider>.");
 	return value;
 }

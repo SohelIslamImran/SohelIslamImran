@@ -116,16 +116,16 @@ export function FilterStrip<T extends string>({
 					) : null}
 				</p>
 			</div>
-			<div className="relative w-full max-w-full overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)] p-1 shadow-[inset_0_0_0_1px_var(--theme-line)]">
+			<div className="relative w-full max-w-full overflow-hidden rounded-full bg-ink/5 p-1 inset-ring inset-ring-line">
 				<div
 					aria-hidden="true"
 					data-visible={edges.canScrollLeft || undefined}
-					className="pointer-events-none absolute inset-y-1 left-1 z-[2] w-8 rounded-l-full bg-[linear-gradient(to_right,color-mix(in_srgb,var(--theme-ink)_5%,var(--theme-paper))_30%,transparent)] opacity-0 transition-opacity duration-200 data-[visible]:opacity-100"
+					className="pointer-events-none absolute inset-y-1 left-1 z-2 w-8 rounded-l-full bg-[linear-gradient(to_right,color-mix(in_srgb,var(--theme-ink)_5%,var(--theme-paper))_30%,transparent)] opacity-0 transition-opacity duration-200 data-[visible]:opacity-100"
 				/>
 				<div
 					aria-hidden="true"
 					data-visible={edges.canScrollRight || undefined}
-					className="pointer-events-none absolute inset-y-1 right-1 z-[2] w-8 rounded-r-full bg-[linear-gradient(to_left,color-mix(in_srgb,var(--theme-ink)_5%,var(--theme-paper))_30%,transparent)] opacity-0 transition-opacity duration-200 data-[visible]:opacity-100"
+					className="pointer-events-none absolute inset-y-1 right-1 z-2 w-8 rounded-r-full bg-[linear-gradient(to_left,color-mix(in_srgb,var(--theme-ink)_5%,var(--theme-paper))_30%,transparent)] opacity-0 transition-opacity duration-200 data-[visible]:opacity-100"
 				/>
 				<ToggleGroup
 					value={[value]}
@@ -138,7 +138,7 @@ export function FilterStrip<T extends string>({
 					aria-describedby={hintId}
 					aria-labelledby={labelId}
 					ref={stripRef}
-					className="flex w-full min-w-0 max-w-full flex-nowrap gap-0.5 overflow-x-auto overscroll-x-contain rounded-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+					className="flex w-full min-w-0 max-w-full flex-nowrap gap-0.5 overflow-x-auto overscroll-x-contain rounded-full no-scrollbar"
 					spacing={0}
 				>
 					{options.map((option) => {
@@ -171,7 +171,7 @@ export function FilterStrip<T extends string>({
 										}
 									/>
 								) : null}
-								<span className="relative z-[1]">{labels[option]}</span>
+								<span className="relative z-1">{labels[option]}</span>
 							</ToggleGroupItem>
 						);
 					})}

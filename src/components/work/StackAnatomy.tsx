@@ -200,7 +200,7 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 					ref={stackRef}
 					aria-hidden="true"
 					data-anatomy-stack=""
-					className="relative min-w-0 [perspective:1000px]"
+					className="relative min-w-0 perspective-[1000px]"
 					style={{ height: ROW * 6 }}
 				>
 					<span className="anatomy-glow" />
@@ -210,7 +210,7 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 							style={{ top: first * ROW + ROW / 2, height: (last - first) * ROW }}
 						>
 							<span
-								className="anatomy-pulse absolute -top-[3px] -left-[3px] size-[7px] rounded-full bg-primary shadow-[0_0_0_4px_var(--theme-accent-soft)]"
+								className="anatomy-pulse absolute -top-[3px] -left-[3px] size-[7px] rounded-full bg-primary ring-4 ring-primary-soft"
 								style={{ "--len": `${(last - first) * ROW}px` } as CSSProperties}
 							/>
 						</span>
@@ -230,7 +230,7 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 										"anatomy-plane absolute block size-[clamp(76px,13vw,112px)] rounded-[18%] border p-[14%]",
 										layer.touched
 											? "border-[color-mix(in_srgb,var(--theme-accent-line)_55%,var(--theme-line-strong))] bg-[color-mix(in_srgb,var(--theme-accent)_8%,var(--theme-surface-solid))] text-primary-text shadow-[0_18px_30px_-18px_var(--theme-shadow-strong)]"
-											: "border-dashed border-line-strong bg-[color-mix(in_srgb,var(--theme-surface-solid)_70%,transparent)] text-[color-mix(in_srgb,var(--theme-muted)_55%,transparent)]",
+											: "border-dashed border-line-strong bg-surface-solid/70 text-muted-foreground/55",
 										isActive &&
 											"border-primary-line bg-[color-mix(in_srgb,var(--theme-accent)_20%,var(--theme-surface-solid))] shadow-[0_26px_40px_-18px_var(--theme-shadow-strong)]",
 										activeLayer && !isActive && "opacity-40",
@@ -269,9 +269,9 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 									onPointerLeave={() => setPreview(null)}
 									onBlur={() => setPreview(null)}
 									className={cn(
-										"pressable group/layer flex h-full w-full min-w-0 items-center gap-3 rounded-inner-sm px-2.5 text-left sm:px-3",
+										"pressable group/layer flex size-full min-w-0 items-center gap-3 rounded-inner-sm px-2.5 text-left sm:px-3",
 										"transition-[background-color,color,scale] duration-200 ease-trace",
-										"pointer-fine:hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]",
+										"pointer-fine:hover:bg-ink/5",
 										isSelected && "bg-primary-soft pointer-fine:hover:bg-primary-soft",
 									)}
 								>
@@ -310,7 +310,7 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 				<p
 					id={captionId}
 					aria-live="polite"
-					className="m-0 min-h-[3.1em] max-w-prose rounded-inner border border-line bg-[color-mix(in_srgb,var(--theme-ink)_2.5%,transparent)] px-4 py-3 text-small text-ink-soft"
+					className="m-0 min-h-[3.1em] max-w-prose rounded-inner border border-line bg-ink/2.5 px-4 py-3 text-small text-ink-soft"
 				>
 					{caption}
 				</p>

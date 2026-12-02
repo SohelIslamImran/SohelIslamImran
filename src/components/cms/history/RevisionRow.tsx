@@ -40,7 +40,7 @@ export function RevisionRow({
 			<span
 				aria-hidden="true"
 				className={cn(
-					"absolute top-1/2 left-[7px] z-[1] size-2 -translate-y-1/2 rounded-full border-2 transition-[background-color,border-color,scale] duration-150",
+					"absolute top-1/2 left-[7px] z-1 size-2 -translate-y-1/2 rounded-full border-2 transition-[background-color,border-color,scale] duration-150",
 					selected
 						? "scale-125 border-primary bg-primary motion-reduce:scale-100"
 						: "border-line-strong bg-surface-solid",
@@ -52,9 +52,7 @@ export function RevisionRow({
 				onClick={onSelect}
 				className={cn(
 					"cms-press cms-page-focus relative flex min-h-11 w-full items-center justify-between gap-3 rounded-[12px] border px-3 py-2 text-left",
-					selected
-						? "border-transparent"
-						: "border-transparent hover:bg-[color-mix(in_srgb,var(--theme-ink)_4%,transparent)]",
+					selected ? "border-transparent" : "border-transparent hover:bg-ink/4",
 				)}
 			>
 				{selected ? (
@@ -65,7 +63,7 @@ export function RevisionRow({
 						className="pointer-events-none absolute inset-0 rounded-[12px] border border-primary-line bg-primary-soft/60"
 					/>
 				) : null}
-				<span className="relative z-[1] flex min-w-0 items-center gap-2">
+				<span className="relative z-1 flex min-w-0 items-center gap-2">
 					<span className="font-mono text-[13px] font-semibold tabular-nums text-foreground">
 						r{item.revision}
 					</span>
@@ -84,7 +82,7 @@ export function RevisionRow({
 				</span>
 				<RelativeTime
 					iso={item.changedAt}
-					className="relative z-[1] shrink-0 text-right text-[12.5px] text-muted-foreground"
+					className="relative z-1 shrink-0 text-right text-[12.5px] text-muted-foreground"
 				/>
 			</button>
 		</li>

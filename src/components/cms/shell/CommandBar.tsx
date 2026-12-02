@@ -604,7 +604,7 @@ function CommandBarOpen({
 
 	return (
 		<>
-			<Dialog.Backdrop className="cms-backdrop cms-command-scrim fixed inset-0 z-(--z-palette)" />
+			<Dialog.Backdrop className="cms-backdrop fixed inset-0 z-(--z-palette) bg-black/20 dark:bg-black/42" />
 			<Dialog.Popup
 				ref={popupRef}
 				data-slot="cms-command-bar"
@@ -740,7 +740,7 @@ function CommandBarOpen({
 												<span className="flex min-w-0 items-center gap-2.5">
 													<span
 														className={cn(
-															"grid size-8 shrink-0 place-items-center rounded-[9px] bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]",
+															"grid size-8 shrink-0 place-items-center rounded-[9px] bg-ink/5",
 															isActive ? "text-primary-text" : "text-muted-foreground",
 														)}
 													>

@@ -5,6 +5,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Link } from "@tanstack/react-router";
+import { cn } from "../../../lib/utils";
 import { Button, buttonVariants } from "../../ui/button";
 import {
 	useDraftSelector,
@@ -16,6 +17,21 @@ import { diffPortfolioDocuments } from "../release/diff";
 import { AlertTriangleIcon, ExternalArrowIcon, PublishIcon } from "./cms-icons";
 import { draftActionAvailability } from "./draft-actions";
 import { formatUtcTimestamp } from "./time";
+
+export const cmsModalBackdropClass = "cms-backdrop fixed inset-0 z-(--z-palette)";
+export const cmsModalDimBackdropClass = `${cmsModalBackdropClass} bg-black/32 dark:bg-black/56`;
+export const cmsModalPopupClass =
+	"cms-modal cms-overlay fixed top-1/2 left-1/2 z-(--z-palette) grid max-h-[calc(100dvh-24px)] w-[min(460px,calc(100vw-24px))] overflow-y-auto -translate-x-1/2 -translate-y-1/2 gap-4 rounded-[18px] border p-5 text-foreground outline-hidden sm:p-6";
+export const cmsModalTitleClass = "m-0 text-[17px] font-semibold tracking-[-0.015em]";
+export const cmsModalDescriptionClass = "m-0 text-[13.5px] leading-relaxed text-muted-foreground";
+export const cmsModalAccentIconClass =
+	"grid size-9 shrink-0 place-items-center rounded-[10px] border border-primary-line bg-primary-soft text-primary-text";
+export const cmsModalDestructiveIconClass =
+	"grid size-9 shrink-0 place-items-center rounded-[10px] border border-destructive/35 bg-destructive/10 text-destructive";
+
+const revisionValueClass =
+	"m-0 mt-1 font-mono text-[14px] font-semibold tabular-nums text-foreground";
+const revisionMetaClass = "m-0 mt-0.5 font-mono text-[11px] text-muted-foreground";
 
 export function ConflictDialog({
 	open,
@@ -81,24 +97,24 @@ function ConflictDialogBody() {
 
 	return (
 		<>
-			<AlertDialog.Backdrop className="cms-backdrop fixed inset-0 z-(--z-palette)" />
+			<AlertDialog.Backdrop className={cmsModalDimBackdropClass} />
 			<AlertDialog.Popup
 				data-slot="cms-conflict-dialog"
 				ref={popupRef}
 				initialFocus={popupRef}
 				finalFocus={() => document.querySelector<HTMLElement>(".cms-status-pill")}
-				className="cms-modal cms-overlay fixed top-1/2 left-1/2 z-(--z-palette) grid max-h-[calc(100dvh-24px)] w-[min(520px,calc(100vw-24px))] overflow-y-auto -translate-x-1/2 -translate-y-1/2 gap-5 rounded-[18px] border p-5 text-foreground outline-hidden sm:p-6"
+				className={cn(cmsModalPopupClass, "w-[min(520px,calc(100vw-24px))] gap-5")}
 			>
 				<div className="flex items-start gap-3">
-					<span className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-destructive/35 bg-destructive/10 text-destructive">
+					<span className={cmsModalDestructiveIconClass}>
 						<AlertTriangleIcon className="size-4" />
 					</span>
 					<div className="grid gap-1">
 						<p className="mono-label m-0 text-[10.5px] text-destructive">Revision conflict</p>
-						<AlertDialog.Title className="m-0 text-[17px] font-semibold tracking-[-0.015em]">
+						<AlertDialog.Title className={cmsModalTitleClass}>
 							The draft changed in another session.
 						</AlertDialog.Title>
-						<AlertDialog.Description className="m-0 text-[13.5px] leading-relaxed text-muted-foreground">
+						<AlertDialog.Description className={cmsModalDescriptionClass}>
 							Autosave is paused. Loading the server draft discards your local edits. Keeping your
 							draft overwrites the server revision.
 						</AlertDialog.Description>
@@ -108,26 +124,20 @@ function ConflictDialogBody() {
 				<div className="grid gap-2.5 sm:grid-cols-2">
 					<div className="rounded-[12px] border border-primary-line bg-primary-soft/60 p-3">
 						<p className="mono-label m-0 text-[10px] text-primary-text">Your tab</p>
-						<p className="m-0 mt-1 font-mono text-[14px] font-semibold tabular-nums text-foreground">
-							Draft r{draftRevision}
-						</p>
-						<p className="m-0 mt-0.5 font-mono text-[11px] text-muted-foreground">
-							Base {formatUtcTimestamp(draftUpdatedAt)}
-						</p>
+						<p className={revisionValueClass}>Draft r{draftRevision}</p>
+						<p className={revisionMetaClass}>Base {formatUtcTimestamp(draftUpdatedAt)}</p>
 					</div>
 					<div className="rounded-[12px] border border-line-strong bg-surface-solid p-3">
 						<p className="mono-label m-0 text-[10px] text-muted-foreground">Server</p>
-						<p className="m-0 mt-1 font-mono text-[14px] font-semibold tabular-nums text-foreground">
-							Draft r{conflict.draftRevision}
-						</p>
-						<p className="m-0 mt-0.5 font-mono text-[11px] text-muted-foreground">
+						<p className={revisionValueClass}>Draft r{conflict.draftRevision}</p>
+						<p className={revisionMetaClass}>
 							Updated {formatUtcTimestamp(conflict.draftUpdatedAt)}
 						</p>
 					</div>
 				</div>
 
 				{diffSections.length > 0 ? (
-					<p className="m-0 rounded-[10px] border border-line bg-[color-mix(in_srgb,var(--theme-ink)_3%,transparent)] px-3 py-2 text-[12.5px] text-ink-soft">
+					<p className="m-0 rounded-[10px] border border-line bg-ink/3 px-3 py-2 text-[12.5px] text-ink-soft">
 						<span className="font-mono text-[11px] text-muted-foreground">Differing: </span>
 						{diffSections.join(", ")}
 					</p>
@@ -279,7 +289,7 @@ function PublishConfirmDialogBody({
 
 	return (
 		<>
-			<AlertDialog.Backdrop className="cms-backdrop fixed inset-0 z-(--z-palette)" />
+			<AlertDialog.Backdrop className={cmsModalDimBackdropClass} />
 			<AlertDialog.Popup
 				data-slot="cms-publish-dialog"
 				initialFocus={authExpired ? signInRef : cancelRef}
@@ -289,10 +299,10 @@ function PublishConfirmDialogBody({
 						? document.querySelector<HTMLElement>('[data-slot="cms-command-trigger"]')
 						: true;
 				}}
-				className="cms-modal cms-overlay fixed top-1/2 left-1/2 z-(--z-palette) grid max-h-[calc(100dvh-24px)] w-[min(460px,calc(100vw-24px))] overflow-y-auto -translate-x-1/2 -translate-y-1/2 gap-4 rounded-[18px] border p-5 text-foreground outline-hidden sm:p-6"
+				className={cmsModalPopupClass}
 			>
 				<div className="flex items-start gap-3">
-					<span className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-primary-line bg-primary-soft text-primary-text">
+					<span className={cmsModalAccentIconClass}>
 						<PublishIcon className="size-4" />
 					</span>
 					<div className="grid gap-1">
@@ -300,10 +310,10 @@ function PublishConfirmDialogBody({
 							Release · {dirty ? "Draft" : <span className="normal-case">r{draftRevision}</span>}{" "}
 							replaces live <span className="normal-case">r{publishedRevision}</span>
 						</p>
-						<AlertDialog.Title className="m-0 text-[17px] font-semibold tracking-[-0.015em]">
+						<AlertDialog.Title className={cmsModalTitleClass}>
 							Publish draft to live site?
 						</AlertDialog.Title>
-						<AlertDialog.Description className="m-0 text-[13.5px] leading-relaxed text-muted-foreground">
+						<AlertDialog.Description className={cmsModalDescriptionClass}>
 							{reviewExpired
 								? "The draft changed. Close this dialog and review the updated draft."
 								: dirty

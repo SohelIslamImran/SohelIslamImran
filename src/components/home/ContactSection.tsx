@@ -47,7 +47,7 @@ function CopyEmail({ email }: { email: string }) {
 				whileTap={reduceMotion ? undefined : { scale: 0.96 }}
 				transition={SPRING}
 				aria-label={`Copy my email address, ${email}`}
-				className="contact-copy group/copy relative isolate inline-flex min-h-16 max-w-full items-center gap-3 rounded-full bg-primary py-3 pr-2.5 pl-5 sm:gap-4 sm:pr-3 sm:pl-7 text-left text-primary-foreground shadow-accent outline-offset-4"
+				className="group/copy relative isolate inline-flex min-h-16 max-w-full items-center gap-3 rounded-full bg-primary py-3 pr-2.5 pl-5 text-left text-primary-foreground shadow-accent outline-offset-4 transition-[box-shadow] duration-[260ms] ease-route pointer-fine:hover:shadow-[var(--shadow-accent),0_0_0_6px_color-mix(in_srgb,var(--theme-accent)_14%,transparent)] sm:gap-4 sm:pr-3 sm:pl-7"
 			>
 				<AnimatePresence>
 					{burst > 0 && !reduceMotion ? (
@@ -62,12 +62,12 @@ function CopyEmail({ email }: { email: string }) {
 						/>
 					) : null}
 				</AnimatePresence>
-				<span className="min-w-0 text-[clamp(0.9375rem,3.8vw,1.5rem)] leading-tight font-[600] tracking-[-0.02em] [overflow-wrap:anywhere]">
+				<span className="min-w-0 text-[clamp(0.9375rem,3.8vw,1.5rem)] leading-tight font-[600] tracking-[-0.02em] wrap-anywhere">
 					{email}
 				</span>
 				<span
 					aria-hidden="true"
-					className="relative grid size-10 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,currentColor_18%,transparent)]"
+					className="relative grid size-10 shrink-0 place-items-center rounded-full bg-current/18"
 				>
 					<AnimatePresence mode="popLayout" initial={false}>
 						{copied ? (
@@ -160,7 +160,7 @@ export function ContactSection({
 						</p>
 						<h2
 							id="contact-title"
-							className="mt-6 mb-0 max-w-[13ch] text-[clamp(2.75rem,6.4vw,6rem)] leading-[0.96] font-[620] tracking-[-0.05em] text-balance [overflow-wrap:anywhere]"
+							className="mt-6 mb-0 max-w-[13ch] text-[clamp(2.75rem,6.4vw,6rem)] leading-[0.96] font-[620] tracking-[-0.05em] text-balance wrap-anywhere"
 						>
 							{title}
 						</h2>

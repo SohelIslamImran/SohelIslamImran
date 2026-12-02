@@ -105,7 +105,7 @@ function SectionIssues({ section }: { section: SectionMeta }) {
 				setOpen(open);
 			}}
 		>
-			<Popover.Trigger className="cms-issues-pill cms-press cms-enter">
+			<Popover.Trigger className="cms-press cms-enter inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full bg-destructive-soft ps-2.5 pe-3 text-[13px] font-semibold whitespace-nowrap text-destructive data-[popup-open]:bg-destructive-soft-hover">
 				<AlertTriangleIcon className="size-3.5" />
 				{count}
 				<span className="sr-only"> to fix</span>
@@ -115,16 +115,16 @@ function SectionIssues({ section }: { section: SectionMeta }) {
 					side="bottom"
 					align="end"
 					sideOffset={8}
-					className="isolate z-(--z-overlay) outline-none"
+					className="isolate z-(--z-overlay) outline-hidden"
 				>
 					<Popover.Popup
-						className="cms-field-popup cms-issues-popup"
+						className="cms-field-popup cms-issues-popup w-[min(24rem,var(--available-width))] p-[5px]"
 						finalFocus={() => (jumping.current ? false : undefined)}
 					>
 						<Popover.Title className="m-0 px-2.5 pt-1.5 pb-1 text-[12px] font-semibold text-muted-foreground">
 							{issues.length === 1 ? "1 error to fix" : `${count} to fix`}
 						</Popover.Title>
-						<ul className="cms-popup-list m-0 grid list-none p-0">
+						<ul className="m-0 grid max-h-[min(19rem,var(--available-height))] list-none overflow-auto overscroll-contain p-0">
 							{issues.map((issue, index) => {
 								const item = section.collection
 									? (itemForIssue(draftNow, collectionPath, issue.path) ??
@@ -168,7 +168,7 @@ function SectionIssues({ section }: { section: SectionMeta }) {
 													resetScroll: false,
 												}).then(() => revealIssue(issue.path, popup));
 											}}
-											className="cms-issue-link"
+											className="block rounded-[9px] px-2.5 py-2 pointer-coarse:min-h-11 pointer-coarse:py-3 text-[13px] leading-[1.45] text-foreground wrap-anywhere outline-hidden focus-visible:inset-ring-2 focus-visible:inset-ring-ring pointer-fine:hover:bg-ink/6"
 										>
 											<span className="font-semibold">{issueLabel(draftNow, issue.path)}</span>{" "}
 											<span className="text-muted-foreground">

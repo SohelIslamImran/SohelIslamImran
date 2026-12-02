@@ -7,8 +7,8 @@
 import { useServerFn } from "@tanstack/react-start";
 import {
 	createContext,
+	use,
 	useCallback,
-	useContext,
 	useEffect,
 	useRef,
 	useState,
@@ -95,15 +95,13 @@ export function LiveVisitorsProvider({ children }: { children: ReactNode }) {
 	}, [active, query]);
 
 	return (
-		<LiveContext.Provider value={{ data, paused, setPaused, failed, subscribe }}>
-			{children}
-		</LiveContext.Provider>
+		<LiveContext value={{ data, paused, setPaused, failed, subscribe }}>{children}</LiveContext>
 	);
 }
 
 /** Live visitor state; mounting a consumer starts polling, unmounting the last one stops it. */
 export function useLiveVisitors(): LiveState {
-	const live = useContext(LiveContext);
+	const live = use(LiveContext);
 	if (!live) throw new Error("Live visitors must be rendered within the CMS workspace");
 	const { subscribe } = live;
 	useEffect(() => subscribe(), [subscribe]);

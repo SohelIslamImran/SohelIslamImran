@@ -27,7 +27,7 @@ import {
 	useFieldIssueFeedback,
 	sentenceCase,
 } from "./FieldFrame";
-import { AddButton, RowMenu } from "./RowControls";
+import { RowMenu, StackAddButton } from "./RowControls";
 import { CloseIcon } from "../shell/cms-icons";
 import { mergeTagBatch, tagBackspace, toSingleLine } from "./field-logic";
 import { sameTag } from "./row-list";
@@ -122,7 +122,7 @@ export function TagsField({
 			meta={<Counter length={tags.length} unit="items" max={max} />}
 			className={className}
 		>
-			<InputShell className="cms-tags" invalid={nested.length > 0}>
+			<InputShell className="cms-tags group/tags" invalid={nested.length > 0}>
 				<ul
 					ref={chips}
 					className="contents"
@@ -152,7 +152,7 @@ export function TagsField({
 											else focusField(path, touch);
 										});
 									}}
-									className="cms-press cms-tag-remove"
+									className="cms-press relative grid size-5 flex-none place-items-center rounded-full text-muted-foreground group-data-[armed]/tag:text-inherit pointer-fine:hover:bg-ink/10 pointer-fine:hover:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']"
 								>
 									<CloseIcon className="size-3" />
 									<span className="sr-only">Remove {tag}</span>
@@ -207,7 +207,10 @@ export function TagsField({
 					className={inputClass}
 				/>
 				{draft ? (
-					<kbd className="cms-kbd" aria-hidden="true">
+					<kbd
+						className="rounded-[5px] bg-ink/6 px-1 font-mono text-[11px] leading-[18px] text-muted-foreground opacity-0 transition-opacity duration-(--cms-dur-fast) ease-(--cms-ease-out) group-has-[input:focus]/tags:opacity-100"
+						aria-hidden="true"
+					>
 						↵
 					</kbd>
 				) : null}
@@ -273,7 +276,7 @@ function TagChip({
 			transition={reduced ? REDUCED : SPRING_SNAPPY}
 			data-armed={armed || undefined}
 			data-duplicate={duplicate || undefined}
-			className="cms-tag-chip"
+			className="cms-tag-chip group/tag"
 		>
 			{children}
 		</motion.li>
@@ -384,7 +387,7 @@ export function StringListField({
 					axis="y"
 					values={keys}
 					onReorder={removals.reorder}
-					className="cms-stack-rows"
+					className="m-0 list-none p-0"
 					aria-labelledby={`${fieldId(path)}-label`}
 				>
 					<AnimatePresence initial={false}>
@@ -411,8 +414,7 @@ export function StringListField({
 				<p role="status" aria-live="polite" className="sr-only">
 					{reorderFeedback.announcement}
 				</p>
-				<AddButton
-					stack
+				<StackAddButton
 					id={fieldId(path)}
 					aria-describedby={describedBy(path, Boolean(description), issues)}
 					disabled={count >= max}
@@ -422,7 +424,7 @@ export function StringListField({
 					}}
 				>
 					{addLabel}
-				</AddButton>
+				</StackAddButton>
 			</div>
 			{removals.removals.map((removal) => (
 				<UndoRemoval
@@ -488,60 +490,52 @@ const StringRow = memo(function StringRow({
 			onDragStart={() => onDragStart(rowKey, index, label)}
 			onDragEnd={onDragEnd}
 		>
-			{(handle) => (
-				<>
-					{handle ? <div className="cms-string-handle">{handle}</div> : null}
-					<div className="grid min-w-0 [grid-column:2]">
-						{/* Highlights wrap like paragraphs but stay one line of text. */}
-						<textarea
-							{...proseAttributes}
-							id={fieldId(path)}
-							value={value}
-							placeholder={placeholder}
-							aria-label={label}
-							aria-invalid={issues.length > 0 || undefined}
-							aria-describedby={describedBy(path, false, issues)}
-							rows={multiline ? 3 : 1}
-							onKeyDown={
-								multiline
-									? undefined
-									: (event) => {
-											if (event.key === "Enter" && !event.nativeEvent.isComposing)
-												event.preventDefault();
-										}
-							}
-							data-settle-issues=""
-							onFocus={onFocus}
-							onBlur={onBlur}
-							onChange={(event) => {
-								const raw = event.currentTarget.value;
-								field.set(multiline ? raw : toSingleLine(raw));
-							}}
-							className={cn(
-								inputClass,
-								"cms-textarea",
-								multiline ? "min-h-20" : "cms-textarea-single",
-							)}
-						/>
-						<div className="justify-self-end empty:hidden">
-							<Counter length={value.length} max={maxLength} />
-						</div>
-						<FieldMessage
-							id={`${fieldId(path)}-error`}
-							message={issues.map((issue) => sentenceCase(issue.message)).join(" ")}
-						/>
-					</div>
-					<RowMenu
-						label={label}
-						className="cms-string-menu"
-						canMoveUp={index > 0}
-						canMoveDown={canMoveDown}
-						onMoveUp={() => move(index, index - 1)}
-						onMoveDown={() => move(index, index + 1)}
-						onRemove={(touch) => remove(index, label, touch)}
-					/>
-				</>
-			)}
+			<SortableRow.HandleSlot className="mt-[3px] pointer-coarse:mt-0" />
+			<div className="grid min-w-0 col-start-2">
+				{/* Highlights wrap like paragraphs but stay one line of text. */}
+				<textarea
+					{...proseAttributes}
+					id={fieldId(path)}
+					value={value}
+					placeholder={placeholder}
+					aria-label={label}
+					aria-invalid={issues.length > 0 || undefined}
+					aria-describedby={describedBy(path, false, issues)}
+					rows={multiline ? 3 : 1}
+					onKeyDown={
+						multiline
+							? undefined
+							: (event) => {
+									if (event.key === "Enter" && !event.nativeEvent.isComposing)
+										event.preventDefault();
+								}
+					}
+					data-settle-issues=""
+					onFocus={onFocus}
+					onBlur={onBlur}
+					onChange={(event) => {
+						const raw = event.currentTarget.value;
+						field.set(multiline ? raw : toSingleLine(raw));
+					}}
+					className={cn(inputClass, "cms-textarea", multiline ? "min-h-20" : "cms-textarea-single")}
+				/>
+				<div className="justify-self-end empty:hidden">
+					<Counter length={value.length} max={maxLength} />
+				</div>
+				<FieldMessage
+					id={`${fieldId(path)}-error`}
+					message={issues.map((issue) => sentenceCase(issue.message)).join(" ")}
+				/>
+			</div>
+			<RowMenu
+				label={label}
+				className="col-start-3 mt-[3px] pointer-coarse:mt-0"
+				canMoveUp={index > 0}
+				canMoveDown={canMoveDown}
+				onMoveUp={() => move(index, index - 1)}
+				onMoveDown={() => move(index, index + 1)}
+				onRemove={(touch) => remove(index, label, touch)}
+			/>
 		</SortableRow>
 	);
 });

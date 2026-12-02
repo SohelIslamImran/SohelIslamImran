@@ -23,6 +23,10 @@ import { ActivityIcon, ExternalArrowIcon, HistoryIcon, OverviewIcon } from "./sh
 
 function LinkGlyph({ id }: { id: CloudflareLinkId }) {
 	const className = "size-3.5";
+	const strokeIconClass = cn(
+		className,
+		"shrink-0 fill-none stroke-current stroke-[1.6] [stroke-linecap:round] [stroke-linejoin:round]",
+	);
 	switch (id) {
 		case "worker":
 			return <OverviewIcon className={className} />;
@@ -32,14 +36,7 @@ function LinkGlyph({ id }: { id: CloudflareLinkId }) {
 			return <ActivityIcon className={className} />;
 		case "database":
 			return (
-				<svg
-					viewBox="0 0 20 20"
-					aria-hidden="true"
-					className={cn(
-						className,
-						"shrink-0 fill-none stroke-current stroke-[1.6] [stroke-linecap:round] [stroke-linejoin:round]",
-					)}
-				>
+				<svg viewBox="0 0 20 20" aria-hidden="true" className={strokeIconClass}>
 					<ellipse cx="10" cy="5.5" rx="5.5" ry="2.25" />
 					<path d="M4.5 5.5v9c0 1.24 2.46 2.25 5.5 2.25s5.5-1 5.5-2.25v-9" />
 					<path d="M4.5 10c0 1.24 2.46 2.25 5.5 2.25s5.5-1 5.5-2.25" />
@@ -47,28 +44,14 @@ function LinkGlyph({ id }: { id: CloudflareLinkId }) {
 			);
 		case "access":
 			return (
-				<svg
-					viewBox="0 0 20 20"
-					aria-hidden="true"
-					className={cn(
-						className,
-						"shrink-0 fill-none stroke-current stroke-[1.6] [stroke-linecap:round] [stroke-linejoin:round]",
-					)}
-				>
+				<svg viewBox="0 0 20 20" aria-hidden="true" className={strokeIconClass}>
 					<rect x="4.5" y="9" width="11" height="8" rx="2" />
 					<path d="M7 9V6.5a3 3 0 0 1 6 0V9" />
 				</svg>
 			);
 		case "domain":
 			return (
-				<svg
-					viewBox="0 0 20 20"
-					aria-hidden="true"
-					className={cn(
-						className,
-						"shrink-0 fill-none stroke-current stroke-[1.6] [stroke-linecap:round] [stroke-linejoin:round]",
-					)}
-				>
+				<svg viewBox="0 0 20 20" aria-hidden="true" className={strokeIconClass}>
 					<circle cx="10" cy="10" r="6.75" />
 					<path d="M3.5 10h13M10 3.25c1.9 2 2.75 4.25 2.75 6.75s-.85 4.75-2.75 6.75c-1.9-2-2.75-4.25-2.75-6.75S8.1 5.25 10 3.25Z" />
 				</svg>

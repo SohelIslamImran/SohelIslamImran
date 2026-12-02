@@ -129,8 +129,8 @@ export function NavDock() {
 					"-z-1! max-md:rounded-[18px]",
 					key === "home" && "md:hidden",
 					key === current
-						? "bg-[color-mix(in_srgb,var(--theme-surface-solid)_80%,transparent)] shadow-[0_1px_2px_var(--theme-shadow-soft),0_4px_14px_var(--theme-shadow-soft),inset_0_1px_var(--theme-highlight),inset_0_0_0_0.5px_var(--theme-line-strong)] dark:bg-[color-mix(in_srgb,var(--theme-ink)_10%,transparent)]"
-						: "bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]",
+						? "bg-surface-solid/80 shadow-[0_1px_2px_var(--theme-shadow-soft),0_4px_14px_var(--theme-shadow-soft),inset_0_1px_var(--theme-highlight),inset_0_0_0_0.5px_var(--theme-line-strong)] dark:bg-ink/10"
+						: "bg-ink/5",
 				)}
 				transition={{ type: "spring", duration: 0.36, bounce: 0.12 }}
 			/>
@@ -138,7 +138,7 @@ export function NavDock() {
 
 	const linkClassName = (key: DockKey) =>
 		cn(
-			"pressable group/link relative flex min-h-11 min-w-0 items-center justify-center rounded-full whitespace-nowrap text-ink-soft no-underline [overflow-wrap:normal] outline-hidden hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:text-foreground",
+			"pressable group/link relative flex min-h-11 min-w-0 items-center justify-center rounded-full whitespace-nowrap text-ink-soft no-underline wrap-normal outline-hidden hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:text-foreground",
 			"max-md:min-h-[52px] max-md:w-full max-md:flex-col max-md:gap-[3px] max-md:rounded-[18px] max-md:px-1",
 			"md:px-4 md:text-[14px] md:font-medium md:tracking-[-0.01em]",
 			key === current && "max-md:text-primary-text",
@@ -154,10 +154,10 @@ export function NavDock() {
 	const item = (key: DockKey, label: string, icon: ReactNode, content: ReactNode) => (
 		<>
 			{indicator(key)}
-			<span className="relative z-[1] grid place-items-center md:hidden" aria-hidden="true">
+			<span className="relative z-1 grid place-items-center md:hidden" aria-hidden="true">
 				{icon}
 			</span>
-			<span className="relative z-[1] text-[10.5px] leading-none font-medium tracking-[0.005em] transition-transform duration-200 ease-trace md:text-[length:inherit] md:leading-[inherit] md:tracking-[inherit] pointer-fine:group-hover/link:-translate-y-px">
+			<span className="relative z-1 text-[10.5px] leading-none font-medium tracking-[0.005em] transition-transform duration-200 ease-trace md:text-[length:inherit] md:leading-[inherit] md:tracking-[inherit] pointer-fine:group-hover/link:-translate-y-px">
 				{content ?? label}
 			</span>
 		</>
@@ -189,7 +189,7 @@ export function NavDock() {
 					event.currentTarget.style.setProperty("--dock-x", `${event.clientX - rect.left}px`);
 				}}
 				className={cn(
-					"glass relative isolate flex items-center rounded-full p-1 transition-[box-shadow,background-color,scale,translate] duration-300 ease-trace",
+					"glass relative isolate flex items-center rounded-full p-1 transition-[box-shadow,background-color,scale,translate] duration-300 ease-trace supports-[view-transition-name:none]:in-data-[route-vt]:bg-surface-solid/92",
 					"max-md:h-(--dock-height-mobile) max-md:gap-0.5 max-md:rounded-[24px] max-md:p-[5px]",
 					"max-md:group-data-[scroll-dir=down]/dock:translate-y-1 max-md:group-data-[scroll-dir=down]/dock:scale-[.96]",
 					"md:h-(--dock-height) md:gap-0.5",
@@ -209,7 +209,7 @@ export function NavDock() {
 					className="pointer-events-none absolute inset-x-6 bottom-[2px] h-[5px] overflow-hidden rounded-full opacity-0 transition-opacity duration-500 ease-trace group-data-[condensed]/dock:opacity-100 max-md:top-[2px] max-md:bottom-auto max-md:inset-x-8"
 				>
 					<span className="absolute inset-0 translate-x-[calc((var(--dock-progress,0)-1)*100%)] motion-reduce:translate-x-0 motion-reduce:scale-x-(--dock-progress,0) motion-reduce:origin-left">
-						<span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-[linear-gradient(90deg,transparent,var(--theme-accent-line))] opacity-70" />
+						<span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-linear-to-r/srgb from-transparent to-primary-line opacity-70" />
 						<span className="absolute top-1/2 right-0 size-[5px] -translate-y-1/2 rounded-full bg-primary-line shadow-[0_0_8px_var(--theme-accent-glow)] motion-reduce:hidden" />
 					</span>
 				</span>
@@ -224,11 +224,11 @@ export function NavDock() {
 					{...hoverProps("home")}
 				>
 					{indicator("home")}
-					<span className="relative z-[1] grid place-items-center md:hidden" aria-hidden="true">
+					<span className="relative z-1 grid place-items-center md:hidden" aria-hidden="true">
 						<HomeIcon />
 					</span>
 					<span
-						className="relative z-[1] text-[10.5px] leading-none font-medium md:hidden"
+						className="relative z-1 text-[10.5px] leading-none font-medium md:hidden"
 						aria-hidden="true"
 					>
 						Home
@@ -294,7 +294,7 @@ export function NavDock() {
 					className={cn(
 						"pressable relative flex min-h-11 min-w-0 shrink-0 items-center justify-center rounded-full whitespace-nowrap border-0 bg-transparent text-ink-soft outline-hidden hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 						"max-md:min-h-[52px] max-md:flex-1 max-md:flex-col max-md:gap-[3px] max-md:rounded-[18px] max-md:px-1",
-						"md:gap-2 md:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)] md:pr-2 md:pl-3 md:hover:bg-[color-mix(in_srgb,var(--theme-ink)_8%,transparent)]",
+						"md:gap-2 md:bg-ink/5 md:pr-2 md:pl-3 md:hover:bg-ink/8",
 					)}
 				>
 					<SearchIcon className="md:size-4" />

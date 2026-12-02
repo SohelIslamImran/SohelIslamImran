@@ -34,9 +34,7 @@ export function LayerStrip({
 						key={layer.id}
 						className={cn(
 							"block w-[5px] rounded-full transition-[background-color,scale] duration-300 ease-trace",
-							layer.touched
-								? "bg-primary-line"
-								: "bg-[color-mix(in_srgb,var(--theme-ink)_12%,transparent)]",
+							layer.touched ? "bg-primary-line" : "bg-ink/12",
 						)}
 						style={{ height: `${16 - index * 2}px` }}
 					/>

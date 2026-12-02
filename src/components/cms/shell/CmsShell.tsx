@@ -170,7 +170,7 @@ function RailHoverRegion({ children, className }: { children: ReactNode; classNa
 		>
 			<motion.span
 				aria-hidden="true"
-				className="cms-rail-hover-highlight pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-(--cms-radius-control)"
+				className="pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-(--cms-radius-control) bg-ink/6"
 				style={style}
 			/>
 			{children}
@@ -269,7 +269,7 @@ function RailLink({
 				}}
 				className="cms-rail-link cms-chrome-control cms-press relative flex min-h-9 items-center rounded-[10px] px-3 text-[13px] text-ink-soft no-underline pointer-coarse:min-h-11"
 			>
-				<span className="cms-rail-icon relative z-[1] grid size-4 shrink-0 place-items-center">
+				<span className="cms-rail-icon relative z-1 grid size-4 shrink-0 place-items-center">
 					{icon}
 					{compactBadge ? (
 						<span className="cms-rail-badge-dot pointer-events-none absolute -top-1 -right-2">
@@ -277,8 +277,8 @@ function RailLink({
 						</span>
 					) : null}
 				</span>
-				<span className="cms-rail-label relative z-[1] ml-2.5 whitespace-nowrap">{label}</span>
-				{badge ? <span className="cms-rail-badge-full absolute right-2 z-[1]">{badge}</span> : null}
+				<span className="cms-rail-label relative z-1 ml-2.5 whitespace-nowrap">{label}</span>
+				{badge ? <span className="cms-rail-badge-full absolute right-2 z-1">{badge}</span> : null}
 			</RailRouterLink>
 		</RailTooltip>
 	);
@@ -292,6 +292,11 @@ function useSectionState(paths: readonly string[]) {
 	);
 	return { errors, changed };
 }
+
+const railDeltaBadgeClass =
+	"grid size-3.5 place-items-center rounded-full bg-primary font-mono text-[9px] font-bold text-primary-foreground";
+const railFooterLinkClass =
+	"cms-rail-footer-link cms-press cms-chrome-control flex min-w-0 flex-1 items-center justify-center gap-1 rounded-[10px] px-1.5 text-[12px] text-ink-soft no-underline";
 
 function SectionRailItem({
 	id,
@@ -332,10 +337,7 @@ function SectionRailItem({
 			!
 		</span>
 	) : changed ? (
-		<span
-			aria-hidden="true"
-			className="grid size-3.5 place-items-center rounded-full bg-primary font-mono text-[9px] font-bold text-primary-foreground"
-		>
+		<span aria-hidden="true" className={railDeltaBadgeClass}>
 			Δ
 		</span>
 	) : null;
@@ -381,10 +383,7 @@ function ChangesCompactBadge() {
 	const aheadOrDirty = useDraftSelector((state) => state.ahead || state.dirty);
 	if (!aheadOrDirty) return null;
 	return (
-		<span
-			aria-hidden="true"
-			className="grid size-3.5 place-items-center rounded-full bg-primary font-mono text-[9px] font-bold text-primary-foreground"
-		>
+		<span aria-hidden="true" className={railDeltaBadgeClass}>
 			Δ
 		</span>
 	);
@@ -678,7 +677,7 @@ function LayerRailContent({
 			</nav>
 
 			{/* Bottom pinned Release zone + Appearance & Live site */}
-			<div className="cms-rail-footer shrink-0 border-t border-line px-2 pb-2.5">
+			<div className="cms-rail-footer shrink-0 border-t border-line bg-ink/2 px-2 pb-2.5">
 				<RailHeading>Release</RailHeading>
 				<RailHoverRegion className="grid grid-cols-1 gap-0.5">
 					<RailIndicator active={pathname} />
@@ -718,7 +717,7 @@ function LayerRailContent({
 							target="_blank"
 							rel="noreferrer"
 							aria-label="Open Cloudflare dashboard"
-							className="cms-rail-footer-link cms-press cms-chrome-control flex min-w-0 flex-1 items-center justify-center gap-1 rounded-[10px] px-1.5 text-[12px] text-ink-soft no-underline"
+							className={railFooterLinkClass}
 						>
 							<CloudIcon className="size-3.5 shrink-0" />
 							<span className="cms-rail-footer-label truncate">Cloudflare</span>
@@ -730,7 +729,7 @@ function LayerRailContent({
 							target="_blank"
 							rel="noreferrer"
 							aria-label="Open live site"
-							className="cms-rail-footer-link cms-press cms-chrome-control flex min-w-0 flex-1 items-center justify-center gap-1 rounded-[10px] px-1.5 text-[12px] text-ink-soft no-underline"
+							className={railFooterLinkClass}
 						>
 							<ExternalArrowIcon className="size-3.5 shrink-0" />
 							<span className="cms-rail-footer-label truncate">Live site</span>
@@ -908,13 +907,13 @@ function SessionBanners({
 					exit={{ opacity: 0, pointerEvents: "none" }}
 					transition={{ duration: 0.16 }}
 				>
-					<div className="cms-topbar-inner mx-auto pb-2.5">
+					<div className="mx-auto max-w-(--cms-content-max) pb-2.5">
 						<div
 							role="alert"
 							data-slot={
 								content.kind === "expired" ? "cms-auth-expired-banner" : "cms-error-banner"
 							}
-							className="cms-session-banner flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-[12px] py-2 pr-2 pl-3 text-[13px] text-foreground"
+							className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-[12px] border border-[color-mix(in_srgb,var(--theme-destructive)_30%,var(--theme-line))] bg-[color-mix(in_srgb,var(--theme-destructive)_8%,var(--theme-surface-solid))] py-2 pr-2 pl-3 text-[13px] text-foreground"
 						>
 							<span className="flex min-w-0 flex-[1_0_min(240px,100%)] items-center gap-2">
 								<AlertTriangleIcon className="size-4 shrink-0 text-destructive" />
@@ -1457,7 +1456,7 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 							mobileActionVisible && "max-lg:pb-[max(6rem,calc(5rem+env(safe-area-inset-bottom)))]",
 						)}
 					>
-						<div className="cms-content-frame mx-auto">{children}</div>
+						<div className="mx-auto max-w-(--cms-content-max)">{children}</div>
 					</main>
 				</div>
 			</div>
@@ -1467,7 +1466,7 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 				<Drawer.Portal>
 					<Drawer.Backdrop
 						ref={drawerScrim}
-						className="cms-backdrop cms-drawer-scrim fixed inset-0 z-(--z-palette) lg:hidden"
+						className="cms-backdrop cms-drawer-scrim fixed inset-0 z-(--z-palette) bg-black/32 dark:bg-black/56 lg:hidden"
 					/>
 					<Drawer.Viewport className="pointer-events-none fixed inset-0 z-(--z-palette) lg:hidden">
 						<Drawer.Popup

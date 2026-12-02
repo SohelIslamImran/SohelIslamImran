@@ -40,7 +40,7 @@ function Mark({ phase, reduced }: { phase: Phase; reduced: boolean }) {
 export function StatusMark({ phase }: { phase: Phase }) {
 	const reduced = useLiveReducedMotion();
 	return (
-		<span className="cms-status-mark" aria-hidden="true">
+		<span className="relative grid size-3.5 flex-none" aria-hidden="true">
 			<AnimatePresence mode="popLayout" initial={false}>
 				<motion.svg
 					key={phase}

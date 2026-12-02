@@ -1,5 +1,5 @@
 /** The single "storage not connected" card shown when `MEDIA` (R2) is unbound. */
-import { inlineLinkClass, staggerStyle } from "../analytics/Widgets";
+import { inlineLinkClass, panelHeadingClass, staggerStyle } from "../analytics/Widgets";
 import { ExternalArrowIcon } from "../shell/cms-icons";
 
 export function StorageDisconnectedCard({ hasAssets }: { hasAssets: boolean }) {
@@ -23,9 +23,7 @@ export function StorageDisconnectedCard({ hasAssets }: { hasAssets: boolean }) {
 				</svg>
 			</span>
 			<div className="grid min-w-0 gap-1">
-				<h2 className="m-0 text-[16px] font-semibold tracking-[-0.01em] text-foreground">
-					Storage isn’t connected
-				</h2>
+				<h2 className={panelHeadingClass}>Storage isn’t connected</h2>
 				<p className="m-0 max-w-[64ch] text-[13.5px] leading-relaxed text-muted-foreground">
 					{hasAssets
 						? "You can browse existing assets, but uploads need media storage."

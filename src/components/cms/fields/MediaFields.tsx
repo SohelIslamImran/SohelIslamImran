@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
 import { AnimatePresence, Reorder } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { cn } from "../../../lib/utils";
 import { listMedia } from "../../../server/cms-history.functions";
 import type { MediaAsset } from "../../../types/content";
 import {
@@ -17,16 +18,30 @@ import { MediaFrame } from "../library/MediaFrame";
 import { mediaTypeShortLabel } from "../../../lib/media-policy";
 import { ChevronRightIcon, ImageIcon } from "./field-icons";
 import { ChoiceSelect } from "./ChoiceFields";
-import { FieldFrame, describedBy, fieldId, focusField } from "./FieldFrame";
+import { FieldFrame, describedBy, fieldId, focusField, mediaCardClass } from "./FieldFrame";
 import { RowMenu } from "./RowControls";
 import { SortableRow, useReorderFeedback } from "./SortableRow";
 import { UndoRemoval, usePendingRemovals } from "./UndoRemoval";
 import { sameValue } from "./row-list";
-import { TextAreaField } from "./TextFields";
+import { WrappingLineField } from "./TextFields";
 
 const MAX_TRAVEL_MEDIA = 30;
 const NO_ASSET = "none";
 const embedChoice = (id: string) => `asset:${id}`;
+const mediaThumbnailClass =
+	"cms-media-thumbnail grid h-[42px] w-[56px] flex-none place-items-center overflow-hidden rounded-[6px] bg-surface-tint-7 text-ink-soft";
+
+function MediaLibraryLink() {
+	return (
+		<Link
+			to="/cms/library"
+			className="cms-press cms-page-focus -my-1 inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs font-medium text-primary-text no-underline hover:bg-primary-soft pointer-coarse:-my-3 pointer-coarse:min-h-11"
+		>
+			<span>Media library</span>
+			<span aria-hidden="true">→</span>
+		</Link>
+	);
+}
 
 function mediaOption(asset: MediaAsset) {
 	return {
@@ -40,7 +55,7 @@ function mediaOption(asset: MediaAsset) {
 				mimeType={asset.mimeType}
 				width={asset.width}
 				height={asset.height}
-				className="cms-media-thumbnail"
+				className={mediaThumbnailClass}
 			/>
 		),
 	};
@@ -110,7 +125,7 @@ export function MediaField({ path, label }: { path: string; label: string }) {
 								mimeType={field.value?.mimeType}
 								width={field.value?.width}
 								height={field.value?.height}
-								className="cms-media-thumbnail"
+								className={mediaThumbnailClass}
 							/>
 						),
 					},
@@ -119,16 +134,7 @@ export function MediaField({ path, label }: { path: string; label: string }) {
 	];
 	const issues = useIssuesUnder(path);
 	const pickerIssues = issues.filter((issue) => issue.path !== `${path}.alt`);
-	const libraryLink =
-		mediaEnabled && !loading ? (
-			<Link
-				to="/cms/library"
-				className="cms-press cms-page-focus -my-1 inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs font-medium text-primary-text no-underline hover:bg-primary-soft pointer-coarse:-my-3 pointer-coarse:min-h-11"
-			>
-				<span>Media library</span>
-				<span aria-hidden="true">→</span>
-			</Link>
-		) : null;
+	const libraryLink = mediaEnabled && !loading ? <MediaLibraryLink /> : null;
 
 	const asset = field.value;
 	const unavailable = !loading && !id && library.length === 0;
@@ -144,10 +150,15 @@ export function MediaField({ path, label }: { path: string; label: string }) {
 					mimeType={asset.mimeType}
 					width={asset.width}
 					height={asset.height}
-					className="cms-media-thumbnail"
+					className={mediaThumbnailClass}
 				/>
 			) : (
-				<span className="cms-media-thumbnail cms-media-placeholder">
+				<span
+					className={cn(
+						mediaThumbnailClass,
+						"border border-dashed border-ink/18 bg-transparent text-muted-foreground",
+					)}
+				>
 					<ImageIcon className="size-5" />
 				</span>
 			)}
@@ -188,12 +199,12 @@ export function MediaField({ path, label }: { path: string; label: string }) {
 					<button
 						type="button"
 						id={fieldId(path)}
-						className="cms-control cms-media-card"
+						className={cn("cms-control", mediaCardClass)}
 						disabled
 						aria-busy="true"
 						aria-label={`${label}, loading media`}
 					>
-						<span className="cms-media-thumbnail cms-skeleton" />
+						<span className={cn(mediaThumbnailClass, "cms-skeleton")} />
 						<span className="grid gap-[7px]">
 							<span className="cms-skeleton h-2.5 w-36 max-w-full rounded-sm" />
 							<span className="cms-skeleton h-2 w-24 max-w-full rounded-sm" />
@@ -203,7 +214,7 @@ export function MediaField({ path, label }: { path: string; label: string }) {
 					<div
 						id={fieldId(path)}
 						tabIndex={-1}
-						className="cms-input cms-media-card"
+						className={cn("cms-input", mediaCardClass)}
 						data-disabled=""
 						data-invalid={pickerIssues.length > 0 || undefined}
 						aria-describedby={descriptionId}
@@ -211,14 +222,9 @@ export function MediaField({ path, label }: { path: string; label: string }) {
 						{body}
 					</div>
 				) : (
-					<ChoiceSelect
-						id={fieldId(path)}
-						trigger="media"
-						triggerContent={body}
+					<ChoiceSelect.Root
 						value={id ? embedChoice(id) : null}
 						options={options}
-						invalid={pickerIssues.length > 0}
-						descriptionId={descriptionId}
 						onChange={(next) => {
 							if (next === NO_ASSET) field.set(null);
 							else {
@@ -226,12 +232,19 @@ export function MediaField({ path, label }: { path: string; label: string }) {
 								if (asset && asset.id !== id) field.set({ ...asset });
 							}
 						}}
-					/>
+					>
+						<ChoiceSelect.MediaTrigger
+							id={fieldId(path)}
+							invalid={pickerIssues.length > 0}
+							descriptionId={descriptionId}
+						>
+							{body}
+						</ChoiceSelect.MediaTrigger>
+					</ChoiceSelect.Root>
 				)}
 				{field.value ? (
 					<div className="cms-enter">
-						<TextAreaField
-							singleLine
+						<WrappingLineField
 							path={`${path}.alt`}
 							label="Alt text for this image"
 							maxLength={240}
@@ -294,15 +307,7 @@ export function MediaIdsField({ path }: { path: string }) {
 			}
 			meta={
 				<>
-					{mediaEnabled && !loading ? (
-						<Link
-							to="/cms/library"
-							className="cms-press cms-page-focus -my-1 inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs font-medium text-primary-text no-underline hover:bg-primary-soft pointer-coarse:-my-3 pointer-coarse:min-h-11"
-						>
-							<span>Media library</span>
-							<span aria-hidden="true">→</span>
-						</Link>
-					) : null}
+					{mediaEnabled && !loading ? <MediaLibraryLink /> : null}
 					<Counter length={ids.length} unit="items" max={MAX_TRAVEL_MEDIA} />
 				</>
 			}
@@ -313,7 +318,7 @@ export function MediaIdsField({ path }: { path: string }) {
 					axis="y"
 					values={keys}
 					onReorder={removals.reorder}
-					className="cms-stack-rows"
+					className="m-0 list-none p-0"
 					aria-labelledby={`${fieldId(path)}-label`}
 				>
 					<AnimatePresence initial={false}>
@@ -345,15 +350,9 @@ export function MediaIdsField({ path }: { path: string }) {
 				<p role="status" aria-live="polite" className="sr-only">
 					{reorderFeedback.announcement}
 				</p>
-				<ChoiceSelect
-					id={fieldId(path)}
-					label="Add photo"
-					trigger="add-row"
+				<ChoiceSelect.Root
 					disabled={loading || ids.length >= MAX_TRAVEL_MEDIA || !available.length}
-					descriptionId={describedBy(path, true, issues)}
-					invalid={issues.length > 0}
 					value={null}
-					placeholder={loading ? "Loading media…" : "Add photo"}
 					options={available.map(mediaOption)}
 					onChange={(id) => {
 						const asset = available.find((entry) => entry.id === id);
@@ -367,7 +366,15 @@ export function MediaIdsField({ path }: { path: string }) {
 								: { ...withAttachment, media: [...draft.media, asset] },
 						);
 					}}
-				/>
+				>
+					<ChoiceSelect.AddRowTrigger
+						id={fieldId(path)}
+						label="Add photo"
+						descriptionId={describedBy(path, true, issues)}
+						invalid={issues.length > 0}
+						placeholder={loading ? "Loading media…" : "Add photo"}
+					/>
+				</ChoiceSelect.Root>
 			</div>
 			{removals.removals.map((removal) => (
 				<UndoRemoval
@@ -423,63 +430,59 @@ function PhotoRow({
 			settled={settled}
 			reorderable={index > 0 || canMoveDown}
 			label={label}
-			className="cms-stack-row cms-photo-row"
+			className="cms-stack-row py-1.5"
 			onMove={(offset) => move(index, index + offset)}
 			onDragStart={() => onDragStart(label)}
 			onDragEnd={onDragEnd}
 		>
-			{(handle) => (
-				<>
-					<div className="flex min-w-0 items-center gap-2">
-						{handle}
-						<MediaFrame
-							assetId={id}
-							mimeType={mimeType}
-							width={width}
-							height={height}
-							className="cms-media-thumbnail"
-						/>
-						<span
-							id={fieldId(path)}
-							tabIndex={-1}
-							className="min-w-0 flex-1 wrap-anywhere rounded-sm text-[13px]"
-						>
-							{assetIndex >= 0 ? (
-								label
-							) : (
-								<>
-									<span className="text-destructive">Missing asset</span> · {id}
-								</>
-							)}
-						</span>
-						<RowMenu
-							label={label}
-							canMoveUp={index > 0}
-							canMoveDown={canMoveDown}
-							onMoveUp={() => move(index, index - 1)}
-							onMoveDown={() => move(index, index + 1)}
-							onRemove={(touch) => remove(label, touch)}
+			<div className="flex min-w-0 items-center gap-2">
+				<SortableRow.Handle />
+				<MediaFrame
+					assetId={id}
+					mimeType={mimeType}
+					width={width}
+					height={height}
+					className={mediaThumbnailClass}
+				/>
+				<span
+					id={fieldId(path)}
+					tabIndex={-1}
+					className="min-w-0 flex-1 wrap-anywhere rounded-sm text-[13px]"
+				>
+					{assetIndex >= 0 ? (
+						label
+					) : (
+						<>
+							<span className="text-destructive">Missing asset</span> · {id}
+						</>
+					)}
+				</span>
+				<RowMenu
+					label={label}
+					className="ms-auto"
+					canMoveUp={index > 0}
+					canMoveDown={canMoveDown}
+					onMoveUp={() => move(index, index - 1)}
+					onMoveDown={() => move(index, index + 1)}
+					onRemove={(touch) => remove(label, touch)}
+				/>
+			</div>
+			{assetIndex >= 0 ? (
+				<details className="cms-disclosure pt-1">
+					<summary className="cms-repeater-summary text-[13px]">
+						<ChevronRightIcon className="cms-disclosure-chevron size-3.5 text-muted-foreground" />
+						Edit alt text
+					</summary>
+					<div className="px-2 pb-2">
+						<WrappingLineField
+							path={`media[${assetIndex}].alt`}
+							label="Alt text"
+							description="Used wherever this photo appears in travel entries."
+							maxLength={240}
 						/>
 					</div>
-					{assetIndex >= 0 ? (
-						<details className="cms-disclosure pt-1">
-							<summary className="cms-repeater-summary text-[13px]">
-								<ChevronRightIcon className="cms-disclosure-chevron size-3.5 text-muted-foreground" />
-								Edit alt text
-							</summary>
-							<div className="px-2 pb-2">
-								<TextAreaField
-									singleLine
-									path={`media[${assetIndex}].alt`}
-									label="Alt text"
-									description="Used wherever this photo appears in travel entries."
-									maxLength={240}
-								/>
-							</div>
-						</details>
-					) : null}
-				</>
-			)}
+				</details>
+			) : null}
 		</SortableRow>
 	);
 }

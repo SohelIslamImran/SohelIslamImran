@@ -5,7 +5,7 @@ import { cn } from "../../../lib/utils";
 import type { TrafficPoint } from "../../../server/analytics.server";
 import { REDUCED } from "../motion";
 import { AlertTriangleIcon, CheckCircleIcon } from "../shell/cms-icons";
-import { SegmentedControl, countLabel, staggerStyle } from "./Widgets";
+import { CompactSegmentedControl, countLabel, panelHeadingClass, staggerStyle } from "./Widgets";
 
 const width = 640;
 const height = 188;
@@ -436,8 +436,8 @@ export function TrafficChart({
 							className={cn(
 								"pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface-solid",
 								secondaryTone === "destructive"
-									? "bg-destructive shadow-[0_0_0_3px_color-mix(in_srgb,var(--theme-destructive)_22%,transparent)]"
-									: "bg-primary shadow-[0_0_0_3px_color-mix(in_srgb,var(--theme-accent)_22%,transparent)]",
+									? "bg-destructive ring-3 ring-destructive/22"
+									: "bg-primary ring-3 ring-primary/22",
 							)}
 							style={{
 								left: `${(activeVd.x / width) * 100}%`,
@@ -468,14 +468,13 @@ export function TrafficChart({
 			)}
 		>
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h2 id={id} className="m-0 text-[16px] font-semibold tracking-[-0.01em] text-foreground">
+				<h2 id={id} className={panelHeadingClass}>
 					{title}
 				</h2>
 
-				<SegmentedControl
+				<CompactSegmentedControl
 					layoutId={`${id}-view-mode`}
 					ariaLabel="Chart display mode"
-					compact
 					value={mode}
 					onChange={setMode}
 					options={[
@@ -709,7 +708,7 @@ export function TrafficChart({
 								{activePoint ? (
 									<div
 										aria-hidden="true"
-										className="cms-chart-tooltip grid content-center gap-1 px-3"
+										className="cms-chart-tooltip pointer-events-none absolute top-1 z-10 grid content-center gap-1 rounded-[12px] border border-(--cms-glass-rim) px-3"
 										style={{
 											width: `${tooltipWidth}px`,
 											left: `${tooltipLeft}px`,

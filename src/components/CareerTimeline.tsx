@@ -56,9 +56,7 @@ function CoreSample({ layers, className }: { layers: CareerLayerId[]; className?
 					aria-hidden="true"
 					className={cn(
 						"h-3 w-[5px] rounded-[2px] transition-[background-color,opacity] duration-300",
-						layers.includes(layer.id)
-							? "bg-primary"
-							: "bg-[color-mix(in_srgb,var(--theme-ink)_12%,transparent)]",
+						layers.includes(layer.id) ? "bg-primary" : "bg-ink/12",
 					)}
 					style={{ opacity: layers.includes(layer.id) ? 1 - index * 0.09 : 1 }}
 				/>
@@ -81,31 +79,37 @@ function DepthGauge({ role, layers }: { role?: ExperienceContent; layers: Career
 	const gap = 14 + layers.length * 3;
 	return (
 		<div className="mt-12 hidden lg:block" aria-hidden="true">
-			<div className="depth-gauge">
-				<div className="depth-gauge-stack" style={{ "--gap": `${gap}px` } as CSSProperties}>
+			<div className="grid h-[300px] place-items-center perspective-[1000px]">
+				<div
+					className="depth-gauge-stack relative size-[168px]"
+					style={{ "--gap": `${gap}px` } as CSSProperties}
+				>
 					{CAREER_LAYERS.map((layer, index) => (
 						<div
 							key={layer.id}
-							className="depth-gauge-plane"
+							className="depth-gauge-plane absolute inset-0 flex items-end rounded-[22px] border border-line-strong bg-surface-solid/82 px-3 py-2.5 text-muted-foreground data-[lit]:border-primary-line/70 data-[lit]:bg-primary-soft/88 data-[lit]:text-primary-text data-[lit]:shadow-[0_0_22px_color-mix(in_srgb,var(--theme-accent)_14%,transparent)]"
 							data-lit={layers.includes(layer.id) ? "" : undefined}
 							style={{ "--i": index } as CSSProperties}
 						>
 							{layer.id === "interface" ? (
-								<span className="depth-gauge-window">
-									<i />
-									<i />
-									<i />
+								<span className="absolute inset-x-0 top-0 flex h-5 items-center gap-1 border-b border-current px-3 opacity-60">
+									<i className="size-[5px] rounded-full bg-current" />
+									<i className="size-[5px] rounded-full bg-current" />
+									<i className="size-[5px] rounded-full bg-current" />
 								</span>
 							) : null}
-							<span className="mono-label">{layer.label}</span>
+							<span className="mono-label text-[10px]">{layer.label}</span>
 						</div>
 					))}
-					<div className="depth-gauge-probe" style={{ "--i": deepest } as CSSProperties} />
+					<div
+						className="depth-gauge-probe absolute top-1/2 left-1/2 -mt-1.5 -ml-1.5 size-3 rounded-full bg-primary-line ring-[5px] ring-primary/18"
+						style={{ "--i": deepest } as CSSProperties}
+					/>
 				</div>
 			</div>
 			<div className="mt-2 grid gap-1.5 border-t border-line pt-5">
 				<p className="m-0 flex items-baseline justify-between gap-4 text-[15px] font-medium text-foreground">
-					<span className="min-w-0 [overflow-wrap:anywhere]">{role?.role.trim() || "—"}</span>
+					<span className="min-w-0 wrap-anywhere">{role?.role.trim() || "—"}</span>
 					<span className="mono-label shrink-0 text-primary-text">
 						{layers.length} / {CAREER_LAYERS.length} layers
 					</span>
@@ -218,7 +222,7 @@ export function CareerTimeline({
 										/>
 									</span>
 									<div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1.5">
-										<h3 className="m-0 text-headline [overflow-wrap:anywhere]">
+										<h3 className="m-0 text-headline wrap-anywhere">
 											{group.company.trim() || "Company"}
 										</h3>
 										{group.current ? <StatusBadge tone="accent">Current</StatusBadge> : null}
@@ -276,7 +280,7 @@ export function CareerTimeline({
 															if (pressedId.current === role.id) pressedId.current = null;
 														}}
 														className="group/role min-w-0 rounded-[20px] transition-[background-color,box-shadow] duration-300 ease-trace open:bg-surface-solid open:shadow-raised"
-														summaryClassName="relative flex min-h-14 cursor-pointer items-center gap-x-4 gap-y-1 rounded-[20px] px-4 py-3 select-none transition-[background-color,scale] duration-200 ease-trace active:scale-[0.99] pointer-fine:hover:bg-[color-mix(in_srgb,var(--theme-ink)_4%,transparent)] group-open/role:pointer-fine:hover:bg-transparent sm:px-5"
+														summaryClassName="relative flex min-h-14 cursor-pointer items-center gap-x-4 gap-y-1 rounded-[20px] px-4 py-3 select-none transition-[background-color,scale] duration-200 ease-trace active:scale-[0.99] pointer-fine:hover:bg-ink/4 group-open/role:pointer-fine:hover:bg-transparent sm:px-5"
 														summary={
 															<>
 																<span
@@ -290,7 +294,7 @@ export function CareerTimeline({
 																	)}
 																</span>
 																<span className="grid min-w-0 flex-1 gap-1 md:flex md:items-baseline md:justify-between md:gap-4">
-																	<span className="min-w-0 text-[1.0625rem] leading-snug font-medium tracking-[-0.012em] text-foreground [overflow-wrap:anywhere]">
+																	<span className="min-w-0 text-[1.0625rem] leading-snug font-medium tracking-[-0.012em] text-foreground wrap-anywhere">
 																		{role.role.trim() || "Role"}
 																	</span>
 																	<span className="flex shrink-0 items-center gap-3">
@@ -303,7 +307,7 @@ export function CareerTimeline({
 																		</MonoLabel>
 																	</span>
 																</span>
-																<span className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-[rotate,background-color] duration-300 ease-trace group-open/role:rotate-180 group-open/role:bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)]">
+																<span className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-[rotate,background-color] duration-300 ease-trace group-open/role:rotate-180 group-open/role:bg-ink/6">
 																	<ChevronIcon className="size-4" />
 																</span>
 															</>
@@ -311,7 +315,7 @@ export function CareerTimeline({
 													>
 														<div className="min-w-0 px-4 pb-6 sm:px-5">
 															{names.length > 0 ? (
-																<p className="mono-label m-0 mb-3 pt-2 text-muted-foreground [overflow-wrap:anywhere]">
+																<p className="mono-label m-0 mb-3 pt-2 text-muted-foreground wrap-anywhere">
 																	Layers · {names.join(" · ")}
 																</p>
 															) : null}
@@ -325,7 +329,7 @@ export function CareerTimeline({
 																	{role.highlights.map((highlight) => (
 																		<li
 																			key={highlight}
-																			className="relative max-w-[62ch] pl-5 text-[15.5px] leading-[1.55] text-muted-foreground [overflow-wrap:anywhere] before:absolute before:top-[0.72em] before:left-0 before:h-px before:w-2.5 before:bg-line-strong"
+																			className="relative max-w-[62ch] pl-5 text-[15.5px] leading-[1.55] text-muted-foreground wrap-anywhere before:absolute before:top-[0.72em] before:left-0 before:h-px before:w-2.5 before:bg-line-strong"
 																		>
 																			{highlight}
 																		</li>

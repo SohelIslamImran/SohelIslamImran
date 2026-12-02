@@ -12,7 +12,7 @@ import { cn } from "../../../lib/utils";
 import { CONTENT_SCHEMA_VERSION, type PortfolioContent } from "../../../types/content";
 import { CopyButton } from "../../motion/CopyButton";
 import { Button } from "../../ui/button";
-import { staggerStyle } from "../analytics/Widgets";
+import { panelHeadingClass, staggerStyle } from "../analytics/Widgets";
 import { useDraftSelector, useDraftStore } from "../draft/context";
 import { AlertTriangleIcon, CheckCircleIcon, DownloadIcon, UploadIcon } from "../shell/cms-icons";
 import { formatBytes } from "../shell/time";
@@ -194,9 +194,7 @@ export function RawJsonTab() {
 			<section style={staggerStyle(0)} className="cms-panel cms-enter grid gap-4 p-4 sm:p-5">
 				<div className="flex flex-wrap items-start justify-between gap-3">
 					<div className="grid gap-1">
-						<h2 className="m-0 text-[16px] font-semibold tracking-[-0.01em] text-foreground">
-							{draftLabel}
-						</h2>
+						<h2 className={panelHeadingClass}>{draftLabel}</h2>
 						<p className="m-0 text-[13px] text-muted-foreground">
 							Download a snapshot, or import a JSON file to preview changes before replacing your
 							draft.
@@ -267,7 +265,7 @@ export function RawJsonTab() {
 							<div
 								aria-hidden="true"
 								className={cn(
-									"h-full w-full origin-left rounded-full transition-transform duration-300 ease-trace motion-reduce:transition-none",
+									"size-full origin-left rounded-full transition-transform duration-300 ease-trace motion-reduce:transition-none",
 									usage >= 0.8 ? "bg-foreground" : "bg-primary",
 								)}
 								style={{ transform: `scaleX(${usage})` }}
@@ -320,7 +318,7 @@ export function RawJsonTab() {
 						className="cms-page-focus cms-enter m-0 flex items-center gap-2 rounded-[10px] border border-success/35 bg-success/10 px-3 py-2 text-[13px] text-success"
 					>
 						<CheckCircleIcon className="size-4 shrink-0" />
-						<span className="min-w-0 [overflow-wrap:anywhere]">
+						<span className="min-w-0 wrap-anywhere">
 							Imported {importState.fileName} as Draft r{importState.revision}.
 						</span>
 					</p>
@@ -339,7 +337,7 @@ export function RawJsonTab() {
 									resultRef.current = element;
 								}}
 								tabIndex={-1}
-								className="cms-page-focus m-0 text-[15px] font-semibold text-foreground [overflow-wrap:anywhere]"
+								className="cms-page-focus m-0 text-[15px] font-semibold text-foreground wrap-anywhere"
 							>
 								{preview.fileName} · {importDiff.changedSections.length}{" "}
 								{importDiff.changedSections.length === 1 ? "section" : "sections"} will change
@@ -439,7 +437,7 @@ export function RawJsonTab() {
 				<pre
 					tabIndex={0}
 					aria-label={`Draft r${draftRevision} JSON`}
-					className="cms-page-focus m-0 max-h-[540px] overflow-auto bg-[color-mix(in_srgb,var(--theme-ink)_2%,transparent)] p-4 font-mono text-[12px] leading-[1.6] text-ink-soft"
+					className="cms-page-focus m-0 max-h-[540px] overflow-auto bg-ink/2 p-4 font-mono text-[12px] leading-[1.6] text-ink-soft"
 				>
 					<code>{formatted}</code>
 				</pre>

@@ -66,10 +66,7 @@ export function MenuIndicator({ className, ...props }: React.ComponentProps<type
 		<motion.span
 			data-slot="menu-indicator"
 			aria-hidden="true"
-			className={cn(
-				"pointer-events-none absolute inset-0 z-0 rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_7%,transparent)]",
-				className,
-			)}
+			className={cn("pointer-events-none absolute inset-0 z-0 rounded-full bg-ink/7", className)}
 			{...props}
 		/>
 	);
@@ -141,7 +138,7 @@ export function Eyebrow({ className, ...props }: React.ComponentProps<"p">) {
 		<p
 			data-slot="eyebrow"
 			className={cn(
-				"mono-label mb-4 min-w-0 max-w-full break-words text-primary-text [overflow-wrap:anywhere]",
+				"mono-label mb-4 min-w-0 max-w-full text-primary-text wrap-anywhere",
 				className,
 			)}
 			{...props}
@@ -221,14 +218,14 @@ export function PageHeader({
 			{eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
 			<Heading
 				className={cn(
-					"m-0 min-w-0 max-w-[920px] break-words text-balance [overflow-wrap:anywhere]",
+					"m-0 min-w-0 max-w-[920px] text-balance wrap-anywhere",
 					level === 1 ? "text-display" : "text-title",
 				)}
 			>
 				{resolvedTitle}
 			</Heading>
 			{resolvedDescription ? (
-				<p className="mt-6 min-w-0 max-w-[62ch] break-words text-lead text-muted-foreground [overflow-wrap:anywhere]">
+				<p className="mt-6 min-w-0 max-w-[62ch] text-lead text-muted-foreground wrap-anywhere">
 					{resolvedDescription}
 				</p>
 			) : null}
@@ -300,7 +297,7 @@ export function SectionHeading({
 				<Heading
 					id={id}
 					className={cn(
-						"m-0 min-w-0 max-w-[22ch] break-words text-title text-balance [overflow-wrap:anywhere]",
+						"m-0 min-w-0 max-w-[22ch] text-title text-balance wrap-anywhere",
 						centered && "mx-auto",
 						titleClassName,
 					)}
@@ -310,7 +307,7 @@ export function SectionHeading({
 				{resolvedDescription ? (
 					<p
 						className={cn(
-							"mt-5 mb-0 min-w-0 max-w-[58ch] break-words text-lead text-muted-foreground [overflow-wrap:anywhere]",
+							"mt-5 mb-0 min-w-0 max-w-[58ch] text-lead text-muted-foreground wrap-anywhere",
 							centered && "mx-auto",
 						)}
 					>
@@ -372,11 +369,9 @@ export function SectionIntro({
 		>
 			{eyebrow ? <Eyebrow className="pt-3">{eyebrow}</Eyebrow> : <span aria-hidden="true" />}
 			<div className="min-w-0">
-				<h2 className="m-0 min-w-0 break-words text-title text-balance [overflow-wrap:anywhere]">
-					{resolvedTitle}
-				</h2>
+				<h2 className="m-0 min-w-0 text-title text-balance wrap-anywhere">{resolvedTitle}</h2>
 				{resolvedDescription ? (
-					<p className="mt-5 min-w-0 max-w-[54ch] break-words text-lead text-muted-foreground [overflow-wrap:anywhere]">
+					<p className="mt-5 min-w-0 max-w-[54ch] text-lead text-muted-foreground wrap-anywhere">
 						{resolvedDescription}
 					</p>
 				) : null}
@@ -393,7 +388,7 @@ const surfaceVariants = cva(
 				/** Kept for compatibility; content stays solid, so this is a raised solid card. */
 				glass: "border-line bg-surface-solid shadow-surface",
 				solid: "border-line bg-surface-solid shadow-raised",
-				quiet: "border-line bg-[color-mix(in_srgb,var(--theme-ink)_2.5%,transparent)] shadow-none",
+				quiet: "border-line bg-ink/2.5 shadow-none",
 			},
 		},
 		defaultVariants: { variant: "solid" },
@@ -421,7 +416,7 @@ export function Tag({ className, ...props }: React.ComponentProps<typeof Badge>)
 		<Badge
 			variant="outline"
 			className={cn(
-				"inline-flex h-auto min-h-7 min-w-0 max-w-full shrink flex-wrap items-center justify-center gap-1 whitespace-normal break-words border-line bg-[color-mix(in_srgb,var(--theme-ink)_3%,transparent)] px-2.5 py-1 text-left text-[12.5px] font-medium text-ink-soft [overflow-wrap:anywhere]",
+				"inline-flex h-auto min-h-7 min-w-0 max-w-full shrink flex-wrap items-center justify-center gap-1 whitespace-normal border-line bg-ink/3 px-2.5 py-1 text-left text-[12.5px] font-medium text-ink-soft wrap-anywhere",
 				className,
 			)}
 			{...props}
@@ -466,7 +461,7 @@ export function ButtonLink({
 		<a
 			className={cn(
 				buttonVariants({ variant, size }),
-				"min-w-0 max-w-full whitespace-normal text-left [overflow-wrap:anywhere]",
+				"min-w-0 max-w-full whitespace-normal text-left wrap-anywhere",
 				className,
 			)}
 			{...props}
@@ -483,12 +478,10 @@ export function StatusBadge({ className, tone = "neutral", ...props }: StatusBad
 		<Badge
 			variant="secondary"
 			className={cn(
-				"inline-flex h-auto min-h-6 min-w-0 max-w-full shrink flex-wrap items-center justify-center gap-1.5 whitespace-normal break-words border-0 bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)] px-2.5 py-0.5 text-left text-xs font-medium text-foreground [overflow-wrap:anywhere]",
-				tone === "signal" &&
-					"bg-[color-mix(in_srgb,var(--theme-signal)_13%,transparent)] text-signal",
+				"inline-flex h-auto min-h-6 min-w-0 max-w-full shrink flex-wrap items-center justify-center gap-1.5 whitespace-normal border-0 bg-ink/6 px-2.5 py-0.5 text-left text-xs font-medium text-foreground wrap-anywhere",
+				tone === "signal" && "bg-signal/13 text-signal",
 				tone === "accent" && "bg-primary-soft text-primary-text",
-				tone === "success" &&
-					"bg-[color-mix(in_srgb,var(--theme-success)_13%,transparent)] text-success",
+				tone === "success" && "bg-success/13 text-success",
 				className,
 			)}
 			{...props}
@@ -521,7 +514,7 @@ export function EmptyState({
 	return (
 		<Empty
 			className={cn(
-				"min-h-48 min-w-0 max-w-full border border-dashed border-line-strong bg-[color-mix(in_srgb,var(--theme-ink)_2%,transparent)]",
+				"min-h-48 min-w-0 max-w-full border border-dashed border-line-strong bg-ink/2",
 				className,
 			)}
 			{...props}

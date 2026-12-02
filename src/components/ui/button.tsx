@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * secondary, `ghost` for toolbars, `link` for inline text actions.
  */
 const buttonVariants = cva(
-	"group/button relative inline-flex min-w-0 max-w-full shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding font-medium tracking-[-0.01em] whitespace-normal select-none outline-hidden transition-[transform,translate,scale,rotate,background-color,border-color,box-shadow,color,opacity] duration-200 ease-trace focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-ring active:scale-[.97] disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45 aria-invalid:border-destructive aria-invalid:outline-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [overflow-wrap:anywhere]",
+	"group/button relative inline-flex min-w-0 max-w-full shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding font-medium tracking-[-0.01em] whitespace-normal select-none outline-hidden transition-[transform,translate,scale,rotate,background-color,border-color,box-shadow,color,opacity] duration-200 ease-trace focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-ring active:scale-[.97] disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45 aria-invalid:border-destructive aria-invalid:outline-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 wrap-anywhere",
 	{
 		variants: {
 			variant: {
@@ -17,13 +17,12 @@ const buttonVariants = cva(
 					"bg-primary text-primary-foreground shadow-[0_1px_2px_var(--theme-shadow-soft),0_8px_22px_var(--theme-accent-shadow),inset_0_1px_rgb(255_255_255/0.18)] hover:bg-[color-mix(in_srgb,var(--theme-accent)_88%,var(--theme-ink))] dark:hover:bg-[color-mix(in_srgb,var(--theme-accent)_86%,white)]",
 				ink: "bg-foreground text-background shadow-[0_1px_2px_var(--theme-shadow-soft),0_8px_22px_var(--theme-shadow)] hover:bg-[color-mix(in_srgb,var(--theme-ink)_86%,var(--theme-paper))]",
 				outline:
-					"border-line-strong bg-surface-solid text-foreground shadow-[0_1px_2px_var(--theme-shadow-soft)] hover:border-[color-mix(in_srgb,var(--theme-ink)_28%,transparent)] hover:bg-surface-raised aria-expanded:bg-muted",
-				secondary:
-					"bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)] text-foreground hover:bg-[color-mix(in_srgb,var(--theme-ink)_10%,transparent)] aria-expanded:bg-[color-mix(in_srgb,var(--theme-ink)_10%,transparent)]",
+					"border-line-strong bg-surface-solid text-foreground shadow-control hover:border-ink/28 hover:bg-surface-raised aria-expanded:bg-muted",
+				secondary: "bg-ink/6 text-foreground hover:bg-ink/10 aria-expanded:bg-ink/10",
 				ghost:
-					"text-ink-soft hover:bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)] hover:text-foreground aria-expanded:bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)] aria-expanded:text-foreground",
+					"text-ink-soft hover:bg-ink/6 hover:text-foreground aria-expanded:bg-ink/6 aria-expanded:text-foreground",
 				destructive:
-					"bg-[color-mix(in_srgb,var(--theme-destructive)_12%,transparent)] text-destructive hover:bg-[color-mix(in_srgb,var(--theme-destructive)_18%,transparent)] focus-visible:outline-destructive",
+					"bg-destructive/12 text-destructive hover:bg-destructive/18 focus-visible:outline-destructive",
 				link: "rounded-md px-0 text-primary-text underline-offset-4 hover:underline active:scale-100",
 			},
 			size: {
