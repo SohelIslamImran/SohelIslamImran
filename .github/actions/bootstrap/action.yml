@@ -70,11 +70,13 @@ runs:
       id: chromium
       uses: actions/cache/restore@v5
       with:
-        path: ~/.cache/ms-playwright
-        key: portfolio-chromium-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
+        path: |
+          ~/.cache/ms-playwright/chromium_headless_shell-*
+          ~/.cache/ms-playwright/ffmpeg-*
+        key: portfolio-chromium-shell-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
     - if: inputs.browser == 'true' && steps.chromium.outputs.cache-hit != 'true'
       shell: bash
-      run: bun run playwright install chromium
+      run: bun run playwright install --only-shell chromium
     - id: elapsed
       shell: bash
       env:
@@ -93,5 +95,7 @@ runs:
     - if: inputs.browser == 'true' && steps.chromium.outputs.cache-hit != 'true'
       uses: actions/cache/save@v5
       with:
-        path: ~/.cache/ms-playwright
+        path: |
+          ~/.cache/ms-playwright/chromium_headless_shell-*
+          ~/.cache/ms-playwright/ffmpeg-*
         key: ${{ steps.chromium.outputs.cache-primary-key }}

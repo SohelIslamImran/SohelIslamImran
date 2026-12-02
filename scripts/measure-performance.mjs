@@ -66,7 +66,7 @@ try {
 		process.env.PERF_PATHS ?? "/,/work,/work/kuno,/story,/resume,/links,/field-notes"
 	).split(",");
 	const samples = [];
-	for (const route of paths) {
+	async function checkRoute(route) {
 		for (let run = 0; run < (route === "/" ? runs : 1); run++) {
 			const context = await browser.newContext({
 				viewport: { width: 1280, height: 800 },
@@ -138,6 +138,9 @@ try {
 					`(${startupRequests.size} browser/HTML assets)`,
 				);
 				if (!baseline && (size.js > 150_000 || size.routeJs > 50_000 || size.css > 20_000)) {
+					console.error(
+						`Asset budgets exceeded on ${route} (limits: 150000 JS, 50000 route JS, 20000 CSS)`,
+					);
 					process.exitCode = 1;
 				}
 			}
@@ -194,6 +197,15 @@ try {
 			if (trace) await context.tracing.stop({ path: process.env.PERF_TRACE });
 			await context.close();
 		}
+	}
+	// Keep the timed home journey isolated. Other routes still get their own
+	// cold browser context and the same assertions.
+	if (paths.includes("/")) await checkRoute("/");
+	const remaining = paths.filter((path) => path !== "/");
+	for (let index = 0; index < remaining.length; index += 3) {
+		const results = await Promise.allSettled(remaining.slice(index, index + 3).map(checkRoute));
+		const failures = results.filter((result) => result.status === "rejected");
+		if (failures.length) throw new AggregateError(failures.map((failure) => failure.reason));
 	}
 	if (samples.length) {
 		console.log("Samples (ms)", samples);
