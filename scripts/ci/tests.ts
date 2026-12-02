@@ -27,13 +27,24 @@ async function select() {
 	if (!changed.size) return [];
 	const affected = new Set(changed);
 	const reverse = new Map<string, Set<string>>();
-	const transpiler = new Bun.Transpiler({ loader: "tsx" });
+	const scanners = {
+		ts: new Bun.Transpiler({ loader: "ts" }),
+		tsx: new Bun.Transpiler({ loader: "tsx" }),
+	};
 	for (const path of source) {
 		if (!/\.[jt]sx?$/u.test(path)) continue;
 		const code = await Bun.file(path).text();
 		if (/\b(?:import|require)\s*\(\s*[^"'\s]/u.test(code) || /import\.meta\.glob/u.test(code))
 			return tests;
-		for (const entry of transpiler.scanImports(code)) {
+		const scanner = path.endsWith("x") ? scanners.tsx : scanners.ts;
+		let imports: ReturnType<typeof scanner.scanImports>;
+		try {
+			imports = scanner.scanImports(code);
+		} catch {
+			console.warn(`Could not read imports for ${path}, running the full suite`);
+			return tests;
+		}
+		for (const entry of imports) {
 			const target = entry.path.startsWith("@/")
 				? `src/${entry.path.slice(2)}`
 				: entry.path.startsWith(".")

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "bun:test";
 import { accentIds, accentBootScript, themeColors, themeModes } from "./AccentSwitcher";
 
-// The switcher's UI imports use the app's "@/" alias, which vitest does not set up.
+// The boot script does not require the switcher UI.
 vi.mock("./ui/popover", () => ({}));
 vi.mock("./ui/portfolio", () => ({}));
 
