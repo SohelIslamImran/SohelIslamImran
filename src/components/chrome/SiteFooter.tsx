@@ -270,7 +270,7 @@ export function SiteFooter() {
 					ref={wordmarkRef}
 					aria-hidden="true"
 					data-slot="footer-wordmark"
-					className="pointer-events-none relative m-0 mt-[clamp(56px,9vw,120px)] @container select-none"
+					className="relative m-0 mt-[clamp(56px,9vw,120px)] @container select-none"
 				>
 					<span className={cn("footer-wordmark__back absolute inset-0", wordmarkTypeClass)}>
 						{name}

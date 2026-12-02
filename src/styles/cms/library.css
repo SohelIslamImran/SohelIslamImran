@@ -24,6 +24,19 @@
 		animation: cms-count-in var(--cms-dur-fast) var(--cms-ease-out) both;
 	}
 
+	.cms-media-frame-img {
+		opacity: 0;
+		scale: 1.015;
+		transition:
+			opacity var(--cms-dur-base) var(--cms-ease-out),
+			scale var(--cms-dur-base) var(--cms-ease-out);
+	}
+
+	.cms-media-frame[data-state="loaded"] .cms-media-frame-img {
+		opacity: 1;
+		scale: 1;
+	}
+
 	@media (hover: hover) and (pointer: fine) {
 		a:hover .cms-media-frame[data-state="loaded"] .cms-media-frame-img {
 			scale: 1.03;
@@ -38,6 +51,10 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.cms-media-frame-img {
+			scale: 1;
+			transition: opacity 120ms linear !important;
+		}
 		a:hover .cms-media-frame[data-state="loaded"] .cms-media-frame-img,
 		.cms-media-thumbnail:hover .cms-media-frame-img,
 		.cms-choice-option[data-highlighted] .cms-media-thumbnail .cms-media-frame-img {

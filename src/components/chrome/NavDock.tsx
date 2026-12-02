@@ -189,7 +189,7 @@ export function NavDock() {
 					event.currentTarget.style.setProperty("--dock-x", `${event.clientX - rect.left}px`);
 				}}
 				className={cn(
-					"glass relative isolate flex items-center rounded-full p-1 transition-[box-shadow,background-color,scale,translate] duration-300 ease-trace",
+					"glass relative isolate flex items-center rounded-full p-1 transition-[box-shadow,background-color,scale,translate] duration-300 ease-trace supports-[view-transition-name:none]:in-data-[route-vt]:bg-surface-solid/92",
 					"max-md:h-(--dock-height-mobile) max-md:gap-0.5 max-md:rounded-[24px] max-md:p-[5px]",
 					"max-md:group-data-[scroll-dir=down]/dock:translate-y-1 max-md:group-data-[scroll-dir=down]/dock:scale-[.96]",
 					"md:h-(--dock-height) md:gap-0.5",

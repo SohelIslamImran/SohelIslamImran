@@ -2792,9 +2792,6 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		html[data-route-vt] [data-slot="nav-dock"] {
 			view-transition-name: nav-dock;
 		}
-		html[data-route-vt] [data-slot="dock-surface"] {
-			background-color: color-mix(in srgb, var(--theme-surface-solid) 92%, transparent);
-		}
 		html[data-route-vt]::view-transition-group(nav-dock) {
 			z-index: 5;
 			animation: none;
@@ -3089,6 +3086,9 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		);
 		opacity: 0;
 		transition: opacity 260ms var(--theme-ease);
+	}
+	[data-slot="footer-wordmark"] {
+		pointer-events: none;
 	}
 	@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
 		[data-slot="footer-wordmark"] {
@@ -3458,36 +3458,6 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 	}
 
 	/*
-	 * Appearance menu motion. The panel springs out of the button it belongs to
-	 * (Base UI sets --transform-origin there), settling with a little give.
-	 */
-	.appearance-pop {
-		transform-origin: var(--transform-origin);
-		transition:
-			scale 560ms var(--ease-spring),
-			translate 560ms var(--ease-spring);
-	}
-	.appearance-pop [data-slot="menu-surface"] {
-		transition: opacity 200ms var(--ease-trace);
-	}
-	.appearance-pop[data-starting-style] {
-		scale: 0.86;
-		translate: 0 -10px;
-	}
-	.appearance-pop:is([data-starting-style], [data-ending-style]) [data-slot="menu-surface"] {
-		opacity: 0;
-	}
-	.appearance-pop[data-ending-style] {
-		scale: 0.94;
-		translate: 0 -6px;
-		transition:
-			scale 200ms cubic-bezier(0.4, 0, 1, 1),
-			translate 200ms cubic-bezier(0.4, 0, 1, 1);
-	}
-	.appearance-pop[data-ending-style] [data-slot="menu-surface"] {
-		transition: opacity 170ms cubic-bezier(0.4, 0, 1, 1);
-	}
-	/*
 	 * Command palette motion. Desktop: Spotlight spring; phones: iOS sheet.
 	 */
 	[data-slot="command-palette-backdrop"] {
@@ -3560,15 +3530,59 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.appearance-pop [data-slot="menu-surface"],
-		.appearance-pop[data-ending-style] [data-slot="menu-surface"],
 		[data-slot="command-palette"],
 		[data-slot="command-palette"][data-ending-style],
 		[data-slot="command-palette-backdrop"] {
 			transition: opacity 120ms linear !important;
 		}
-		.appearance-pop:is([data-starting-style], [data-ending-style]),
 		[data-slot="command-palette"]:is([data-starting-style], [data-ending-style]) {
+			scale: none;
+			translate: none;
+			filter: none;
+		}
+		[data-slot="command-palette"] > * {
+			animation: none;
+		}
+	}
+}
+
+/*
+ * Appearance menu motion lives in @layer utilities so its custom spring timing
+ * overrides PopoverContent's utility transition classes.
+ */
+@layer utilities {
+	.appearance-pop {
+		transform-origin: var(--transform-origin);
+		transition:
+			scale 560ms var(--ease-spring),
+			translate 560ms var(--ease-spring);
+	}
+	.appearance-pop [data-slot="menu-surface"] {
+		transition: opacity 200ms var(--ease-trace);
+	}
+	.appearance-pop[data-starting-style] {
+		scale: 0.86;
+		translate: 0 -10px;
+	}
+	.appearance-pop:is([data-starting-style], [data-ending-style]) [data-slot="menu-surface"] {
+		opacity: 0;
+	}
+	.appearance-pop[data-ending-style] {
+		scale: 0.94;
+		translate: 0 -6px;
+		transition:
+			scale 200ms cubic-bezier(0.4, 0, 1, 1),
+			translate 200ms cubic-bezier(0.4, 0, 1, 1);
+	}
+	.appearance-pop[data-ending-style] [data-slot="menu-surface"] {
+		transition: opacity 170ms cubic-bezier(0.4, 0, 1, 1);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.appearance-pop [data-slot="menu-surface"],
+		.appearance-pop[data-ending-style] [data-slot="menu-surface"] {
+			transition: opacity 120ms linear !important;
+		}
+		.appearance-pop:is([data-starting-style], [data-ending-style]) {
 			scale: none;
 			translate: none;
 			filter: none;
@@ -3579,9 +3593,6 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		}
 		.appearance-pop[data-ending-style] {
 			scale: 0.999;
-		}
-		[data-slot="command-palette"] > * {
-			animation: none;
 		}
 	}
 }
