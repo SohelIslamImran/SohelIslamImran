@@ -83,8 +83,6 @@ function ReleaseRoute() {
 	const [justDiscarded, setJustDiscarded] = useState(false);
 	const receiptRef = useRef<HTMLElement>(null);
 	const emptyRef = useRef<HTMLDivElement>(null);
-	const publishSubscription = useRef<(() => void) | null>(null);
-	useEffect(() => () => publishSubscription.current?.(), []);
 	const focusAfterRender = useRef<"receipt" | "empty" | null>(null);
 
 	const diff = useMemo(() => diffPortfolioDocuments(published, draft), [published, draft]);
@@ -133,16 +131,17 @@ function ReleaseRoute() {
 		setPublishing(true);
 		setJustDiscarded(false);
 		let submittedRevision: number | undefined;
-		publishSubscription.current = store.subscribe(() => {
-			const state = store.getState();
-			if (state.status === "publishing") submittedRevision = state.draftRevision;
-		});
-		const ok = await store.publish({ reviewedDraft: review }).finally(() => {
-			publishSubscription.current?.();
-			publishSubscription.current = null;
-			setPublishing(false);
-			setReviewedDraft(null);
-		});
+		const ok = await store
+			.publish({
+				reviewedDraft: review,
+				onSubmit: (revision) => {
+					submittedRevision = revision;
+				},
+			})
+			.finally(() => {
+				setPublishing(false);
+				setReviewedDraft(null);
+			});
 		const current = store.getState();
 		if (ok) {
 			setFailedPublish(null);

@@ -301,7 +301,13 @@ export class DraftStore {
 	 * Publish the saved draft. Unsaved edits are saved first; the publish is
 	 * pinned to the revision that save produced.
 	 */
-	publish({ reviewedDraft }: { reviewedDraft: PortfolioContent }): Promise<boolean> {
+	publish({
+		reviewedDraft,
+		onSubmit,
+	}: {
+		reviewedDraft: PortfolioContent;
+		onSubmit?: (revision: number) => void;
+	}): Promise<boolean> {
 		this.cancelAutosave();
 		return this.enqueue(async () => {
 			if (this.state.draft !== reviewedDraft) {
@@ -316,7 +322,9 @@ export class DraftStore {
 			const submitted = this.state.saved;
 			this.set({ status: "publishing", error: null });
 			try {
-				const result = await this.api.publish({ expectedDraftRevision: this.state.draftRevision });
+				const expectedDraftRevision = this.state.draftRevision;
+				onSubmit?.(expectedDraftRevision);
+				const result = await this.api.publish({ expectedDraftRevision });
 				if (!result.ok) {
 					this.set({ status: "conflict", conflict: result.current });
 					return false;
