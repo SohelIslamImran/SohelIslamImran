@@ -1,6 +1,6 @@
 import { useMemo, type CSSProperties } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { getPublishedContent, publicContentFreshnessMs } from "../server/content";
+import { getPublishedContent } from "../server/content";
 import { PERSON_ID, pageHead } from "../lib/seo";
 import { mediaHref } from "../lib/media";
 import { EMPTY_PORTFOLIO_CONTENT } from "../types/content";
@@ -35,8 +35,7 @@ function formatUpdatedDate(value: string) {
 }
 
 export const Route = createFileRoute("/resume")({
-	staleTime: publicContentFreshnessMs,
-	loader: getPublishedContent,
+	loader: ({ context }) => getPublishedContent(context.queryClient),
 	head: ({ loaderData }) => {
 		const c = loaderData ?? EMPTY_PORTFOLIO_CONTENT;
 		const name = c.identity.name.trim() || "Sohel Islam Imran";

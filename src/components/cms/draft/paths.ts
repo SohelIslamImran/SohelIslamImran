@@ -54,8 +54,7 @@ export function setAt<T>(root: T, path: string | readonly PathSegment[], value: 
 	if (segments.length === 0) return value as T;
 	const [head, ...rest] = segments as [PathSegment, ...PathSegment[]];
 	const container = (root ?? (typeof head === "number" ? [] : {})) as
-		| Record<string, unknown>
-		| unknown[];
+		Record<string, unknown> | unknown[];
 	const currentChild = (container as Record<string | number, unknown>)[head];
 	const nextChild = rest.length === 0 ? value : setAt(currentChild, rest, value);
 	if (Object.is(currentChild, nextChild) && (nextChild !== undefined || !(head in container))) {

@@ -1,0 +1,76 @@
+name: Portfolio toolchain
+description: Restore the pinned Bun environment and frozen dependencies
+inputs:
+  browser:
+    description: Restore Chromium for browser checks
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - id: clock
+      shell: bash
+      run: echo "start=$(date +%s%3N)" >> "$GITHUB_OUTPUT"
+    - id: node
+      shell: bash
+      run: |
+        if node -e 'process.exit(Number(process.versions.node.split(".")[0]) === 24 ? 0 : 1)'; then
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "ready=false" >> "$GITHUB_OUTPUT"
+        fi
+    - if: steps.node.outputs.ready != 'true'
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - id: cache
+      uses: actions/cache/restore@v5
+      with:
+        path: |
+          ~/.bun/bin
+          node_modules
+        key: portfolio-${{ runner.os }}-${{ runner.arch }}-eb0ed8adb-${{ hashFiles('bun.lock') }}
+    - shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p "$HOME/.bun/bin"
+        bun="$HOME/.bun/bin/bun"
+        if command -v bun >/dev/null && [[ "$(bun --revision)" == "1.4.6-canary.1+eb0ed8adb" ]]; then
+          bun="$(command -v bun)"
+        elif [[ ! -x "$bun" ]]; then
+          archive="$(mktemp)"
+          trap 'rm -f "$archive"' EXIT
+          curl -fsSLo "$archive" 'https://registry.npmjs.org/@oven/bun-linux-x64/-/bun-linux-x64-1.4.5-canary.20261201.1.tgz'
+          test "$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)" = '8YoemC1RbiaS8xC1omZbwy3j9xFNUSqrNrKPtTm004bSg28fckZKO6y3ggNNCQH1d44svL0htEzo81dM0KLAaw=='
+          tar -xzf "$archive" -C "$HOME/.bun/bin" --strip-components=2 package/bin/bun
+        fi
+        test "$("$bun" --revision)" = "1.4.6-canary.1+eb0ed8adb"
+        dirname "$bun" >> "$GITHUB_PATH"
+        "$bun" ci
+    - if: inputs.browser == 'true'
+      id: chromium
+      uses: actions/cache/restore@v5
+      with:
+        path: ~/.cache/ms-playwright
+        key: portfolio-chromium-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
+    - if: inputs.browser == 'true' && steps.chromium.outputs.cache-hit != 'true'
+      shell: bash
+      run: bun run playwright install chromium
+    - shell: bash
+      env:
+        START: ${{ steps.clock.outputs.start }}
+      run: |
+        elapsed=$(( $(date +%s%3N) - START ))
+        echo "Setup: ${elapsed}ms / 10000ms"
+        test "$elapsed" -le 10000
+    - if: github.event_name == 'push' && github.ref_name == 'main' && steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: |
+          ~/.bun/bin
+          node_modules
+        key: ${{ steps.cache.outputs.cache-primary-key }}
+    - if: inputs.browser == 'true' && github.event_name == 'push' && github.ref_name == 'main' && steps.chromium.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ steps.chromium.outputs.cache-primary-key }}

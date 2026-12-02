@@ -1,14 +1,15 @@
+import type { QueryClient } from "@tanstack/query-core";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
 	HeadContent,
 	Link,
 	Outlet,
 	Scripts,
-	createRootRoute,
+	createRootRouteWithContext,
 	useRouter,
 	useRouterState,
 } from "@tanstack/react-router";
-import { MotionConfig, motion, useReducedMotion } from "motion/react";
+import { MotionConfig } from "motion/react";
 import { Beacon } from "../components/analytics/Beacon";
 import { railBootScript } from "../components/cms/shell/rail-preference";
 import { accentBootScript, themeColors } from "../components/AccentSwitcher";
@@ -39,8 +40,8 @@ import "../styles/tailwind.css";
 // component when a client navigation fails.
 let hasHydratedRootRoute = false;
 
-export const Route = createRootRoute({
-	head: () => ({
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+	head: ({ matches }) => ({
 		meta: [
 			{ charSet: "utf-8" },
 			{ name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
@@ -61,7 +62,9 @@ export const Route = createRootRoute({
 			{ rel: "icon", href: "/favicon.ico", sizes: "32x32" },
 			{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
 			{ rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
-			{ rel: "manifest", href: "/site.webmanifest" },
+			...(!matches.some((match) => match.routeId.startsWith("/cms"))
+				? [{ rel: "manifest", href: "/site.webmanifest" }]
+				: []),
 			{
 				rel: "alternate",
 				type: "application/rss+xml",
@@ -147,8 +150,7 @@ function useRouteViewTransitions() {
 		const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 		let clearTimer: number | undefined;
 		let cmsTransition:
-			| { view: ViewTransition; skipped: boolean; outgoing: HTMLElement | null }
-			| undefined;
+			{ view: ViewTransition; skipped: boolean; outgoing: HTMLElement | null } | undefined;
 		const startRouterTransition = router.startViewTransition;
 		const skipCmsTransition = () => {
 			if (!cmsTransition) return;
@@ -343,7 +345,6 @@ let routeViewTransitionPending = false;
  */
 function RouteOutlet({ focusOnClientNavigation }: { focusOnClientNavigation: boolean }) {
 	const routeRef = useRef<HTMLDivElement>(null);
-	const reduceMotion = useReducedMotion() === true;
 	// Read once at mount, and only after hydration, so server and client agree.
 	const [animateIn] = useState(() => focusOnClientNavigation && !routeViewTransitionPending);
 	useLayoutEffect(() => {
@@ -351,18 +352,16 @@ function RouteOutlet({ focusOnClientNavigation }: { focusOnClientNavigation: boo
 		routeRef.current
 			?.querySelector<HTMLElement>("main#main-content")
 			?.focus({ preventScroll: true });
-	}, []);
+	}, [focusOnClientNavigation]);
 	return (
-		<motion.div
+		<div
 			ref={routeRef}
 			data-slot="route-outlet"
 			className="col-start-1 row-start-1 min-w-0"
-			initial={animateIn ? { opacity: 0, y: reduceMotion ? 0 : 8 } : false}
-			animate={{ opacity: 1, y: 0 }}
-			transition={{ duration: reduceMotion ? 0.12 : 0.32, ease: [0.22, 1, 0.36, 1] }}
+			data-route-enter={animateIn || undefined}
 		>
 			<Outlet />
-		</motion.div>
+		</div>
 	);
 }
 
@@ -528,9 +527,12 @@ function NotFoundPage() {
 	);
 	const listId = useId();
 	const router = useRouter();
+	const rerouteTimer = useRef<number | undefined>(undefined);
+	useEffect(() => () => window.clearTimeout(rerouteTimer.current), []);
 	const reroute = (path: string) => {
 		setTarget(path);
-		window.setTimeout(
+		window.clearTimeout(rerouteTimer.current);
+		rerouteTimer.current = window.setTimeout(
 			() => router.history.push(path),
 			window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 360,
 		);

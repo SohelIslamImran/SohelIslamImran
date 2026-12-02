@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
 	useEffect,
 	useRef,
+	useState,
 	type CSSProperties,
 	type ReactNode,
 	type Ref,
@@ -45,23 +46,19 @@ export function TickingNumber({
 	className?: string;
 }) {
 	const reduced = useLiveReducedMotion();
-	const prevRef = useRef<number | null | undefined>(undefined);
-	const directionRef = useRef<1 | -1>(1);
-
-	if (prevRef.current !== undefined && prevRef.current !== value) {
-		if (typeof value === "number" && typeof prevRef.current === "number") {
-			directionRef.current = value >= prevRef.current ? 1 : -1;
-		} else {
-			directionRef.current = 1;
-		}
+	const [previous, setPrevious] = useState({ value, direction: 1 });
+	if (previous.value !== value) {
+		setPrevious({
+			value,
+			direction:
+				typeof value === "number" && typeof previous.value === "number" && value < previous.value
+					? -1
+					: 1,
+		});
 	}
 
-	useEffect(() => {
-		prevRef.current = value;
-	}, [value]);
-
 	const display = value === null ? "—" : `${format(value)}${suffix ? ` ${suffix}` : ""}`;
-	const dir = directionRef.current;
+	const dir = previous.direction;
 
 	return (
 		<span
@@ -501,14 +498,10 @@ const utcMonthDayYear = new Intl.DateTimeFormat("en", {
 	year: "numeric",
 	timeZone: "UTC",
 });
-const utcHour = new Intl.DateTimeFormat("en", {
-	month: "short",
-	day: "numeric",
-	hour: "2-digit",
-	minute: "2-digit",
-	hourCycle: "h23",
-	timeZone: "UTC",
-});
+function formatUtcHour(value: number) {
+	const date = new Date(value);
+	return `${utcMonthDay.format(date)}, ${date.toISOString().slice(11, 16)}`;
+}
 
 /** Human-readable UTC window spanned by the series ("Nov 16 – Nov 22, 2026 UTC"). */
 export function formatUtcWindow(series: readonly TrafficPoint[], hourly: boolean): string | null {
@@ -518,7 +511,7 @@ export function formatUtcWindow(series: readonly TrafficPoint[], hourly: boolean
 	if (Number.isNaN(first) || Number.isNaN(last)) return null;
 	if (hourly) {
 		// Each hourly point is the start of its 1-hour bucket; add one bucket for the window end.
-		return `${utcHour.format(first)} – ${utcHour.format(last + HOUR_MS)} UTC`;
+		return `${formatUtcHour(first)} – ${formatUtcHour(last + HOUR_MS)} UTC`;
 	}
 	if (first === last) return `${utcMonthDayYear.format(first)} UTC`;
 	const sameYear = new Date(first).getUTCFullYear() === new Date(last).getUTCFullYear();

@@ -135,23 +135,25 @@ export function UploadPanel({
 		onBusyChange?.(true);
 		setUploadNotice(null);
 		const altText = uploadAlt.trim();
-		try {
-			await mutate((csrfToken) => postUpload(selectedFile, altText, csrfToken));
-			setSelectedFile(null);
-			setUploadAlt("");
-			setFileError(null);
-			if (fileInputRef.current) fileInputRef.current.value = "";
-			setUploadNotice({ tone: "ok", text: "Uploaded. It’s saved as a draft asset." });
-			await onUploaded();
-		} catch {
-			setUploadNotice({
-				tone: "error",
-				text: "Upload failed. Use JPEG, PNG, WebP, AVIF, or PDF up to 20 MB, with alt text for images.",
+		await mutate((csrfToken) => postUpload(selectedFile, altText, csrfToken))
+			.then(async () => {
+				setSelectedFile(null);
+				setUploadAlt("");
+				setFileError(null);
+				if (fileInputRef.current) fileInputRef.current.value = "";
+				setUploadNotice({ tone: "ok", text: "Uploaded. It’s saved as a draft asset." });
+				await onUploaded();
+			})
+			.catch(() => {
+				setUploadNotice({
+					tone: "error",
+					text: "Upload failed. Use JPEG, PNG, WebP, AVIF, or PDF up to 20 MB, with alt text for images.",
+				});
+			})
+			.finally(() => {
+				setUploading(false);
+				onBusyChange?.(false);
 			});
-		} finally {
-			setUploading(false);
-			onBusyChange?.(false);
-		}
 	};
 
 	return (

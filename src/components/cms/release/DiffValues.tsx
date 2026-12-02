@@ -109,6 +109,7 @@ function splitEdges(text: string): [string, string, string] {
 function WordDiffText({ before, after }: { before: string; after: string }) {
 	const parts = diffWords(before, after);
 	const whitespaceChanged = isWhitespaceChange(before, after);
+	const occurrences = new Map<string, number>();
 	return (
 		<>
 			{whitespaceChanged ? (
@@ -116,19 +117,22 @@ function WordDiffText({ before, after }: { before: string; after: string }) {
 					Whitespace changed
 				</span>
 			) : null}
-			{parts.map((part, index) => {
-				if (part.kind === "same") return <span key={index}>{part.text}</span>;
-				const [lead, core, trail] = whitespaceChanged
-					? [
-							"",
-							<span className="font-mono text-muted-foreground">
-								{whitespaceMarkers(part.text)}
-							</span>,
-							"",
-						]
+			{parts.map((part) => {
+				const identity = JSON.stringify([part.kind, part.text]);
+				const occurrence = occurrences.get(identity) ?? 0;
+				occurrences.set(identity, occurrence + 1);
+				const key = `${identity}:${occurrence}`;
+				if (part.kind === "same") return <span key={key}>{part.text}</span>;
+				const [lead, changed, trail] = whitespaceChanged
+					? ["", part.text, ""]
 					: splitEdges(part.text);
+				const core = whitespaceChanged ? (
+					<span className="font-mono text-muted-foreground">{whitespaceMarkers(changed)}</span>
+				) : (
+					changed
+				);
 				return (
-					<span key={index}>
+					<span key={key}>
 						{lead}
 						{core ? (
 							part.kind === "del" ? (

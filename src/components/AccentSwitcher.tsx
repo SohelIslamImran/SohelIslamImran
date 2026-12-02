@@ -401,11 +401,13 @@ export function AccentSwitcher({ open, onOpenChange, className }: AccentSwitcher
 								onClick={(event) => {
 									if (transitioning || accent === option.id) return;
 									const source = event.currentTarget;
-									void applyAccent(option.id, source).then(() => {
-										if (source.isConnected && document.activeElement !== source) {
-											source.focus({ preventScroll: true });
-										}
-									});
+									void applyAccent(option.id, source)
+										.then(() => {
+											if (source.isConnected && document.activeElement !== source) {
+												source.focus({ preventScroll: true });
+											}
+										})
+										.catch((error: unknown) => console.error("Could not change the accent", error));
 								}}
 							>
 								<span

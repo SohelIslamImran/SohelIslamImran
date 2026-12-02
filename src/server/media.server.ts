@@ -39,8 +39,7 @@ export interface MediaLibraryResult {
 }
 
 export type UpdateMediaAltResult =
-	| { ok: true; id: string; alt: string; updatedAt: string }
-	| { ok: false; kind: "not-found" };
+	{ ok: true; id: string; alt: string; updatedAt: string } | { ok: false; kind: "not-found" };
 
 export class MediaStorageUnavailableError extends Error {}
 export class MediaUploadError extends Error {

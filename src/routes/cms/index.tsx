@@ -35,6 +35,7 @@ import type { AnalyticsCount } from "../../server/analytics.server";
 import type { AuditEventItem } from "../../server/cms-storage.server";
 
 export const Route = createFileRoute("/cms/")({
+	preloadStaleTime: 30_000,
 	loader: () => getAnalyticsOverview().catch(() => null),
 	pendingComponent: OverviewSkeleton,
 	component: CmsOverview,

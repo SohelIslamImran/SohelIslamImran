@@ -1,4 +1,11 @@
-import { useEffect, useRef, type CSSProperties, type HTMLAttributes, type Ref } from "react";
+import {
+	useCallback,
+	useEffect,
+	useRef,
+	type CSSProperties,
+	type HTMLAttributes,
+	type Ref,
+} from "react";
 import { isInViewport, prefersReducedMotion } from "./hooks";
 
 export type RevealTag =
@@ -113,15 +120,18 @@ export function Stagger({
 	...props
 }: StaggerProps) {
 	const elementRef = useRef<HTMLElement | null>(null);
-	const prepareRef = useRef((element: HTMLElement) => {
-		Array.from(element.children).forEach((child, index) => {
-			(child as HTMLElement).style.setProperty(
-				"--stagger-index",
-				String(Math.min(index, maxSteps)),
-			);
-		});
-	});
-	useRevealAttribute("data-stagger", elementRef, prepareRef.current);
+	const prepare = useCallback(
+		(element: HTMLElement) => {
+			Array.from(element.children).forEach((child, index) => {
+				(child as HTMLElement).style.setProperty(
+					"--stagger-index",
+					String(Math.min(index, maxSteps)),
+				);
+			});
+		},
+		[maxSteps],
+	);
+	useRevealAttribute("data-stagger", elementRef, prepare);
 	const Tag = as as "div";
 	return (
 		<Tag

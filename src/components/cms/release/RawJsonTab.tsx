@@ -153,39 +153,39 @@ export function RawJsonTab() {
 		if (!preview || stale || applying || busy || conflict) return;
 		fileRequest.current += 1;
 		setApplying(true);
-		try {
-			const result = await store.importDraft(preview.content, preview.reviewedDraft);
-			switch (result.status) {
-				case "saved":
-					focusResult.current = true;
-					setImportState({
-						kind: "applied",
-						fileName: preview.fileName,
-						revision: result.revision,
-					});
-					break;
-				case "invalid": {
-					const validation = validatePortfolioContent(preview.content);
-					focusResult.current = true;
-					setImportState({
-						kind: "error",
-						message: "Validation failed.",
-						issues: validation.ok ? [] : validation.issues.slice(0, 20),
-					});
-					break;
+		await store
+			.importDraft(preview.content, preview.reviewedDraft)
+			.then((result) => {
+				switch (result.status) {
+					case "saved":
+						focusResult.current = true;
+						setImportState({
+							kind: "applied",
+							fileName: preview.fileName,
+							revision: result.revision,
+						});
+						break;
+					case "invalid": {
+						const validation = validatePortfolioContent(preview.content);
+						focusResult.current = true;
+						setImportState({
+							kind: "error",
+							message: "Validation failed.",
+							issues: validation.ok ? [] : validation.issues.slice(0, 20),
+						});
+						break;
+					}
+					case "blocked":
+					case "conflict":
+						setImportState({ ...preview, problem: "conflict" });
+						break;
+					case "stale":
+					case "failed":
+						setImportState({ ...preview, problem: result.status });
+						break;
 				}
-				case "blocked":
-				case "conflict":
-					setImportState({ ...preview, problem: "conflict" });
-					break;
-				case "stale":
-				case "failed":
-					setImportState({ ...preview, problem: result.status });
-					break;
-			}
-		} finally {
-			setApplying(false);
-		}
+			})
+			.finally(() => setApplying(false));
 	};
 
 	return (

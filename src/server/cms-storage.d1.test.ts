@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { INITIAL_PORTFOLIO_CONTENT } from "../content/initial";
 import { createTestD1, type TestD1 } from "../test-support/d1";
 import { CONTENT_SCHEMA_VERSION } from "../types/content";
@@ -299,6 +299,7 @@ it("acknowledges a retried publication without a second history row or event", a
 	const input = { expectedDraftRevision: 2, actor };
 	const first = await publishDraft(env, input);
 	expect(first).toMatchObject({ ok: true, status: "published", revision: 2 });
+	if (!first.ok) throw new Error("Expected the first publication to succeed");
 	expect(await publishDraft(env, input)).toEqual({ ...first, status: "already-published" });
 	expect(
 		(await listRevisions(env, { kind: "published" })).items.filter(

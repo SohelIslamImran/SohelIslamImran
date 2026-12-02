@@ -13,3 +13,6 @@ worker-configuration.d.ts
 
 !.dev.vars.example
 !.env.example
+
+# CI test manifests and measured timings
+/.ci/

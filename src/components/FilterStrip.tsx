@@ -90,9 +90,10 @@ export function FilterStrip<T extends string>({
 		if (nextIndex === index) return;
 		event.preventDefault();
 		event.stopPropagation();
-		stripRef.current
-			?.querySelectorAll<HTMLButtonElement>('[data-slot="toggle-group-item"]')
-			[nextIndex]?.focus({ preventScroll: true });
+		const controls = stripRef.current?.querySelectorAll<HTMLButtonElement>(
+			'[data-slot="toggle-group-item"]',
+		);
+		controls?.[nextIndex]?.focus({ preventScroll: true });
 		onChange(options[nextIndex]);
 	};
 

@@ -145,7 +145,7 @@ export function FieldFrame({
 	const labelNode = (
 		<LabelTag
 			id={`${id}-label`}
-			{...(asGroup ? {} : { htmlFor: id })}
+			{...(asGroup ? undefined : { htmlFor: id })}
 			className={cn("cms-field-label", labelHidden && "sr-only")}
 		>
 			{label}

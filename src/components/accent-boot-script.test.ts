@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { accentIds, accentBootScript, themeColors, themeModes } from "./AccentSwitcher";
 
 // The switcher's UI imports use the app's "@/" alias, which vitest does not set up.

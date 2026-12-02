@@ -92,8 +92,7 @@ export function InputShell({
 }
 
 type InputActionProps = { label: string; children: ReactNode } & (
-	| { href: string }
-	| ({ href?: never } & ComponentPropsWithoutRef<"button">)
+	{ href: string } | ({ href?: never } & ComponentPropsWithoutRef<"button">)
 );
 
 export function InputAction({ label, children, ...props }: InputActionProps) {

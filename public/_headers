@@ -3,5 +3,9 @@
 /offline.html
   Cache-Control: no-cache
   X-Robots-Tag: noindex
+/offline
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex
+  X-Portfolio-Offline-Fallback: 1
 /site.webmanifest
   Cache-Control: no-cache

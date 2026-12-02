@@ -146,24 +146,26 @@ function HistoryRoute() {
 			setLoadingMore(false);
 			setListError(null);
 			setPageError(false);
-			try {
-				const result = await fetchList({
-					data: { kind: kindFilter === "all" ? undefined : kindFilter, limit: 30 },
+			await fetchList({
+				data: { kind: kindFilter === "all" ? undefined : kindFilter, limit: 30 },
+			})
+				.then((result) => {
+					if (request !== listRequest.current) return;
+					setItems(result.items);
+					setNextBefore(result.nextBefore);
+					const visible = visibleRevisions(result.items, kindFilter);
+					setDefaultRow(
+						(previous) =>
+							visible.find((row) => row.id === previous?.id) ??
+							defaultRevision(visible, store.getState()),
+					);
+				})
+				.catch(() => {
+					if (request === listRequest.current) setListError("Could not load revision history.");
+				})
+				.finally(() => {
+					if (request === listRequest.current) setLoadingList(false);
 				});
-				if (request !== listRequest.current) return;
-				setItems(result.items);
-				setNextBefore(result.nextBefore);
-				const visible = visibleRevisions(result.items, kindFilter);
-				setDefaultRow(
-					(previous) =>
-						visible.find((row) => row.id === previous?.id) ??
-						defaultRevision(visible, store.getState()),
-				);
-			} catch {
-				if (request === listRequest.current) setListError("Could not load revision history.");
-			} finally {
-				if (request === listRequest.current) setLoadingList(false);
-			}
 		},
 		[fetchList, store],
 	);
@@ -232,26 +234,28 @@ function HistoryRoute() {
 		if (nextBefore === null || loadingList || loadingMore) return;
 		const request = listRequest.current;
 		setLoadingMore(true);
-		try {
-			const result = await fetchList({
-				data: {
-					kind: filter === "all" ? undefined : filter,
-					limit: 30,
-					before: nextBefore,
-				},
+		await fetchList({
+			data: {
+				kind: filter === "all" ? undefined : filter,
+				limit: 30,
+				before: nextBefore,
+			},
+		})
+			.then((result) => {
+				if (request !== listRequest.current) return;
+				setItems((prev) => [...prev, ...result.items]);
+				setNextBefore(result.nextBefore);
+				setPageError(false);
+				if (result.nextBefore === null && document.activeElement === olderButton.current) {
+					timelineRef.current?.focus({ preventScroll: true });
+				}
+			})
+			.catch(() => {
+				if (request === listRequest.current) setPageError(true);
+			})
+			.finally(() => {
+				if (request === listRequest.current) setLoadingMore(false);
 			});
-			if (request !== listRequest.current) return;
-			setItems((prev) => [...prev, ...result.items]);
-			setNextBefore(result.nextBefore);
-			setPageError(false);
-			if (result.nextBefore === null && document.activeElement === olderButton.current) {
-				timelineRef.current?.focus({ preventScroll: true });
-			}
-		} catch {
-			if (request === listRequest.current) setPageError(true);
-		} finally {
-			if (request === listRequest.current) setLoadingMore(false);
-		}
 	};
 
 	const focusInspector = useCallback(() => {

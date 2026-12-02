@@ -349,12 +349,11 @@ export function CollectionEditor<T extends { id: string }>({
 			// Router navigation may settle before React commits the next pane.
 			const ready = () =>
 				document.querySelector(`[id="${CSS.escape(detailHeadingId(id))}"]:not([inert] *)`);
-			let attempts = 12;
-			const wait = () => {
+			const wait = (attempts: number) => {
 				if (ready()) callback();
-				else if (attempts-- > 0) requestAnimationFrame(wait);
+				else if (attempts > 0) requestAnimationFrame(() => wait(attempts - 1));
 			};
-			requestAnimationFrame(wait);
+			requestAnimationFrame(() => wait(12));
 		},
 		[detailHeadingId],
 	);
@@ -1226,11 +1225,7 @@ function ProfileSlugField({
 				if (pending || slug === id || taken || slug.length > 80 || !PUBLIC_SLUG_PATTERN.test(slug))
 					return;
 				setPending(true);
-				try {
-					await onRename(slug);
-				} finally {
-					setPending(false);
-				}
+				await onRename(slug).finally(() => setPending(false));
 			}}
 		>
 			<label htmlFor={inputId} className="cms-field-label">

@@ -49,6 +49,7 @@ const ranges = [
 export const Route = createFileRoute("/cms/analytics")({
 	validateSearch: analyticsSearch,
 	loaderDeps: ({ search: { range } }) => ({ range }),
+	preloadStaleTime: 30_000,
 	loader: async ({ deps }) => {
 		const summary = await getAnalyticsSummary({ data: deps }).catch(() => null);
 		const overview =

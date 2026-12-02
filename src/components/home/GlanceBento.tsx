@@ -1,3 +1,4 @@
+import { withListKeys } from "../list-keys";
 import type { ReactNode } from "react";
 import type {
 	CapabilityContent,
@@ -221,8 +222,8 @@ function OpenSourceTile({
 				</p>
 				{metrics.length > 0 ? (
 					<dl className="m-0 mt-6 grid grid-cols-2 gap-x-5 gap-y-5">
-						{metrics.map((metric, index) => (
-							<div key={`${metric.label}-${index}`} className="min-w-0">
+						{withListKeys(metrics, (metric) => metric.label).map(({ item: metric, key }) => (
+							<div key={key} className="min-w-0">
 								<dd className="m-0 text-[clamp(1.5rem,2.4vw,2rem)] leading-none font-[620] tracking-[-0.04em] text-foreground">
 									<CountUp value={metric.value.trim() || "—"} />
 								</dd>
@@ -398,18 +399,20 @@ export function GlanceBento({
 							otherMetrics.length === 1 && "grid-cols-1",
 						)}
 					>
-						{otherMetrics.map((metric, index) => (
-							<MetricTile
-								key={`${metric.label}-${index}`}
-								metric={metric}
-								className={cn(
-									otherMetrics.length % 2 === 1 &&
-										index === otherMetrics.length - 1 &&
-										otherMetrics.length > 1 &&
-										"col-span-2",
-								)}
-							/>
-						))}
+						{withListKeys(otherMetrics, (metric) => metric.label).map(
+							({ item: metric, key }, index) => (
+								<MetricTile
+									key={key}
+									metric={metric}
+									className={cn(
+										otherMetrics.length % 2 === 1 &&
+											index === otherMetrics.length - 1 &&
+											otherMetrics.length > 1 &&
+											"col-span-2",
+									)}
+								/>
+							),
+						)}
 					</div>
 				) : null}
 				<RemoteTile experience={experience} className="md:col-span-2 lg:col-span-5" />

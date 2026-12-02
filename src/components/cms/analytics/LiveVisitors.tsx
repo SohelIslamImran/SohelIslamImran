@@ -57,27 +57,31 @@ export function LiveVisitorsProvider({ children }: { children: ReactNode }) {
 		async function poll() {
 			if (polling || document.visibilityState !== "visible") return;
 			polling = true;
-			try {
-				pending.current ??= query().finally(() => {
+			if (!pending.current) {
+				pending.current = query().finally(() => {
 					pending.current = null;
 				});
-				const raw = await pending.current;
-				if (!isValidLiveVisitors(raw)) {
-					if (!stopped) setFailed(true);
-					return;
-				}
-				if (!stopped) {
-					setFailed(false);
-					setData({ live: raw });
-				}
-			} catch {
-				if (!stopped) setFailed(true);
-			} finally {
-				polling = false;
-				if (!stopped && document.visibilityState === "visible") {
-					timer = window.setTimeout(poll, POLL_MS);
-				}
 			}
+			return pending.current
+				.then((raw) => {
+					if (!isValidLiveVisitors(raw)) {
+						if (!stopped) setFailed(true);
+						return;
+					}
+					if (!stopped) {
+						setFailed(false);
+						setData({ live: raw });
+					}
+				})
+				.catch(() => {
+					if (!stopped) setFailed(true);
+				})
+				.finally(() => {
+					polling = false;
+					if (!stopped && document.visibilityState === "visible") {
+						timer = window.setTimeout(poll, POLL_MS);
+					}
+				});
 		}
 
 		function onVisibility() {

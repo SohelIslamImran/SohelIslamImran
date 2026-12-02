@@ -1,3 +1,4 @@
+import "@/styles/cms-entry.css";
 import { Link } from "@tanstack/react-router";
 import { cn } from "../../../lib/utils";
 import { useSystemThemeSync } from "../../AccentSwitcher";

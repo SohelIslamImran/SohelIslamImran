@@ -4,7 +4,7 @@ let observing = false;
 
 export function observeVitals(path: string, maySend: () => boolean) {
 	const release = import.meta.env.VITE_RELEASE;
-	if (observing || !/^[a-f0-9]{40}$/u.test(release)) return;
+	if (observing || !release || !/^[a-f0-9]{40}$/u.test(release)) return;
 	observing = true;
 	const route = path.startsWith("/work/") ? "/work/$slug" : path;
 	const targets = new Set(["input", "button", "a", "img", "h1"]);

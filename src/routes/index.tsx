@@ -7,13 +7,12 @@ import { ContactSection } from "../components/home/ContactSection";
 import { GlanceBento } from "../components/home/GlanceBento";
 import { HomeHero } from "../components/home/HomeHero";
 import { PageShell } from "../components/ui/portfolio";
-import { getPublishedContent, publicContentFreshnessMs } from "../server/content";
+import { getPublishedContent } from "../server/content";
 import { PERSON_ID, pageHead } from "../lib/seo";
 import { mediaHref } from "../lib/media";
 
 export const Route = createFileRoute("/")({
-	staleTime: publicContentFreshnessMs,
-	loader: getPublishedContent,
+	loader: ({ context }) => getPublishedContent(context.queryClient),
 	head: ({ loaderData }) => {
 		if (!loaderData) return {};
 		const name = loaderData.identity.name.trim() || "Sohel Islam Imran";

@@ -2,51 +2,92 @@ name: Portfolio checks
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main]
+
+concurrency:
+  group: portfolio-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
-  validate:
-    runs-on: ubuntu-latest
+  static:
+    name: Static checks
+    runs-on: ${{ vars.PORTFOLIO_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v7
+          filter: blob:none
+      - uses: ./.github/actions/bootstrap
+      - run: timeout 35s bun scripts/ci/checks.ts
+
+  doctor:
+    name: React Doctor
+    runs-on: ${{ vars.PORTFOLIO_RUNNER || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@v7
         with:
-          node-version: 24
-      - run: npm install --global "bun@${BUN_VERSION}"
+          filter: blob:none
+          fetch-depth: 0
+      - uses: ./.github/actions/bootstrap
+      - run: |
+          if [[ -z "$PR_BASE" ]]; then
+            PR_BASE="$(git merge-base HEAD origin/main)"
+            if [[ "$PR_BASE" == "$(git rev-parse HEAD)" ]]; then
+              PR_BASE="$(git rev-parse HEAD^)"
+            fi
+          fi
+          timeout 35s bun run react-doctor --scope changed --base "$PR_BASE" --blocking warning --no-score --no-supply-chain --yes
         env:
-          BUN_VERSION: 1.4.5-canary.20261201.1
-      - run: bun ci
-      - run: bun lint
-      - run: bun fmt --check
-      - run: bun check
-      - run: bun run typecheck
-      - run: bun run test
-      - if: github.event_name == 'pull_request'
-        run: bun run react-doctor --scope changed --base "$PR_BASE" --blocking warning --no-score --no-supply-chain --yes
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+
+  tests:
+    name: Bun tests (${{ matrix.suite }})
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(github.event_name == 'pull_request' && (vars.PORTFOLIO_MERGE_QUEUE == 'enabled' && '["selected"]' || '["selected","full"]') || '["full"]') }}
+    runs-on: ${{ vars.PORTFOLIO_RUNNER || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          filter: blob:none
+          fetch-depth: 0
+      - uses: ./.github/actions/bootstrap
+      - uses: actions/cache/restore@v5
+        with:
+          path: .ci/main.json
+          key: portfolio-test-timings-${{ runner.os }}-${{ github.sha }}
+          restore-keys: portfolio-test-timings-${{ runner.os }}-
+      - run: timeout 35s bun scripts/ci/tests.ts
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-      - run: bun run build
-      - run: bun run playwright install --with-deps chromium
-      - run: bun run db:migrate
-      - name: Replay public routes and check Brotli budgets
-        run: |
-          bun run preview --host 127.0.0.1 --port 4173 --strictPort &
-          preview=$!
-          trap 'kill "$preview"' EXIT
-          for attempt in {1..30}; do
-            if curl --fail --silent "$PREVIEW_URL" > /dev/null; then break; fi
-            sleep 1
-          done
-          bun run test:pwa
-          bun run perf
+          PR_BASE: ${{ matrix.suite == 'selected' && github.event.pull_request.base.sha || '' }}
+      - if: github.event_name == 'push' && github.ref_name == 'main'
+        shell: bash
+        run: cp .ci/observed.json .ci/main.json
+      - if: github.event_name == 'push' && github.ref_name == 'main'
+        uses: actions/cache/save@v5
+        with:
+          path: .ci/main.json
+          key: portfolio-test-timings-${{ runner.os }}-${{ github.sha }}
+
+  production:
+    name: Production build and browser checks
+    runs-on: ${{ vars.PORTFOLIO_RUNNER || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          filter: blob:none
+      - uses: ./.github/actions/bootstrap
+        with:
+          browser: "true"
+      - run: timeout 35s bash scripts/ci/production.sh
         env:
           PREVIEW_URL: http://127.0.0.1:4173
+          PERF_RUNS: "1"
           PERF_TRACE: cold-entry.zip
       - uses: actions/upload-artifact@v7
         if: always()

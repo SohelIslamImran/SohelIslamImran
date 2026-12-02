@@ -1,7 +1,5 @@
 import {
 	createContext,
-	lazy,
-	Suspense,
 	useCallback,
 	useContext,
 	useEffect,
@@ -13,7 +11,8 @@ import {
 } from "react";
 import { XrayEasterEgg } from "./xray";
 
-const CommandPalette = lazy(() => import("./CommandPalette"));
+type PaletteComponent = typeof import("./CommandPalette").default;
+const loadPalette = () => import("./CommandPalette");
 
 interface CommandPaletteContextValue {
 	open: () => void;
@@ -47,16 +46,29 @@ function isEditableTarget(target: EventTarget | null): boolean {
  */
 export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 	const [isOpen, setIsOpen] = useState(false);
-	const [hasOpened, setHasOpened] = useState(false);
+	const [Palette, setPalette] = useState<PaletteComponent | null>(null);
+	const loading = useRef(false);
 	const returnFocusRef = useRef<HTMLElement | null>(null);
 
 	const open = useCallback(() => {
 		const active = document.activeElement;
 		returnFocusRef.current =
 			active instanceof HTMLElement && active !== document.body ? active : null;
-		setHasOpened(true);
 		setIsOpen(true);
-	}, []);
+		if (Palette || loading.current) return;
+		loading.current = true;
+		void loadPalette().then(
+			({ default: component }) => {
+				loading.current = false;
+				setPalette(() => component);
+			},
+			() => {
+				loading.current = false;
+				setIsOpen(false);
+				returnFocusRef.current?.focus({ preventScroll: true });
+			},
+		);
+	}, [Palette]);
 	const close = useCallback(() => setIsOpen(false), []);
 	const toggle = useCallback(() => {
 		if (isOpen) setIsOpen(false);
@@ -94,10 +106,8 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 	return (
 		<CommandPaletteContext.Provider value={value}>
 			{children}
-			{hasOpened && (
-				<Suspense fallback={null}>
-					<CommandPalette open={isOpen} onOpenChange={setIsOpen} returnFocusRef={returnFocusRef} />
-				</Suspense>
+			{Palette && (
+				<Palette open={isOpen} onOpenChange={setIsOpen} returnFocusRef={returnFocusRef} />
 			)}
 			<XrayEasterEgg />
 		</CommandPaletteContext.Provider>

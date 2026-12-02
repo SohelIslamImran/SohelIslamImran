@@ -400,10 +400,10 @@ function readMedia(value: unknown, path: string, issues: ValidationIssue[]): Med
 			allowEmpty: true,
 			maxLength: 240,
 		}),
-		...(mimeType === undefined ? {} : { mimeType }),
-		...(width === undefined ? {} : { width }),
-		...(height === undefined ? {} : { height }),
-		...(bytes === undefined ? {} : { bytes }),
+		...(mimeType === undefined ? undefined : { mimeType }),
+		...(width === undefined ? undefined : { width }),
+		...(height === undefined ? undefined : { height }),
+		...(bytes === undefined ? undefined : { bytes }),
 	};
 }
 
@@ -447,7 +447,7 @@ function readSite(value: unknown, issues: ValidationIssue[], stored: boolean): S
 			allowEmpty: true,
 			maxLength: 320,
 		}),
-		...(url.length === 0 ? {} : { url }),
+		...(url.length === 0 ? undefined : { url }),
 		locale: readRequiredString(object, "locale", "site.locale", issues, { maxLength: 32 }),
 		theme: readRequiredString(object, "theme", "site.theme", issues, { maxLength: 64 }),
 	};
@@ -513,7 +513,7 @@ function readIdentity(value: unknown, issues: ValidationIssue[]): IdentityConten
 			maxLength: 240,
 		}),
 		email,
-		...(avatar === undefined ? {} : { avatar }),
+		...(avatar === undefined ? undefined : { avatar }),
 	};
 }
 
@@ -596,7 +596,7 @@ function readExperienceItem(
 			allowEmpty: true,
 			maxLength: 120,
 		}),
-		...(location === undefined ? {} : { location }),
+		...(location === undefined ? undefined : { location }),
 		summary: readRequiredString(object, "summary", `${path}.summary`, issues, {
 			allowEmpty: true,
 			maxLength: 1_200,
@@ -605,8 +605,8 @@ function readExperienceItem(
 			maxLength: 600,
 		}),
 		technologies: readStringArray(object, "technologies", `${path}.technologies`, issues),
-		...(current === undefined ? {} : { current }),
-		...(href.length === 0 ? {} : { href }),
+		...(current === undefined ? undefined : { current }),
+		...(href.length === 0 ? undefined : { href }),
 	};
 }
 
@@ -699,11 +699,11 @@ function readProjectItem(value: unknown, path: string, issues: ValidationIssue[]
 		highlights: readStringArray(object, "highlights", `${path}.highlights`, issues, {
 			maxLength: 600,
 		}),
-		...(metrics === undefined ? {} : { metrics }),
-		...(href.length === 0 ? {} : { href }),
-		...(repository.length === 0 ? {} : { repository }),
-		...(cover === undefined ? {} : { cover }),
-		...(featured === undefined ? {} : { featured }),
+		...(metrics === undefined ? undefined : { metrics }),
+		...(href.length === 0 ? undefined : { href }),
+		...(repository.length === 0 ? undefined : { repository }),
+		...(cover === undefined ? undefined : { cover }),
+		...(featured === undefined ? undefined : { featured }),
 	};
 }
 
@@ -787,8 +787,8 @@ function readTestimonialItem(
 			allowEmpty: true,
 			maxLength: 240,
 		}),
-		...(date === undefined ? {} : { date }),
-		...(href.length === 0 ? {} : { href }),
+		...(date === undefined ? undefined : { date }),
+		...(href.length === 0 ? undefined : { href }),
 	};
 }
 
@@ -831,7 +831,7 @@ function readCredentialItem(
 			allowEmpty: true,
 			maxLength: 80,
 		}),
-		...(href.length === 0 ? {} : { href }),
+		...(href.length === 0 ? undefined : { href }),
 	};
 }
 
@@ -933,7 +933,7 @@ function readContact(value: unknown, issues: ValidationIssue[]): ContactContent 
 			maxLength: 1_200,
 		}),
 		email,
-		...(responseTime === undefined ? {} : { responseTime }),
+		...(responseTime === undefined ? undefined : { responseTime }),
 		links: readLinkArray(object, "links", "contact.links", issues),
 	};
 }
@@ -959,7 +959,7 @@ function readSocialItem(
 		}),
 		label: readRequiredString(object, "label", `${path}.label`, issues, { maxLength: 160 }),
 		href: readHref(object, "href", `${path}.href`, issues),
-		...(handle === undefined ? {} : { handle }),
+		...(handle === undefined ? undefined : { handle }),
 	};
 }
 
@@ -1043,10 +1043,10 @@ function readProfileLinkItem(
 			maxLength: 240,
 		}),
 		href,
-		...(handle === undefined ? {} : { handle }),
-		...(description === undefined ? {} : { description }),
-		...(kind === undefined ? {} : { kind }),
-		...(featured === undefined ? {} : { featured }),
+		...(handle === undefined ? undefined : { handle }),
+		...(description === undefined ? undefined : { description }),
+		...(kind === undefined ? undefined : { kind }),
+		...(featured === undefined ? undefined : { featured }),
 	};
 }
 
@@ -1096,8 +1096,8 @@ function readResume(value: unknown, issues: ValidationIssue[]): ResumeContent {
 	return {
 		label: readRequiredString(object, "label", "resume.label", issues, { maxLength: 120 }),
 		href: readHref(object, "href", "resume.href", issues),
-		...(updatedAt === undefined ? {} : { updatedAt }),
-		...(summary === undefined ? {} : { summary }),
+		...(updatedAt === undefined ? undefined : { updatedAt }),
+		...(summary === undefined ? undefined : { summary }),
 	};
 }
 
@@ -1126,7 +1126,7 @@ function readStoryChapter(
 			maxItems: 20,
 			maxLength: 4_000,
 		}),
-		...(artifact === undefined ? {} : { artifact }),
+		...(artifact === undefined ? undefined : { artifact }),
 	};
 }
 
@@ -1235,8 +1235,8 @@ function readTravelEntry(
 			allowEmpty: true,
 			maxLength: 2_400,
 		}),
-		...(latitude === undefined ? {} : { latitude }),
-		...(longitude === undefined ? {} : { longitude }),
+		...(latitude === undefined ? undefined : { latitude }),
+		...(longitude === undefined ? undefined : { longitude }),
 		visibility,
 		mediaIds: readStringArray(object, "mediaIds", `${path}.mediaIds`, issues, {
 			maxItems: 30,

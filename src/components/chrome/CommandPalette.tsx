@@ -107,7 +107,7 @@ interface PaletteItem {
 	/** The "Run in the terminal" row. */
 	command?: boolean;
 	/** `origin` is the option element, used for the appearance reveal. */
-	run: (origin?: Element | null) => void;
+	run?: (origin?: Element | null) => void;
 }
 
 function hostOf(href: string): string | undefined {
@@ -132,14 +132,17 @@ export default function CommandPalette({
 	const navigate = useNavigate();
 	const router = useRouter();
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
-	const [hasOpened, setHasOpened] = useState(false);
-	const { content, status } = usePublicContent(hasOpened);
+	const { content, status } = usePublicContent(true);
 	const appearance = useAppearance();
 	const { status: copyStatus, copy } = useCopyToClipboard();
-	const [query, setQuery] = useState("");
+	const [activeId, setActiveId] = useState<string | null>(null);
+	const [query, setQueryValue] = useState("");
+	const setQuery = useCallback((value: string) => {
+		setQueryValue(value);
+		setActiveId(null);
+	}, []);
 	const [mode, setMode] = useState<"search" | "terminal">("search");
 	const [log, setLog] = useState<TerminalEntry[]>([]);
-	const [activeId, setActiveId] = useState<string | null>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
 	const listRef = useRef<HTMLDivElement>(null);
 	const logRef = useRef<HTMLDivElement>(null);
@@ -153,7 +156,6 @@ export default function CommandPalette({
 
 	useEffect(() => {
 		if (!open) return;
-		setHasOpened(true);
 		movedFocusByNavigation.current = false;
 	}, [open]);
 
@@ -176,23 +178,26 @@ export default function CommandPalette({
 		[appearance.accent, appearance.theme, content],
 	);
 
-	const enterTerminal = useCallback((initial = "") => {
-		setMode("terminal");
-		setQuery(initial);
-		historyCursor.current = -1;
-		setLog((current) =>
-			current.length
-				? current
-				: [entry("muted", "Type help to see the commands. Esc goes back to search.")],
-		);
-		inputRef.current?.focus({ preventScroll: true });
-	}, []);
+	const enterTerminal = useCallback(
+		(initial = "") => {
+			setMode("terminal");
+			setQuery(initial);
+			historyCursor.current = -1;
+			setLog((current) =>
+				current.length
+					? current
+					: [entry("muted", "Type help to see the commands. Esc goes back to search.")],
+			);
+			inputRef.current?.focus({ preventScroll: true });
+		},
+		[setQuery],
+	);
 
 	const leaveTerminal = useCallback(() => {
 		setMode("search");
 		setQuery("");
 		inputRef.current?.focus({ preventScroll: true });
-	}, []);
+	}, [setQuery]);
 
 	const executeTerminal = (raw: string) => {
 		const input = normalizeTerminalInput(raw);
@@ -416,7 +421,6 @@ export default function CommandPalette({
 				keywords: "terminal shell cli command console prompt",
 				icon: <TerminalIcon />,
 				stayOpen: true,
-				run: () => enterTerminal(),
 			},
 		];
 		if (email) {
@@ -433,7 +437,7 @@ export default function CommandPalette({
 		}
 
 		return [...pages, ...projects, ...links, ...appearanceItems, ...actions];
-	}, [appearance, content, copy, copyStatus, email, enterTerminal, navigate, pathname, router]);
+	}, [appearance, content, copy, copyStatus, email, navigate, pathname, router]);
 
 	const commandName = terminal ? null : matchTerminalCommand(query);
 
@@ -469,7 +473,6 @@ export default function CommandPalette({
 						icon: <ReturnIcon />,
 						stayOpen: true,
 						command: true,
-						run: () => executeTerminal(query),
 					},
 				]
 			: [];
@@ -485,7 +488,6 @@ export default function CommandPalette({
 				items: results.filter((item) => item.group === group),
 			}))
 			.filter((section) => section.items.length > 0);
-		// executeTerminal is recreated each render; the query drives this list.
 	}, [commandName, query, results]);
 	const flat = useMemo(() => grouped.flatMap((section) => section.items), [grouped]);
 	// Changes whenever the rendered rows do (a new query, or remote results
@@ -503,7 +505,6 @@ export default function CommandPalette({
 	const activeItem = terminal ? undefined : flat[activeIndex];
 
 	useEffect(() => {
-		setActiveId(flat[0]?.id ?? null);
 		listRef.current?.scrollTo({ top: 0 });
 		// Reset to the best match whenever the query (not the item list) changes.
 	}, [query, mode]);
@@ -522,7 +523,9 @@ export default function CommandPalette({
 			return;
 		}
 		movedFocusByNavigation.current = Boolean(item.navigates);
-		item.run(origin ?? document.getElementById(`${optionPrefix}-${item.id}`));
+		if (item.id === "action-terminal") enterTerminal();
+		else if (item.id === "action-copy-email") void copy(email);
+		else item.run?.(origin ?? document.getElementById(`${optionPrefix}-${item.id}`));
 		if (!item.stayOpen) onOpenChange(false);
 	};
 

@@ -97,13 +97,12 @@ The root uses `MotionConfig reducedMotion="user"`. Tailwind v4 transform utiliti
 Run all four checks before handoff:
 
 ```sh
-bun run typecheck
-bun run check
-bun run test
+bun scripts/ci/checks.ts
+bun scripts/ci/tests.ts
 bun run build
 ```
 
-`bun run check` runs Oxlint and Oxfmt. These checks do not replace browser QA or a remote Cloudflare status review.
+The static command runs native Bun lint, formatting, and TypeScript checks in parallel.
 
 ### Renderer and performance
 
@@ -139,7 +138,9 @@ opt-out and Do Not Track apply. Review each release's field p75 against LCP
 ≤ 2.5 s, INP ≤ 200 ms, and CLS ≤ 0.1. The separate warm-navigation target
 is ≤ 200 ms in the browser replay.
 
-Public route loaders share the hydrated published snapshot for 30 seconds.
+Public route loaders share a TanStack Query snapshot with a 30-second stale
+time. Each Start router owns its QueryClient. The browser seeds the query from
+SSR loader data so the portfolio is serialized once.
 TanStack Router retains route-specific loader results and revalidates stale
 matches in the background. Reconnect invalidates the public snapshot and
 matches. Returning to a stale tab or restoring it from the browser back-forward
@@ -154,3 +155,25 @@ on a Workers Cache binding or a global purge. The service worker keeps a standal
 
 Run `bun run test:pwa` against the production preview to check installation,
 keyboard navigation from the hydrated snapshot, offline fallback, and recovery.
+
+
+### CI execution
+
+The workflow checks types, lint, and formatting in one job while the test,
+React Doctor, and production jobs run independently. The production job builds
+once and reuses the same preview for the PWA and browser-budget checks. Native
+Bun test workers use module isolation, randomized execution, and the timings
+recorded by the most recent main run. One CI shard uses all four hosted Linux
+cores. Each file in the shard must appear in the observed timing record.
+
+On a PR, selection follows the reverse graph of static source imports. Lockfile,
+dependency, configuration, CSS, deletion, and unknown runtime changes run
+everything. Documentation-only changes select no unit tests. The full check
+still runs on every PR for repositories without a merge queue. Only set
+`PORTFOLIO_MERGE_QUEUE=enabled` after configuring a queue that requires the
+full test check on merge-group commits.
+
+Install the project hk hooks with `hk install` using the pinned Bun on your
+PATH. Pre-commit formats and lints staged files. Pre-push shares the static
+and full unit-test commands with CI. Production browser and deployment-runtime
+checks run on the Linux runner.

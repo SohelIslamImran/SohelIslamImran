@@ -128,20 +128,24 @@ function ActivityRoute() {
 			setAnnouncement("");
 			setError(null);
 			setMoreError(false);
-			try {
-				const result = await fetchEvents({
-					data: { limit: PAGE_SIZE, kind: kind === "all" ? undefined : kind },
+			await fetchEvents({
+				data: { limit: PAGE_SIZE, kind: kind === "all" ? undefined : kind },
+			})
+				.then((result) => {
+					if (current !== request.current) return;
+					setEvents(result.items);
+					const count = result.items.length;
+					setAnnouncement(
+						count === 0 ? "No events" : `${count} ${count === 1 ? "event" : "events"}`,
+					);
+					setNextBefore(result.nextBefore);
+				})
+				.catch(() => {
+					if (current === request.current) setError("Could not load activity events.");
+				})
+				.finally(() => {
+					if (current === request.current) setLoading(false);
 				});
-				if (current !== request.current) return;
-				setEvents(result.items);
-				const count = result.items.length;
-				setAnnouncement(count === 0 ? "No events" : `${count} ${count === 1 ? "event" : "events"}`);
-				setNextBefore(result.nextBefore);
-			} catch {
-				if (current === request.current) setError("Could not load activity events.");
-			} finally {
-				if (current === request.current) setLoading(false);
-			}
 		},
 		[fetchEvents],
 	);
@@ -163,22 +167,24 @@ function ActivityRoute() {
 		const current = request.current;
 		setLoadingMore(true);
 		setMoreError(false);
-		try {
-			const result = await fetchEvents({
-				data: {
-					limit: PAGE_SIZE,
-					before: nextBefore,
-					kind: filter === "all" ? undefined : filter,
-				},
+		await fetchEvents({
+			data: {
+				limit: PAGE_SIZE,
+				before: nextBefore,
+				kind: filter === "all" ? undefined : filter,
+			},
+		})
+			.then((result) => {
+				if (current !== request.current) return;
+				setEvents((prev) => [...prev, ...result.items]);
+				setNextBefore(result.nextBefore);
+			})
+			.catch(() => {
+				if (current === request.current) setMoreError(true);
+			})
+			.finally(() => {
+				if (current === request.current) setLoadingMore(false);
 			});
-			if (current !== request.current) return;
-			setEvents((prev) => [...prev, ...result.items]);
-			setNextBefore(result.nextBefore);
-		} catch {
-			if (current === request.current) setMoreError(true);
-		} finally {
-			if (current === request.current) setLoadingMore(false);
-		}
 	};
 
 	const visible = events;

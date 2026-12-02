@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/query-core";
 import type { PortfolioContent, ProfileLinkContent } from "../types/content";
 import { getPublishedContent as getPublishedFromServer } from "./cms.functions";
 
@@ -12,36 +13,24 @@ export const publicContentRouteIds: ReadonlySet<string> = new Set([
 	"/field-notes",
 ]);
 
-let browserContent: { expires: number; promise: Promise<PortfolioContent> } | undefined;
+export const publishedContentQuery = {
+	queryKey: ["portfolio", "published"] as const,
+	queryFn: ({ signal }: { signal: AbortSignal }) => getPublishedFromServer({ signal }),
+	staleTime: publicContentFreshnessMs,
+	networkMode: "always" as const,
+	retry: false,
+};
 
-export function seedPublishedContent(content: PortfolioContent) {
-	browserContent ??= {
-		expires: Date.now() + publicContentFreshnessMs,
-		promise: Promise.resolve(content),
-	};
+export function getPublishedContent(queryClient: QueryClient): Promise<PortfolioContent> {
+	const cached = queryClient.getQueryData<PortfolioContent>(publishedContentQuery.queryKey);
+	if (cached && typeof navigator !== "undefined" && navigator.onLine === false) {
+		return Promise.resolve(cached);
+	}
+	return queryClient.fetchQuery(publishedContentQuery);
 }
 
-export function isPublishedContentFresh() {
-	return browserContent !== undefined && browserContent.expires > Date.now();
-}
-
-export function clearPublishedContent() {
-	browserContent = undefined;
-}
-
-/** Public content crosses the typed server-function boundary; draft content never does. */
-export async function getPublishedContent(): Promise<PortfolioContent> {
-	if (typeof window === "undefined") return getPublishedFromServer();
-	if (browserContent && browserContent.expires > Date.now()) return browserContent.promise;
-	const promise = getPublishedFromServer().catch((error: unknown) => {
-		if (browserContent?.promise === promise) browserContent = undefined;
-		throw error;
-	});
-	browserContent = { expires: Date.now() + publicContentFreshnessMs, promise };
-	return promise;
-}
-
+/** Redirects must resolve the current destination without speculative reads. */
 export async function getPublicProfileLink(id: string): Promise<ProfileLinkContent | undefined> {
-	const content = await getPublishedContent();
+	const content = await getPublishedFromServer();
 	return content.profileLinks.find((link) => link.id === id);
 }

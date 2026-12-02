@@ -1,3 +1,4 @@
+import { withListKeys } from "../list-keys";
 import { useId, useRef, useState, type CSSProperties } from "react";
 import type { ProjectContent } from "../../types/content";
 import { cn } from "../../lib/utils";
@@ -372,13 +373,13 @@ export function HighlightList({
 	if (highlights.length === 0) return null;
 	return (
 		<ol aria-label="Highlights" className="m-0 grid min-w-0 list-none gap-3 p-0">
-			{highlights.map((highlight, index) => {
+			{withListKeys(highlights, (highlight) => highlight).map(({ item: highlight, key }, index) => {
 				const layers = anatomy?.highlightLayers[index] ?? [];
 				const lit = !!active && layers.includes(active);
 				const dim = !!active && !lit;
 				return (
 					<li
-						key={index}
+						key={key}
 						id={prefix ? `${prefix}-highlight-${index}` : undefined}
 						tabIndex={prefix ? -1 : undefined}
 						className={cn(

@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { MAX_COLLECTION_ITEMS } from "../../../lib/validation";
 import { INITIAL_PORTFOLIO_CONTENT } from "../../../content/initial";
 import { CmsDraftProvider } from "../draft/context";

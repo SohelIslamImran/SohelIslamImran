@@ -155,7 +155,7 @@ export function NotFoundPrompt({
 			);
 			if (match) completed = `open ${match.path}`;
 		}
-		completed ??= completeTerminalInput(command, context);
+		if (completed === null) completed = completeTerminalInput(command, context);
 		if (completed && completed !== command) {
 			event.preventDefault();
 			setCommand(completed);

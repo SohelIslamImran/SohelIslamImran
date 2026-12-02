@@ -5,6 +5,16 @@ const browser = await chromium.launch();
 try {
 	const context = await browser.newContext({ reducedMotion: "reduce" });
 	const page = await context.newPage();
+	const offlineAsset = await page.goto(new URL("/offline", url).href);
+	expect(offlineAsset?.headers()).toMatchObject({
+		"cache-control": "no-cache",
+		"x-robots-tag": "noindex",
+	});
+	await page.evaluate(async () => {
+		await caches.open("portfolio-offline-v1");
+		await caches.open("unrelated-cache");
+	});
+
 	const publicQueries = [];
 	page.on("request", (request) => {
 		if (new URL(request.url()).pathname.startsWith("/_serverFn/"))
@@ -15,6 +25,13 @@ try {
 	await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 	const manifest = await (await context.request.get(new URL("/site.webmanifest", url).href)).json();
 	expect(manifest).toMatchObject({ id: "/", start_url: "/", scope: "/", display: "standalone" });
+	expect(manifest.icons).toEqual(
+		expect.arrayContaining([
+			expect.objectContaining({ sizes: "192x192", type: "image/png", purpose: "any" }),
+			expect.objectContaining({ sizes: "512x512", type: "image/png", purpose: "any" }),
+			expect.objectContaining({ sizes: "512x512", type: "image/png", purpose: "maskable" }),
+		]),
+	);
 
 	const work = page.locator('[data-slot="nav-dock"] a[href^="/work"]').first();
 	await work.focus();
@@ -22,18 +39,38 @@ try {
 	await expect(page.locator('[data-page="work"]')).toBeVisible();
 	expect(publicQueries).toHaveLength(0);
 
+	const onlineDocument = await page.goto(new URL("/story", url).href);
+	expect(onlineDocument?.status()).toBe(200);
+	expect(onlineDocument?.fromServiceWorker()).toBe(true);
+
 	await context.setOffline(true);
-	await page.goto(new URL("/story", url).href);
+	const offlineUrl = new URL("/story/?ref=offline", url).href;
+	const offlineDocument = await page.goto(offlineUrl);
+	expect(offlineDocument?.status()).toBe(503);
+	expect(offlineDocument?.headers()).toMatchObject({
+		"cache-control": "no-store",
+		"x-robots-tag": "noindex",
+	});
+	await expect(page).toHaveURL(offlineUrl);
 	await expect(page.getByRole("heading", { name: "You’re offline" })).toBeVisible();
 	const storedPaths = await page.evaluate(async () => {
-		const names = (await caches.keys()).filter((name) => name.startsWith("portfolio-offline-"));
 		return Promise.all(
-			names.map(async (name) =>
+			(await caches.keys()).map(async (name) => [
+				name,
 				(await (await caches.open(name)).keys()).map((entry) => new URL(entry.url).pathname),
-			),
+			]),
 		);
 	});
-	expect(storedPaths).toEqual([["/offline.html"]]);
+	expect(Object.fromEntries(storedPaths)).toEqual({
+		"portfolio-offline-v2": ["/offline"],
+		"unrelated-cache": [],
+	});
+	const privatePage = await context.newPage();
+	await expect(privatePage.goto(new URL("/draft-media/example", url).href)).rejects.toThrow(
+		/net::ERR_/,
+	);
+	await privatePage.close();
+
 	await context.setOffline(false);
 	await page.getByRole("link", { name: "Retry on the home page" }).click();
 	await expect(page.locator('[data-page="home"]')).toBeVisible();

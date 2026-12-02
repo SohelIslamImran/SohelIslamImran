@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 
 const startFetch = vi.fn(async (request: Request) => new Response(new URL(request.url).pathname));
 

@@ -168,9 +168,8 @@ function CommandBarOpen({
 	const draft = useDraftSelector((state) => state.draft);
 	const dirty = useDraftSelector((state) => state.dirty);
 	const ahead = useDraftSelector((state) => state.ahead);
-	const issueCount = useDraftSelector((state) => state.issues.all.length);
 	const { canSave, canPublish } = useDraftSelector(draftActionAvailability);
-	const appearance = useAppearance();
+	const { theme, transitioning } = useAppearance();
 	const publicOrigin = usePublicOrigin();
 	const [desktop, setDesktop] = useState(false);
 	useLayoutEffect(() => {
@@ -479,12 +478,12 @@ function CommandBarOpen({
 			keywords: `theme appearance ${mode} dark light system`,
 			icon: <ThemeModeIcon mode={mode} />,
 			badge:
-				appearance.theme === mode ? (
+				theme === mode ? (
 					<span className="font-mono text-[11px] text-primary-text">✓</span>
 				) : undefined,
 			stayOpen: true,
 			run: (origin) => {
-				if (!appearance.transitioning) void applyThemeMode(mode, origin);
+				if (!transitioning) void applyThemeMode(mode, origin);
 			},
 		}));
 
@@ -498,14 +497,13 @@ function CommandBarOpen({
 		];
 	}, [
 		ahead,
-		appearance.theme,
-		appearance.transitioning,
+		theme,
+		transitioning,
 		canPublish,
 		canSave,
 		desktop,
 		dirty,
 		draft,
-		issueCount,
 		navigate,
 		onRequestPublish,
 		onToggleRail,

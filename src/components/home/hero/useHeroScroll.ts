@@ -12,6 +12,7 @@ export function useHeroScroll(ref: RefObject<HTMLElement | null>) {
 		if (!element) return;
 		let frame = 0;
 		let listening = false;
+		const controller = new AbortController();
 		let lastValue = -1;
 
 		const update = () => {
@@ -24,12 +25,13 @@ export function useHeroScroll(ref: RefObject<HTMLElement | null>) {
 			element.style.setProperty("--hero-p", String(rounded));
 		};
 		const onScroll = () => {
-			if (!frame) frame = requestAnimationFrame(update);
+			if (!frame && !controller.signal.aborted) frame = requestAnimationFrame(update);
 		};
 		const listen = (on: boolean) => {
-			if (on === listening) return;
+			if (on === listening || controller.signal.aborted) return;
 			listening = on;
-			if (on) window.addEventListener("scroll", onScroll, { passive: true });
+			if (on)
+				window.addEventListener("scroll", onScroll, { passive: true, signal: controller.signal });
 			else window.removeEventListener("scroll", onScroll);
 		};
 
@@ -49,7 +51,7 @@ export function useHeroScroll(ref: RefObject<HTMLElement | null>) {
 
 		return () => {
 			observer?.disconnect();
-			listen(false);
+			controller.abort();
 			if (frame) cancelAnimationFrame(frame);
 		};
 	}, [ref]);

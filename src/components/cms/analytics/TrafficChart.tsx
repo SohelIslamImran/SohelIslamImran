@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useCallback, useId, useMemo, useRef, useState } from "react";
 import { cn } from "../../../lib/utils";
 import type { TrafficPoint } from "../../../server/analytics.server";
 import { REDUCED } from "../motion";
@@ -167,18 +167,26 @@ export function TrafficChart({
 	const id = useId();
 	const fillId = `${id}-pv-fill`;
 	const clipId = `${id}-draw-clip`;
-	const primary: ChartSeriesText = series?.primary ?? {
-		name: "Pageviews",
-		one: "pageview",
-		many: "pageviews",
-		short: ["view", "views"],
-	};
-	const secondary: ChartSeriesText = series?.secondary ?? {
-		name: hourly ? "Visitor-days / hr" : "Visitor-days",
-		one: "visitor-day",
-		many: "visitor-days",
-		short: hourly ? ["visitor-day/hr", "visitor-days/hr"] : undefined,
-	};
+	const primary = useMemo<ChartSeriesText>(
+		() =>
+			series?.primary ?? {
+				name: "Pageviews",
+				one: "pageview",
+				many: "pageviews",
+				short: ["view", "views"],
+			},
+		[series?.primary],
+	);
+	const secondary = useMemo<ChartSeriesText>(
+		() =>
+			series?.secondary ?? {
+				name: hourly ? "Visitor-days / hr" : "Visitor-days",
+				one: "visitor-day",
+				many: "visitor-days",
+				short: hourly ? ["visitor-day/hr", "visitor-days/hr"] : undefined,
+			},
+		[hourly, series?.secondary],
+	);
 	const visitorLabel = secondary.name;
 	// Default pageview copy keeps "visitor-day this hour" for hourly ranges.
 	const secondaryLive = series
@@ -217,15 +225,24 @@ export function TrafficChart({
 	const plotTop = padTop;
 	const plotBottom = height - padBottom;
 
-	const xOf = (i: number) => (points.length <= 1 ? padX : padX + (i / last) * (width - 2 * padX));
-	const yOf = (value: number) => plotBottom - (value / max) * (plotBottom - plotTop);
+	const xOf = useCallback(
+		(i: number) => (points.length <= 1 ? padX : padX + (i / last) * (width - 2 * padX)),
+		[last, points.length],
+	);
+	const yOf = useCallback(
+		(value: number) => plotBottom - (value / max) * (plotBottom - plotTop),
+		[max, plotBottom, plotTop],
+	);
 
 	// Hourly buckets roll with the clock; label each by the hour it falls in.
-	const format = (point: TrafficPoint | undefined) => {
-		if (!point) return "";
-		const at = Date.parse(point.at);
-		return hourly ? hour.format(Math.floor(at / HOUR_MS) * HOUR_MS) : date.format(at);
-	};
+	const format = useCallback(
+		(point: TrafficPoint | undefined) => {
+			if (!point) return "";
+			const at = Date.parse(point.at);
+			return hourly ? hour.format(Math.floor(at / HOUR_MS) * HOUR_MS) : date.format(at);
+		},
+		[hourly],
+	);
 
 	const widestTimestamp = useMemo(() => {
 		let widest = "";
@@ -234,7 +251,7 @@ export function TrafficChart({
 			if (label.length >= widest.length) widest = label;
 		}
 		return widest;
-	}, [points, hourly]);
+	}, [points, format]);
 
 	const summary = useMemo(() => {
 		if (points.length === 0) return "";
@@ -262,6 +279,7 @@ export function TrafficChart({
 		title,
 		rangeLabel,
 		hourly,
+		format,
 		primary,
 		secondary,
 		secondaryUnbucketed,
@@ -278,7 +296,7 @@ export function TrafficChart({
 				? `${pvPath} L${pv[pv.length - 1]!.x.toFixed(1)},${plotBottom} L${pv[0]!.x.toFixed(1)},${plotBottom} Z`
 				: "";
 		return { pvCoords: pv, vdCoords: vd, pvLine: pvPath, vdLine: vdPath, pvArea: area };
-	}, [points, max, last]);
+	}, [points, xOf, yOf, plotBottom]);
 
 	const activeIndex = hoverIndex ?? keyboardIndex;
 	const activePoint = activeIndex !== null ? points[activeIndex] : undefined;

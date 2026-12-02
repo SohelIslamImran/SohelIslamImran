@@ -1,0 +1,20 @@
+amends "package://github.com/jdx/hk/releases/download/v2.13.0/hk@2.13.0#/Config.pkl"
+
+hooks {
+    ["pre-commit"] {
+        fix = true
+        steps {
+            ["format-and-lint"] {
+                glob = "{src,scripts,public,vite.config.ts}/**/*.{ts,tsx,js,mjs,css}"
+                fix = "bun fmt --staged --ignore-pattern src/routeTree.gen.ts && bun lint --staged"
+                check = "bun fmt --staged --check --ignore-pattern src/routeTree.gen.ts && bun lint --staged"
+            }
+        }
+    }
+    ["pre-push"] {
+        steps {
+            ["static-checks"] { check = "bun scripts/ci/checks.ts" }
+            ["unit-tests"] { check = "bun scripts/ci/tests.ts" }
+        }
+    }
+}

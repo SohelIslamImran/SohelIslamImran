@@ -1,3 +1,4 @@
+import { withListKeys } from "../../list-keys";
 import { PortfolioImage } from "../../PortfolioImage";
 import { mediaHref } from "../../../lib/media";
 import type { MediaAsset, TravelEntryContent } from "../../../types/content";
@@ -61,7 +62,6 @@ export function NotesList({
 						const region = entry.region?.trim() || "";
 						const summary = entry.summary?.trim() || "";
 						const reflection = entry.reflection?.trim() || "";
-						const key = entry.id || `field-note-${index}`;
 						const titleId = `field-note-${index}-title`;
 						const coords = [
 							coordinate(entry.latitude, "N", "S"),
@@ -73,7 +73,7 @@ export function NotesList({
 							.map((id) => assets.get(id))
 							.filter((asset): asset is MediaAsset => Boolean(asset));
 						return (
-							<li key={key} className="fn-entry">
+							<li key={entry.id} className="fn-entry">
 								<span className="fn-node" aria-hidden="true" />
 								<article className="fn-note" aria-labelledby={titleId}>
 									<div className="fn-note-meta">
@@ -98,9 +98,9 @@ export function NotesList({
 										) : null}
 										{media.length > 0 ? (
 											<div className="fn-media" data-count={Math.min(media.length, 3)}>
-												{media.map((asset, assetIndex) => (
+												{withListKeys(media, (asset) => asset.id).map(({ item: asset, key }) => (
 													<PortfolioImage
-														key={asset.id || `${key}-${assetIndex}`}
+														key={key}
 														src={mediaHref(asset)}
 														alt={asset.alt?.trim() || place}
 														width={asset.width ?? 1200}

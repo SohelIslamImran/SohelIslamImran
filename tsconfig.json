@@ -3,7 +3,11 @@
 		"checkJs": true,
 		"esModuleInterop": true,
 		"jsx": "react-jsx",
-		"lib": ["DOM", "DOM.Iterable", "ES2022"],
+		"lib": [
+			"DOM",
+			"DOM.Iterable",
+			"ES2022"
+		],
 		"module": "ESNext",
 		"moduleResolution": "bundler",
 		"noEmit": true,
@@ -12,16 +16,21 @@
 		"strict": true,
 		"target": "ES2022",
 		"paths": {
-			"@/*": ["./src/*"]
+			"@/*": [
+				"./src/*"
+			]
 		},
-		"types": ["node", "vite/client"],
+		"types": [
+			"node",
+			"vite/client",
+			"bun-types"
+		],
 		"verbatimModuleSyntax": true
 	},
 	"include": [
 		"src/**/*.ts",
 		"src/**/*.tsx",
 		"vite.config.ts",
-		"vitest.config.ts",
 		"worker-configuration.d.ts"
 	]
 }

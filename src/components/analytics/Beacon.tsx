@@ -186,8 +186,7 @@ export function Beacon() {
 				return;
 			}
 			const home = router.state.matches.find((match) => match.routeId === "/")?.loaderData as
-				| PortfolioContent
-				| undefined;
+				PortfolioContent | undefined;
 			const href = anchor.getAttribute("href")?.trim();
 			const matches = home?.profileLinks.filter((link) => link.href.trim() === href);
 			const profileId = matches?.length === 1 ? matches[0]?.id : undefined;

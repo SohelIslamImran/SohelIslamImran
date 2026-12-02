@@ -1,9 +1,22 @@
-const offlinePage = "/offline.html";
-const cacheName = "portfolio-offline-v1";
-const publicPage = /^\/(?:work(?:\/[^/]+)?|story|resume|links|field-notes)?$/u;
+const offlinePage = "/offline";
+const cacheName = "portfolio-offline-v2";
+const publicPage = /^\/(?:(?:work(?:\/[^/]+)?|story|resume|links|field-notes)\/?)?$/u;
 
 self.addEventListener("install", (event) => {
-	event.waitUntil(caches.open(cacheName).then((cache) => cache.add(offlinePage)));
+	event.waitUntil(
+		(async () => {
+			const response = await fetch(offlinePage, {
+				cache: "reload",
+				credentials: "omit",
+				redirect: "error",
+			});
+			if (!response.ok || response.headers.get("X-Portfolio-Offline-Fallback") !== "1") {
+				throw new Error("Offline fallback unavailable");
+			}
+			const cache = await caches.open(cacheName);
+			await cache.put(offlinePage, response);
+		})(),
+	);
 });
 
 self.addEventListener("activate", (event) => {
@@ -19,8 +32,7 @@ self.addEventListener("activate", (event) => {
 							.map((key) => caches.delete(key)),
 					),
 				),
-			self.clients.claim(),
-		]),
+		]).then(() => self.clients.claim()),
 	);
 });
 
@@ -43,6 +55,7 @@ self.addEventListener("fetch", (event) => {
 			} catch {
 				const cache = await caches.open(cacheName);
 				const fallback = await cache.match(offlinePage);
+				// Keep the requested URL in the address bar.
 				return fallback
 					? new Response(fallback.body, {
 							status: 503,

@@ -97,7 +97,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 		const delay =
 			buildPlaced === 0 ? BUILD_START_MS : buildPlaced < count ? BUILD_STEP_MS : BUILD_SETTLE_MS;
 		const timer = window.setTimeout(() => {
-			if (buildPlaced < count) setBuildPlaced(buildPlaced + 1);
+			if (buildPlaced < count) setBuildPlaced((placed) => placed + 1);
 			else setPhase("demonstrating");
 		}, delay);
 		return () => window.clearTimeout(timer);
@@ -112,7 +112,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 		const timer = window.setTimeout(
 			() => {
 				if (demoStep + 1 >= count * 2) setPhase("standing");
-				else setDemoStep(demoStep + 1);
+				else setDemoStep((step) => step + 1);
 			},
 			demoOut ? DEMO_HOLD_MS : DEMO_REST_MS,
 		);

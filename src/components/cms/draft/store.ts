@@ -465,7 +465,7 @@ export class DraftStore {
 		if (!this.state.authExpired) return this.save();
 		this.set({
 			authExpired: false,
-			...(this.state.status === "error" ? { status: "idle" as const, error: null } : {}),
+			...(this.state.status === "error" ? { status: "idle" as const, error: null } : undefined),
 		});
 		return this.save();
 	}

@@ -200,11 +200,13 @@ async function record(
 	const tabKey = await analyticsKey(secrets.tab_key_secret, "tab", event.tab_id);
 
 	const presence = db
-		.prepare(`
+		.prepare(
+			`
 		INSERT INTO analytics_presence (tab_key, path, last_seen) VALUES (?, ?, ?)
 		ON CONFLICT(tab_key) DO UPDATE SET path = excluded.path, last_seen = excluded.last_seen
 		WHERE excluded.last_seen >= analytics_presence.last_seen
-	`)
+	`,
+		)
 		.bind(tabKey, path, ts);
 
 	const statements: D1PreparedStatement[] = [];
@@ -213,7 +215,8 @@ async function record(
 		const { device, browser } = userAgentFamilies(ua);
 		statements.push(
 			db
-				.prepare(`
+				.prepare(
+					`
 			INSERT INTO analytics_events (
 				event_id, ts, day, kind, path, visitor_key, tab_key, referrer_host,
 				country, device, browser, link_id, visible_ms
@@ -227,7 +230,8 @@ async function record(
 			WHERE analytics_events.kind = 'engagement' AND excluded.kind = 'engagement'
 				AND analytics_events.path = excluded.path
 				AND excluded.visible_ms > analytics_events.visible_ms
-		`)
+		`,
+				)
 				.bind(
 					event.event_id,
 					ts,
@@ -255,7 +259,8 @@ async function record(
 		// Replace that day's engagement histogram in the same transaction as the update.
 		statements.push(
 			db
-				.prepare(`
+				.prepare(
+					`
 					DELETE FROM analytics_daily
 					WHERE changes() > 0 AND dimension = 'engagement'
 						AND day = (SELECT day FROM analytics_events WHERE event_id = ?)
@@ -263,10 +268,12 @@ async function record(
 							SELECT day FROM analytics_daily
 							WHERE dimension = 'site' AND value = '*' AND metric = 'pageviews'
 						)
-				`)
+				`,
+				)
 				.bind(event.event_id),
 			db
-				.prepare(`
+				.prepare(
+					`
 					INSERT INTO analytics_daily (day, dimension, value, metric, count)
 					SELECT day, 'engagement', CAST(seconds AS TEXT), 'tabs', COUNT(*)
 					FROM (
@@ -276,7 +283,8 @@ async function record(
 							AND day = (SELECT day FROM analytics_events WHERE event_id = ?)
 						GROUP BY day, tab_key
 					) GROUP BY day, seconds
-				`)
+				`,
+				)
 				.bind(event.event_id),
 		);
 	}

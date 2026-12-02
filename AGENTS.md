@@ -51,9 +51,8 @@ full-document SSR, streaming, and a Cloudflare Workers runtime.
 Run these before handoff:
 
 ```sh
-bun run typecheck
-bun run check
-bun run test
+bun scripts/ci/checks.ts
+bun scripts/ci/tests.ts
 bun run build
 ```
 
@@ -65,8 +64,9 @@ Use the in-app browser for visual, responsive, keyboard, and reduced-motion QA.
   in parallel. Use intent preload on likely destinations and disable it on
   side-effecting routes and low-value links. Public loader freshness is bounded
   and applies only to published content.
-- Treat the browser's shared published snapshot and Router's loader cache as
-  related. Clear the snapshot before explicitly invalidating public matches.
+- Keep one TanStack Query client per router. Invalidate the published query
+  before invalidating public matches. Seed it from SSR loader data instead
+  of serializing the portfolio twice.
   Keep owner queries, Access responses, drafts, and mutations out of shared
   caches and service-worker storage.
 - The service worker handles offline navigation for public documents. Cache
@@ -80,3 +80,19 @@ Use the in-app browser for visual, responsive, keyboard, and reduced-motion QA.
 - Run `bun run perf` against a production preview. Retain the 150 kB total JS,
   50 kB route JS, and 20 kB first-view CSS Brotli budgets. Compare cold entry,
   filtering input latency, and warm navigation before changing the renderer.
+
+
+## CI reliability
+
+- Keep the full test suite as a merge gate. Diff selection is only early
+  feedback. Config, dependencies, deleted files, runtime assets, and unknown
+  imports must trigger a full run. Test selection by injecting a real
+  regression in a dependency and verifying that its test fails.
+- Use the pinned Bun canary for native lint, format, typecheck, and tests.
+  Keep randomized module isolation, restore fake clocks and stubs, and give
+  each D1 fixture its own ephemeral database. Do not retry failed tests or
+  raise a timeout to make a check green.
+- For the two-week audit, record each repaired failure in the PR as a caught
+  regression or a change detector. Preserve authorization, privacy, migration,
+  and concurrency coverage. Avoid assertions on tool serialization when a
+  behavioral assertion expresses the same contract.

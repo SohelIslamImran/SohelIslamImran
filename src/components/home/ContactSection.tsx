@@ -1,3 +1,4 @@
+import { withListKeys } from "../list-keys";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { LinkContent } from "../../types/content";
@@ -213,11 +214,13 @@ export function ContactSection({
 										</a>
 									</li>
 								) : null}
-								{links.map((link, index) => (
-									<li key={`${link.href}-${index}`} className="min-w-0">
-										<SmartLink link={link} describe className={rowClass} />
-									</li>
-								))}
+								{withListKeys(links, (link) => JSON.stringify([link.href, link.label])).map(
+									({ item: link, key }) => (
+										<li key={key} className="min-w-0">
+											<SmartLink link={link} describe className={rowClass} />
+										</li>
+									),
+								)}
 							</ul>
 						</div>
 					</div>

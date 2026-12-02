@@ -51,6 +51,7 @@ const ranges: readonly (readonly [InsightsRange, string])[] = [
 export const Route = createFileRoute("/cms/infrastructure")({
 	validateSearch: insightsSearch,
 	loaderDeps: ({ search: { range } }) => ({ range }),
+	preloadStaleTime: 30_000,
 	loader: ({ deps }) =>
 		getCloudflareInsights({ data: deps }).catch(() => ({
 			ok: false as const,
