@@ -46,7 +46,7 @@ export default defineConfig({
 			},
 		}),
 		react(),
-		babel({ presets: [reactCompilerPreset()] }),
+		babel({ parallel: true, presets: [reactCompilerPreset()] }),
 		renderer === "redact" && redact({ environments: ["client"] }),
 		cloudflare({ viteEnvironment: { name: "ssr" } }),
 		tailwindcss(),
