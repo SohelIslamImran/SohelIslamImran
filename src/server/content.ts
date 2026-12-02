@@ -29,20 +29,26 @@ export function createPublishedContentCache() {
 		},
 		invalidate() {
 			invalidated = true;
+			pending = undefined;
 		},
 		read({ keepStaleOnError = true } = {}): Promise<PortfolioContent> {
 			if (snapshot && (isFresh() || globalThis.navigator?.onLine === false)) {
 				return Promise.resolve(snapshot.content);
 			}
-			pending ??= getPublishedFromServer()
-				.then((content) => {
-					snapshot = { content, updatedAt: Date.now() };
-					invalidated = false;
-					return content;
-				})
-				.finally(() => {
-					pending = undefined;
-				});
+			if (!pending) {
+				const request: Promise<PortfolioContent> = getPublishedFromServer()
+					.then((content) => {
+						if (pending === request) {
+							snapshot = { content, updatedAt: Date.now() };
+							invalidated = false;
+						}
+						return content;
+					})
+					.finally(() => {
+						if (pending === request) pending = undefined;
+					});
+				pending = request;
+			}
 			const stale = snapshot?.content;
 			// Warm navigation can reload a match in the background. Keep its
 			// published data available when that refresh fails.

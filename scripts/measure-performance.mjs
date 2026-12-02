@@ -181,17 +181,27 @@ try {
 					link.addEventListener(
 						"click",
 						() => {
-							window.navigationStart = performance.now();
+							const started = performance.now();
+							const measureFrame = (time) => {
+								const route = document.querySelector('[data-page="work"]');
+								if (
+									!route?.getClientRects().length ||
+									getComputedStyle(route).visibility !== "visible"
+								) {
+									requestAnimationFrame(measureFrame);
+									return;
+								}
+								window.perfSample.navigation = time - started;
+							};
+							requestAnimationFrame(measureFrame);
 						},
 						{ capture: true, once: true },
 					),
 				);
 				await work.click();
 				await expect(page.locator('[data-page="work"]')).toBeVisible();
-				const metrics = await page.evaluate(() => ({
-					...window.perfSample,
-					navigation: performance.now() - window.navigationStart,
-				}));
+				await page.waitForFunction(() => Number.isFinite(window.perfSample.navigation));
+				const metrics = await page.evaluate(() => window.perfSample);
 				samples.push({
 					usable: Math.round(usable),
 					lcp: Math.round(metrics.lcp),
@@ -204,7 +214,9 @@ try {
 		}
 	}
 	for (const path of paths) await checkRoute(path);
-	if (samples.length) {
+	if (samples.length === 1) {
+		console.log("Single sample (ms)", samples[0]);
+	} else if (samples.length > 1) {
 		console.log("Samples (ms)", samples);
 		console.log(
 			"p75 (ms)",

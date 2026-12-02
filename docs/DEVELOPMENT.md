@@ -119,7 +119,10 @@ the other renderer from the same revision and compare the home p75 readings.
 The replay uses the published seed and independent Chromium contexts with 4×
 CPU throttling. The usable-content measurement ends when the search input can
 accept input. The input measurement uses Event Timing during palette filtering.
-The warm-navigation measurement covers a repeat trip from Home to Work.
+The warm-navigation measurement covers a repeat trip from Home to Work, from
+click to the first animation frame with the visible Work route in the DOM.
+The single-sample CI run reports that observation directly. Compare repeated
+samples on the same machine and with the same motion preference.
 
 Budgets apply to the union of same-origin JS and CSS requested before the first
 interaction, assets referenced by the document, and static Vite manifest

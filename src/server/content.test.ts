@@ -32,6 +32,26 @@ describe("published portfolio snapshot", () => {
 		expect(read).toHaveBeenCalledTimes(1);
 	});
 
+	it("does not let an invalidated request make the snapshot fresh", async () => {
+		const cache = createPublishedContentCache();
+		const old = Promise.withResolvers<typeof EMPTY_PORTFOLIO_CONTENT>();
+		const next = Promise.withResolvers<typeof EMPTY_PORTFOLIO_CONTENT>();
+		read.mockReturnValueOnce(old.promise).mockReturnValueOnce(next.promise);
+		const preload = cache.read();
+		cache.invalidate();
+		const refresh = cache.read();
+		old.resolve(EMPTY_PORTFOLIO_CONTENT);
+		await preload;
+		expect(cache.isFresh()).toBeFalse();
+		const concurrent = cache.read();
+		expect(read).toHaveBeenCalledTimes(2);
+		const updated = { ...EMPTY_PORTFOLIO_CONTENT };
+		next.resolve(updated);
+		await expect(refresh).resolves.toBe(updated);
+		await expect(concurrent).resolves.toBe(updated);
+		expect(cache.isFresh()).toBeTrue();
+	});
+
 	it("preserves an invalidated snapshot offline and tries a new request on the next online visit", async () => {
 		const cache = createPublishedContentCache();
 		cache.seed(EMPTY_PORTFOLIO_CONTENT, Date.now());
