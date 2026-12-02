@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 port="${PREVIEW_URL##*:}"
-bun run build
-bun run db:migrate
+bun run build &
+build=$!
+bun run db:migrate --config wrangler.jsonc &
+migrate=$!
+status=0
+wait "$build" || status=1
+wait "$migrate" || status=1
+if [[ "$status" != 0 ]]; then exit "$status"; fi
 bun run preview --host 127.0.0.1 --port "$port" --strictPort &
 preview=$!
 trap 'kill "$preview" 2>/dev/null || true' EXIT

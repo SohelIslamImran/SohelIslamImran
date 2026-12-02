@@ -27,6 +27,7 @@ jobs:
         uses: ./.github/actions/bootstrap
         with:
           seed: "true"
+          types: "true"
       - run: timeout 35s bun scripts/ci/checks.ts
 
       - name: Enforce job and setup budgets
