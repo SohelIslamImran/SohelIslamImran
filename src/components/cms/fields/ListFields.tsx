@@ -491,7 +491,7 @@ const StringRow = memo(function StringRow({
 			onDragEnd={onDragEnd}
 		>
 			<SortableRow.HandleSlot className="mt-[3px] pointer-coarse:mt-0" />
-			<div className="grid min-w-0 [grid-column:2]">
+			<div className="grid min-w-0 col-start-2">
 				{/* Highlights wrap like paragraphs but stay one line of text. */}
 				<textarea
 					{...proseAttributes}

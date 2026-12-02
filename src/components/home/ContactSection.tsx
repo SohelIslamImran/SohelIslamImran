@@ -62,12 +62,12 @@ function CopyEmail({ email }: { email: string }) {
 						/>
 					) : null}
 				</AnimatePresence>
-				<span className="min-w-0 text-[clamp(0.9375rem,3.8vw,1.5rem)] leading-tight font-[600] tracking-[-0.02em] [overflow-wrap:anywhere]">
+				<span className="min-w-0 text-[clamp(0.9375rem,3.8vw,1.5rem)] leading-tight font-[600] tracking-[-0.02em] wrap-anywhere">
 					{email}
 				</span>
 				<span
 					aria-hidden="true"
-					className="relative grid size-10 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,currentColor_18%,transparent)]"
+					className="relative grid size-10 shrink-0 place-items-center rounded-full bg-current/18"
 				>
 					<AnimatePresence mode="popLayout" initial={false}>
 						{copied ? (
@@ -160,7 +160,7 @@ export function ContactSection({
 						</p>
 						<h2
 							id="contact-title"
-							className="mt-6 mb-0 max-w-[13ch] text-[clamp(2.75rem,6.4vw,6rem)] leading-[0.96] font-[620] tracking-[-0.05em] text-balance [overflow-wrap:anywhere]"
+							className="mt-6 mb-0 max-w-[13ch] text-[clamp(2.75rem,6.4vw,6rem)] leading-[0.96] font-[620] tracking-[-0.05em] text-balance wrap-anywhere"
 						>
 							{title}
 						</h2>

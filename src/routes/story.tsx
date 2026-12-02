@@ -47,7 +47,7 @@ function Story() {
 	return (
 		<PageShell width="wide" data-page="story">
 			<article
-				className="min-w-0 [overflow-wrap:anywhere]"
+				className="min-w-0 wrap-anywhere"
 				data-slot="story-article"
 				aria-labelledby="story-title"
 			>

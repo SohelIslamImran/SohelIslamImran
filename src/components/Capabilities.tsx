@@ -12,6 +12,8 @@ const BUILD_SETTLE_MS = 1280;
 const BUILD_IN_VIEW = 0.6;
 const DEMO_HOLD_MS = 2600;
 const DEMO_REST_MS = 1300;
+const supportHeadlineClass =
+	"m-0 mt-4 max-w-[24ch] text-[clamp(1.75rem,3.6vw,3rem)] leading-[1.06] font-[620] tracking-[-0.035em] text-balance text-foreground";
 
 type Phase = "standing" | "waiting" | "armed" | "building" | "demonstrating";
 
@@ -216,9 +218,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 							</span>
 							<span className="sr-only">All {count} in place</span>
 						</p>
-						<p className="m-0 mt-4 max-w-[24ch] text-[clamp(1.75rem,3.6vw,3rem)] leading-[1.06] font-[620] tracking-[-0.035em] text-balance text-foreground">
-							Your users never notice any of this.
-						</p>
+						<p className={supportHeadlineClass}>Your users never notice any of this.</p>
 						<p className="m-0 mt-4 max-w-[58ch] text-body text-ink-soft">
 							That’s the point. Take a support out below to see why each one matters.
 						</p>
@@ -234,9 +234,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 								<span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
 								Without {support.label.toLowerCase()}
 							</p>
-							<p className="m-0 mt-4 max-w-[24ch] text-[clamp(1.75rem,3.6vw,3rem)] leading-[1.06] font-[620] tracking-[-0.035em] text-balance text-foreground">
-								{support.without}
-							</p>
+							<p className={supportHeadlineClass}>{support.without}</p>
 							<div className="mt-5 grid min-w-0 gap-1.5 border-l-2 border-primary-line/50 pl-4">
 								<p className="m-0 text-small text-muted-foreground">
 									What I do about it ·{" "}
@@ -261,7 +259,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 					aria-hidden="true"
 					className="relative mt-[clamp(28px,4vw,44px)] [--gap:clamp(8px,2vw,20px)]"
 				>
-					<div className="hw-plate relative z-[2] flex h-[clamp(52px,6vw,64px)] items-center justify-between gap-3 rounded-[18px] border border-line-strong px-[clamp(16px,2.4vw,26px)] group-data-[broken]/hw:border-[color-mix(in_srgb,var(--theme-signal)_38%,var(--theme-line-strong))]">
+					<div className="hw-plate relative z-2 flex h-[clamp(52px,6vw,64px)] items-center justify-between gap-3 rounded-[18px] border border-line-strong px-[clamp(16px,2.4vw,26px)] group-data-[broken]/hw:border-[color-mix(in_srgb,var(--theme-signal)_38%,var(--theme-line-strong))]">
 						<span className="text-[15px] font-[620] tracking-[-0.012em] whitespace-nowrap">
 							Your product
 						</span>
@@ -276,7 +274,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 							<path pathLength={1} d="M11 0 L14 12 L9 22 L13 31 L12 40" />
 						</svg>
 					</div>
-					<div className="grid [grid-template-columns:repeat(var(--n),minmax(0,1fr))] gap-[var(--gap)]">
+					<div className="grid [grid-template-columns:repeat(var(--n),minmax(0,1fr))] gap-(--gap)">
 						{supports.map((support, index) => (
 							<span
 								key={support.id}
@@ -293,7 +291,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 										{String(index + 1).padStart(2, "0")}
 									</span>
 								</span>
-								<span className="hw-impact pointer-events-none absolute bottom-0 left-1/2 h-[2px] w-[clamp(26px,38%,76px)] -translate-x-1/2 rounded-full bg-primary opacity-0 shadow-[0_0_10px_color-mix(in_srgb,var(--theme-accent)_60%,transparent)]" />
+								<span className="hw-impact pointer-events-none absolute bottom-0 left-1/2 h-0.5 w-[clamp(26px,38%,76px)] -translate-x-1/2 rounded-full bg-primary opacity-0 shadow-[0_0_10px_color-mix(in_srgb,var(--theme-accent)_60%,transparent)]" />
 							</span>
 						))}
 					</div>

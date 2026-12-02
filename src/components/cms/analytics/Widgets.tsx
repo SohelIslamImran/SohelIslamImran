@@ -383,7 +383,7 @@ export function EmptyState({
 				{icon}
 			</span>
 			<div className="grid gap-1">
-				<p className="m-0 text-[16px] font-semibold tracking-[-0.01em] text-foreground">{title}</p>
+				<p className={panelHeadingClass}>{title}</p>
 				<p className="m-0 max-w-[44ch] text-[13.5px] leading-relaxed text-muted-foreground">
 					{description}
 				</p>
@@ -459,9 +459,7 @@ export function Panel({
 		>
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex min-w-0 items-center gap-2">
-					<h2 className="m-0 text-[16px] font-semibold tracking-[-0.01em] text-foreground">
-						{title}
-					</h2>
+					<h2 className={panelHeadingClass}>{title}</h2>
 					{badge}
 				</div>
 				{action ? <div className="shrink-0">{action}</div> : null}
@@ -507,7 +505,7 @@ export function RankedList({
 						className="group/row grid min-w-0 gap-1.5 rounded-[10px] px-2.5 pt-2 pb-2.5 transition-colors duration-(--cms-dur-fast) ease-(--cms-ease-out) data-[active=true]:bg-ink/4 pointer-fine:data-[linked=true]:hover:bg-ink/3"
 					>
 						<div className="flex min-w-0 items-baseline justify-between gap-3">
-							<span className="min-w-0 text-[13.5px] font-medium text-foreground [overflow-wrap:anywhere]">
+							<span className="min-w-0 text-[13.5px] font-medium text-foreground wrap-anywhere">
 								{row.label ?? row.value}
 							</span>
 							<span className="flex shrink-0 items-baseline gap-2 font-mono text-[12px] tabular-nums">
@@ -569,6 +567,9 @@ export function QuietNote({
 		</div>
 	);
 }
+
+/** Standard CMS panel heading typography. */
+export const panelHeadingClass = "m-0 text-[16px] font-semibold tracking-[-0.01em] text-foreground";
 
 /** Inline text link styled for quiet notes; 44px tall on coarse pointers. */
 export const inlineLinkClass =
@@ -724,7 +725,7 @@ export function PageNotice({
 			tabIndex={-1}
 			role="status"
 			className={cn(
-				"cms-enter flex items-center justify-between gap-3 rounded-[12px] border py-1.5 pr-1.5 pl-4 text-[13px] outline-none",
+				"cms-enter flex items-center justify-between gap-3 rounded-[12px] border py-1.5 pr-1.5 pl-4 text-[13px] outline-hidden",
 				tone === "ok"
 					? "border-success/35 bg-success/10 text-success"
 					: "border-destructive/35 bg-destructive/10 text-destructive",

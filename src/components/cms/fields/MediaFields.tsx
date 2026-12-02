@@ -31,6 +31,18 @@ const embedChoice = (id: string) => `asset:${id}`;
 const mediaThumbnailClass =
 	"cms-media-thumbnail grid h-[42px] w-[56px] flex-none place-items-center overflow-hidden rounded-[6px] bg-surface-tint-7 text-ink-soft";
 
+function MediaLibraryLink() {
+	return (
+		<Link
+			to="/cms/library"
+			className="cms-press cms-page-focus -my-1 inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs font-medium text-primary-text no-underline hover:bg-primary-soft pointer-coarse:-my-3 pointer-coarse:min-h-11"
+		>
+			<span>Media library</span>
+			<span aria-hidden="true">→</span>
+		</Link>
+	);
+}
+
 function mediaOption(asset: MediaAsset) {
 	return {
 		value: asset.id,
@@ -122,16 +134,7 @@ export function MediaField({ path, label }: { path: string; label: string }) {
 	];
 	const issues = useIssuesUnder(path);
 	const pickerIssues = issues.filter((issue) => issue.path !== `${path}.alt`);
-	const libraryLink =
-		mediaEnabled && !loading ? (
-			<Link
-				to="/cms/library"
-				className="cms-press cms-page-focus -my-1 inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs font-medium text-primary-text no-underline hover:bg-primary-soft pointer-coarse:-my-3 pointer-coarse:min-h-11"
-			>
-				<span>Media library</span>
-				<span aria-hidden="true">→</span>
-			</Link>
-		) : null;
+	const libraryLink = mediaEnabled && !loading ? <MediaLibraryLink /> : null;
 
 	const asset = field.value;
 	const unavailable = !loading && !id && library.length === 0;
@@ -304,15 +307,7 @@ export function MediaIdsField({ path }: { path: string }) {
 			}
 			meta={
 				<>
-					{mediaEnabled && !loading ? (
-						<Link
-							to="/cms/library"
-							className="cms-press cms-page-focus -my-1 inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs font-medium text-primary-text no-underline hover:bg-primary-soft pointer-coarse:-my-3 pointer-coarse:min-h-11"
-						>
-							<span>Media library</span>
-							<span aria-hidden="true">→</span>
-						</Link>
-					) : null}
+					{mediaEnabled && !loading ? <MediaLibraryLink /> : null}
 					<Counter length={ids.length} unit="items" max={MAX_TRAVEL_MEDIA} />
 				</>
 			}

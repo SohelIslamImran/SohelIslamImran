@@ -46,7 +46,7 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 						rel={source.external ? "noopener noreferrer" : undefined}
 					>
 						<span className="mono-label text-muted-foreground">Source</span>
-						<span className="min-w-0 [overflow-wrap:anywhere]">
+						<span className="min-w-0 wrap-anywhere">
 							{content.story.sourceLabel.trim() || "Read the source"}
 							<span aria-hidden="true">&nbsp;{source.arrow}</span>
 						</span>
@@ -111,7 +111,7 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 							</p>
 						) : null}
 						{email ? (
-							<div className="relative z-[1] mt-auto flex flex-wrap items-center gap-2 pt-5">
+							<div className="relative z-1 mt-auto flex flex-wrap items-center gap-2 pt-5">
 								<a className={buttonVariants()} href={`mailto:${email}`}>
 									Email me
 								</a>

@@ -1,4 +1,5 @@
 import {
+	FieldPair,
 	HrefField,
 	DateField,
 	LinksField,
@@ -39,7 +40,7 @@ export function SiteEditor() {
 				/>
 			</EditorGroup>
 			<EditorGroup title="Document">
-				<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] items-start gap-x-4 gap-y-5">
+				<FieldPair>
 					<TextField
 						path="site.locale"
 						label="Locale"
@@ -57,7 +58,7 @@ export function SiteEditor() {
 						placeholder="ink"
 						required
 					/>
-				</div>
+				</FieldPair>
 			</EditorGroup>
 		</>
 	);
@@ -69,7 +70,7 @@ export function IdentityEditor() {
 	return (
 		<>
 			<EditorGroup title="Profile">
-				<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] items-start gap-x-4 gap-y-5">
+				<FieldPair>
 					<TextField
 						path="identity.name"
 						label="Name"
@@ -85,14 +86,14 @@ export function IdentityEditor() {
 						spellCheck={false}
 						required
 					/>
-				</div>
+				</FieldPair>
 				<WrappingLineField path="identity.role" label="Role" maxLength={240} />
 				<WrappingLineField path="identity.availability" label="Availability" maxLength={240} />
 				<MediaField path="identity.avatar" label="Portrait" />
 			</EditorGroup>
 			<EditorGroup title="Contact details">
 				<TextField path="identity.email" label="Email" type="email" maxLength={320} required />
-				<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] items-start gap-x-4 gap-y-5">
+				<FieldPair>
 					<TextField path="identity.location" label="Résumé location" maxLength={160} />
 					<SuggestionField
 						path="identity.timezone"
@@ -101,7 +102,7 @@ export function IdentityEditor() {
 						emptyMessage="No matching time zone."
 						description="Use an IANA time zone ID, such as Asia/Dhaka."
 					/>
-				</div>
+				</FieldPair>
 			</EditorGroup>
 		</>
 	);

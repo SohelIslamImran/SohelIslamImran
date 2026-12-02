@@ -22,6 +22,7 @@ import { useSettledIssues } from "../draft/use-settled-issues";
 import {
 	CoordinateField,
 	DateField,
+	FieldPair,
 	HrefField,
 	MediaField,
 	MediaIdsField,
@@ -105,10 +106,10 @@ function ProjectFields({ path }: { path: string }) {
 				/>
 			</EditorGroup>
 			<EditorGroup heading="h3" title="Details">
-				<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] items-start gap-x-4 gap-y-5">
+				<FieldPair>
 					<TextField path={`${path}.year`} label="Year" maxLength={32} />
 					<TextField path={`${path}.status`} label="Status" maxLength={120} />
-				</div>
+				</FieldPair>
 				<WrappingLineField path={`${path}.role`} label="Role" maxLength={240} />
 				<TagsField path={`${path}.tags`} label="Tags" />
 			</EditorGroup>

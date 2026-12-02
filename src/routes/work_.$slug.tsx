@@ -195,7 +195,7 @@ function ProjectDetail({
 					{metrics.map((metric) => (
 						<div
 							key={metric.label}
-							className="flex min-w-0 flex-col gap-2 rounded-inner border border-line bg-[color-mix(in_srgb,var(--theme-ink)_2.5%,transparent)] p-5"
+							className="flex min-w-0 flex-col gap-2 rounded-inner border border-line bg-ink/2.5 p-5"
 						>
 							<dt className="order-2 text-caption text-muted-foreground">{metric.label}</dt>
 							<dd className="order-1 m-0 text-[clamp(2rem,4vw,2.75rem)] leading-none font-[620] tracking-[-0.04em] text-foreground">
@@ -214,7 +214,7 @@ function ProjectDetail({
 				<Link
 					to="/work"
 					search={{ group: origin }}
-					className="pressable group/back -ml-3 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-small font-medium text-ink-soft no-underline hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)] hover:text-foreground"
+					className="pressable group/back -ml-3 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-small font-medium text-ink-soft no-underline hover:bg-ink/5 hover:text-foreground"
 				>
 					<ArrowRightIcon
 						aria-hidden="true"
@@ -237,7 +237,7 @@ function ProjectDetail({
 						</>
 					) : null}
 				</p>
-				<h1 className="m-0 max-w-[16ch] min-w-0 text-display [overflow-wrap:break-word]">
+				<h1 className="m-0 max-w-[16ch] min-w-0 text-display wrap-break-word">
 					{/* A domain-style title ("name.com") may only break before a dot. */}
 					{title.split(/(?=\.\S)/u).map((part, index) => (
 						<Fragment key={index}>
@@ -364,7 +364,7 @@ function ProjectDetail({
 							params={{ slug: projectSlug(previous) }}
 							state={{ workGroup: origin }}
 							viewTransition
-							className="pressable group/prev -ml-3 inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full px-3 text-small text-ink-soft no-underline hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)] hover:text-foreground"
+							className="pressable group/prev -ml-3 inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full px-3 text-small text-ink-soft no-underline hover:bg-ink/5 hover:text-foreground"
 						>
 							<ArrowRightIcon
 								aria-hidden="true"
@@ -381,7 +381,7 @@ function ProjectDetail({
 					<Link
 						to="/work"
 						search={{ group: origin }}
-						className="pressable -mr-3 inline-flex min-h-11 items-center rounded-full px-3 text-small font-medium text-primary-text no-underline hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]"
+						className="pressable -mr-3 inline-flex min-h-11 items-center rounded-full px-3 text-small font-medium text-primary-text no-underline hover:bg-ink/5"
 					>
 						{originLabel}
 					</Link>
@@ -427,7 +427,7 @@ function NextProject({
 						</>
 					) : null}
 				</span>
-				<span className="text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.04] font-[620] tracking-[-0.035em] break-words [overflow-wrap:anywhere]">
+				<span className="text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.04] font-[620] tracking-[-0.035em] wrap-anywhere">
 					{title}
 				</span>
 				{summary ? (

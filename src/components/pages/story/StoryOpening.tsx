@@ -55,10 +55,7 @@ export function StoryOpening({
 						</span>
 					) : null}
 				</p>
-				<h1
-					id="story-title"
-					className="mt-6 mb-0 max-w-[16ch] text-display [overflow-wrap:anywhere]"
-				>
+				<h1 id="story-title" className="mt-6 mb-0 max-w-[16ch] text-display wrap-anywhere">
 					{lead}
 					{rest ? (
 						<span className="mt-4 block max-w-[20ch] text-[clamp(1.5rem,3.2vw,2.4rem)] leading-[1.1] font-[620] tracking-[-0.04em] text-muted-foreground">
@@ -67,9 +64,7 @@ export function StoryOpening({
 					) : null}
 				</h1>
 				{intro ? (
-					<p className="mt-8 mb-0 max-w-[54ch] text-lead text-ink-soft [overflow-wrap:anywhere]">
-						{intro}
-					</p>
+					<p className="mt-8 mb-0 max-w-[54ch] text-lead text-ink-soft wrap-anywhere">{intro}</p>
 				) : null}
 				{publishedAt || readingTime || location ? (
 					<dl className="mt-8 mb-0 flex flex-wrap gap-x-9 gap-y-3.5">
@@ -112,7 +107,7 @@ export function StoryOpening({
 			</div>
 
 			<div
-				className="mr-8 w-[min(70%,240px)] justify-self-center pt-[calc(var(--n)*var(--dy)*0.78+8px)] [--dy:32px] [perspective:1400px] min-[900px]:mr-10 min-[900px]:w-[min(100%,272px)] min-[900px]:justify-self-end min-[900px]:[--dy:46px]"
+				className="mr-8 w-[min(70%,240px)] justify-self-center pt-[calc(var(--n)*var(--dy)*0.78+8px)] [--dy:32px] perspective-[1400px] min-[900px]:mr-10 min-[900px]:w-[min(100%,272px)] min-[900px]:justify-self-end min-[900px]:[--dy:46px]"
 				style={{ "--n": behind.length } as CSSProperties}
 			>
 				<div ref={rigRef} className="sd-stack-rig relative aspect-[4/5]">
@@ -154,7 +149,7 @@ export function StoryOpening({
 							className="block size-full object-cover object-[center_18%] dark:brightness-[0.82] dark:contrast-[1.04]"
 						/>
 						<span
-							className="mono-label absolute inset-x-3 bottom-3 flex justify-between gap-3 rounded-inner border border-glass-border bg-glass px-3.5 py-[9px] text-foreground [backdrop-filter:blur(18px)_saturate(1.6)]"
+							className="mono-label absolute inset-x-3 bottom-3 flex justify-between gap-3 rounded-inner border border-glass-border bg-glass px-3.5 py-[9px] text-foreground backdrop-blur-[18px] backdrop-saturate-160"
 							aria-hidden="true"
 						>
 							<span className="shrink-0 whitespace-nowrap">Surface</span>

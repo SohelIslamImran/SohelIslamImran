@@ -83,7 +83,7 @@ export function BackgroundSection({ title, paragraphs, facts }: BackgroundSectio
 						>
 							<span
 								aria-hidden="true"
-								className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--theme-ink)_7%,transparent),transparent)]"
+								className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-linear-to-b/srgb from-ink/7 to-transparent"
 							/>
 							<p className="mono-label m-0 mb-4 text-muted-foreground">What I care about</p>
 							{rest.map((paragraph) => (

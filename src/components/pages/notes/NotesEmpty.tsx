@@ -48,10 +48,8 @@ export function NotesEmpty({
 					<span className="text-primary-text">{eyebrow}</span>
 					<span className="text-muted-foreground">0 published</span>
 				</p>
-				<h1 className="mt-6 mb-0 max-w-[14ch] text-display [overflow-wrap:anywhere]">{title}</h1>
-				<p className="mt-7 mb-0 max-w-[48ch] text-lead text-ink-soft [overflow-wrap:anywhere]">
-					{intro}
-				</p>
+				<h1 className="mt-6 mb-0 max-w-[14ch] text-display wrap-anywhere">{title}</h1>
+				<p className="mt-7 mb-0 max-w-[48ch] text-lead text-ink-soft wrap-anywhere">{intro}</p>
 
 				<nav aria-label="Start here" className="mt-10">
 					<ul className="m-0 mt-5 list-none border-t border-line p-0">
@@ -59,7 +57,7 @@ export function NotesEmpty({
 							<Link to="/story" className={wayClass}>
 								<span className="grid min-w-0 gap-[3px]">
 									<span className="text-[17px] font-[560] tracking-[-0.012em]">Read my story</span>
-									<span className="text-[14px] text-muted-foreground [overflow-wrap:anywhere]">
+									<span className="text-[14px] text-muted-foreground wrap-anywhere">
 										{[storyTitle, readingTime ? `${readingTime} read` : ""]
 											.filter(Boolean)
 											.join(" · ")}
@@ -72,7 +70,7 @@ export function NotesEmpty({
 							<Link to="/work" search={{ group: "all" }} className={wayClass}>
 								<span className="grid min-w-0 gap-[3px]">
 									<span className="text-[17px] font-[560] tracking-[-0.012em]">See the work</span>
-									<span className="text-[14px] text-muted-foreground [overflow-wrap:anywhere]">
+									<span className="text-[14px] text-muted-foreground wrap-anywhere">
 										{projectCount > 0 ? `${projectCount} projects` : "Projects and experiments"}
 									</span>
 								</span>
@@ -85,7 +83,7 @@ export function NotesEmpty({
 									<span className="text-[17px] font-[560] tracking-[-0.012em]">
 										Find me elsewhere
 									</span>
-									<span className="text-[14px] text-muted-foreground [overflow-wrap:anywhere]">
+									<span className="text-[14px] text-muted-foreground wrap-anywhere">
 										{linkCount > 0 ? `${linkCount} links` : "Profiles and contact"}
 									</span>
 								</span>

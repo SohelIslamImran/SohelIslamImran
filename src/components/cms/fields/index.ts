@@ -5,6 +5,7 @@
  */
 export {
 	FieldFrame,
+	FieldPair,
 	HeadlessFieldFrame,
 	InlineFieldFrame,
 	controlClass,

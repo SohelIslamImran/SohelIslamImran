@@ -79,7 +79,7 @@ function DepthGauge({ role, layers }: { role?: ExperienceContent; layers: Career
 	const gap = 14 + layers.length * 3;
 	return (
 		<div className="mt-12 hidden lg:block" aria-hidden="true">
-			<div className="grid h-[300px] place-items-center [perspective:1000px]">
+			<div className="grid h-[300px] place-items-center perspective-[1000px]">
 				<div
 					className="depth-gauge-stack relative size-[168px]"
 					style={{ "--gap": `${gap}px` } as CSSProperties}
@@ -102,14 +102,14 @@ function DepthGauge({ role, layers }: { role?: ExperienceContent; layers: Career
 						</div>
 					))}
 					<div
-						className="depth-gauge-probe absolute top-1/2 left-1/2 -mt-1.5 -ml-1.5 size-3 rounded-full bg-primary-line shadow-[0_0_0_5px_color-mix(in_srgb,var(--theme-accent)_18%,transparent)]"
+						className="depth-gauge-probe absolute top-1/2 left-1/2 -mt-1.5 -ml-1.5 size-3 rounded-full bg-primary-line ring-[5px] ring-primary/18"
 						style={{ "--i": deepest } as CSSProperties}
 					/>
 				</div>
 			</div>
 			<div className="mt-2 grid gap-1.5 border-t border-line pt-5">
 				<p className="m-0 flex items-baseline justify-between gap-4 text-[15px] font-medium text-foreground">
-					<span className="min-w-0 [overflow-wrap:anywhere]">{role?.role.trim() || "—"}</span>
+					<span className="min-w-0 wrap-anywhere">{role?.role.trim() || "—"}</span>
 					<span className="mono-label shrink-0 text-primary-text">
 						{layers.length} / {CAREER_LAYERS.length} layers
 					</span>
@@ -222,7 +222,7 @@ export function CareerTimeline({
 										/>
 									</span>
 									<div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1.5">
-										<h3 className="m-0 text-headline [overflow-wrap:anywhere]">
+										<h3 className="m-0 text-headline wrap-anywhere">
 											{group.company.trim() || "Company"}
 										</h3>
 										{group.current ? <StatusBadge tone="accent">Current</StatusBadge> : null}
@@ -294,7 +294,7 @@ export function CareerTimeline({
 																	)}
 																</span>
 																<span className="grid min-w-0 flex-1 gap-1 md:flex md:items-baseline md:justify-between md:gap-4">
-																	<span className="min-w-0 text-[1.0625rem] leading-snug font-medium tracking-[-0.012em] text-foreground [overflow-wrap:anywhere]">
+																	<span className="min-w-0 text-[1.0625rem] leading-snug font-medium tracking-[-0.012em] text-foreground wrap-anywhere">
 																		{role.role.trim() || "Role"}
 																	</span>
 																	<span className="flex shrink-0 items-center gap-3">
@@ -315,7 +315,7 @@ export function CareerTimeline({
 													>
 														<div className="min-w-0 px-4 pb-6 sm:px-5">
 															{names.length > 0 ? (
-																<p className="mono-label m-0 mb-3 pt-2 text-muted-foreground [overflow-wrap:anywhere]">
+																<p className="mono-label m-0 mb-3 pt-2 text-muted-foreground wrap-anywhere">
 																	Layers · {names.join(" · ")}
 																</p>
 															) : null}
@@ -329,7 +329,7 @@ export function CareerTimeline({
 																	{role.highlights.map((highlight) => (
 																		<li
 																			key={highlight}
-																			className="relative max-w-[62ch] pl-5 text-[15.5px] leading-[1.55] text-muted-foreground [overflow-wrap:anywhere] before:absolute before:top-[0.72em] before:left-0 before:h-px before:w-2.5 before:bg-line-strong"
+																			className="relative max-w-[62ch] pl-5 text-[15.5px] leading-[1.55] text-muted-foreground wrap-anywhere before:absolute before:top-[0.72em] before:left-0 before:h-px before:w-2.5 before:bg-line-strong"
 																		>
 																			{highlight}
 																		</li>

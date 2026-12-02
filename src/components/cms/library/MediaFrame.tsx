@@ -118,7 +118,7 @@ export function MediaFrame({
 
 			{chip ? (
 				<span
-					className="pointer-events-none absolute top-2.5 left-2.5 z-[2] inline-flex items-center gap-1 rounded-full border border-line-strong bg-surface-solid px-[9px] py-[3px] text-[11.5px] leading-[1.2] font-semibold text-foreground shadow-[0_1px_3px_var(--theme-shadow-soft)] data-[status=draft]:border-primary-line data-[status=draft]:text-primary-text data-[status=published]:text-success"
+					className="pointer-events-none absolute top-2.5 left-2.5 z-2 inline-flex items-center gap-1 rounded-full border border-line-strong bg-surface-solid px-[9px] py-[3px] text-[11.5px] leading-[1.2] font-semibold text-foreground shadow-[0_1px_3px_var(--theme-shadow-soft)] data-[status=draft]:border-primary-line data-[status=draft]:text-primary-text data-[status=published]:text-success"
 					data-status={chip}
 				>
 					{chip === "draft" ? (

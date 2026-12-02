@@ -372,10 +372,10 @@ export function AccentSwitcher({ open, onOpenChange, className }: AccentSwitcher
 										transition={{ type: "spring", duration: 0.3, bounce: 0 }}
 									/>
 								) : null}
-								<span className="relative z-[1]">
+								<span className="relative z-1">
 									<ThemeModeIcon mode={mode} />
 								</span>
-								<span className="relative z-[1]">{themeModeLabels[mode]}</span>
+								<span className="relative z-1">{themeModeLabels[mode]}</span>
 							</button>
 						))}
 					</div>

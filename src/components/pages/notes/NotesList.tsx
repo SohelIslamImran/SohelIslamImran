@@ -29,7 +29,7 @@ export function NotesList({
 	assets: Map<string, MediaAsset>;
 }) {
 	const nodeClass =
-		"absolute left-0 size-[15px] rounded-full border-[1.5px] border-primary-line bg-paper shadow-[0_0_0_5px_color-mix(in_srgb,var(--theme-accent)_10%,transparent)]";
+		"absolute left-0 size-[15px] rounded-full border-[1.5px] border-primary-line bg-paper ring-[5px] ring-primary/10";
 
 	return (
 		<>
@@ -40,14 +40,12 @@ export function NotesList({
 						{entries.length} {entries.length === 1 ? "note" : "notes"}
 					</span>
 				</p>
-				<h1 className="mt-6 mb-0 max-w-[16ch] text-display [overflow-wrap:anywhere]">{title}</h1>
-				<p className="mt-7 mb-0 max-w-[52ch] text-lead text-ink-soft [overflow-wrap:anywhere]">
-					{intro}
-				</p>
+				<h1 className="mt-6 mb-0 max-w-[16ch] text-display wrap-anywhere">{title}</h1>
+				<p className="mt-7 mb-0 max-w-[52ch] text-lead text-ink-soft wrap-anywhere">{intro}</p>
 			</header>
 
 			<section
-				className="relative before:absolute before:top-2 before:bottom-0 before:left-[7px] before:w-px before:bg-[linear-gradient(180deg,var(--theme-accent-line),var(--theme-line)_30%,transparent)] before:content-['']"
+				className="relative before:absolute before:top-2 before:bottom-0 before:left-[7px] before:w-px before:bg-linear-to-b/srgb before:from-primary-line before:via-line before:via-30% before:to-transparent before:content-['']"
 				aria-labelledby="field-notes-list-title"
 			>
 				<h2 id="field-notes-list-title" className="sr-only">
@@ -97,11 +95,11 @@ export function NotesList({
 										) : null}
 									</div>
 									<div className="min-w-0">
-										<h3 id={titleId} className="m-0 text-title [overflow-wrap:anywhere]">
+										<h3 id={titleId} className="m-0 text-title wrap-anywhere">
 											{place}
 										</h3>
 										{region ? (
-											<p className="mt-2 mb-0 text-small text-muted-foreground [overflow-wrap:anywhere]">
+											<p className="mt-2 mb-0 text-small text-muted-foreground wrap-anywhere">
 												{region}
 											</p>
 										) : null}
@@ -117,7 +115,7 @@ export function NotesList({
 														alt={asset.alt?.trim() || place}
 														width={asset.width ?? 1200}
 														height={asset.height ?? 800}
-														className="block h-full w-full object-cover"
+														className="block size-full object-cover"
 													/>
 												))}
 											</div>

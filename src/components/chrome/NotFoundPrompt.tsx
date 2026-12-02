@@ -170,7 +170,7 @@ export function NotFoundPrompt({
 				aria-live="polite"
 				aria-label="Prompt output"
 				className={cn(
-					"max-h-[11.9em] overflow-y-auto lg:max-h-[6.6em] overscroll-contain [overflow-wrap:anywhere]",
+					"max-h-[11.9em] overflow-y-auto lg:max-h-[6.6em] overscroll-contain wrap-anywhere",
 					output.length > 0 && "mt-1",
 				)}
 			>

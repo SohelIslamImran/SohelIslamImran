@@ -104,7 +104,7 @@ export function RowMenu({
 					side="bottom"
 					align="end"
 					sideOffset={6}
-					className="isolate z-(--z-overlay) outline-none"
+					className="isolate z-(--z-overlay) outline-hidden"
 				>
 					<Menu.Popup className="cms-field-popup min-w-44 p-[5px]">
 						{onDuplicate ? (
@@ -159,7 +159,7 @@ function MenuItem({
 			onPointerDown={pointer.onPointerDown}
 			onClick={(event) => onClick(pointer.isTouchClick(event))}
 			data-destructive={destructive || undefined}
-			className="flex min-h-[34px] pointer-coarse:min-h-11 cursor-default items-center gap-2.5 rounded-[8px] px-2.5 text-[13.5px] text-foreground outline-none transition-[background-color] duration-(--cms-dur-press) ease-(--cms-ease-out) [&_svg]:text-muted-foreground data-[highlighted]:bg-ink/7 data-[highlighted]:shadow-[inset_0_0_0_2px_var(--theme-accent)] data-[destructive]:text-destructive data-[destructive]:[&_svg]:text-destructive data-[destructive]:data-[highlighted]:bg-destructive/10 data-[destructive]:data-[highlighted]:shadow-[inset_0_0_0_2px_var(--theme-destructive)] data-[disabled]:opacity-40"
+			className="flex min-h-[34px] pointer-coarse:min-h-11 cursor-default items-center gap-2.5 rounded-[8px] px-2.5 text-[13.5px] text-foreground outline-hidden transition-[background-color] duration-(--cms-dur-press) ease-(--cms-ease-out) [&_svg]:text-muted-foreground data-[highlighted]:bg-ink/7 data-[highlighted]:inset-ring-2 data-[highlighted]:inset-ring-primary data-[destructive]:text-destructive data-[destructive]:[&_svg]:text-destructive data-[destructive]:data-[highlighted]:bg-destructive/10 data-[destructive]:data-[highlighted]:inset-ring-2 data-[destructive]:data-[highlighted]:inset-ring-destructive data-[disabled]:opacity-40"
 		>
 			{icon}
 			{children}

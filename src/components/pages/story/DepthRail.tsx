@@ -82,7 +82,7 @@ function LayerStack({
 						className="sd-depth-dot-track pointer-events-none absolute top-[17px] left-[38px] z-10 h-[calc(100%-34px)] w-0"
 						style={{ "--depth": depth } as CSSProperties}
 					>
-						<span className="sd-depth-dot absolute -top-[5px] -left-[5px] size-2.5 rounded-full border-2 border-surface-solid bg-primary shadow-[0_0_0_4px_color-mix(in_srgb,var(--theme-accent)_22%,transparent)]" />
+						<span className="sd-depth-dot absolute -top-[5px] -left-[5px] size-2.5 rounded-full border-2 border-surface-solid bg-primary ring-4 ring-primary/22" />
 					</span>
 				) : null}
 				<ol className="m-0 grid list-none p-0" aria-label="Layers of the stack">
@@ -275,7 +275,7 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 		>
 			<details
 				ref={detailsRef}
-				className="group/bar overflow-hidden rounded-[22px] border border-glass-border bg-glass shadow-glass [backdrop-filter:blur(20px)_saturate(1.6)]"
+				className="group/bar overflow-hidden rounded-[22px] border border-glass-border bg-glass shadow-glass backdrop-blur-[20px] backdrop-saturate-160"
 				onKeyDown={(event) => {
 					const details = detailsRef.current;
 					if (event.key !== "Escape" || !details?.open) return;
@@ -312,7 +312,7 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 					</svg>
 					<motion.span
 						aria-hidden="true"
-						className="absolute inset-x-0 bottom-0 h-[2px] origin-left bg-primary"
+						className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary"
 						style={{ scaleX: fill }}
 					/>
 				</summary>
@@ -322,7 +322,7 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 							<a
 								href={`#${chapter.domId}`}
 								aria-current={chapter.domId === activeId ? "location" : undefined}
-								className="group/blink flex min-h-11 items-center gap-3 rounded-[14px] px-2.5 py-2 text-[15px] text-ink-soft aria-[current]:bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)] aria-[current]:text-foreground"
+								className="group/blink flex min-h-11 items-center gap-3 rounded-[14px] px-2.5 py-2 text-[15px] text-ink-soft aria-[current]:bg-ink/6 aria-[current]:text-foreground"
 								onClick={() => {
 									onSelect(chapter.domId);
 									close();

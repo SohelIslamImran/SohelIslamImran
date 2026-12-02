@@ -38,6 +38,9 @@ function TileLabel({ children, className }: { children: ReactNode; className?: s
 	);
 }
 
+const externalTileLinkClass =
+	"inline-flex min-h-11 items-center gap-1 text-[15px] font-medium text-primary-text no-underline underline-offset-4 hover:underline";
+
 function startOf(period: string) {
 	return period.split(/\s*[—–-]\s*/u)[0]?.trim() || period.trim();
 }
@@ -147,10 +150,10 @@ function MetricTile({ metric, className }: { metric: MetricContent; className?: 
 			frameClassName={className}
 			className="flex min-h-[150px] flex-col justify-between gap-6 p-[clamp(18px,2.4vw,28px)]"
 		>
-			<p className="mono-label m-0 flex items-center gap-2 text-muted-foreground">
-				<span aria-hidden="true" className="h-px w-4 bg-[var(--theme-accent-line)]" />
+			<TileLabel>
+				<span aria-hidden="true" className="h-px w-4 bg-primary-line" />
 				{date ? <span>As of {date}</span> : <span>So far</span>}
-			</p>
+			</TileLabel>
 			<div>
 				<p
 					data-par="3"
@@ -233,8 +236,8 @@ function OpenSourceTile({
 						))}
 					</dl>
 				) : null}
-				<div className="mt-6 flex min-w-0 items-center gap-2 rounded-[18px] border border-line bg-[color-mix(in_srgb,var(--theme-ink)_3%,transparent)] py-1 pr-1 pl-4">
-					<code className="min-w-0 flex-1 py-2 font-mono text-[13px] leading-[1.45] text-foreground [overflow-wrap:anywhere]">
+				<div className="mt-6 flex min-w-0 items-center gap-2 rounded-[18px] border border-line bg-ink/3 py-1 pr-1 pl-4">
+					<code className="min-w-0 flex-1 py-2 font-mono text-[13px] leading-[1.45] text-foreground wrap-anywhere">
 						{INSTALL_COMMAND}
 					</code>
 					<CopyButton
@@ -254,7 +257,7 @@ function OpenSourceTile({
 								href={repository}
 								target="_blank"
 								rel="noopener noreferrer"
-								className="inline-flex min-h-11 items-center gap-1 text-[15px] font-medium text-primary-text no-underline underline-offset-4 hover:underline"
+								className={externalTileLinkClass}
 							>
 								Source on GitHub <span aria-hidden="true">↗</span>
 								<span className="sr-only">, opens in a new tab</span>
@@ -265,7 +268,7 @@ function OpenSourceTile({
 								href={packageHref}
 								target="_blank"
 								rel="noopener noreferrer"
-								className="inline-flex min-h-11 items-center gap-1 text-[15px] font-medium text-primary-text no-underline underline-offset-4 hover:underline"
+								className={externalTileLinkClass}
 							>
 								Package on npm <span aria-hidden="true">↗</span>
 								<span className="sr-only">, opens in a new tab</span>

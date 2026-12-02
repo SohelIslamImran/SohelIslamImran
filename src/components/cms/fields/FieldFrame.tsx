@@ -229,6 +229,9 @@ function FieldFrameFooter({ includeDescription = true }: { includeDescription?: 
 	);
 }
 
+const fieldDescriptionClass =
+	"cms-field-description m-0 text-[12.5px] leading-normal text-muted-foreground transition-opacity duration-(--cms-dur-fast) ease-(--cms-ease-out)";
+
 function FieldFrameInlineRow({ children }: { children: ReactNode }) {
 	const { labelNode, description, descriptionId, revert } = useFieldFrameContext();
 	return (
@@ -236,10 +239,7 @@ function FieldFrameInlineRow({ children }: { children: ReactNode }) {
 			<div className="grid min-w-0 gap-0.5">
 				{labelNode}
 				{description ? (
-					<p
-						id={descriptionId}
-						className="cms-field-description m-0 text-[12.5px] leading-normal text-muted-foreground transition-opacity duration-(--cms-dur-fast) ease-(--cms-ease-out)"
-					>
+					<p id={descriptionId} className={fieldDescriptionClass}>
 						{description}
 					</p>
 				) : null}
@@ -331,10 +331,7 @@ export function FieldMessage({
 			<div className="min-h-0 overflow-hidden">
 				<div className="grid pt-1.5 text-[12.5px] leading-normal *:col-start-1 *:row-start-1 *:min-w-0">
 					{hasDescription ? (
-						<p
-							id={descriptionId}
-							className="cms-field-description m-0 text-[12.5px] leading-normal text-muted-foreground transition-opacity duration-(--cms-dur-fast) ease-(--cms-ease-out)"
-						>
+						<p id={descriptionId} className={fieldDescriptionClass}>
 							{description}
 						</p>
 					) : null}
@@ -420,6 +417,20 @@ export function sentenceCase(message: string): string {
 	if (trimmed === "") return trimmed;
 	const text = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 	return /[.!?]$/u.test(text) ? text : `${text}.`;
+}
+
+/** Responsive two-column pair of fields that collapses cleanly on narrow viewports. */
+export function FieldPair({ children, className }: { children: ReactNode; className?: string }) {
+	return (
+		<div
+			className={cn(
+				"grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] items-start gap-x-4 gap-y-5",
+				className,
+			)}
+		>
+			{children}
+		</div>
+	);
 }
 
 /** Shared control chrome for the CMS density tier. */

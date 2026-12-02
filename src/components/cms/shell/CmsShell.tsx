@@ -170,7 +170,7 @@ function RailHoverRegion({ children, className }: { children: ReactNode; classNa
 		>
 			<motion.span
 				aria-hidden="true"
-				className="pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-(--cms-radius-control) bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)]"
+				className="pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-(--cms-radius-control) bg-ink/6"
 				style={style}
 			/>
 			{children}
@@ -269,7 +269,7 @@ function RailLink({
 				}}
 				className="cms-rail-link cms-chrome-control cms-press relative flex min-h-9 items-center rounded-[10px] px-3 text-[13px] text-ink-soft no-underline pointer-coarse:min-h-11"
 			>
-				<span className="cms-rail-icon relative z-[1] grid size-4 shrink-0 place-items-center">
+				<span className="cms-rail-icon relative z-1 grid size-4 shrink-0 place-items-center">
 					{icon}
 					{compactBadge ? (
 						<span className="cms-rail-badge-dot pointer-events-none absolute -top-1 -right-2">
@@ -277,8 +277,8 @@ function RailLink({
 						</span>
 					) : null}
 				</span>
-				<span className="cms-rail-label relative z-[1] ml-2.5 whitespace-nowrap">{label}</span>
-				{badge ? <span className="cms-rail-badge-full absolute right-2 z-[1]">{badge}</span> : null}
+				<span className="cms-rail-label relative z-1 ml-2.5 whitespace-nowrap">{label}</span>
+				{badge ? <span className="cms-rail-badge-full absolute right-2 z-1">{badge}</span> : null}
 			</RailRouterLink>
 		</RailTooltip>
 	);
@@ -292,6 +292,11 @@ function useSectionState(paths: readonly string[]) {
 	);
 	return { errors, changed };
 }
+
+const railDeltaBadgeClass =
+	"grid size-3.5 place-items-center rounded-full bg-primary font-mono text-[9px] font-bold text-primary-foreground";
+const railFooterLinkClass =
+	"cms-rail-footer-link cms-press cms-chrome-control flex min-w-0 flex-1 items-center justify-center gap-1 rounded-[10px] px-1.5 text-[12px] text-ink-soft no-underline";
 
 function SectionRailItem({
 	id,
@@ -332,10 +337,7 @@ function SectionRailItem({
 			!
 		</span>
 	) : changed ? (
-		<span
-			aria-hidden="true"
-			className="grid size-3.5 place-items-center rounded-full bg-primary font-mono text-[9px] font-bold text-primary-foreground"
-		>
+		<span aria-hidden="true" className={railDeltaBadgeClass}>
 			Δ
 		</span>
 	) : null;
@@ -381,10 +383,7 @@ function ChangesCompactBadge() {
 	const aheadOrDirty = useDraftSelector((state) => state.ahead || state.dirty);
 	if (!aheadOrDirty) return null;
 	return (
-		<span
-			aria-hidden="true"
-			className="grid size-3.5 place-items-center rounded-full bg-primary font-mono text-[9px] font-bold text-primary-foreground"
-		>
+		<span aria-hidden="true" className={railDeltaBadgeClass}>
 			Δ
 		</span>
 	);
@@ -678,7 +677,7 @@ function LayerRailContent({
 			</nav>
 
 			{/* Bottom pinned Release zone + Appearance & Live site */}
-			<div className="cms-rail-footer shrink-0 border-t border-line bg-[color-mix(in_srgb,var(--theme-ink)_2%,transparent)] px-2 pb-2.5">
+			<div className="cms-rail-footer shrink-0 border-t border-line bg-ink/2 px-2 pb-2.5">
 				<RailHeading>Release</RailHeading>
 				<RailHoverRegion className="grid grid-cols-1 gap-0.5">
 					<RailIndicator active={pathname} />
@@ -718,7 +717,7 @@ function LayerRailContent({
 							target="_blank"
 							rel="noreferrer"
 							aria-label="Open Cloudflare dashboard"
-							className="cms-rail-footer-link cms-press cms-chrome-control flex min-w-0 flex-1 items-center justify-center gap-1 rounded-[10px] px-1.5 text-[12px] text-ink-soft no-underline"
+							className={railFooterLinkClass}
 						>
 							<CloudIcon className="size-3.5 shrink-0" />
 							<span className="cms-rail-footer-label truncate">Cloudflare</span>
@@ -730,7 +729,7 @@ function LayerRailContent({
 							target="_blank"
 							rel="noreferrer"
 							aria-label="Open live site"
-							className="cms-rail-footer-link cms-press cms-chrome-control flex min-w-0 flex-1 items-center justify-center gap-1 rounded-[10px] px-1.5 text-[12px] text-ink-soft no-underline"
+							className={railFooterLinkClass}
 						>
 							<ExternalArrowIcon className="size-3.5 shrink-0" />
 							<span className="cms-rail-footer-label truncate">Live site</span>

@@ -62,9 +62,9 @@ export function TraceStack({
 						>
 							{index === 0 ? (
 								<span className="absolute top-3 left-3.5 flex gap-[5px]">
-									<i className="size-[7px] rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_16%,transparent)]" />
-									<i className="size-[7px] rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_16%,transparent)]" />
-									<i className="size-[7px] rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_16%,transparent)]" />
+									<i className="size-[7px] rounded-full bg-ink/16" />
+									<i className="size-[7px] rounded-full bg-ink/16" />
+									<i className="size-[7px] rounded-full bg-ink/16" />
 								</span>
 							) : null}
 							<span className="absolute bottom-2.5 left-3.5 flex items-baseline gap-2 font-mono text-[11px] tracking-[0.08em] text-ink-soft uppercase">

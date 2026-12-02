@@ -208,7 +208,7 @@ function ChoiceSelectRoot({
 				<Select.Positioner
 					sideOffset={7}
 					alignItemWithTrigger={false}
-					className="isolate z-(--z-overlay) outline-none"
+					className="isolate z-(--z-overlay) outline-hidden"
 				>
 					<Select.Popup className="cms-field-popup">
 						<LayoutGroup id={groupId}>

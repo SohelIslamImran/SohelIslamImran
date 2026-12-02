@@ -552,7 +552,7 @@ export function MobileActionBar({
 				<motion.div
 					ref={bar}
 					data-slot="cms-mobile-action-bar"
-					className="cms-overlay cms-glass fixed inset-x-[var(--cms-chrome-inset)] bottom-[max(var(--cms-chrome-inset),env(safe-area-inset-bottom))] z-(--z-dock) flex items-center gap-2 rounded-[20px] p-2 lg:hidden"
+					className="cms-overlay cms-glass fixed inset-x-(--cms-chrome-inset) bottom-[max(var(--cms-chrome-inset),env(safe-area-inset-bottom))] z-(--z-dock) flex items-center gap-2 rounded-[20px] p-2 lg:hidden"
 					initial={{ y: reduce ? 0 : 20, opacity: 0 }}
 					animate={{ y: 0, opacity: 1 }}
 					exit={{ y: reduce ? 0 : 20, opacity: 0, pointerEvents: "none" }}

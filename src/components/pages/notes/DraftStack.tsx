@@ -16,7 +16,7 @@ export function DraftStack({ headline, published }: { headline: string; publishe
 
 	return (
 		<div
-			className="w-[min(86%,360px)] justify-self-center pt-0 pr-7 pb-14 pl-0 [perspective:1400px] min-[900px]:w-[min(100%,440px)] min-[900px]:justify-self-end min-[900px]:pb-[72px] min-[900px]:max-[1439px]:pr-[84px] min-[1440px]:pr-10"
+			className="w-[min(86%,360px)] justify-self-center pt-0 pr-7 pb-14 pl-0 perspective-[1400px] min-[900px]:w-[min(100%,440px)] min-[900px]:justify-self-end min-[900px]:pb-[72px] min-[900px]:max-[1439px]:pr-[84px] min-[1440px]:pr-10"
 			aria-hidden="true"
 		>
 			<div ref={rigRef} className="fn-rig relative aspect-[5/6]">
@@ -58,7 +58,7 @@ export function DraftStack({ headline, published }: { headline: string; publishe
 								</span>
 							))}
 							<span
-								className="fn-caret ml-[3px] inline-block h-[1.05em] w-[2px] rounded-[1px] bg-primary align-[-0.14em]"
+								className="fn-caret ml-[3px] inline-block h-[1.05em] w-0.5 rounded-[1px] bg-primary align-[-0.14em]"
 								style={{ "--c": chars.length } as CSSProperties}
 							/>
 						</p>
@@ -66,7 +66,7 @@ export function DraftStack({ headline, published }: { headline: string; publishe
 							{[88, 96, 72, 0, 92, 64].map((width, index) => (
 								<span
 									key={index}
-									className="h-2 w-[var(--w)] rounded-[4px] bg-ink/5"
+									className="h-2 w-(--w) rounded-[4px] bg-ink/5"
 									style={{ "--w": `${width}%` } as CSSProperties}
 								/>
 							))}

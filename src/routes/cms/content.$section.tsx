@@ -115,7 +115,7 @@ function SectionIssues({ section }: { section: SectionMeta }) {
 					side="bottom"
 					align="end"
 					sideOffset={8}
-					className="isolate z-(--z-overlay) outline-none"
+					className="isolate z-(--z-overlay) outline-hidden"
 				>
 					<Popover.Popup
 						className="cms-field-popup cms-issues-popup w-[min(24rem,var(--available-width))] p-[5px]"
@@ -168,7 +168,7 @@ function SectionIssues({ section }: { section: SectionMeta }) {
 													resetScroll: false,
 												}).then(() => revealIssue(issue.path, popup));
 											}}
-											className="block rounded-[9px] px-2.5 py-2 pointer-coarse:min-h-11 pointer-coarse:py-3 text-[13px] leading-[1.45] text-foreground wrap-anywhere outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--theme-focus)] pointer-fine:hover:bg-ink/6"
+											className="block rounded-[9px] px-2.5 py-2 pointer-coarse:min-h-11 pointer-coarse:py-3 text-[13px] leading-[1.45] text-foreground wrap-anywhere outline-hidden focus-visible:inset-ring-2 focus-visible:inset-ring-ring pointer-fine:hover:bg-ink/6"
 										>
 											<span className="font-semibold">{issueLabel(draftNow, issue.path)}</span>{" "}
 											<span className="text-muted-foreground">

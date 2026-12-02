@@ -16,6 +16,7 @@ import {
 	TickingNumber,
 	controlClass,
 	countLabel,
+	inlineLinkClass,
 	pageClass,
 	segItemClass,
 	segPillClass,
@@ -123,15 +124,7 @@ function ExternalLink({
 	className?: string;
 }) {
 	return (
-		<a
-			href={href}
-			target="_blank"
-			rel="noreferrer"
-			className={cn(
-				"cms-press cms-page-focus inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-[13px] font-medium text-primary-text no-underline hover:bg-primary-soft pointer-coarse:min-h-11",
-				className,
-			)}
-		>
+		<a href={href} target="_blank" rel="noreferrer" className={cn(inlineLinkClass, className)}>
 			<span>{children}</span>
 			<ExternalArrowIcon className="size-3.5" />
 			<span className="sr-only"> (opens the Cloudflare dashboard in a new tab)</span>
@@ -203,7 +196,7 @@ function MetricGrid({
 					<dt className="text-[12px] leading-snug font-medium text-muted-foreground">
 						{item.label}
 					</dt>
-					<dd className="m-0 font-mono text-[14.5px] leading-snug font-semibold text-foreground tabular-nums [overflow-wrap:anywhere]">
+					<dd className="m-0 font-mono text-[14.5px] leading-snug font-semibold text-foreground tabular-nums wrap-anywhere">
 						{item.value}
 					</dd>
 				</div>
@@ -253,7 +246,7 @@ function DeploymentRow({
 			<span
 				title={rawMessage ?? undefined}
 				className={cn(
-					"col-span-2 row-start-2 min-w-0 text-[13px] leading-snug [overflow-wrap:anywhere] @[540px]:col-span-1 @[540px]:col-start-2 @[540px]:row-start-1",
+					"col-span-2 row-start-2 min-w-0 text-[13px] leading-snug wrap-anywhere @[540px]:col-span-1 @[540px]:col-start-2 @[540px]:row-start-1",
 					rawMessage ? "text-foreground" : "text-muted-foreground",
 				)}
 			>

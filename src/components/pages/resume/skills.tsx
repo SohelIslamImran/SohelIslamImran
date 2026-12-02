@@ -118,7 +118,7 @@ export function Marked({ text }: { text: string }) {
 					<mark
 						key={index}
 						data-skill-mark=""
-						className="rounded-[4px] bg-[color-mix(in_srgb,var(--theme-accent)_20%,transparent)] text-foreground shadow-[0_0_0_2px_color-mix(in_srgb,var(--theme-accent)_20%,transparent)] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]"
+						className="rounded-[4px] bg-primary/20 text-foreground ring-2 ring-primary/20 box-decoration-clone"
 					>
 						{part.text}
 					</mark>
@@ -276,7 +276,7 @@ function Readout() {
 					) : null}
 				</div>
 				{pinned && active && targets.length ? (
-					<ul className="m-0 flex list-none gap-1.5 overflow-x-auto p-0 pb-0.5 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
+					<ul className="no-scrollbar m-0 flex list-none gap-1.5 overflow-x-auto p-0 pb-0.5 lg:hidden">
 						{targets.map((target) => (
 							<li key={target.id} className="shrink-0">
 								<a

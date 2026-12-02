@@ -203,7 +203,7 @@ function UpdatePhoneDevice({
 	const snackbar = step === "ready";
 	return (
 		<div
-			className={cn("phone-stage grid [perspective:1100px]", stageClassName)}
+			className={cn("phone-stage grid perspective-[1100px]", stageClassName)}
 			aria-hidden="true"
 			data-par="1"
 			data-size={size}
@@ -216,7 +216,7 @@ function UpdatePhoneDevice({
 				<div className="phone-back absolute inset-0 rounded-[34px]" />
 				<div className="phone-bezel absolute inset-0 rounded-[34px] p-[7px]">
 					<div className="relative h-full overflow-hidden rounded-[28px] bg-surface-solid">
-						<div className="absolute top-[9px] left-1/2 z-[3] h-[17px] w-[58px] -translate-x-1/2 rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_88%,var(--theme-surface-solid))]" />
+						<div className="absolute top-[9px] left-1/2 z-3 h-[17px] w-[58px] -translate-x-1/2 rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_88%,var(--theme-surface-solid))]" />
 						<div className="phone-app absolute inset-0">
 							<div className="flex items-center justify-between px-3.5 pt-9">
 								<span className="h-2 w-14 rounded-full bg-ink/22" />
@@ -238,15 +238,14 @@ function UpdatePhoneDevice({
 							</div>
 							{step === "checking" ? (
 								<div className="absolute inset-x-0 top-9 flex justify-center">
-									<span className="phone-toast inline-flex items-center gap-1.5 rounded-full bg-surface-solid px-2.5 py-[5px] text-[10.5px] font-medium text-foreground shadow-float">
-										<span className="phone-spinner inline-block size-2.5 rounded-full border-[1.5px] border-current/25 border-t-current text-primary-line" />{" "}
-										Checking for updates
+									<span className={phoneToastClass}>
+										<PhoneSpinner /> Checking for updates
 									</span>
 								</div>
 							) : null}
 							{step === "done" ? (
 								<div className="absolute inset-x-0 top-9 flex justify-center">
-									<span className="phone-toast inline-flex items-center gap-1.5 rounded-full bg-surface-solid px-2.5 py-[5px] text-[10.5px] font-medium text-foreground shadow-float">
+									<span className={phoneToastClass}>
 										<span className="text-success">✓</span> Up to date
 									</span>
 								</div>
@@ -256,7 +255,7 @@ function UpdatePhoneDevice({
 							className="pointer-events-none absolute inset-0 grid place-content-center justify-items-center bg-surface-solid opacity-0 transition-opacity duration-[360ms] ease-route data-[on]:opacity-100"
 							data-on={step === "restarting" ? "" : undefined}
 						>
-							<span className="phone-spinner inline-block size-2.5 rounded-full border-[1.5px] border-current/25 border-t-current text-primary-line" />
+							<PhoneSpinner />
 						</div>
 						<div
 							className="phone-store pointer-events-none absolute inset-0 grid translate-y-[12%] place-content-start justify-center justify-items-center bg-surface-solid pt-16 opacity-0 data-[on]:translate-y-0 data-[on]:opacity-100"
@@ -411,6 +410,15 @@ function UpdatePhoneStages({
 }
 
 /** Full-size interactive 3D phone update flow demo. */
+const phoneToastClass =
+	"phone-toast inline-flex items-center gap-1.5 rounded-full bg-surface-solid px-2.5 py-[5px] text-[10.5px] font-medium text-foreground shadow-float";
+
+function PhoneSpinner() {
+	return (
+		<span className="phone-spinner inline-block size-2.5 rounded-full border-[1.5px] border-current/25 border-t-current text-primary-line" />
+	);
+}
+
 export function UpdatePhone({ className }: { className?: string }) {
 	return (
 		<UpdatePhoneProvider className={cn("gap-6", className)}>
