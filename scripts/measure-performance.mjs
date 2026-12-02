@@ -198,15 +198,7 @@ try {
 			await context.close();
 		}
 	}
-	// Keep the timed home journey isolated. Other routes still get their own
-	// cold browser context and the same assertions.
-	if (paths.includes("/")) await checkRoute("/");
-	const remaining = paths.filter((path) => path !== "/");
-	for (let index = 0; index < remaining.length; index += 3) {
-		const results = await Promise.allSettled(remaining.slice(index, index + 3).map(checkRoute));
-		const failures = results.filter((result) => result.status === "rejected");
-		if (failures.length) throw new AggregateError(failures.map((failure) => failure.reason));
-	}
+	for (const path of paths) await checkRoute(path);
 	if (samples.length) {
 		console.log("Samples (ms)", samples);
 		console.log(

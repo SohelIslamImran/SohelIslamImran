@@ -9,3 +9,6 @@ preload = ["./src/test-support/reset.ts"]
 "bun/jsx-no-forbidden-nesting" = "error"
 "no-useless-assignment" = "error"
 "react-hooks/exhaustive-deps" = "error"
+
+"bun:test/no-disabled-tests" = "error"
+"bun:test/no-focused-tests" = "error"

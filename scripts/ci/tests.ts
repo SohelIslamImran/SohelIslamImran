@@ -21,7 +21,13 @@ async function select() {
 		const path = entries[index + 1];
 		if (!path) return tests;
 		if (docs.test(path)) continue;
-		if (status === "D" || !files.has(path) || path.endsWith(".css")) return tests;
+		if (
+			status === "D" ||
+			!files.has(path) ||
+			path.endsWith(".css") ||
+			path === "src/test-support/reset.ts"
+		)
+			return tests;
 		changed.add(path);
 	}
 	if (!changed.size) return [];
@@ -34,7 +40,10 @@ async function select() {
 	for (const path of source) {
 		if (!/\.[jt]sx?$/u.test(path)) continue;
 		const code = await Bun.file(path).text();
-		if (/\b(?:import|require)\s*\(\s*[^"'\s]/u.test(code) || /import\.meta\.glob/u.test(code))
+		if (
+			/\b(?:import|require)\s*\((?!\s*(?:"[^"\\]*"|'[^'\\]*')\s*[,)])/u.test(code) ||
+			/import\.meta\.glob/u.test(code)
+		)
 			return tests;
 		const scanner = path.endsWith("x") ? scanners.tsx : scanners.ts;
 		let imports: ReturnType<typeof scanner.scanImports>;
@@ -77,6 +86,9 @@ const selected = await select();
 console.log(`Selected ${selected.length}/${tests.length} test files`);
 if (!selected.length) process.exit(0);
 console.log(selected.join("\n"));
+const lint = Bun.spawn(["bun", "lint", ...selected], { stdio: ["inherit", "inherit", "inherit"] });
+const lintStatus = await lint.exited;
+if (lintStatus !== 0) process.exit(lintStatus);
 await mkdir(state, { recursive: true });
 const fileList = `${state}/selected.txt`;
 const output = `${state}/observed.json`;

@@ -63,6 +63,11 @@ self.addEventListener("fetch", (event) => {
 								"Content-Type": "text/html; charset=utf-8",
 								"Cache-Control": "no-store",
 								"X-Robots-Tag": "noindex",
+								"X-Content-Type-Options": "nosniff",
+								"X-Frame-Options": "DENY",
+								"Referrer-Policy": "no-referrer",
+								"Content-Security-Policy":
+									"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
 							},
 						})
 					: Response.error();

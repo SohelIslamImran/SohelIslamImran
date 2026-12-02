@@ -55,16 +55,31 @@ export function usePublishedContentLifecycle(enabled: boolean) {
 			}
 		}
 
+		let disposed = false;
+		let refreshing = false;
 		const revalidate = () => {
-			if (!navigator.onLine || document.visibilityState === "hidden") return;
+			if (!navigator.onLine || refreshing) return;
 			void queryClient.invalidateQueries({
 				queryKey: publishedContentQuery.queryKey,
 				exact: true,
 				refetchType: "none",
 			});
-			void router
-				.invalidate({ filter: (match) => publicContentRouteIds.has(match.routeId) })
-				.catch(() => {});
+			if (document.visibilityState === "hidden") return;
+
+			refreshing = true;
+			// A rejected loader can replace the current match with an error page.
+			// Fetch successfully before asking the router to adopt the new snapshot.
+			void getPublishedContent(queryClient)
+				.then(() => {
+					if (!disposed)
+						return router.invalidate({
+							filter: (match) => publicContentRouteIds.has(match.routeId),
+						});
+				})
+				.catch(() => {})
+				.finally(() => {
+					refreshing = false;
+				});
 		};
 		const revalidateIfStale = () => {
 			const state = queryClient.getQueryState(publishedContentQuery.queryKey);
@@ -83,6 +98,7 @@ export function usePublishedContentLifecycle(enabled: boolean) {
 		window.addEventListener("pageshow", onPageShow);
 		document.addEventListener("visibilitychange", revalidateIfStale);
 		return () => {
+			disposed = true;
 			window.removeEventListener("online", revalidate);
 			window.removeEventListener("pageshow", onPageShow);
 			document.removeEventListener("visibilitychange", revalidateIfStale);

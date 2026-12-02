@@ -39,6 +39,19 @@ try {
 	await expect(page.locator('[data-page="work"]')).toBeVisible();
 	expect(publicQueries).toHaveLength(0);
 
+	const failRefresh = (route) => route.fulfill({ status: 503, body: "Unavailable" });
+	await page.route("**/_serverFn/**", failRefresh);
+	const failedRefresh = page.waitForResponse(
+		(response) => response.url().includes("/_serverFn/") && response.status() === 503,
+	);
+	await page.evaluate(() => window.dispatchEvent(new Event("online")));
+	await failedRefresh;
+	await page.evaluate(
+		() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+	);
+	await expect(page.locator('[data-page="work"]')).toBeVisible();
+	await page.unroute("**/_serverFn/**", failRefresh);
+
 	const onlineDocument = await page.goto(new URL("/story", url).href);
 	expect(onlineDocument?.status()).toBe(200);
 	expect(onlineDocument?.fromServiceWorker()).toBe(true);
@@ -50,6 +63,10 @@ try {
 	expect(offlineDocument?.headers()).toMatchObject({
 		"cache-control": "no-store",
 		"x-robots-tag": "noindex",
+		"x-content-type-options": "nosniff",
+		"x-frame-options": "DENY",
+		"referrer-policy": "no-referrer",
+		"content-security-policy": expect.stringContaining("frame-ancestors 'none'"),
 	});
 	await expect(page).toHaveURL(offlineUrl);
 	await expect(page.getByRole("heading", { name: "You’re offline" })).toBeVisible();
