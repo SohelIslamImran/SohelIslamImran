@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import {
 	createContext,
 	use,
@@ -80,7 +80,7 @@ export function TickingNumber({
 		>
 			<span className="sr-only">{display}</span>
 			<AnimatePresence mode="popLayout" initial={false}>
-				<motion.span
+				<m.span
 					key={display}
 					aria-hidden="true"
 					initial={reduced ? { opacity: 0 } : { opacity: 0, y: dir * 8 }}
@@ -90,7 +90,7 @@ export function TickingNumber({
 					className="inline-block"
 				>
 					{display}
-				</motion.span>
+				</m.span>
 			</AnimatePresence>
 		</span>
 	);
@@ -219,7 +219,7 @@ function SegmentedItem({
 			className={cn(segItemClass, "shrink-0", className)}
 		>
 			{active ? (
-				<motion.span
+				<m.span
 					layoutId={ctx.reduced ? undefined : ctx.layoutId}
 					initial={ctx.reduced ? { opacity: 0 } : false}
 					animate={{ opacity: 1 }}

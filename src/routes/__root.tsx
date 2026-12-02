@@ -8,7 +8,7 @@ import {
 	useRouter,
 	useRouterState,
 } from "@tanstack/react-router";
-import { MotionConfig } from "motion/react";
+import { LazyMotion, MotionConfig } from "motion/react";
 import { Beacon } from "../components/analytics/Beacon";
 import { railBootScript } from "../components/cms/shell/rail-preference";
 import { accentBootScript, themeColors } from "../components/AccentSwitcher";
@@ -80,6 +80,11 @@ export const Route = createRootRouteWithContext<{
 	component: RootComponent,
 });
 
+// Motion features (animation, gestures, layout, drag) stay out of the entry
+// chunk; `m` components render their SSR styles until this resolves.
+const loadMotionFeatures = () =>
+	import("../components/motion/features").then((module) => module.default);
+
 function RootComponent() {
 	const committedMatchId = useRouterState({
 		select: (state) => resolveCommittedRouteKey(state.matches, state.location.pathname),
@@ -101,34 +106,41 @@ function RootComponent() {
 	if (isCmsRoute) {
 		return (
 			<MotionConfig reducedMotion="user">
-				<RootDocument cms>
-					<Outlet />
-				</RootDocument>
+				<LazyMotion features={loadMotionFeatures}>
+					<RootDocument cms>
+						<Outlet />
+					</RootDocument>
+				</LazyMotion>
 			</MotionConfig>
 		);
 	}
 
 	return (
 		<MotionConfig reducedMotion="user">
-			<RootDocument>
-				<Beacon />
-				<CommandPaletteProvider>
-					<a
-						data-slot="skip-link"
-						className="fixed z-(--z-skip) min-h-11 -translate-y-[200%] rounded-full bg-foreground px-4 py-2.5 text-[13px] font-semibold text-background no-underline shadow-float transition-transform duration-200 ease-trace focus-visible:translate-y-0 focus-visible:transition-none"
-						href="#main-content"
-						aria-controls="main-content"
-					>
-						Skip to content
-					</a>
-					<RouteProgress />
-					<NavDock />
-					<div data-slot="app-frame" className="grid min-w-0 pt-(--dock-space-top)">
-						<RouteOutlet key={committedMatchId} focusOnClientNavigation={focusOnClientNavigation} />
-					</div>
-					<SiteFooter />
-				</CommandPaletteProvider>
-			</RootDocument>
+			<LazyMotion features={loadMotionFeatures}>
+				<RootDocument>
+					<Beacon />
+					<CommandPaletteProvider>
+						<a
+							data-slot="skip-link"
+							className="fixed z-(--z-skip) min-h-11 -translate-y-[200%] rounded-full bg-foreground px-4 py-2.5 text-[13px] font-semibold text-background no-underline shadow-float transition-transform duration-200 ease-trace focus-visible:translate-y-0 focus-visible:transition-none"
+							href="#main-content"
+							aria-controls="main-content"
+						>
+							Skip to content
+						</a>
+						<RouteProgress />
+						<NavDock />
+						<div data-slot="app-frame" className="grid min-w-0 pt-(--dock-space-top)">
+							<RouteOutlet
+								key={committedMatchId}
+								focusOnClientNavigation={focusOnClientNavigation}
+							/>
+						</div>
+						<SiteFooter />
+					</CommandPaletteProvider>
+				</RootDocument>
+			</LazyMotion>
 		</MotionConfig>
 	);
 }

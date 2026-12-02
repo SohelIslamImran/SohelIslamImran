@@ -3,7 +3,7 @@ import { Combobox } from "@base-ui/react/combobox";
 import { Checkbox } from "@base-ui/react/checkbox";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
-import { LayoutGroup, motion } from "motion/react";
+import { LayoutGroup, m } from "motion/react";
 import { Select } from "@base-ui/react/select";
 import { Switch } from "@base-ui/react/switch";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
@@ -263,7 +263,7 @@ export const ChoiceSelect = {
 
 function ChoiceHighlight({ reduced }: { reduced: boolean | null }) {
 	return (
-		<motion.span
+		<m.span
 			aria-hidden="true"
 			className="cms-choice-highlight"
 			layoutId={reduced ? undefined : "highlight"}
@@ -488,13 +488,13 @@ export function SwitchField({
 					<Switch.Thumb
 						className="block size-5"
 						render={
-							<motion.span
+							<m.span
 								initial={false}
 								animate={{ x: checked ? 18 : 0 }}
 								transition={reduced ? { duration: 0 } : SPRING_SNAPPY}
 							>
 								<span className="cms-switch-thumb-inner" />
-							</motion.span>
+							</m.span>
 						}
 					/>
 				</span>
@@ -534,7 +534,7 @@ export function CheckboxField({ path, label, description, optional = true }: Swi
 							aria-hidden="true"
 							className="size-3.5 shrink-0 fill-none stroke-current stroke-[2.2] [stroke-linecap:round] [stroke-linejoin:round]"
 						>
-							<motion.path
+							<m.path
 								d="m4.75 10.25 3.5 3.5 7-7.5"
 								initial={false}
 								animate={

@@ -15,7 +15,7 @@ import {
 } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { useNavigate } from "@tanstack/react-router";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { cloudflareLinks } from "../../../lib/cloudflare-dashboard";
 import { cn } from "../../../lib/utils";
 import {
@@ -681,7 +681,7 @@ function CommandBarOpen({
 						tabIndex={-1}
 						className="cms-scroll-fade relative isolate min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-2"
 					>
-						<motion.span
+						<m.span
 							aria-hidden="true"
 							className="cms-command-highlight pointer-events-none absolute inset-x-2 top-0 -z-10 rounded-(--cms-radius-control)"
 							style={highlightStyle}

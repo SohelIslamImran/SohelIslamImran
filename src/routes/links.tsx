@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
-import { AnimatePresence, LayoutGroup, motion, useIsPresent } from "motion/react";
+import { AnimatePresence, LayoutGroup, m, useIsPresent } from "motion/react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { usePrefersReducedMotion } from "../components/motion/hooks";
 import { CopyButton } from "../components/motion/CopyButton";
@@ -66,7 +66,7 @@ function LinkListItem({
 	const delay = Math.min(index * 0.025, 0.12);
 
 	return (
-		<motion.li
+		<m.li
 			ref={ref}
 			className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)]"
 			layout="position"
@@ -144,7 +144,7 @@ function LinkListItem({
 					</span>
 				</div>
 			</article>
-		</motion.li>
+		</m.li>
 	);
 }
 
@@ -157,7 +157,7 @@ function CopyToast({ toast }: { toast: { id: number; text: string } | null }) {
 		>
 			<AnimatePresence>
 				{toast ? (
-					<motion.div
+					<m.div
 						key={toast.id}
 						initial={{ opacity: 0, y: 12, scale: 0.96 }}
 						animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -172,7 +172,7 @@ function CopyToast({ toast }: { toast: { id: number; text: string } | null }) {
 						<span className="min-w-0 truncate font-mono text-[12px] text-muted-foreground">
 							{displayValue(toast.text)}
 						</span>
-					</motion.div>
+					</m.div>
 				) : null}
 			</AnimatePresence>
 		</div>
@@ -272,7 +272,7 @@ function Links() {
 						</div>
 
 						<LayoutGroup id="links-results">
-							<motion.div
+							<m.div
 								className="overflow-visible"
 								animate={{ height: reducedMotion ? "auto" : (listHeight ?? "auto") }}
 								transition={{ height: spring }}
@@ -293,7 +293,7 @@ function Links() {
 											/>
 										))}
 										{links.length === 0 ? (
-											<motion.li
+											<m.li
 												key="empty"
 												initial={{ opacity: 0 }}
 												animate={{ opacity: 1 }}
@@ -326,11 +326,11 @@ function Links() {
 														<span aria-hidden="true">→</span>
 													</Link>
 												</EmptyState>
-											</motion.li>
+											</m.li>
 										) : null}
 									</AnimatePresence>
 								</ul>
-							</motion.div>
+							</m.div>
 						</LayoutGroup>
 					</section>
 				</div>

@@ -4,7 +4,7 @@
  * analytics. Each section links to the matching dashboard page for detail.
  */
 import { Link, createFileRoute, useRouter, useRouterState } from "@tanstack/react-router";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { parse } from "valibot";
 import { CloudflareDashboardLinks } from "../../components/cms/CloudflarePanel";
@@ -448,7 +448,7 @@ function Infrastructure() {
 											className={segItemClass}
 										>
 											{isActive ? (
-												<motion.span
+												<m.span
 													layoutId={reduced ? undefined : "cms-infra-range-pill"}
 													initial={reduced ? { opacity: 0 } : false}
 													animate={{ opacity: 1 }}

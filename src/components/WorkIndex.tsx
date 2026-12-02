@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type Ref } from "react";
-import { AnimatePresence, LayoutGroup, motion, useIsPresent, useReducedMotion } from "motion/react";
+import { AnimatePresence, LayoutGroup, m, useIsPresent, useReducedMotion } from "motion/react";
 import type { ProjectCategory, ProjectContent } from "../types/content";
 import { cn } from "../lib/utils";
 import { FilterStrip } from "./FilterStrip";
@@ -50,7 +50,7 @@ function WorkSection({
 	const isPresent = useIsPresent();
 	const titleId = `work-${category}`;
 	return (
-		<motion.section
+		<m.section
 			ref={ref}
 			layout="position"
 			aria-labelledby={titleId}
@@ -109,7 +109,7 @@ function WorkSection({
 					})}
 				</Stagger>
 			)}
-		</motion.section>
+		</m.section>
 	);
 }
 
@@ -124,7 +124,7 @@ function EmptyWork({
 }) {
 	const isPresent = useIsPresent();
 	return (
-		<motion.div
+		<m.div
 			ref={ref}
 			layout="position"
 			inert={!isPresent}
@@ -144,7 +144,7 @@ function EmptyWork({
 					</Button>
 				) : null}
 			</EmptyState>
-		</motion.div>
+		</m.div>
 	);
 }
 
@@ -240,7 +240,7 @@ export function WorkIndex({
 			<p className="sr-only" role="status" aria-live="polite">
 				Showing {total} {total === 1 ? "project" : "projects"} in {workGroupLabels[group]}.
 			</p>
-			<motion.div
+			<m.div
 				id="work-results"
 				className="min-w-0"
 				initial={false}
@@ -272,7 +272,7 @@ export function WorkIndex({
 						</AnimatePresence>
 					</LayoutGroup>
 				</div>
-			</motion.div>
+			</m.div>
 		</div>
 	);
 }

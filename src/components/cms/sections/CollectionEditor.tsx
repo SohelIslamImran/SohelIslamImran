@@ -1,4 +1,4 @@
-import { animate, AnimatePresence, LayoutGroup, motion, Reorder, useIsPresent } from "motion/react";
+import { animate, AnimatePresence, LayoutGroup, m, Reorder, useIsPresent } from "motion/react";
 import {
 	memo,
 	useCallback,
@@ -858,7 +858,7 @@ function BackButton({
 	);
 }
 
-function CollectionDetailPane(props: ComponentPropsWithRef<typeof motion.div>) {
+function CollectionDetailPane(props: ComponentPropsWithRef<typeof m.div>) {
 	const present = useIsPresent();
 	useLayoutEffect(() => {
 		const active = document.activeElement;
@@ -866,7 +866,7 @@ function CollectionDetailPane(props: ComponentPropsWithRef<typeof motion.div>) {
 		if (!present && active instanceof HTMLElement && active.closest("[data-detail-pane][inert]"))
 			active.blur();
 	}, [present]);
-	return <motion.div {...props} data-detail-pane="" inert={!present} />;
+	return <m.div {...props} data-detail-pane="" inert={!present} />;
 }
 
 const NARROW_QUERY = "(max-width: 63.999rem)";
@@ -1008,7 +1008,7 @@ function CollectionRow<T extends { id: string }>({
 			onDragEnd={onDragEnd}
 		>
 			{selected ? (
-				<motion.span
+				<m.span
 					aria-hidden="true"
 					className="cms-choice-highlight"
 					layoutId={reduced ? undefined : "selected-row"}

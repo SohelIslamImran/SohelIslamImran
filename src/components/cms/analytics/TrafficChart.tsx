@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
 import { useEffect, useCallback, useId, useMemo, useRef, useState } from "react";
 import { cn } from "../../../lib/utils";
@@ -366,7 +366,7 @@ export function TrafficChart({
 					</linearGradient>
 					<clipPath id={clipId}>
 						{/* originX 0: Motion defaults SVG transforms to the box centre. */}
-						<motion.rect
+						<m.rect
 							x={0}
 							y={0}
 							width={width}
@@ -394,7 +394,7 @@ export function TrafficChart({
 				))}
 
 				{/* Series revealed left to right once; reduced motion fades instead. */}
-				<motion.g
+				<m.g
 					className="cms-chart-series"
 					clipPath={reduced ? undefined : `url(#${clipId})`}
 					initial={reduced ? { opacity: 0 } : undefined}
@@ -433,7 +433,7 @@ export function TrafficChart({
 							vectorEffect="non-scaling-stroke"
 						/>
 					) : null}
-				</motion.g>
+				</m.g>
 			</svg>
 
 			{/* Crosshair and dots move together in one frame. */}

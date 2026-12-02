@@ -1,6 +1,6 @@
 import { withListKeys } from "../list-keys";
 import { useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import type { LinkContent } from "../../types/content";
 import {
 	LocalTime,
@@ -39,7 +39,7 @@ function CopyEmail({ email }: { email: string }) {
 	const failed = status === "failed";
 	return (
 		<>
-			<motion.button
+			<m.button
 				type="button"
 				onClick={async () => {
 					const ok = await copy(email);
@@ -52,7 +52,7 @@ function CopyEmail({ email }: { email: string }) {
 			>
 				<AnimatePresence>
 					{burst > 0 && !reduceMotion ? (
-						<motion.span
+						<m.span
 							key={burst}
 							aria-hidden="true"
 							initial={{ opacity: 0.55, scale: 1 }}
@@ -72,7 +72,7 @@ function CopyEmail({ email }: { email: string }) {
 				>
 					<AnimatePresence mode="popLayout" initial={false}>
 						{copied ? (
-							<motion.svg
+							<m.svg
 								key="check"
 								viewBox="0 0 16 16"
 								className="size-[18px] fill-none stroke-current stroke-[2] [stroke-linecap:round] [stroke-linejoin:round]"
@@ -81,15 +81,15 @@ function CopyEmail({ email }: { email: string }) {
 								exit={reduceMotion ? undefined : { scale: 0.4, opacity: 0 }}
 								transition={SPRING}
 							>
-								<motion.path
+								<m.path
 									d="m3.5 8.4 3 2.85 6-6.5"
 									initial={{ pathLength: reduceMotion ? 1 : 0 }}
 									animate={{ pathLength: 1 }}
 									transition={{ duration: 0.35, delay: 0.05 }}
 								/>
-							</motion.svg>
+							</m.svg>
 						) : (
-							<motion.svg
+							<m.svg
 								key="copy"
 								viewBox="0 0 16 16"
 								className="size-[18px] fill-none stroke-current stroke-[1.5] [stroke-linejoin:round]"
@@ -100,11 +100,11 @@ function CopyEmail({ email }: { email: string }) {
 							>
 								<rect x="5.25" y="5.25" width="8" height="8" rx="2" />
 								<path d="M10.75 5.25v-1.5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1.5" />
-							</motion.svg>
+							</m.svg>
 						)}
 					</AnimatePresence>
 				</span>
-			</motion.button>
+			</m.button>
 			<p className="mono-label m-0 min-h-5 text-muted-foreground" aria-live="polite">
 				{copied ? (
 					<span className="text-success">Email address copied.</span>

@@ -1,5 +1,5 @@
 import { InputShell, identifierAttributes, inputClass, proseAttributes } from "./InputShell";
-import { AnimatePresence, motion, Reorder, useIsPresent } from "motion/react";
+import { AnimatePresence, m, Reorder, useIsPresent } from "motion/react";
 import {
 	memo,
 	useCallback,
@@ -275,7 +275,7 @@ function TagChip({
 	const reduced = useLiveReducedMotion();
 	const present = useIsPresent();
 	return (
-		<motion.li
+		<m.li
 			inert={!present}
 			layout={reduced ? false : "position"}
 			initial={{ opacity: 0, scale: reduced ? 1 : 0.9 }}
@@ -287,7 +287,7 @@ function TagChip({
 			className="cms-tag-chip group/tag"
 		>
 			{children}
-		</motion.li>
+		</m.li>
 	);
 }
 

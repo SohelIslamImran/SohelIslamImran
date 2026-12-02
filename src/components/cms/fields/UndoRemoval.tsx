@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useIsPresent } from "motion/react";
+import { AnimatePresence, m, useIsPresent } from "motion/react";
 import {
 	createContext,
 	use,
@@ -512,7 +512,7 @@ function UndoToast({
 				};
 
 	return (
-		<motion.div
+		<m.div
 			layout={reduced ? false : "position"}
 			inert={!present || !slot.interactive}
 			aria-hidden={!slot.interactive || undefined}
@@ -568,6 +568,6 @@ function UndoToast({
 					{expanded ? "Show less" : `${total - 1} more`}
 				</button>
 			) : null}
-		</motion.div>
+		</m.div>
 	);
 }

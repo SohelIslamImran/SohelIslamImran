@@ -2,7 +2,7 @@ import { parse } from "valibot";
 import { Link, createFileRoute, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 import { useLiveReducedMotion } from "../../components/cms/shell/use-live-reduced-motion";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { CountryMap } from "../../components/cms/analytics/CountryMap";
 import { TrafficChart } from "../../components/cms/analytics/TrafficChart";
 import {
@@ -193,7 +193,7 @@ function Analytics() {
 								className={segItemClass}
 							>
 								{isActive ? (
-									<motion.span
+									<m.span
 										layoutId={reduced ? undefined : "cms-analytics-range-pill"}
 										initial={reduced ? { opacity: 0 } : false}
 										animate={{ opacity: 1 }}

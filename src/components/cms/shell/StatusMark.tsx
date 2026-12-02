@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useIsPresent } from "motion/react";
+import { AnimatePresence, m, useIsPresent } from "motion/react";
 import { REDUCED, SPRING_SNAPPY } from "../motion";
 import { useLiveReducedMotion } from "./use-live-reduced-motion";
 
@@ -13,7 +13,7 @@ function Mark({ phase, reduced }: { phase: Phase; reduced: boolean }) {
 				<>
 					<circle cx="8" cy="8" r="6.4" />
 					{phase === "saved" && !reduced ? (
-						<motion.path
+						<m.path
 							d="m5 8 2 2 4-4"
 							initial={{ pathLength: 0 }}
 							animate={{ pathLength: 1 }}
@@ -42,7 +42,7 @@ export function StatusMark({ phase }: { phase: Phase }) {
 	return (
 		<span className="relative grid size-3.5 flex-none" aria-hidden="true">
 			<AnimatePresence mode="popLayout" initial={false}>
-				<motion.svg
+				<m.svg
 					key={phase}
 					width="14"
 					height="14"
@@ -62,7 +62,7 @@ export function StatusMark({ phase }: { phase: Phase }) {
 					transition={reduced ? REDUCED : SPRING_SNAPPY}
 				>
 					<Mark phase={phase} reduced={reduced} />
-				</motion.svg>
+				</m.svg>
 			</AnimatePresence>
 		</span>
 	);

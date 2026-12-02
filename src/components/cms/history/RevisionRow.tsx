@@ -1,5 +1,5 @@
 /** One revision in the History timeline: "r3 · Published · 6h ago". */
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
 import { cn } from "../../../lib/utils";
 import type { RevisionSummary } from "../../../server/cms-storage.server";
@@ -56,7 +56,7 @@ export function RevisionRow({
 				)}
 			>
 				{selected ? (
-					<motion.span
+					<m.span
 						layoutId={reduced ? undefined : "cms-history-active-row"}
 						aria-hidden="true"
 						transition={reduced ? REDUCED : SPRING_MOVE}

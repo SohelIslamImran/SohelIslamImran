@@ -24,7 +24,7 @@ import {
 import { Drawer } from "@base-ui/react/drawer";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { useRouter, useRouterState } from "@tanstack/react-router";
-import { AnimatePresence, animate, motion, spring, useMotionValue } from "motion/react";
+import { AnimatePresence, animate, m, spring, useMotionValue } from "motion/react";
 import { CLOUDFLARE_DASHBOARD_URL } from "../../../lib/cloudflare-dashboard";
 import { cn } from "../../../lib/utils";
 import { AccentSwitcher } from "../../AccentSwitcher";
@@ -146,7 +146,7 @@ function RailIndicator({
 	}, [y]);
 
 	return (
-		<motion.span
+		<m.span
 			ref={ref}
 			aria-hidden="true"
 			className="cms-rail-pill pointer-events-none absolute inset-x-0 top-0 rounded-[10px]"
@@ -169,7 +169,7 @@ function RailHoverRegion({ children, className }: { children: ReactNode; classNa
 			}}
 			onPointerLeave={() => move(null)}
 		>
-			<motion.span
+			<m.span
 				aria-hidden="true"
 				className="pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-(--cms-radius-control) bg-ink/6"
 				style={style}
@@ -896,7 +896,7 @@ function SessionBanners({
 	return (
 		<AnimatePresence initial={false} mode="popLayout">
 			{visible && notice ? (
-				<motion.div
+				<m.div
 					ref={strip}
 					key="session-notice"
 					className="cms-session-strip w-full"
@@ -997,7 +997,7 @@ function SessionBanners({
 							</span>
 						</div>
 					</div>
-				</motion.div>
+				</m.div>
 			) : null}
 		</AnimatePresence>
 	);

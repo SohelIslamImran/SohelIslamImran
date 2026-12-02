@@ -16,7 +16,7 @@ import {
 	useState,
 } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import { RollingNumber } from "../../motion/RollingNumber";
 import { Button } from "../../ui/button";
 import { Kbd } from "../../ui/portfolio";
@@ -552,7 +552,7 @@ export function MobileActionBar({
 	return (
 		<AnimatePresence initial={false}>
 			{visible ? (
-				<motion.div
+				<m.div
 					ref={bar}
 					data-slot="cms-mobile-action-bar"
 					className="cms-overlay cms-glass fixed inset-x-(--cms-chrome-inset) bottom-[max(var(--cms-chrome-inset),env(safe-area-inset-bottom))] z-(--z-dock) flex items-center gap-2 rounded-[20px] p-2 lg:hidden"
@@ -582,7 +582,7 @@ export function MobileActionBar({
 					) : (
 						<PipelineActions onRequestPublish={onRequestPublish} saveFeedback={saveFeedback} />
 					)}
-				</motion.div>
+				</m.div>
 			) : null}
 		</AnimatePresence>
 	);

@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import {
 	createContext,
 	use,
@@ -163,7 +163,7 @@ function FieldFrameShell({
 	const revert = (
 		<AnimatePresence initial={false}>
 			{changedFromLive && onRevert ? (
-				<motion.button
+				<m.button
 					type="button"
 					initial={{ opacity: 0, x: reduced ? 0 : 4 }}
 					animate={{ opacity: 1, x: 0 }}
@@ -180,7 +180,7 @@ function FieldFrameShell({
 				>
 					<RevertIcon className="size-3.5" /> Revert
 					<span className="sr-only"> {typeof label === "string" ? label : "field"} to live</span>
-				</motion.button>
+				</m.button>
 			) : null}
 		</AnimatePresence>
 	);

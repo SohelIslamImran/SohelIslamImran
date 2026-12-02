@@ -11,7 +11,7 @@ import { useLiveReducedMotion } from "../../components/cms/shell/use-live-reduce
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Tabs } from "@base-ui/react/tabs";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import {
 	PageHeader,
 	PageNotice,
@@ -214,7 +214,7 @@ function ReleaseRoute() {
 									className={segItemClass}
 								>
 									{active ? (
-										<motion.span
+										<m.span
 											layoutId={reduced ? undefined : "cms-release-tab-pill"}
 											aria-hidden="true"
 											transition={reduced ? REDUCED : SPRING_MOVE}
