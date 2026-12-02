@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { analyticsProjectPath } from "../components/analytics/paths";
 import { linkableProjects, projectSlug } from "../components/work/project-utils";
 import {
@@ -13,7 +13,7 @@ import { requireOwner } from "./auth.server";
 import { readPublished, runtime } from "./cms.server";
 
 export const analyticsSearch = z.object({
-	range: z.enum(["24h", "7d", "30d", "90d", "12m"]).catch("30d").default("30d"),
+	range: z._default(z.catch(z.enum(["24h", "7d", "30d", "90d", "12m"]), "30d"), "30d"),
 });
 
 async function withProjectTitles(summary: AnalyticsSummary) {

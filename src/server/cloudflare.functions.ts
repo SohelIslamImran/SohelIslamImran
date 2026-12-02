@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { requireOwner } from "./auth.server";
 import { runtime } from "./cms.server";
 import { INSIGHTS_RANGES } from "../lib/cloudflare-dashboard";
@@ -10,7 +10,7 @@ import {
 } from "./cloudflare-insights.server";
 
 export const insightsSearch = z.object({
-	range: z.enum(INSIGHTS_RANGES).catch("24h").default("24h"),
+	range: z._default(z.catch(z.enum(INSIGHTS_RANGES), "24h"), "24h"),
 });
 
 interface InsightsEnvironment {

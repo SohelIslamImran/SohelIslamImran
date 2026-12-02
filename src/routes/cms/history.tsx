@@ -9,7 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useLiveReducedMotion } from "../../components/cms/shell/use-live-reduced-motion";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { z } from "zod";
+import { z } from "zod/mini";
 import {
 	EmptyState,
 	PageHeader,
@@ -64,9 +64,9 @@ function visibleRevisions(
 
 export const Route = createFileRoute("/cms/history")({
 	validateSearch: z.object({
-		id: z.number().int().positive().optional().catch(undefined),
-		kind: z.enum(["draft", "published"]).optional().catch(undefined),
-		revision: z.number().int().nonnegative().optional().catch(undefined),
+		id: z.catch(z.optional(z.int().check(z.positive())), undefined),
+		kind: z.catch(z.optional(z.enum(["draft", "published"])), undefined),
+		revision: z.catch(z.optional(z.int().check(z.nonnegative())), undefined),
 	}),
 	head: () => ({
 		meta: [{ title: "Revision history · Control plane" }],

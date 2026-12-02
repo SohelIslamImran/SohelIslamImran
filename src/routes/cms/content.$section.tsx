@@ -1,7 +1,7 @@
 import { Popover } from "@base-ui/react/popover";
 import { useCallback, useRef, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { useDraftStore } from "../../components/cms/draft/context";
 import { useSettledIssues } from "../../components/cms/draft/use-settled-issues";
 import { formatPath, isPathWithin, parsePath } from "../../components/cms/draft/paths";
@@ -16,13 +16,14 @@ import { SECTION_EDITORS } from "../../components/cms/sections/editors";
 import { findSection, isSectionId, type SectionMeta } from "../../components/cms/sections/registry";
 
 export const sectionSearch = z.object({
-	item: z.string().max(160).optional().catch(undefined),
-	tab: z.literal("social").optional().catch(undefined),
-	field: z
-		.string()
-		.regex(/^social\[(?:0|[1-9]\d{0,5})\]\.(?:label|platform|handle|href)$/u)
-		.optional()
-		.catch(undefined),
+	item: z.catch(z.optional(z.string().check(z.maxLength(160))), undefined),
+	tab: z.catch(z.optional(z.literal("social")), undefined),
+	field: z.catch(
+		z.optional(
+			z.string().check(z.regex(/^social\[(?:0|[1-9]\d{0,5})\]\.(?:label|platform|handle|href)$/u)),
+		),
+		undefined,
+	),
 });
 
 export const Route = createFileRoute("/cms/content/$section")({
