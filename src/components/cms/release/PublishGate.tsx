@@ -7,7 +7,7 @@
 import { useId, useLayoutEffect, useRef, type Ref } from "react";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
 import { motion } from "motion/react";
-import { controlClass } from "../analytics/Widgets";
+import { controlClass, panelHeadingClass } from "../analytics/Widgets";
 import { REDUCED, SPRING_MOVE, SPRING_SNAPPY } from "../motion";
 import { RELEASE_GATE_ID } from "../shell/CmsShell";
 import {
@@ -87,7 +87,7 @@ export function PublishGate({
 			ref={gateRef}
 			tabIndex={-1}
 			aria-label="Publish"
-			className="cms-panel cms-enter grid scroll-mt-20 p-4 outline-none sm:px-5"
+			className="cms-panel cms-enter grid scroll-mt-20 p-4 outline-hidden sm:px-5"
 			onKeyDown={(event) => {
 				if (event.key === "Escape" && confirming && !busy) {
 					event.stopPropagation();
@@ -98,9 +98,7 @@ export function PublishGate({
 		>
 			<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
 				<div className="grid min-w-0 gap-0.5">
-					<h2 className="m-0 text-[16px] font-semibold tracking-[-0.01em] text-foreground">
-						{changesLabel}
-					</h2>
+					<h2 className={panelHeadingClass}>{changesLabel}</h2>
 					<p
 						className={cn(
 							"m-0 inline-flex items-center gap-1.5 text-[13px]",
@@ -168,7 +166,7 @@ export function PublishGate({
 						<h3
 							ref={confirmRef}
 							tabIndex={-1}
-							className="cms-confirm-heading relative m-0 text-[14px] font-semibold outline-none"
+							className="cms-confirm-heading relative m-0 text-[14px] font-semibold outline-hidden"
 						>
 							Publish to {host}?
 						</h3>
@@ -271,17 +269,14 @@ export function PublishedReceipt({
 			initial={reduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.99 }}
 			animate={{ opacity: 1, y: 0, scale: 1 }}
 			transition={reduced ? REDUCED : SPRING_SNAPPY}
-			className="cms-panel cms-confirm-card flex flex-wrap items-center justify-between gap-4 border-success/40 bg-surface-solid p-4 outline-none sm:px-5"
+			className="cms-panel cms-confirm-card flex flex-wrap items-center justify-between gap-4 border-success/40 bg-surface-solid p-4 outline-hidden sm:px-5"
 		>
 			<div className="flex min-w-0 items-center gap-3.5">
 				<span className="grid size-9 shrink-0 place-items-center rounded-full border border-success/40 bg-success/12 text-success">
 					<CheckCircleIcon aria-hidden="true" className="size-4.5" />
 				</span>
 				<div className="grid min-w-0 gap-0.5">
-					<h2
-						id="cms-publish-receipt-title"
-						className="m-0 text-[16px] font-semibold tracking-[-0.01em] text-foreground"
-					>
+					<h2 id="cms-publish-receipt-title" className={panelHeadingClass}>
 						Your changes are live
 					</h2>
 					<p className="m-0 text-[13px] text-muted-foreground">
@@ -293,7 +288,7 @@ export function PublishedReceipt({
 				<button
 					type="button"
 					onClick={onDismiss}
-					className="cms-press cms-page-focus inline-flex min-h-9 items-center rounded-full px-3 text-[13px] font-medium text-muted-foreground hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)] hover:text-foreground pointer-coarse:min-h-11"
+					className="cms-press cms-page-focus inline-flex min-h-9 items-center rounded-full px-3 text-[13px] font-medium text-muted-foreground hover:bg-ink/5 hover:text-foreground pointer-coarse:min-h-11"
 				>
 					Dismiss
 				</button>

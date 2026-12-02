@@ -7,7 +7,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { checkUploadFile, mediaTypeShortLabel } from "../../../lib/media-policy";
 import { cn } from "../../../lib/utils";
 import { uploadMedia } from "../../../server/cms.functions";
-import { controlClass as pillControlClass } from "../analytics/Widgets";
+import { controlClass as pillControlClass, panelHeadingClass } from "../analytics/Widgets";
 import { useCsrfRetry } from "../draft/context";
 import { InputShell, inputClass, proseAttributes } from "../fields/InputShell";
 import {
@@ -29,7 +29,7 @@ function DropzoneUploadIcon({ className }: { className?: string }) {
 				className,
 			)}
 		>
-			<g className="cms-dropzone-arrow">
+			<g className="transition-[translate] duration-(--cms-dur-fast) ease-(--cms-ease-out) group-data-[dragging=true]/dropzone:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-data-[dragging=true]/dropzone:translate-y-0">
 				<path d="M10 12.75V4.5M6.75 7.75 10 4.5l3.25 3.25" />
 			</g>
 			<path d="M4 13.5v1.25A1.25 1.25 0 0 0 5.25 16h9.5A1.25 1.25 0 0 0 16 14.75V13.5" />
@@ -168,9 +168,7 @@ export function UploadPanel({
 			className="cms-panel grid gap-4 p-4 sm:p-5"
 		>
 			<div className="grid gap-0.5">
-				<h2 className="m-0 text-[16px] font-semibold tracking-[-0.01em] text-foreground">
-					Add media
-				</h2>
+				<h2 className={panelHeadingClass}>Add media</h2>
 				<p className="m-0 text-[13px] text-muted-foreground">
 					{empty
 						? "Your library is empty. Add the first image or PDF."
@@ -202,7 +200,7 @@ export function UploadPanel({
 							const file = event.dataTransfer.files?.[0] ?? null;
 							if (file) acceptFile(file);
 						}}
-						className="cms-dropzone flex flex-wrap items-center justify-between gap-4 p-4"
+						className="group/dropzone flex flex-wrap items-center justify-between gap-4 rounded-[12px] border-[1.5px] border-dashed border-line-strong bg-ink/2 p-4 transition-[border-color,background-color] duration-(--cms-dur-fast) ease-(--cms-ease-out) data-[dragging=true]:border-primary-line data-[dragging=true]:bg-primary-tint-10 motion-reduce:transition-[color,background-color,border-color,opacity] motion-reduce:duration-[120ms]! motion-reduce:ease-linear"
 					>
 						<input
 							id="cms-media-file"
@@ -249,7 +247,7 @@ export function UploadPanel({
 							<div className="flex min-w-0 flex-[1_1_14rem] items-center gap-3">
 								<span
 									aria-hidden="true"
-									className="grid size-10 shrink-0 place-items-center rounded-[12px] border border-line-strong bg-surface-solid text-primary-text shadow-[0_1px_2px_var(--theme-shadow-soft)]"
+									className="grid size-10 shrink-0 place-items-center rounded-[12px] border border-line-strong bg-surface-solid text-primary-text shadow-control"
 								>
 									<DropzoneUploadIcon />
 								</span>

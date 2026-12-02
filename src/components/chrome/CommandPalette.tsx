@@ -398,7 +398,7 @@ export default function CommandPalette({
 				icon: (
 					<span
 						aria-hidden="true"
-						className="m-[3px] size-3.5 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)]"
+						className="m-[3px] size-3.5 rounded-full inset-ring inset-ring-black/12"
 						style={{
 							background: appearance.resolvedTheme === "dark" ? option.darkColor : option.color,
 						}}
@@ -686,7 +686,7 @@ export default function CommandPalette({
 						return target?.isConnected ? target : true;
 					}}
 					className={cn(
-						"glass fixed z-(--z-palette) flex flex-col overflow-hidden bg-[color-mix(in_srgb,var(--theme-surface-solid)_86%,transparent)]! text-foreground outline-hidden",
+						"glass fixed z-(--z-palette) flex flex-col overflow-hidden bg-surface-solid/86! text-foreground outline-hidden",
 						// Open and close motion lives in tailwind.css ("Command palette motion").
 						// Mobile: bottom sheet.
 						"inset-x-0 bottom-0 max-h-[min(86dvh,680px)] rounded-t-[28px] pb-[env(safe-area-inset-bottom)]",
@@ -746,7 +746,7 @@ export default function CommandPalette({
 							className={cn(
 								"h-14 min-w-0 flex-1 border-0 bg-transparent text-[17px] text-foreground outline-hidden placeholder:text-muted-foreground",
 								terminal
-									? "font-mono text-[16px] caret-[var(--theme-accent-line)] md:text-[15px]"
+									? "font-mono text-[16px] caret-primary-line md:text-[15px]"
 									: "tracking-[-0.01em]",
 							)}
 						/>
@@ -777,10 +777,7 @@ export default function CommandPalette({
 							>
 								{log.map((line) =>
 									line.kind === "cmd" ? (
-										<p
-											key={line.id}
-											className="m-0 mt-2 text-foreground [overflow-wrap:anywhere] first:mt-0"
-										>
+										<p key={line.id} className="m-0 mt-2 text-foreground wrap-anywhere first:mt-0">
 											<span aria-hidden="true" className="text-primary-text">
 												❯{" "}
 											</span>
@@ -791,7 +788,7 @@ export default function CommandPalette({
 										<p
 											key={line.id}
 											className={cn(
-												"m-0 whitespace-pre-wrap [overflow-wrap:anywhere]",
+												"m-0 whitespace-pre-wrap wrap-anywhere",
 												line.kind === "out" && "text-ink-soft",
 												line.kind === "muted" && "text-muted-foreground",
 												line.kind === "error" && "text-destructive",
@@ -812,7 +809,7 @@ export default function CommandPalette({
 											executeTerminal(command);
 											inputRef.current?.focus({ preventScroll: true });
 										}}
-										className="pressable min-h-9 rounded-full border-0 bg-transparent px-3 font-mono text-[12px] text-muted-foreground outline-hidden transition-[background-color,color,scale] duration-200 focus-visible:outline-2 focus-visible:outline-ring pointer-fine:hover:bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)] pointer-fine:hover:text-foreground max-md:min-h-11"
+										className="pressable min-h-9 rounded-full border-0 bg-transparent px-3 font-mono text-[12px] text-muted-foreground outline-hidden transition-[background-color,color,scale] duration-200 focus-visible:outline-2 focus-visible:outline-ring pointer-fine:hover:bg-ink/6 pointer-fine:hover:text-foreground max-md:min-h-11"
 									>
 										<span className="sr-only">Run </span>
 										{command}
@@ -960,7 +957,7 @@ function SelectionHighlight({ targetId, resetKey }: { targetId: string | null; r
 			ref={ref}
 			aria-hidden="true"
 			data-slot="palette-highlight"
-			className="pointer-events-none absolute inset-x-2 top-0 rounded-[14px] bg-[color-mix(in_srgb,var(--theme-ink)_7%,transparent)] opacity-0 transition-[translate,height,opacity] duration-200 ease-trace data-instant:transition-none motion-reduce:transition-none"
+			className="pointer-events-none absolute inset-x-2 top-0 rounded-[14px] bg-ink/7 opacity-0 transition-[translate,height,opacity] duration-200 ease-trace data-instant:transition-none motion-reduce:transition-none"
 		/>
 	);
 }
@@ -1006,9 +1003,7 @@ function PaletteSection({
 				<span
 					className={cn(
 						"grid size-8 shrink-0 place-items-center rounded-[10px] text-ink-soft transition-[background-color,color,box-shadow] duration-200 ease-trace",
-						active
-							? "bg-surface-raised text-primary-text shadow-raised"
-							: "bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]",
+						active ? "bg-surface-raised text-primary-text shadow-raised" : "bg-ink/5",
 					)}
 					aria-hidden="true"
 				>

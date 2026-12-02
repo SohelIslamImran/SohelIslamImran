@@ -15,7 +15,12 @@ import {
 	controlClass,
 	formatDuration,
 	formatUtcWindow,
+	headerActionClass,
 	pageClass,
+	segItemClass,
+	segPillClass,
+	segTrackClass,
+	segTrackFillClass,
 	staggerStyle,
 	visitorDayDescription,
 } from "../../components/cms/analytics/Widgets";
@@ -156,7 +161,7 @@ function Analytics() {
 						href={new URL("/?analytics=off", publicOrigin).href}
 						target="_blank"
 						rel="noreferrer"
-						className="cms-header-action cms-press cms-page-focus"
+						className={headerActionClass}
 					>
 						<span aria-hidden="true" className="sm:hidden">
 							Exclude
@@ -173,7 +178,7 @@ function Analytics() {
 				className="cms-panel cms-enter flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5"
 				style={staggerStyle(0)}
 			>
-				<nav aria-label="Traffic range" className="cms-seg-track cms-seg-track-fill">
+				<nav aria-label="Traffic range" className={cn(segTrackClass, segTrackFillClass)}>
 					{ranges.map(([value, label]) => {
 						const isActive = range === value;
 						return (
@@ -185,7 +190,7 @@ function Analytics() {
 								activeOptions={{ exact: true, includeSearch: true }}
 								aria-label={`Last ${label}`}
 								data-active={isActive ? "true" : "false"}
-								className="cms-seg-item"
+								className={segItemClass}
 							>
 								{isActive ? (
 									<motion.span
@@ -194,7 +199,7 @@ function Analytics() {
 										animate={{ opacity: 1 }}
 										aria-hidden="true"
 										transition={reduced ? REDUCED : SPRING_MOVE}
-										className="cms-seg-pill"
+										className={segPillClass}
 									/>
 								) : null}
 								<span className="sm:hidden">{value}</span>

@@ -68,31 +68,39 @@ function LayerStack({
 	const depth = STORY_LAYERS.length > 1 ? deepest / (STORY_LAYERS.length - 1) : 0;
 
 	return (
-		<div className="sd-depth">
-			<div className="sd-depth-stack">
-				<span aria-hidden="true" className="sd-depth-line" />
+		<div className="mt-[18px]">
+			<div className="relative">
+				<span
+					aria-hidden="true"
+					className="absolute inset-y-[17px] left-[37.5px] w-px bg-line-strong"
+				/>
 				{deepest >= 0 ? (
 					// Keyed by chapter so the pulse replays once per chapter change.
 					<span
 						key={active?.domId}
 						aria-hidden="true"
-						className="sd-depth-dot-track"
+						className="sd-depth-dot-track pointer-events-none absolute top-[17px] left-[38px] z-10 h-[calc(100%-34px)] w-0"
 						style={{ "--depth": depth } as CSSProperties}
 					>
-						<span className="sd-depth-dot" />
+						<span className="sd-depth-dot absolute -top-[5px] -left-[5px] size-2.5 rounded-full border-2 border-surface-solid bg-primary ring-4 ring-primary/22" />
 					</span>
 				) : null}
-				<ol className="sd-depth-list" aria-label="Layers of the stack">
+				<ol className="m-0 grid list-none p-0" aria-label="Layers of the stack">
 					{entries.map((entry, index) => {
 						const state = layerState(active, entry.id);
+						const linkClass =
+							"sd-depth-link group/dlink grid min-h-[34px] grid-cols-[76px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[10px] pr-2 text-[13.5px] text-muted-foreground transition-colors duration-300 ease-route group-data-[state]/drow:text-ink-soft group-data-[state=here]/drow:font-semibold group-data-[state=here]/drow:text-primary-text motion-reduce:transition-none";
 						const inner = (
 							<>
-								<span aria-hidden="true" className="sd-depth-plane-box">
+								<span aria-hidden="true" className="relative self-stretch">
 									<span className="sd-depth-plane" />
 								</span>
-								<span className="sd-depth-label">{entry.label}</span>
+								<span>{entry.label}</span>
 								{entry.chapter ? (
-									<span className="sd-depth-chapter" aria-hidden="true">
+									<span
+										className="font-mono text-[11px] text-muted-foreground tabular-nums opacity-0 transition-opacity duration-200 ease-route group-hover/dlink:opacity-100 group-focus-visible/dlink:opacity-100 motion-reduce:transition-none"
+										aria-hidden="true"
+									>
 										{entry.chapter.numeral}
 									</span>
 								) : null}
@@ -106,20 +114,20 @@ function LayerStack({
 						return (
 							<li
 								key={entry.id}
-								className="sd-depth-row"
+								className="sd-depth-row group/drow relative z-[calc(6-var(--i))]"
 								data-state={state}
 								style={{ "--i": index } as CSSProperties}
 							>
 								{entry.chapter ? (
 									<a
 										href={`#${entry.chapter.domId}`}
-										className="sd-depth-link"
+										className={`${linkClass} pointer-fine:hover:text-foreground`}
 										onClick={() => entry.chapter && onSelect(entry.chapter.domId)}
 									>
 										{inner}
 									</a>
 								) : (
-									<span className="sd-depth-link">{inner}</span>
+									<span className={linkClass}>{inner}</span>
 								)}
 							</li>
 						);
@@ -175,18 +183,21 @@ export function DepthRail({ chapters, activeId, onSelect, progress }: RailProps)
 	}, [chapters, geometry]);
 
 	return (
-		<nav className="sd-rail" aria-label="Story chapters">
-			<div className="sd-rail-head">
+		<nav className="sticky top-[calc(var(--dock-space-top)+28px)]" aria-label="Story chapters">
+			<div className="flex items-baseline justify-between border-b border-line pb-3">
 				<span className="mono-label text-muted-foreground">Depth</span>
-				<span className="sd-rail-count" data-numeric="">
+				<span className="font-mono text-[26px] font-medium tracking-[-0.04em]" data-numeric="">
 					<RollingNumber value={activeIndex} pad={2} className="text-foreground" />
 					<span className="text-muted-foreground"> / {chapters.at(-1)?.numeral ?? "00"}</span>
 				</span>
 			</div>
 			<LayerStack chapters={chapters} active={active} onSelect={onSelect} />
-			<div className="sd-rail-list">
-				<TraceLine progress={trace} className="pointer-events-none absolute inset-y-0 left-0" />
-				<ol ref={listRef}>
+			<div className="relative mt-5 border-t border-line pt-4 pl-4">
+				<TraceLine
+					progress={trace}
+					className="pointer-events-none absolute top-4 bottom-0 left-0 h-auto"
+				/>
+				<ol ref={listRef} className="m-0 grid list-none gap-0.5 p-0">
 					{chapters.map((chapter, index) => {
 						const isActive = chapter.domId === activeId;
 						return (
@@ -196,10 +207,12 @@ export function DepthRail({ chapters, activeId, onSelect, progress }: RailProps)
 									onClick={() => onSelect(chapter.domId)}
 									aria-current={isActive ? "location" : undefined}
 									data-passed={index < activeIndex ? "" : undefined}
-									className="sd-rail-link"
+									className="group/rlink flex min-h-11 gap-3 rounded-[14px] px-2.5 py-[9px] text-muted-foreground transition-[background-color,color] duration-(--motion-control) ease-route data-[passed]:text-ink-soft aria-[current]:bg-ink/5 aria-[current]:text-foreground pointer-fine:hover:bg-ink/4 pointer-fine:hover:text-foreground"
 								>
-									<span className="sd-rail-num">{chapter.numeral}</span>
-									<span className="sd-rail-title min-w-0">{chapter.label}</span>
+									<span className="shrink-0 pt-0.5 font-mono text-[12px] tabular-nums group-aria-[current]/rlink:text-primary-text">
+										{chapter.numeral}
+									</span>
+									<span className="block min-w-0 text-[14.5px] leading-[1.3]">{chapter.label}</span>
 								</a>
 							</li>
 						);
@@ -255,10 +268,14 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 	useStuckAttribute(navRef);
 
 	return (
-		<nav ref={navRef} className="sd-bar" aria-label="Story chapters">
+		<nav
+			ref={navRef}
+			className="sd-bar sticky top-[calc(var(--dock-space-top)+4px)] z-(--z-sticky) mb-8 lg:hidden"
+			aria-label="Story chapters"
+		>
 			<details
 				ref={detailsRef}
-				className="sd-bar-details group/bar"
+				className="group/bar overflow-hidden rounded-[22px] border border-glass-border bg-glass shadow-glass backdrop-blur-[20px] backdrop-saturate-160"
 				onKeyDown={(event) => {
 					const details = detailsRef.current;
 					if (event.key !== "Escape" || !details?.open) return;
@@ -267,8 +284,8 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 					details.querySelector("summary")?.focus();
 				}}
 			>
-				<summary className="sd-bar-summary">
-					<span className="sd-bar-num" data-numeric="">
+				<summary className="sd-bar-summary relative flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-4 select-none">
+					<span className="font-mono text-[13px] text-primary-text" data-numeric="">
 						<RollingNumber value={activeIndex} pad={2} />
 					</span>
 					<span className="min-w-0 flex-1 truncate text-[15px] font-medium">
@@ -293,47 +310,66 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 							strokeLinejoin="round"
 						/>
 					</svg>
-					<motion.span aria-hidden="true" className="sd-bar-fill" style={{ scaleX: fill }} />
+					<motion.span
+						aria-hidden="true"
+						className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary"
+						style={{ scaleX: fill }}
+					/>
 				</summary>
-				<ol className="sd-bar-list">
+				<ol className="m-0 max-h-[46vh] list-none overflow-auto border-t border-line p-1.5">
 					{chapters.map((chapter) => (
 						<li key={chapter.domId}>
 							<a
 								href={`#${chapter.domId}`}
 								aria-current={chapter.domId === activeId ? "location" : undefined}
-								className="sd-bar-link"
+								className="group/blink flex min-h-11 items-center gap-3 rounded-[14px] px-2.5 py-2 text-[15px] text-ink-soft aria-[current]:bg-ink/6 aria-[current]:text-foreground"
 								onClick={() => {
 									onSelect(chapter.domId);
 									close();
 								}}
 							>
-								<span className="sd-rail-num">{chapter.numeral}</span>
+								<span className="shrink-0 pt-0.5 font-mono text-[12px] tabular-nums group-aria-[current]/blink:text-primary-text">
+									{chapter.numeral}
+								</span>
 								<span className="min-w-0">{chapter.label}</span>
 							</a>
 						</li>
 					))}
 				</ol>
-				<div className="sd-bar-layers">
+				<div className="grid gap-2.5 border-t border-line px-4 pt-3 pb-4">
 					<p className="mono-label m-0 text-muted-foreground">{depthText(active)}</p>
-					<ul aria-label="Jump to the chapter where a layer first appears">
-						{entries.map((entry) => (
-							<li key={entry.id} data-state={layerState(active, entry.id)}>
-								{entry.chapter ? (
-									<a
-										href={`#${entry.chapter.domId}`}
-										onClick={() => {
-											if (entry.chapter) onSelect(entry.chapter.domId);
-											close();
-										}}
-									>
-										{entry.label}
-										<span className="sr-only">, chapter {entry.chapter.numeral}</span>
-									</a>
-								) : (
-									<span>{entry.label}</span>
-								)}
-							</li>
-						))}
+					<ul
+						className="m-0 flex list-none flex-wrap gap-1.5 p-0"
+						aria-label="Jump to the chapter where a layer first appears"
+					>
+						{entries.map((entry) => {
+							const state = layerState(active, entry.id);
+							const pillClass =
+								state === "here"
+									? "inline-flex min-h-9 items-center rounded-full border border-primary bg-primary px-3 text-[13px] text-primary-foreground"
+									: state
+										? "inline-flex min-h-9 items-center rounded-full border border-primary-line bg-primary-soft px-3 text-[13px] text-primary-text"
+										: "inline-flex min-h-9 items-center rounded-full border border-line px-3 text-[13px] text-muted-foreground";
+							return (
+								<li key={entry.id} data-state={state}>
+									{entry.chapter ? (
+										<a
+											href={`#${entry.chapter.domId}`}
+											className={pillClass}
+											onClick={() => {
+												if (entry.chapter) onSelect(entry.chapter.domId);
+												close();
+											}}
+										>
+											{entry.label}
+											<span className="sr-only">, chapter {entry.chapter.numeral}</span>
+										</a>
+									) : (
+										<span className={pillClass}>{entry.label}</span>
+									)}
+								</li>
+							);
+						})}
 					</ul>
 				</div>
 			</details>

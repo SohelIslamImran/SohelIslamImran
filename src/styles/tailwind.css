@@ -84,6 +84,25 @@
 	--color-surface: var(--theme-surface);
 	--color-surface-solid: var(--theme-surface-solid);
 	--color-surface-raised: var(--theme-surface-raised);
+	--color-surface-tint-2: color-mix(in srgb, var(--theme-ink) 2%, var(--theme-surface-solid));
+	--color-surface-tint-3: color-mix(in srgb, var(--theme-ink) 3%, var(--theme-surface-solid));
+	--color-surface-tint-4: color-mix(in srgb, var(--theme-ink) 4%, var(--theme-surface-solid));
+	--color-surface-tint-5: color-mix(in srgb, var(--theme-ink) 5%, var(--theme-surface-solid));
+	--color-surface-tint-6: color-mix(in srgb, var(--theme-ink) 6%, var(--theme-surface-solid));
+	--color-surface-tint-7: color-mix(in srgb, var(--theme-ink) 7%, var(--theme-surface-solid));
+	--color-primary-tint-10: color-mix(in srgb, var(--theme-accent) 10%, var(--theme-surface-solid));
+	--color-primary-tint-16: color-mix(in srgb, var(--theme-accent) 16%, var(--theme-surface-solid));
+	--color-destructive-soft: color-mix(
+		in srgb,
+		var(--theme-destructive) 10%,
+		var(--theme-surface-solid)
+	);
+	--color-destructive-soft-hover: color-mix(
+		in srgb,
+		var(--theme-destructive) 16%,
+		var(--theme-surface-solid)
+	);
+	--color-ink-muted: color-mix(in srgb, var(--theme-muted) 78%, var(--theme-ink));
 	--color-glass: var(--theme-glass);
 	--color-glass-border: var(--theme-glass-border);
 	--color-card: var(--theme-surface-solid);
@@ -103,6 +122,16 @@
 
 	/* Depth */
 	--shadow-hairline: 0 0 0 1px var(--theme-line);
+	--shadow-control: 0 1px 2px var(--theme-shadow-soft);
+	--shadow-card:
+		inset 0 1px 0 var(--theme-highlight), 0 1px 2px var(--theme-shadow-soft),
+		0 14px 34px -24px var(--theme-shadow-strong);
+	--shadow-card-lg:
+		inset 0 1px 0 var(--theme-highlight), 0 1px 2px var(--theme-shadow-soft),
+		0 28px 70px -36px var(--theme-shadow-strong);
+	--shadow-tile-tilt:
+		inset 0 1px 0 var(--theme-highlight), 0 2px 4px var(--theme-shadow-soft),
+		0 30px 60px -30px var(--theme-shadow-strong);
 	--shadow-raised:
 		0 1px 2px var(--theme-shadow-soft), 0 8px 24px var(--theme-shadow),
 		inset 0 1px var(--theme-highlight);
@@ -1699,536 +1728,517 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 	}
 }
 
-/* Nav dock: pointer light across the glass. */
-[data-slot="dock-light"] {
-	background: radial-gradient(
-		120px circle at var(--dock-x, 50%) 0%,
-		color-mix(in srgb, var(--theme-highlight) 70%, transparent),
-		transparent 70%
-	);
-	mix-blend-mode: soft-light;
-}
+@layer components {
+	/* Nav dock: pointer light across the glass. */
+	[data-slot="dock-light"] {
+		background: radial-gradient(
+			120px circle at var(--dock-x, 50%) 0%,
+			color-mix(in srgb, var(--theme-highlight) 70%, transparent),
+			transparent 70%
+		);
+		mix-blend-mode: soft-light;
+	}
 
-/* Route changes (see useRouteViewTransitions in __root.tsx). The old page
-   recedes, the new one rises; the dock stays put above both. */
-@supports (view-transition-name: none) {
-	html[data-route-vt] [data-slot="nav-dock"] {
-		view-transition-name: nav-dock;
-	}
-	html[data-route-vt] [data-slot="dock-surface"] {
-		background-color: color-mix(in srgb, var(--theme-surface-solid) 92%, transparent);
-	}
-	html[data-route-vt]::view-transition-group(nav-dock) {
-		z-index: 5;
-		animation: none;
-	}
-	html[data-route-vt]::view-transition-old(nav-dock) {
-		display: none;
-	}
-	html[data-route-vt]::view-transition-new(nav-dock) {
-		animation: none;
-	}
-	html[data-route-vt]:not([data-theme-transitioning])::view-transition-old(root) {
-		z-index: 1;
-		animation: chrome-route-recede 240ms var(--theme-ease) both;
-	}
-	html[data-route-vt]:not([data-theme-transitioning])::view-transition-new(root) {
-		z-index: 2;
-		animation: chrome-route-rise 420ms var(--theme-ease) 30ms both;
-	}
-	html[data-route-vt="back"]:not([data-theme-transitioning])::view-transition-old(root) {
-		animation-name: chrome-route-sink;
-	}
-	html[data-route-vt="back"]:not([data-theme-transitioning])::view-transition-new(root) {
-		animation-name: chrome-route-surface;
-	}
-}
-@keyframes chrome-route-recede {
-	to {
-		opacity: 0;
-		transform: scale(0.985);
-	}
-}
-@keyframes chrome-route-rise {
-	from {
-		opacity: 0;
-		transform: translateY(14px);
-	}
-}
-@keyframes chrome-route-sink {
-	to {
-		opacity: 0;
-		transform: translateY(14px);
-	}
-}
-@keyframes chrome-route-surface {
-	from {
-		opacity: 0;
-		transform: scale(0.985);
-	}
-}
-@media (prefers-reduced-motion: reduce) {
-	html[data-route-vt]::view-transition-old(root),
-	html[data-route-vt]::view-transition-new(root) {
-		animation: none !important;
-	}
-}
-
-/* Trace stack: translucent planes in CSS 3D (footer, 404, error). */
-.trace-stack {
-	--plane-w: 240px;
-	--plane-h: 150px;
-	--gap: 24px;
-	--lost-x: 150px;
-	perspective: 1200px;
-	perspective-origin: 50% 30%;
-}
-.trace-stack[data-open] {
-	--gap: 40px;
-}
-.trace-stack__rig {
-	position: absolute;
-	left: 50%;
-	top: 50%;
-	width: var(--plane-w);
-	height: var(--plane-h);
-	translate: -50% -50%;
-	transform-style: preserve-3d;
-	transform: rotateX(58deg) rotateZ(-34deg);
-	transition: transform 700ms var(--theme-ease);
-}
-.trace-stack[data-open] .trace-stack__rig {
-	transform: rotateX(54deg) rotateZ(-30deg);
-}
-.trace-stack__plane {
-	position: absolute;
-	inset: 0;
-	border-radius: 18px;
-	border: 1px solid color-mix(in srgb, var(--theme-ink) 16%, transparent);
-	background: color-mix(in srgb, var(--theme-surface-solid) 78%, transparent);
-	box-shadow:
-		inset 0 1px var(--theme-highlight),
-		0 18px 40px -18px var(--theme-shadow-strong);
-	transform: translateZ(calc((var(--count) - 1 - var(--i)) * var(--gap)));
-	transition: transform 700ms var(--theme-ease);
-}
-.trace-stack__plane[data-first] {
-	background: color-mix(in srgb, var(--theme-surface-solid) 94%, transparent);
-}
-.trace-stack__plane[data-tone="accent"] {
-	border-color: color-mix(in srgb, var(--theme-accent-line) 55%, transparent);
-	background: color-mix(in srgb, var(--theme-accent-soft) 88%, transparent);
-}
-.trace-stack__plane[data-tone="error"] {
-	border-color: color-mix(in srgb, var(--theme-destructive) 45%, transparent);
-	border-style: dashed;
-}
-.trace-stack__plane[data-tone="muted"] {
-	opacity: 0.55;
-	border-style: dashed;
-	box-shadow: none;
-}
-.trace-stack__chrome {
-	position: absolute;
-	top: 12px;
-	left: 14px;
-	display: flex;
-	gap: 5px;
-}
-.trace-stack__chrome i {
-	width: 7px;
-	height: 7px;
-	border-radius: 999px;
-	background: color-mix(in srgb, var(--theme-ink) 16%, transparent);
-}
-.trace-stack__label {
-	position: absolute;
-	left: 14px;
-	bottom: 10px;
-	display: flex;
-	align-items: baseline;
-	gap: 8px;
-	font-family: var(--font-mono);
-	font-size: 11px;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	color: var(--theme-ink-soft, var(--theme-ink));
-}
-.trace-stack__note {
-	font-size: 9.5px;
-	color: var(--theme-muted);
-}
-.trace-stack__plane[data-tone="accent"] .trace-stack__note {
-	color: var(--theme-accent-text, var(--theme-accent));
-}
-.trace-stack__plane[data-tone="error"] .trace-stack__note {
-	color: var(--theme-destructive);
-}
-.trace-stack__node {
-	position: absolute;
-	left: 50%;
-	top: 50%;
-	width: 12px;
-	height: 12px;
-	margin: -6px 0 0 -6px;
-	border-radius: 999px;
-	background: var(--theme-accent-line);
-	box-shadow:
-		0 0 0 5px var(--theme-accent-glow),
-		0 0 18px var(--theme-accent-glow);
-	animation: chrome-trace-node 4.2s var(--theme-ease) infinite;
-	animation-delay: calc(var(--i) * 0.36s);
-}
-.trace-stack__node[data-stopped] {
-	animation: none;
-	background: var(--theme-surface-solid);
-	border: 2px solid var(--theme-accent-line);
-}
-.trace-stack[data-paused] .trace-stack__node {
-	animation-play-state: paused;
-}
-@keyframes chrome-trace-node {
-	0%,
-	100% {
-		opacity: 0.28;
-		scale: 0.7;
-	}
-	8% {
-		opacity: 1;
-		scale: 1.15;
-	}
-	22% {
-		opacity: 0.6;
-		scale: 0.9;
-	}
-}
-/* The lost request: a dashed line out past the plane's edge, ending in a dot. */
-.trace-stack__lost {
-	position: absolute;
-	left: 50%;
-	top: 50%;
-	width: 0;
-	height: 0;
-}
-.trace-stack__lost-line {
-	position: absolute;
-	left: 0;
-	top: -0.5px;
-	width: var(--lost-x);
-	height: 0;
-	border-top: 1.5px dashed color-mix(in srgb, var(--theme-destructive) 70%, transparent);
-	transform-origin: 0 50%;
-	transition:
-		scale 520ms var(--theme-ease),
-		opacity 520ms var(--theme-ease);
-}
-.trace-stack__lost-dot {
-	position: absolute;
-	left: -7px;
-	top: -7px;
-	width: 14px;
-	height: 14px;
-	border-radius: 999px;
-	background: var(--theme-destructive);
-	box-shadow: 0 0 0 6px color-mix(in srgb, var(--theme-destructive) 18%, transparent);
-	translate: var(--lost-x) 0;
-	transition:
-		translate 560ms var(--theme-ease),
-		background-color 300ms var(--theme-ease),
-		box-shadow 300ms var(--theme-ease);
-	animation: chrome-lost-bob 2.6s ease-in-out infinite;
-}
-.trace-stack[data-paused] .trace-stack__lost-dot {
-	animation-play-state: paused;
-}
-.trace-stack[data-rerouting] .trace-stack__plane[data-first] {
-	opacity: 0.4;
-}
-.trace-stack__plane[data-first] {
-	transition:
-		transform 700ms var(--theme-ease),
-		opacity 400ms var(--theme-ease);
-}
-.trace-stack[data-rerouting] .trace-stack__lost-dot {
-	translate: 0 0;
-	animation: none;
-	background: var(--theme-accent-line);
-	box-shadow: 0 0 0 6px var(--theme-accent-glow);
-}
-.trace-stack[data-rerouting] .trace-stack__lost-line {
-	scale: 0 1;
-	opacity: 0;
-}
-@keyframes chrome-lost-bob {
-	50% {
-		translate: var(--lost-x) -10px;
-	}
-}
-.trace-stack--status {
-	overflow-x: clip;
-	--plane-w: 290px;
-	--plane-h: 180px;
-	--gap: 30px;
-	--lost-x: 190px;
-}
-.trace-stack--status[data-open] {
-	--gap: 46px;
-}
-.trace-stack--footer {
-	--plane-w: 250px;
-	--plane-h: 150px;
-	--gap: 26px;
-}
-.trace-stack--footer[data-open] {
-	--gap: 38px;
-}
-@media (min-width: 768px) and (max-width: 1023px) {
-	.trace-stack--status {
-		--plane-w: 210px;
-		--lost-x: 120px;
-	}
-}
-@media (max-width: 767px) {
-	.trace-stack,
-	.trace-stack--status,
-	.trace-stack--footer {
-		--plane-w: 190px;
-		--plane-h: 120px;
-		--gap: 18px;
-		--lost-x: 118px;
-	}
-	.trace-stack[data-open] {
-		--gap: 28px;
-	}
-	.trace-stack--footer {
-		--gap: 22px;
-	}
-}
-@media (prefers-reduced-motion: reduce) {
-	.trace-stack__node {
-		animation: none;
-		opacity: 1;
-	}
-	.trace-stack__lost-dot {
-		animation: none;
-	}
-}
-
-/* Footer wordmark: an outline layer sits behind the name, offset like the
-   layer behind an interface; scrolling it into view slides the front layer back. */
-.footer-wordmark__back {
-	color: transparent;
-	-webkit-text-stroke: 1px color-mix(in srgb, var(--theme-accent-line) 55%, transparent);
-	translate: 0.06em 0.05em;
-}
-@supports (animation-timeline: view()) {
-	@media (prefers-reduced-motion: no-preference) {
-		.footer-wordmark__back {
-			animation: chrome-wordmark-behind linear both;
-			animation-timeline: view();
-			animation-range: entry 0% cover 45%;
+	/* Route changes (see useRouteViewTransitions in __root.tsx). The old page
+	   recedes, the new one rises; the dock stays put above both. */
+	@supports (view-transition-name: none) {
+		html[data-route-vt] [data-slot="nav-dock"] {
+			view-transition-name: nav-dock;
+		}
+		html[data-route-vt] [data-slot="dock-surface"] {
+			background-color: color-mix(in srgb, var(--theme-surface-solid) 92%, transparent);
+		}
+		html[data-route-vt]::view-transition-group(nav-dock) {
+			z-index: 5;
+			animation: none;
+		}
+		html[data-route-vt]::view-transition-old(nav-dock) {
+			display: none;
+		}
+		html[data-route-vt]::view-transition-new(nav-dock) {
+			animation: none;
+		}
+		html[data-route-vt]:not([data-theme-transitioning])::view-transition-old(root) {
+			z-index: 1;
+			animation: chrome-route-recede 240ms var(--theme-ease) both;
+		}
+		html[data-route-vt]:not([data-theme-transitioning])::view-transition-new(root) {
+			z-index: 2;
+			animation: chrome-route-rise 420ms var(--theme-ease) 30ms both;
+		}
+		html[data-route-vt="back"]:not([data-theme-transitioning])::view-transition-old(root) {
+			animation-name: chrome-route-sink;
+		}
+		html[data-route-vt="back"]:not([data-theme-transitioning])::view-transition-new(root) {
+			animation-name: chrome-route-surface;
 		}
 	}
-}
-@keyframes chrome-wordmark-behind {
-	from {
-		translate: 0 0;
-		opacity: 0;
+	@keyframes chrome-route-recede {
+		to {
+			opacity: 0;
+			transform: scale(0.985);
+		}
 	}
-	to {
-		translate: 0.06em 0.05em;
-		opacity: 1;
+	@keyframes chrome-route-rise {
+		from {
+			opacity: 0;
+			transform: translateY(14px);
+		}
 	}
-}
-/* Trace light over the footer wordmark: pointer-fine with motion only. */
-.footer-wordmark__light {
-	--wm-r: clamp(5rem, 14cqi, 12rem);
-	color: transparent;
-	-webkit-text-stroke: 1.25px var(--theme-accent-line);
-	-webkit-mask-image: radial-gradient(
-		circle var(--wm-r) at var(--wm-x, 50%) var(--wm-y, 50%),
-		#000 35%,
-		transparent 100%
-	);
-	mask-image: radial-gradient(
-		circle var(--wm-r) at var(--wm-x, 50%) var(--wm-y, 50%),
-		#000 35%,
-		transparent 100%
-	);
-	opacity: 0;
-	transition: opacity 260ms var(--theme-ease);
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-	[data-slot="footer-wordmark"] {
-		pointer-events: auto;
+	@keyframes chrome-route-sink {
+		to {
+			opacity: 0;
+			transform: translateY(14px);
+		}
 	}
-	[data-slot="footer-wordmark"][data-lit] .footer-wordmark__light {
-		opacity: 1;
+	@keyframes chrome-route-surface {
+		from {
+			opacity: 0;
+			transform: scale(0.985);
+		}
 	}
-}
-@media (prefers-reduced-motion: reduce) {
-	.footer-wordmark__light {
-		opacity: 0;
-		transition: none;
+	@media (prefers-reduced-motion: reduce) {
+		html[data-route-vt]::view-transition-old(root),
+		html[data-route-vt]::view-transition-new(root) {
+			animation: none !important;
+		}
 	}
-}
 
-/* Easter egg: x-ray. Every box on the page shows its outline. */
-html[data-xray] [data-slot="app-frame"] *,
-html[data-xray] [data-slot="site-footer"] * {
-	outline: 1px solid color-mix(in srgb, var(--theme-accent-line) 32%, transparent) !important;
-	outline-offset: -1px;
-}
-html[data-xray] [data-slot="app-frame"] svg *,
-html[data-xray] [data-slot="site-footer"] svg * {
-	outline: none !important;
-}
-html[data-xray] body {
-	background-image:
-		linear-gradient(
-			color-mix(in srgb, var(--theme-accent-line) 7%, transparent) 1px,
-			transparent 1px
-		),
-		linear-gradient(
-			90deg,
-			color-mix(in srgb, var(--theme-accent-line) 7%, transparent) 1px,
-			transparent 1px
+	/* Trace stack: translucent planes in CSS 3D (footer, 404, error). */
+	.trace-stack {
+		--plane-w: 240px;
+		--plane-h: 150px;
+		--gap: 24px;
+		--lost-x: 150px;
+		perspective: 1200px;
+		perspective-origin: 50% 30%;
+	}
+	.trace-stack[data-open] {
+		--gap: 40px;
+	}
+	.trace-stack__rig {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: var(--plane-w);
+		height: var(--plane-h);
+		translate: -50% -50%;
+		transform-style: preserve-3d;
+		transform: rotateX(58deg) rotateZ(-34deg);
+		transition: transform 700ms var(--theme-ease);
+	}
+	.trace-stack[data-open] .trace-stack__rig {
+		transform: rotateX(54deg) rotateZ(-30deg);
+	}
+	.trace-stack__plane {
+		position: absolute;
+		inset: 0;
+		border-radius: 18px;
+		border: 1px solid color-mix(in srgb, var(--theme-ink) 16%, transparent);
+		background: color-mix(in srgb, var(--theme-surface-solid) 78%, transparent);
+		box-shadow:
+			inset 0 1px var(--theme-highlight),
+			0 18px 40px -18px var(--theme-shadow-strong);
+		transform: translateZ(calc((var(--count) - 1 - var(--i)) * var(--gap)));
+		transition: transform 700ms var(--theme-ease);
+	}
+	.trace-stack__plane[data-first] {
+		background: color-mix(in srgb, var(--theme-surface-solid) 94%, transparent);
+		transition:
+			transform 700ms var(--theme-ease),
+			opacity 400ms var(--theme-ease);
+	}
+	.trace-stack__plane[data-tone="accent"] {
+		border-color: color-mix(in srgb, var(--theme-accent-line) 55%, transparent);
+		background: color-mix(in srgb, var(--theme-accent-soft) 88%, transparent);
+	}
+	.trace-stack__plane[data-tone="error"] {
+		border-color: color-mix(in srgb, var(--theme-destructive) 45%, transparent);
+		border-style: dashed;
+	}
+	.trace-stack__plane[data-tone="muted"] {
+		opacity: 0.55;
+		border-style: dashed;
+		box-shadow: none;
+	}
+	.trace-stack__node {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: 12px;
+		height: 12px;
+		margin: -6px 0 0 -6px;
+		border-radius: 999px;
+		background: var(--theme-accent-line);
+		box-shadow:
+			0 0 0 5px var(--theme-accent-glow),
+			0 0 18px var(--theme-accent-glow);
+		animation: chrome-trace-node 4.2s var(--theme-ease) infinite;
+		animation-delay: calc(var(--i) * 0.36s);
+	}
+	.trace-stack__node[data-stopped] {
+		animation: none;
+		background: var(--theme-surface-solid);
+		border: 2px solid var(--theme-accent-line);
+	}
+	.trace-stack[data-paused] .trace-stack__node {
+		animation-play-state: paused;
+	}
+	@keyframes chrome-trace-node {
+		0%,
+		100% {
+			opacity: 0.28;
+			scale: 0.7;
+		}
+		8% {
+			opacity: 1;
+			scale: 1.15;
+		}
+		22% {
+			opacity: 0.6;
+			scale: 0.9;
+		}
+	}
+	/* The lost request: a dashed line out past the plane's edge, ending in a dot. */
+	.trace-stack__lost-line {
+		position: absolute;
+		left: 0;
+		top: -0.5px;
+		width: var(--lost-x);
+		height: 0;
+		border-top: 1.5px dashed color-mix(in srgb, var(--theme-destructive) 70%, transparent);
+		transform-origin: 0 50%;
+		transition:
+			scale 520ms var(--theme-ease),
+			opacity 520ms var(--theme-ease);
+	}
+	.trace-stack__lost-dot {
+		position: absolute;
+		left: -7px;
+		top: -7px;
+		width: 14px;
+		height: 14px;
+		border-radius: 999px;
+		background: var(--theme-destructive);
+		box-shadow: 0 0 0 6px color-mix(in srgb, var(--theme-destructive) 18%, transparent);
+		translate: var(--lost-x) 0;
+		transition:
+			translate 560ms var(--theme-ease),
+			background-color 300ms var(--theme-ease),
+			box-shadow 300ms var(--theme-ease);
+		animation: chrome-lost-bob 2.6s ease-in-out infinite;
+	}
+	.trace-stack[data-paused] .trace-stack__lost-dot {
+		animation-play-state: paused;
+	}
+	.trace-stack[data-rerouting] .trace-stack__plane[data-first] {
+		opacity: 0.4;
+	}
+	.trace-stack[data-rerouting] .trace-stack__lost-dot {
+		translate: 0 0;
+		animation: none;
+		background: var(--theme-accent-line);
+		box-shadow: 0 0 0 6px var(--theme-accent-glow);
+	}
+	.trace-stack[data-rerouting] .trace-stack__lost-line {
+		scale: 0 1;
+		opacity: 0;
+	}
+	@keyframes chrome-lost-bob {
+		50% {
+			translate: var(--lost-x) -10px;
+		}
+	}
+	.trace-stack--status {
+		overflow-x: clip;
+		--plane-w: 290px;
+		--plane-h: 180px;
+		--gap: 30px;
+		--lost-x: 190px;
+	}
+	.trace-stack--status[data-open] {
+		--gap: 46px;
+	}
+	.trace-stack--footer {
+		--plane-w: 250px;
+		--plane-h: 150px;
+		--gap: 26px;
+	}
+	.trace-stack--footer[data-open] {
+		--gap: 38px;
+	}
+	@media (min-width: 768px) and (max-width: 1023px) {
+		.trace-stack--status {
+			--plane-w: 210px;
+			--lost-x: 120px;
+		}
+	}
+	@media (max-width: 767px) {
+		.trace-stack,
+		.trace-stack--status,
+		.trace-stack--footer {
+			--plane-w: 190px;
+			--plane-h: 120px;
+			--gap: 18px;
+			--lost-x: 118px;
+		}
+		.trace-stack[data-open] {
+			--gap: 28px;
+		}
+		.trace-stack--footer {
+			--gap: 22px;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.trace-stack__node {
+			animation: none;
+			opacity: 1;
+		}
+		.trace-stack__lost-dot {
+			animation: none;
+		}
+	}
+
+	/* Footer wordmark: an outline layer sits behind the name, offset like the
+	   layer behind an interface; scrolling it into view slides the front layer back. */
+	.footer-wordmark__back {
+		color: transparent;
+		-webkit-text-stroke: 1px color-mix(in srgb, var(--theme-accent-line) 55%, transparent);
+		translate: 0.06em 0.05em;
+	}
+	@supports (animation-timeline: view()) {
+		@media (prefers-reduced-motion: no-preference) {
+			.footer-wordmark__back {
+				animation: chrome-wordmark-behind linear both;
+				animation-timeline: view();
+				animation-range: entry 0% cover 45%;
+			}
+		}
+	}
+	@keyframes chrome-wordmark-behind {
+		from {
+			translate: 0 0;
+			opacity: 0;
+		}
+		to {
+			translate: 0.06em 0.05em;
+			opacity: 1;
+		}
+	}
+	/* Trace light over the footer wordmark: pointer-fine with motion only. */
+	.footer-wordmark__light {
+		--wm-r: clamp(5rem, 14cqi, 12rem);
+		color: transparent;
+		-webkit-text-stroke: 1.25px var(--theme-accent-line);
+		-webkit-mask-image: radial-gradient(
+			circle var(--wm-r) at var(--wm-x, 50%) var(--wm-y, 50%),
+			#000 35%,
+			transparent 100%
 		);
-	background-size: 24px 24px;
+		mask-image: radial-gradient(
+			circle var(--wm-r) at var(--wm-x, 50%) var(--wm-y, 50%),
+			#000 35%,
+			transparent 100%
+		);
+		opacity: 0;
+		transition: opacity 260ms var(--theme-ease);
+	}
+	[data-slot="footer-wordmark"] {
+		pointer-events: none;
+	}
+	@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+		[data-slot="footer-wordmark"] {
+			pointer-events: auto;
+		}
+		[data-slot="footer-wordmark"][data-lit] .footer-wordmark__light {
+			opacity: 1;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.footer-wordmark__light {
+			opacity: 0;
+			transition: none;
+		}
+	}
+
+	/* Easter egg: x-ray. Every box on the page shows its outline. */
+	html[data-xray] [data-slot="app-frame"] *,
+	html[data-xray] [data-slot="site-footer"] * {
+		outline: 1px solid color-mix(in srgb, var(--theme-accent-line) 32%, transparent) !important;
+		outline-offset: -1px;
+	}
+	html[data-xray] [data-slot="app-frame"] svg *,
+	html[data-xray] [data-slot="site-footer"] svg * {
+		outline: none !important;
+	}
+	html[data-xray] body {
+		background-image:
+			linear-gradient(
+				color-mix(in srgb, var(--theme-accent-line) 7%, transparent) 1px,
+				transparent 1px
+			),
+			linear-gradient(
+				90deg,
+				color-mix(in srgb, var(--theme-accent-line) 7%, transparent) 1px,
+				transparent 1px
+			);
+		background-size: 24px 24px;
+	}
 }
 /* end depth pass: chrome */
 
-/*
- * Appearance menu motion. The panel springs out of the button it belongs to
- * (Base UI sets --transform-origin there), settling with a little give. Only
- * the panel moves; its contents ride along. Closing is a quick ease-in back
- * toward the button. Transitions, not keyframes, so a close mid-open reverses
- * smoothly.
- *
- * The wrapper only scales and moves. Opacity or a filter on an ancestor of
- * the glass surface cuts its backdrop blur, so mid-animation the page text
- * would show through the tint and then snap away. The fade lives on the glass
- * surface itself, and there is no blur-in.
- */
-.appearance-pop {
-	transform-origin: var(--transform-origin);
-	transition:
-		scale 560ms var(--ease-spring),
-		translate 560ms var(--ease-spring);
-}
-.appearance-pop [data-slot="menu-surface"] {
-	transition: opacity 200ms var(--ease-trace);
-}
-.appearance-pop[data-starting-style] {
-	scale: 0.86;
-	translate: 0 -10px;
-}
-.appearance-pop:is([data-starting-style], [data-ending-style]) [data-slot="menu-surface"] {
-	opacity: 0;
-}
-.appearance-pop[data-ending-style] {
-	scale: 0.94;
-	translate: 0 -6px;
-	transition:
-		scale 200ms cubic-bezier(0.4, 0, 1, 1),
-		translate 200ms cubic-bezier(0.4, 0, 1, 1);
-}
-.appearance-pop[data-ending-style] [data-slot="menu-surface"] {
-	transition: opacity 170ms cubic-bezier(0.4, 0, 1, 1);
-}
-/*
- * Command palette motion. Desktop: a Spotlight-style panel that grows out of
- * a soft blur with a spring and drifts down into place; its search row,
- * results, and footer arrive a beat apart. Phones: a sheet on the iOS sheet
- * curve. The backdrop fades and its blur deepens with the panel.
- */
-[data-slot="command-palette-backdrop"] {
-	backdrop-filter: blur(3px);
-	transition:
-		opacity 320ms var(--ease-trace),
-		backdrop-filter 320ms var(--ease-trace);
-}
-[data-slot="command-palette-backdrop"]:is([data-starting-style], [data-ending-style]) {
-	opacity: 0;
-	backdrop-filter: blur(0);
-}
-[data-slot="command-palette-backdrop"][data-ending-style] {
-	transition-duration: 220ms;
-}
-[data-slot="command-palette"] {
-	transition: translate 480ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-[data-slot="command-palette"]:is([data-starting-style], [data-ending-style]) {
-	translate: 0 100%;
-}
-[data-slot="command-palette"][data-ending-style] {
-	transition: translate 280ms cubic-bezier(0.4, 0, 1, 1);
-}
-@media (min-width: 48rem) {
-	/* No blur-in: a filter on the glass panel breaks its backdrop blur while
-	   it animates (see the appearance menu above). */
-	[data-slot="command-palette"] {
-		transform-origin: 50% 0;
+@layer components {
+	.skill-chip-motion {
 		transition:
-			opacity 220ms var(--ease-trace),
-			scale 600ms var(--ease-spring),
-			translate 600ms var(--ease-spring);
+			color 200ms var(--theme-ease),
+			background-color 200ms var(--theme-ease),
+			border-color 200ms var(--theme-ease),
+			opacity 260ms var(--theme-ease),
+			translate 200ms var(--theme-ease),
+			scale 160ms var(--theme-ease);
 	}
-	[data-slot="command-palette"][data-starting-style] {
+	@media (prefers-reduced-motion: reduce) {
+		.skill-chip-motion {
+			transition: none;
+		}
+	}
+
+	/*
+	 * Command palette motion. Desktop: Spotlight spring; phones: iOS sheet.
+	 */
+	[data-slot="command-palette-backdrop"] {
+		backdrop-filter: blur(3px);
+		transition:
+			opacity 320ms var(--ease-trace),
+			backdrop-filter 320ms var(--ease-trace);
+	}
+	[data-slot="command-palette-backdrop"]:is([data-starting-style], [data-ending-style]) {
 		opacity: 0;
-		scale: 0.93;
-		translate: 0 -14px;
+		backdrop-filter: blur(0);
+	}
+	[data-slot="command-palette-backdrop"][data-ending-style] {
+		transition-duration: 220ms;
+	}
+	[data-slot="command-palette"] {
+		transition: translate 480ms cubic-bezier(0.32, 0.72, 0, 1);
+	}
+	[data-slot="command-palette"]:is([data-starting-style], [data-ending-style]) {
+		translate: 0 100%;
 	}
 	[data-slot="command-palette"][data-ending-style] {
-		opacity: 0;
-		scale: 0.96;
-		translate: 0 -6px;
+		transition: translate 280ms cubic-bezier(0.4, 0, 1, 1);
+	}
+	@media (min-width: 48rem) {
+		[data-slot="command-palette"] {
+			transform-origin: 50% 0;
+			transition:
+				opacity 220ms var(--ease-trace),
+				scale 600ms var(--ease-spring),
+				translate 600ms var(--ease-spring);
+		}
+		[data-slot="command-palette"][data-starting-style] {
+			opacity: 0;
+			scale: 0.93;
+			translate: 0 -14px;
+		}
+		[data-slot="command-palette"][data-ending-style] {
+			opacity: 0;
+			scale: 0.96;
+			translate: 0 -6px;
+			transition:
+				opacity 170ms cubic-bezier(0.4, 0, 1, 1),
+				scale 210ms cubic-bezier(0.4, 0, 1, 1),
+				translate 210ms cubic-bezier(0.4, 0, 1, 1);
+		}
+	}
+	@keyframes palette-part-in {
+		from {
+			opacity: 0;
+			translate: 0 8px;
+		}
+	}
+	[data-slot="command-palette"] > :not(.sr-only, [role="status"]) {
+		animation: palette-part-in 460ms var(--ease-trace) both;
+	}
+	[data-slot="command-palette"] > :nth-child(5) {
+		animation-delay: 60ms;
+	}
+	[data-slot="command-palette"] > :nth-child(n + 6) {
+		animation-delay: 110ms;
+	}
+
+	.link-row-motion {
 		transition:
-			opacity 170ms cubic-bezier(0.4, 0, 1, 1),
-			scale 210ms cubic-bezier(0.4, 0, 1, 1),
-			translate 210ms cubic-bezier(0.4, 0, 1, 1);
+			border-color 220ms var(--theme-ease),
+			box-shadow 220ms var(--theme-ease),
+			translate 220ms var(--theme-ease),
+			scale 160ms var(--theme-ease);
 	}
-}
-@keyframes palette-part-in {
-	from {
-		opacity: 0;
-		translate: 0 8px;
+
+	@media (prefers-reduced-motion: reduce) {
+		[data-slot="command-palette"],
+		[data-slot="command-palette"][data-ending-style],
+		[data-slot="command-palette-backdrop"] {
+			transition: opacity 120ms linear !important;
+		}
+		[data-slot="command-palette"]:is([data-starting-style], [data-ending-style]) {
+			scale: none;
+			translate: none;
+			filter: none;
+		}
+		[data-slot="command-palette"] > * {
+			animation: none;
+		}
 	}
-}
-[data-slot="command-palette"] > :not(.sr-only, [role="status"]) {
-	animation: palette-part-in 460ms var(--ease-trace) both;
-}
-[data-slot="command-palette"] > :nth-child(5) {
-	animation-delay: 60ms;
-}
-[data-slot="command-palette"] > :nth-child(n + 6) {
-	animation-delay: 110ms;
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.appearance-pop [data-slot="menu-surface"],
-	.appearance-pop[data-ending-style] [data-slot="menu-surface"],
-	[data-slot="command-palette"],
-	[data-slot="command-palette"][data-ending-style],
-	[data-slot="command-palette-backdrop"] {
-		transition: opacity 120ms linear !important;
+/*
+ * Appearance menu motion lives in @layer utilities so its custom spring timing
+ * overrides PopoverContent's utility transition classes.
+ */
+@layer utilities {
+	.appearance-pop {
+		transform-origin: var(--transform-origin);
+		transition:
+			scale 560ms var(--ease-spring),
+			translate 560ms var(--ease-spring);
 	}
-	.appearance-pop:is([data-starting-style], [data-ending-style]),
-	[data-slot="command-palette"]:is([data-starting-style], [data-ending-style]) {
-		scale: none;
-		translate: none;
-		filter: none;
+	.appearance-pop [data-slot="menu-surface"] {
+		transition: opacity 200ms var(--ease-trace);
 	}
-	/* Base UI unmounts the popup once its own transitions end, and the fade is
-	   on the surface inside it, so give the wrapper an invisible one to wait on. */
-	.appearance-pop,
+	.appearance-pop[data-starting-style] {
+		scale: 0.86;
+		translate: 0 -10px;
+	}
+	.appearance-pop:is([data-starting-style], [data-ending-style]) [data-slot="menu-surface"] {
+		opacity: 0;
+	}
 	.appearance-pop[data-ending-style] {
-		transition: scale 120ms linear !important;
+		scale: 0.94;
+		translate: 0 -6px;
+		transition:
+			scale 200ms cubic-bezier(0.4, 0, 1, 1),
+			translate 200ms cubic-bezier(0.4, 0, 1, 1);
 	}
-	.appearance-pop[data-ending-style] {
-		scale: 0.999;
+	.appearance-pop[data-ending-style] [data-slot="menu-surface"] {
+		transition: opacity 170ms cubic-bezier(0.4, 0, 1, 1);
 	}
-	[data-slot="command-palette"] > * {
-		animation: none;
+	@media (prefers-reduced-motion: reduce) {
+		.appearance-pop [data-slot="menu-surface"],
+		.appearance-pop[data-ending-style] [data-slot="menu-surface"] {
+			transition: opacity 120ms linear !important;
+		}
+		.appearance-pop:is([data-starting-style], [data-ending-style]) {
+			scale: none;
+			translate: none;
+			filter: none;
+		}
+		.appearance-pop,
+		.appearance-pop[data-ending-style] {
+			transition: scale 120ms linear !important;
+		}
+		.appearance-pop[data-ending-style] {
+			scale: 0.999;
+		}
 	}
 }

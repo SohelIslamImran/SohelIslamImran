@@ -123,7 +123,7 @@ export function AssetCard({
 			width={asset.width}
 			height={asset.height}
 			chip={asset.status}
-			className="cms-media-thumb h-full w-full"
+			className="cms-media-thumb size-full"
 		/>
 	);
 
@@ -132,14 +132,14 @@ export function AssetCard({
 			style={staggerStyle(stagger)}
 			className="cms-panel cms-enter flex flex-col overflow-hidden"
 		>
-			<div className="relative aspect-[16/10] overflow-hidden border-b border-line bg-[color-mix(in_srgb,var(--theme-ink)_3%,transparent)]">
+			<div className="relative aspect-[16/10] overflow-hidden border-b border-line bg-ink/3">
 				{isPublished ? (
 					<a
 						href={publicUrl}
 						target="_blank"
 						rel="noreferrer"
 						aria-label={`Open ${name} in a new tab`}
-						className="cms-inset-focus group/thumb flex h-full w-full items-center justify-center"
+						className="cms-inset-focus group/thumb flex size-full items-center justify-center"
 					>
 						{thumbnail}
 						<span
@@ -150,7 +150,7 @@ export function AssetCard({
 						</span>
 					</a>
 				) : (
-					<div className="flex h-full w-full items-center justify-center">{thumbnail}</div>
+					<div className="flex size-full items-center justify-center">{thumbnail}</div>
 				)}
 			</div>
 

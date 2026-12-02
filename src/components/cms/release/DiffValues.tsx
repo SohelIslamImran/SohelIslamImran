@@ -4,45 +4,34 @@ import { cn } from "../../../lib/utils";
 import { asMediaAsset, type RowDiffStatus } from "./diff";
 import { diffWords, isWhitespaceChange, whitespaceMarkers } from "./word-diff";
 
+const lineIconClass =
+	"size-3 shrink-0 fill-none stroke-current stroke-[1.9] [stroke-linecap:round]";
+const joinIconClass =
+	"size-3 shrink-0 fill-none stroke-current stroke-[1.7] [stroke-linecap:round] [stroke-linejoin:round]";
+
 export function StatusGlyph({ status }: { status: RowDiffStatus }) {
 	switch (status) {
 		case "added":
 			return (
-				<svg
-					viewBox="0 0 14 14"
-					aria-hidden="true"
-					className="size-3 shrink-0 fill-none stroke-current stroke-[1.9] [stroke-linecap:round]"
-				>
+				<svg viewBox="0 0 14 14" aria-hidden="true" className={lineIconClass}>
 					<path d="M7 2.75v8.5M2.75 7h8.5" />
 				</svg>
 			);
 		case "edited":
 			return (
-				<svg
-					viewBox="0 0 14 14"
-					aria-hidden="true"
-					className="size-3 shrink-0 fill-none stroke-current stroke-[1.7] [stroke-linecap:round] [stroke-linejoin:round]"
-				>
+				<svg viewBox="0 0 14 14" aria-hidden="true" className={joinIconClass}>
 					<path d="M9.5 2.5 11.5 4.5 5 11H3V9l6.5-6.5Z" />
 				</svg>
 			);
 		case "removed":
 			return (
-				<svg
-					viewBox="0 0 14 14"
-					aria-hidden="true"
-					className="size-3 shrink-0 fill-none stroke-current stroke-[1.9] [stroke-linecap:round]"
-				>
+				<svg viewBox="0 0 14 14" aria-hidden="true" className={lineIconClass}>
 					<path d="M3 7h8" />
 				</svg>
 			);
 		case "reordered":
 			return (
-				<svg
-					viewBox="0 0 14 14"
-					aria-hidden="true"
-					className="size-3 shrink-0 fill-none stroke-current stroke-[1.7] [stroke-linecap:round] [stroke-linejoin:round]"
-				>
+				<svg viewBox="0 0 14 14" aria-hidden="true" className={joinIconClass}>
 					<path d="M7 2.5v9M4.5 5 7 2.5 9.5 5M4.5 9 7 11.5 9.5 9" />
 				</svg>
 			);
@@ -136,12 +125,12 @@ function WordDiffText({ before, after }: { before: string; after: string }) {
 						{lead}
 						{core ? (
 							part.kind === "del" ? (
-								<del className="rounded-[4px] bg-destructive/12 px-0.5 text-destructive decoration-destructive/75 line-through [box-decoration-break:clone]">
+								<del className="rounded-[4px] bg-destructive/12 px-0.5 text-destructive decoration-destructive/75 line-through box-decoration-clone">
 									<span className="sr-only">removed: </span>
 									{core}
 								</del>
 							) : (
-								<ins className="rounded-[4px] bg-success/14 px-0.5 text-foreground underline decoration-success/80 decoration-2 underline-offset-2 [box-decoration-break:clone]">
+								<ins className="rounded-[4px] bg-success/14 px-0.5 text-foreground underline decoration-success/80 decoration-2 underline-offset-2 box-decoration-clone">
 									<span className="sr-only">added: </span>
 									{core}
 								</ins>
@@ -173,7 +162,7 @@ export function ProseDiff({ before, after }: { before: unknown; after: unknown }
 		);
 	}
 	return (
-		<p className={cn(className, "whitespace-pre-wrap [overflow-wrap:anywhere]")}>
+		<p className={cn(className, "whitespace-pre-wrap wrap-anywhere")}>
 			<WordDiffText before={left} after={right} />
 		</p>
 	);
@@ -294,7 +283,7 @@ export function ShortDiff({
 }) {
 	if (wantsWordDiff(before, after)) {
 		return (
-			<p className="m-0 rounded-[12px] border border-line bg-surface-solid px-3.5 py-2.5 text-[13.5px] leading-[1.6] text-ink-soft [overflow-wrap:anywhere]">
+			<p className="m-0 rounded-[12px] border border-line bg-surface-solid px-3.5 py-2.5 text-[13.5px] leading-[1.6] text-ink-soft wrap-anywhere">
 				<WordDiffText before={before} after={after as string} />
 			</p>
 		);
@@ -304,12 +293,12 @@ export function ShortDiff({
 		<div className="grid min-w-0 gap-1.5 text-[13px] sm:flex sm:flex-wrap sm:items-center sm:gap-2">
 			<span
 				className={cn(
-					"inline-flex max-w-full items-baseline gap-1.5 justify-self-start rounded-[10px] border border-dashed border-line-strong bg-[color-mix(in_srgb,var(--theme-ink)_3%,transparent)] px-2.5 py-1 text-muted-foreground",
+					"inline-flex max-w-full items-baseline gap-1.5 justify-self-start rounded-[10px] border border-dashed border-line-strong bg-ink/3 px-2.5 py-1 text-muted-foreground",
 					isEmptyScalar(before) && "italic",
 				)}
 			>
 				<span className="shrink-0 text-[11.5px] font-medium not-italic">{beforeLabel}</span>
-				<span className="line-through decoration-destructive/65 [overflow-wrap:anywhere]">
+				<span className="line-through decoration-destructive/65 wrap-anywhere">
 					{formatScalar(before)}
 				</span>
 			</span>
@@ -325,7 +314,7 @@ export function ShortDiff({
 				<span className="shrink-0 text-[11.5px] font-medium text-primary-text not-italic">
 					{afterLabel}
 				</span>
-				<span className="[overflow-wrap:anywhere]">{formatScalar(after)}</span>
+				<span className="wrap-anywhere">{formatScalar(after)}</span>
 			</span>
 		</div>
 	);

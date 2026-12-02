@@ -135,10 +135,10 @@ export function UpdateFlow({ model }: { model: UpdateFlowModel }) {
 
 	return (
 		<div data-slot="update-flow" data-update-flow="" className="grid min-w-0 gap-8 md:gap-10">
-			<figure className="uf-figure m-0 grid min-w-0 justify-items-center rounded-tile border border-line bg-[radial-gradient(circle_at_1px_1px,var(--theme-line)_1px,transparent_1.3px)] [background-size:18px_18px] px-3 py-6 sm:px-6 sm:py-8">
+			<figure className="uf-figure m-0 grid min-w-0 justify-items-center rounded-tile border border-line bg-[radial-gradient(circle_at_1px_1px,var(--theme-line)_1px,transparent_1.3px)] bg-size-[18px_18px] px-3 py-6 sm:px-6 sm:py-8">
 				<div
 					className={cn(
-						"relative z-[1] grid min-w-0 justify-items-center gap-1 rounded-inner border bg-surface-solid px-5 py-3.5 text-center shadow-[0_10px_30px_-18px_var(--theme-shadow-strong)] transition-[border-color,box-shadow] duration-300 ease-trace",
+						"relative z-1 grid min-w-0 justify-items-center gap-1 rounded-inner border bg-surface-solid px-5 py-3.5 text-center shadow-[0_10px_30px_-18px_var(--theme-shadow-strong)] transition-[border-color,box-shadow] duration-300 ease-trace",
 						active ? "border-primary-line" : "border-line-strong",
 						active === "shared" && "shadow-[0_0_0_4px_var(--theme-accent-soft)]",
 					)}
@@ -154,7 +154,7 @@ export function UpdateFlow({ model }: { model: UpdateFlowModel }) {
 				<div
 					role="group"
 					aria-label="Show platform"
-					className="relative z-[1] mt-3 flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full border border-line bg-surface-solid p-1"
+					className="relative z-1 mt-3 flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full border border-line bg-surface-solid p-1"
 				>
 					{(["both", "android", "ios"] as const).map((platform) => (
 						<button
@@ -187,7 +187,7 @@ export function UpdateFlow({ model }: { model: UpdateFlowModel }) {
 							className={cn(
 								"grid min-w-0 content-start gap-3 rounded-inner border bg-surface-solid p-3.5 transition-[translate,border-color,box-shadow] duration-220 ease-trace sm:p-4",
 								matches(branch.id)
-									? "border-primary-line shadow-[0_0_0_4px_var(--theme-accent-soft)] motion-safe:-translate-y-0.5"
+									? "border-primary-line ring-4 ring-primary-soft motion-safe:-translate-y-0.5"
 									: "border-line",
 							)}
 						>
@@ -210,7 +210,7 @@ export function UpdateFlow({ model }: { model: UpdateFlowModel }) {
 											<span
 												aria-hidden="true"
 												className={cn(
-													"size-1.5 shrink-0 translate-y-[-1px] rounded-full",
+													"size-1.5 shrink-0 -translate-y-px rounded-full",
 													matches(branch.id) ? "bg-primary" : "bg-line-strong",
 												)}
 											/>

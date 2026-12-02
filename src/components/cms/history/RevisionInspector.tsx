@@ -12,6 +12,13 @@ import { useDraftSelector } from "../draft/context";
 import type { DocumentDiff } from "../release/diff";
 import { DiffView } from "../release/DiffView";
 import { AlertTriangleIcon, HistoryIcon } from "../shell/cms-icons";
+import {
+	cmsModalAccentIconClass,
+	cmsModalBackdropClass,
+	cmsModalDescriptionClass,
+	cmsModalPopupClass,
+	cmsModalTitleClass,
+} from "../shell/Dialogs";
 import { formatBytes } from "../shell/time";
 import { Button } from "../../ui/button";
 
@@ -213,20 +220,20 @@ export function RestoreDialog({
 			}}
 		>
 			<AlertDialog.Portal>
-				<AlertDialog.Backdrop className="cms-backdrop fixed inset-0 z-(--z-palette)" />
+				<AlertDialog.Backdrop className={cmsModalBackdropClass} />
 				<AlertDialog.Popup
 					finalFocus={() => (finalFocus() ? false : true)}
-					className="cms-modal cms-overlay fixed top-1/2 left-1/2 z-(--z-palette) grid max-h-[calc(100dvh-24px)] w-[min(460px,calc(100vw-24px))] overflow-y-auto -translate-x-1/2 -translate-y-1/2 gap-4 rounded-[18px] border p-5 text-foreground outline-hidden sm:p-6"
+					className={cmsModalPopupClass}
 				>
 					<div className="flex items-start gap-3">
-						<span className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-primary-line bg-primary-soft text-primary-text">
+						<span className={cmsModalAccentIconClass}>
 							<HistoryIcon className="size-4" />
 						</span>
 						<div className="grid gap-1.5">
-							<AlertDialog.Title className="m-0 text-[17px] font-semibold tracking-[-0.015em]">
+							<AlertDialog.Title className={cmsModalTitleClass}>
 								Restore r{detail?.revision} as your draft?
 							</AlertDialog.Title>
-							<AlertDialog.Description className="m-0 text-[13.5px] leading-relaxed text-muted-foreground">
+							<AlertDialog.Description className={cmsModalDescriptionClass}>
 								{`Your current draft${dirty ? ", unsaved edits included," : ""} is replaced with this revision, which differs in ${sectionCount(sections)}. The live site stays as it is until you publish.`}
 							</AlertDialog.Description>
 						</div>

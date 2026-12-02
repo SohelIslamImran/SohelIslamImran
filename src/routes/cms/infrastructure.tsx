@@ -17,7 +17,12 @@ import {
 	TickingNumber,
 	controlClass,
 	countLabel,
+	inlineLinkClass,
 	pageClass,
+	segItemClass,
+	segPillClass,
+	segTrackClass,
+	segTrackFillClass,
 	staggerStyle,
 } from "../../components/cms/analytics/Widgets";
 import { useCmsSession } from "../../components/cms/draft/context";
@@ -121,15 +126,7 @@ function ExternalLink({
 	className?: string;
 }) {
 	return (
-		<a
-			href={href}
-			target="_blank"
-			rel="noreferrer"
-			className={cn(
-				"cms-press cms-page-focus inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-[13px] font-medium text-primary-text no-underline hover:bg-primary-soft pointer-coarse:min-h-11",
-				className,
-			)}
-		>
+		<a href={href} target="_blank" rel="noreferrer" className={cn(inlineLinkClass, className)}>
 			<span>{children}</span>
 			<ExternalArrowIcon className="size-3.5" />
 			<span className="sr-only"> (opens the Cloudflare dashboard in a new tab)</span>
@@ -201,7 +198,7 @@ function MetricGrid({
 					<dt className="text-[12px] leading-snug font-medium text-muted-foreground">
 						{item.label}
 					</dt>
-					<dd className="m-0 font-mono text-[14.5px] leading-snug font-semibold text-foreground tabular-nums [overflow-wrap:anywhere]">
+					<dd className="m-0 font-mono text-[14.5px] leading-snug font-semibold text-foreground tabular-nums wrap-anywhere">
 						{item.value}
 					</dd>
 				</div>
@@ -251,7 +248,7 @@ function DeploymentRow({
 			<span
 				title={rawMessage ?? undefined}
 				className={cn(
-					"col-span-2 row-start-2 min-w-0 text-[13px] leading-snug [overflow-wrap:anywhere] @[540px]:col-span-1 @[540px]:col-start-2 @[540px]:row-start-1",
+					"col-span-2 row-start-2 min-w-0 text-[13px] leading-snug wrap-anywhere @[540px]:col-span-1 @[540px]:col-start-2 @[540px]:row-start-1",
 					rawMessage ? "text-foreground" : "text-muted-foreground",
 				)}
 			>
@@ -298,7 +295,7 @@ function DeploymentsPanel({ deployments }: { deployments: DeploymentItem[] | nul
 							type="button"
 							aria-expanded={expanded}
 							onClick={() => setExpanded((open) => !open)}
-							className="cms-press cms-page-focus inline-flex min-h-8 w-fit items-center rounded-full px-2.5 text-[12.5px] font-medium text-muted-foreground hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)] hover:text-foreground pointer-coarse:min-h-11"
+							className="cms-press cms-page-focus inline-flex min-h-8 w-fit items-center rounded-full px-2.5 text-[12.5px] font-medium text-muted-foreground hover:bg-ink/5 hover:text-foreground pointer-coarse:min-h-11"
 						>
 							{expanded ? "Show fewer" : `Show ${hiddenCount} more`}
 						</button>
@@ -436,7 +433,7 @@ function Infrastructure() {
 				actions={
 					<div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:justify-end">
 						{showRangeControl ? (
-							<nav aria-label="Metrics range" className="cms-seg-track cms-seg-track-fill">
+							<nav aria-label="Metrics range" className={`${segTrackClass} ${segTrackFillClass}`}>
 								{ranges.map(([value, label]) => {
 									const isActive = range === value;
 									return (
@@ -448,7 +445,7 @@ function Infrastructure() {
 											activeOptions={{ exact: true, includeSearch: true }}
 											aria-label={`Last ${label}`}
 											data-active={isActive ? "true" : "false"}
-											className="cms-seg-item"
+											className={segItemClass}
 										>
 											{isActive ? (
 												<motion.span
@@ -457,7 +454,7 @@ function Infrastructure() {
 													animate={{ opacity: 1 }}
 													aria-hidden="true"
 													transition={reduced ? REDUCED : SPRING_MOVE}
-													className="cms-seg-pill"
+													className={segPillClass}
 												/>
 											) : null}
 											<span className="sm:hidden">{value}</span>

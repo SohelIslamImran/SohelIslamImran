@@ -62,7 +62,7 @@ export function ProjectPoster({
 				data-slot="project-poster"
 				data-vt-poster={vtSlug}
 				className={cn(
-					"relative isolate overflow-hidden bg-muted shadow-[inset_0_0_0_1px_var(--theme-line)]",
+					"relative isolate overflow-hidden bg-muted inset-ring inset-ring-line",
 					sizeClasses[size],
 					className,
 				)}

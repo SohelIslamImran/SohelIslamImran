@@ -3,327 +3,150 @@
 @source "../components/home";
 
 /* depth pass: home sections */
-@media screen {
-	/* Bento tiles: lean toward the pointer; [data-par] layers drift by depth. */
-	.depth-tile {
-		transform: perspective(1200px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-		transition:
-			transform 700ms var(--theme-ease),
-			box-shadow 300ms var(--theme-ease),
-			border-color 300ms var(--theme-ease);
-	}
-	.depth-tile[data-tilting] {
-		box-shadow: var(--shadow-surface);
-		transition-duration: 180ms, 300ms, 300ms;
-	}
-	.depth-tile [data-par] {
-		translate: calc(var(--par-x, 0) * var(--par-k, 0) * 1px)
-			calc(var(--par-y, 0) * var(--par-k, 0) * 1px);
-		transition: translate 700ms var(--theme-ease);
-	}
-	.depth-tile[data-tilting] [data-par] {
-		transition-duration: 180ms;
-	}
-	.depth-tile [data-par="1"] {
-		--par-k: 8;
-	}
-	.depth-tile [data-par="2"] {
-		--par-k: 12;
-	}
-	.depth-tile [data-par="3"] {
-		--par-k: 18;
-	}
-	.depth-tile [data-par="-2"] {
-		--par-k: -12;
-	}
-
-	/* The phone: a real 3D device; the update sheet floats in front of the glass. */
-	.phone-stage {
-		display: grid;
-		place-items: center;
-		padding-block: 8px 4px;
-		perspective: 1100px;
-	}
-	.phone {
-		position: relative;
-		width: 188px;
-		aspect-ratio: 188 / 384;
-		transform-style: preserve-3d;
-		transform: rotateX(8deg) rotateY(-20deg) rotateZ(1.5deg);
-		transition: transform 900ms var(--theme-ease);
-	}
-	.depth-tile[data-tilting] .phone {
-		transform: rotateX(calc(8deg + var(--tilt-x, 0deg) * 2.4))
-			rotateY(calc(-20deg + var(--tilt-y, 0deg) * 3)) rotateZ(1.5deg);
-		transition-duration: 260ms;
-	}
-	.phone-edge,
-	.phone-body {
-		position: absolute;
-		inset: 0;
-		border-radius: 34px;
-	}
-	.phone-edge {
-		background: color-mix(in srgb, var(--theme-ink) 34%, var(--theme-surface-solid));
-		transform: translateZ(-9px);
-		box-shadow: 30px 40px 60px -20px color-mix(in srgb, var(--theme-ink) 28%, transparent);
-	}
-	.phone-body {
-		padding: 7px;
-		background: color-mix(in srgb, var(--theme-ink) 82%, var(--theme-surface-solid));
-		box-shadow:
-			inset 0 0 0 1px color-mix(in srgb, var(--theme-surface-solid) 22%, transparent),
-			inset 0 1px 0 color-mix(in srgb, var(--theme-surface-solid) 40%, transparent);
-	}
-	.phone-screen {
-		position: relative;
-		height: 100%;
-		overflow: hidden;
-		border-radius: 28px;
-		background: var(--theme-surface-solid);
-	}
-	.phone-notch {
-		position: absolute;
-		top: 9px;
-		left: 50%;
-		z-index: 3;
-		width: 58px;
-		height: 17px;
-		border-radius: 999px;
-		background: color-mix(in srgb, var(--theme-ink) 88%, var(--theme-surface-solid));
-		translate: -50% 0;
-	}
-	.phone-app {
-		position: absolute;
-		inset: 0;
-		transition:
-			opacity 400ms var(--theme-ease),
-			filter 400ms var(--theme-ease),
-			scale 400ms var(--theme-ease);
-	}
-	.phone[data-step="restarting"] .phone-app {
-		opacity: 0;
-		scale: 0.96;
-	}
-	.phone[data-step="available"] .phone-app,
-	.phone[data-step="downloading"] .phone-app {
-		filter: brightness(0.92);
-	}
-	.phone-pill {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		border-radius: 999px;
-		background: var(--theme-surface-solid);
-		padding: 5px 10px;
-		font-size: 10.5px;
-		font-weight: 500;
-		color: var(--theme-ink);
-		box-shadow: var(--shadow-float);
-		animation: home-rise 360ms var(--theme-ease) both;
-	}
-	.phone-spinner {
-		display: inline-block;
-		width: 10px;
-		height: 10px;
-		border-radius: 999px;
-		border: 1.5px solid color-mix(in srgb, currentColor 25%, transparent);
-		border-top-color: currentColor;
-		color: var(--theme-accent-line);
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.phone-spinner {
-			animation: home-spin 800ms linear infinite;
+@layer components {
+	@media screen {
+		/* Bento tiles: lean toward the pointer; [data-par] layers drift by depth. */
+		.depth-tile {
+			transform: perspective(1200px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+			transition:
+				transform 700ms var(--theme-ease),
+				box-shadow 300ms var(--theme-ease),
+				border-color 300ms var(--theme-ease);
 		}
-	}
-	.phone-splash,
-	.phone-store {
-		position: absolute;
-		inset: 0;
-		display: grid;
-		place-content: center;
-		justify-items: center;
-		background: var(--theme-surface-solid);
-		opacity: 0;
-		transition: opacity 360ms var(--theme-ease);
-		pointer-events: none;
-	}
-	.phone-store {
-		place-content: start center;
-		padding-top: 64px;
-		translate: 0 12%;
-		transition:
-			opacity 360ms var(--theme-ease),
-			translate 520ms var(--theme-ease);
-	}
-	.phone-splash[data-on],
-	.phone-store[data-on] {
-		opacity: 1;
-		translate: 0 0;
-	}
-	.phone-sheet,
-	.phone-snack {
-		position: absolute;
-		left: 6px;
-		right: 6px;
-		border-radius: 22px;
-		background: var(--theme-surface-solid);
-		box-shadow:
-			0 18px 40px -12px color-mix(in srgb, var(--theme-ink) 38%, transparent),
-			0 0 0 1px var(--theme-line);
-		opacity: 0;
-		transform: translateZ(0) translateY(26px);
-		transition:
-			opacity 380ms var(--theme-ease),
-			transform 620ms var(--theme-ease);
-		pointer-events: none;
-	}
-	.phone-sheet {
-		bottom: 12px;
-		padding: 10px 14px 14px;
-	}
-	.phone-snack {
-		bottom: 18px;
-		display: flex;
-		justify-content: space-between;
-		gap: 8px;
-		padding: 10px 14px;
-		font-size: 10.5px;
-		color: var(--theme-ink);
-	}
-	/* Pops out of the glass toward the viewer. */
-	.phone-sheet[data-on],
-	.phone-snack[data-on] {
-		opacity: 1;
-		transform: translateZ(34px) translateY(0);
-	}
+		.depth-tile[data-tilting] {
+			transition-duration: 180ms, 300ms, 300ms;
+		}
+		.depth-tile [data-par] {
+			translate: calc(var(--par-x, 0) * var(--par-k, 0) * 1px)
+				calc(var(--par-y, 0) * var(--par-k, 0) * 1px);
+			transition: translate 700ms var(--theme-ease);
+		}
+		.depth-tile[data-tilting] [data-par] {
+			transition-duration: 180ms;
+		}
+		.depth-tile [data-par="1"] {
+			--par-k: 8;
+		}
+		.depth-tile [data-par="2"] {
+			--par-k: 12;
+		}
+		.depth-tile [data-par="3"] {
+			--par-k: 18;
+		}
+		.depth-tile [data-par="-2"] {
+			--par-k: -12;
+		}
 
-	/* Terminal */
-	.terminal ::selection {
-		background: var(--theme-accent-soft);
-	}
-	.terminal-input::placeholder {
-		opacity: 0.7;
-	}
-
-	/* Career depth gauge: six planes in 3D, screen in front. */
-	.depth-gauge {
-		display: grid;
-		place-items: center;
-		height: 300px;
-		perspective: 1000px;
-	}
-	.depth-gauge-stack {
-		position: relative;
-		width: 168px;
-		height: 168px;
-		transform-style: preserve-3d;
-		transform: rotateX(58deg) rotateZ(-38deg) translateZ(calc(var(--gap) * 2.5));
-		transition: transform 800ms var(--theme-ease);
-	}
-	.depth-gauge-plane {
-		position: absolute;
-		inset: 0;
-		display: flex;
-		align-items: flex-end;
-		padding: 10px 12px;
-		border-radius: 22px;
-		border: 1px solid var(--theme-line-strong);
-		background: color-mix(in srgb, var(--theme-surface-solid) 82%, transparent);
-		color: var(--theme-muted);
-		transform: translateZ(calc(var(--i) * var(--gap) * -1));
-		transition:
-			transform 800ms var(--theme-ease),
-			background-color 400ms var(--theme-ease),
-			border-color 400ms var(--theme-ease),
-			color 400ms var(--theme-ease);
-	}
-	.depth-gauge-plane > span {
-		font-size: 10px;
-	}
-	.depth-gauge-plane[data-lit] {
-		border-color: color-mix(in srgb, var(--theme-accent-line) 70%, transparent);
-		background: color-mix(in srgb, var(--theme-accent-soft) 88%, transparent);
-		color: var(--theme-accent-text);
-		box-shadow: 0 0 22px color-mix(in srgb, var(--theme-accent) 14%, transparent);
-	}
-	.depth-gauge-probe {
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		width: 12px;
-		height: 12px;
-		margin: -6px 0 0 -6px;
-		border-radius: 999px;
-		background: var(--theme-accent-line);
-		box-shadow: 0 0 0 5px color-mix(in srgb, var(--theme-accent) 18%, transparent);
-		transform: translateZ(calc(var(--i) * var(--gap) * -1 + 1px));
-		transition: transform 900ms var(--theme-ease);
-	}
-
-	.contact-copy {
-		transition: box-shadow 260ms var(--theme-ease);
-	}
-	@media (hover: hover) and (pointer: fine) {
-		.contact-copy:hover {
+		/* The phone: 3D tilt + step-driven parent cascades. */
+		.phone {
+			transform-style: preserve-3d;
+			transform: rotateX(8deg) rotateY(-20deg) rotateZ(1.5deg);
+			transition: transform 900ms var(--theme-ease);
+		}
+		.depth-tile[data-tilting] .phone {
+			transform: rotateX(calc(8deg + var(--tilt-x, 0deg) * 2.4))
+				rotateY(calc(-20deg + var(--tilt-y, 0deg) * 3)) rotateZ(1.5deg);
+			transition-duration: 260ms;
+		}
+		.phone[data-step="restarting"] .phone-app {
+			opacity: 0;
+			scale: 0.96;
+		}
+		.phone[data-step="available"] .phone-app,
+		.phone[data-step="downloading"] .phone-app {
+			filter: brightness(0.92);
+		}
+		.phone-app {
+			transition:
+				opacity 400ms var(--theme-ease),
+				filter 400ms var(--theme-ease),
+				scale 400ms var(--theme-ease);
+		}
+		.phone-back {
+			background: color-mix(in srgb, var(--theme-ink) 34%, var(--theme-surface-solid));
+			box-shadow: 30px 40px 60px -20px color-mix(in srgb, var(--theme-ink) 28%, transparent);
+			transform: translateZ(-9px);
+		}
+		.phone-bezel {
+			background: color-mix(in srgb, var(--theme-ink) 82%, var(--theme-surface-solid));
 			box-shadow:
-				var(--shadow-accent),
-				0 0 0 6px color-mix(in srgb, var(--theme-accent) 14%, transparent);
+				inset 0 0 0 1px color-mix(in srgb, var(--theme-surface-solid) 22%, transparent),
+				inset 0 1px 0 color-mix(in srgb, var(--theme-surface-solid) 40%, transparent);
+		}
+		.phone-float-card {
+			opacity: 0;
+			box-shadow:
+				0 18px 40px -12px color-mix(in srgb, var(--theme-ink) 38%, transparent),
+				0 0 0 1px var(--theme-line);
+			transform: translateZ(0) translateY(26px);
+			transition:
+				opacity 380ms var(--theme-ease),
+				transform 620ms var(--theme-ease);
+		}
+		.phone-float-card[data-on] {
+			opacity: 1;
+			transform: translateZ(34px) translateY(0);
+		}
+		.phone-store {
+			transition:
+				opacity 360ms var(--theme-ease),
+				translate 520ms var(--theme-ease);
+		}
+		.phone-toast {
+			animation: home-rise 360ms var(--theme-ease) both;
+		}
+		@media (prefers-reduced-motion: no-preference) {
+			.phone-spinner {
+				animation: home-spin 800ms linear infinite;
+			}
+		}
+
+		/* Terminal */
+		.terminal ::selection {
+			background: var(--theme-accent-soft);
+		}
+		.terminal-input::placeholder {
+			opacity: 0.7;
+		}
+
+		/* Career depth gauge: six planes in 3D, screen in front. */
+		.depth-gauge-stack {
+			transform-style: preserve-3d;
+			transform: rotateX(58deg) rotateZ(-38deg) translateZ(calc(var(--gap) * 2.5));
+			transition: transform 800ms var(--theme-ease);
+		}
+		.depth-gauge-plane {
+			transform: translateZ(calc(var(--i) * var(--gap) * -1));
+			transition:
+				transform 800ms var(--theme-ease),
+				background-color 400ms var(--theme-ease),
+				border-color 400ms var(--theme-ease),
+				color 400ms var(--theme-ease);
+		}
+		.depth-gauge-probe {
+			transform: translateZ(calc(var(--i) * var(--gap) * -1 + 1px));
+			transition: transform 900ms var(--theme-ease);
 		}
 	}
-}
-@media screen {
-	/* Compact phone inside the open-source tile. */
-	.phone-stage[data-size="sm"] {
-		align-items: start;
-		height: 266px;
-		padding: 4px 0 0;
-		overflow: visible;
+	@keyframes home-rise {
+		from {
+			opacity: 0;
+			translate: 0 6px;
+		}
 	}
-	.phone-stage[data-size="sm"] .phone {
-		scale: 0.66;
-		transform-origin: 50% 0;
+	@keyframes home-spin {
+		to {
+			rotate: 1turn;
+		}
 	}
-
-	/* The interface plane on the career gauge is a browser window. */
-	.depth-gauge-window {
-		position: absolute;
-		top: 0;
-		right: 0;
-		left: 0;
-		display: flex;
-		gap: 4px;
-		height: 20px;
-		align-items: center;
-		padding: 0 12px;
-		border-bottom: 1px solid currentColor;
-		opacity: 0.6;
-	}
-	.depth-gauge-window > i {
-		width: 5px;
-		height: 5px;
-		border-radius: 999px;
-		background: currentColor;
-	}
-}
-@keyframes home-rise {
-	from {
-		opacity: 0;
-		translate: 0 6px;
-	}
-}
-@keyframes home-spin {
-	to {
-		rotate: 1turn;
-	}
-}
-@media (prefers-reduced-motion: reduce) {
-	.depth-tile,
-	.depth-tile[data-tilting] {
-		transform: none;
-	}
-	.depth-tile [data-par] {
-		translate: none;
+	@media (prefers-reduced-motion: reduce) {
+		.depth-tile,
+		.depth-tile[data-tilting] {
+			transform: none;
+		}
+		.depth-tile [data-par] {
+			translate: none;
+		}
 	}
 }
 /* end depth pass: home sections */
