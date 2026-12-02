@@ -59,6 +59,8 @@ jobs:
               PR_BASE="$(git rev-parse HEAD^)"
             fi
           fi
+          # Hydrate changed base blobs in bulk before React Doctor reads them individually.
+          git diff --binary --no-ext-diff --no-renames "$PR_BASE"...HEAD > /dev/null
           timeout 35s bun run react-doctor --scope changed --base "$PR_BASE" --blocking warning --no-score --no-supply-chain --yes
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
