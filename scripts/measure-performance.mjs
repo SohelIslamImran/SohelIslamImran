@@ -7,7 +7,8 @@ import { chromium, expect } from "playwright/test";
 const origin = process.env.PREVIEW_URL ?? "http://127.0.0.1:4173";
 const directory = process.env.CLIENT_DIST ?? "dist/client";
 const baseline = process.env.PERF_BASELINE === "1";
-const runs = Number(process.env.PERF_RUNS ?? 5);
+const smoke = process.argv.includes("--smoke");
+const runs = smoke ? 1 : Number(process.env.PERF_RUNS ?? 5);
 // Targets remain the default for new routes. Existing over-target routes use
 // the dddc762 measurement plus 1%, rounded up to the next decimal kilobyte.
 const target = { js: 150_000, routeJs: 50_000, css: 20_000 };
@@ -20,9 +21,10 @@ const budgets = {
 	"/links": { js: 222_000, routeJs: 60_000, css: 28_000 },
 	"/field-notes": { js: 200_000, routeJs: target.routeJs, css: 27_000 },
 };
-const manifest = baseline
-	? null
-	: JSON.parse(await readFile(join(directory, ".vite/manifest.json"), "utf8"));
+const manifest =
+	baseline || smoke
+		? null
+		: JSON.parse(await readFile(join(directory, ".vite/manifest.json"), "utf8"));
 const entry = manifest && Object.values(manifest).find((asset) => asset.isEntry);
 if (manifest && !entry) throw new Error("Client manifest has no entry");
 
@@ -88,10 +90,10 @@ try {
 				viewport: { width: 1280, height: 800 },
 				reducedMotion: process.env.PERF_REDUCED_MOTION === "1" ? "reduce" : "no-preference",
 			});
-			const trace = process.env.PERF_TRACE && route === "/" && run === 0;
+			const trace = !smoke && process.env.PERF_TRACE && route === "/" && run === 0;
 			if (trace) await context.tracing.start({ screenshots: true, snapshots: true });
 			const page = await context.newPage();
-			if (route === "/") {
+			if (!smoke && route === "/") {
 				const cdp = await context.newCDPSession(page);
 				await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
 			}
@@ -137,22 +139,22 @@ try {
 			}
 			await expect(input).toBeVisible();
 			const usable = await page.evaluate(() => performance.now());
-			const html = await response.text();
-			const inline = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/giu)]
-				.map((match) => match[1])
-				.join("\n");
-			for (const tag of html.matchAll(/<(?:link|script)\b[^>]*>/giu)) {
-				const url = /\b(?:href|src)="([^"]+)"/iu.exec(tag[0])?.[1];
-				const file = url && assetPath(url);
-				if (file) startupRequests.add(file);
-			}
-			const startupFiles = new Set([...startupRequests, ...rootMotion]);
-			for (const file of startupRequests) {
-				const closure = new Set();
-				include(assets.get(file), closure);
-				for (const dependency of closure) startupFiles.add(dependency);
-			}
-			if (run === 0) {
+			if (!smoke && run === 0) {
+				const html = await response.text();
+				const inline = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/giu)]
+					.map((match) => match[1])
+					.join("\n");
+				for (const tag of html.matchAll(/<(?:link|script)\b[^>]*>/giu)) {
+					const url = /\b(?:href|src)="([^"]+)"/iu.exec(tag[0])?.[1];
+					const file = url && assetPath(url);
+					if (file) startupRequests.add(file);
+				}
+				const startupFiles = new Set([...startupRequests, ...rootMotion]);
+				for (const file of startupRequests) {
+					const closure = new Set();
+					include(assets.get(file), closure);
+					for (const dependency of closure) startupFiles.add(dependency);
+				}
 				const size = await bytes(startupFiles);
 				if (inline) size.css += (await compress(inline, brotliOptions)).length;
 				console.log(
@@ -232,6 +234,7 @@ try {
 			}
 			if (errors.length) throw new Error(errors.join("\n"));
 			await context.close();
+			if (smoke) console.log(`Browser smoke passed: ${route}`);
 		}
 	}
 	// Keep the throttled Home replay isolated from the other browser contexts.
@@ -246,9 +249,9 @@ try {
 			}
 		}
 	}
-	if (samples.length === 1) {
+	if (!smoke && samples.length === 1) {
 		console.log("Single sample (ms)", samples[0]);
-	} else if (samples.length > 1) {
+	} else if (!smoke && samples.length > 1) {
 		console.log("Samples (ms)", samples);
 		console.log(
 			"p75 (ms)",

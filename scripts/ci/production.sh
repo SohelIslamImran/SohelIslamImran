@@ -25,5 +25,5 @@ until curl --fail --silent "$PREVIEW_URL" > /dev/null; do
 done
 status=0
 bun run test:pwa || status=1
-bun run perf || status=1
+bun run perf "$@" || status=1
 exit "$status"

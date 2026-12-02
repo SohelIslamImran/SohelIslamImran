@@ -121,8 +121,10 @@ CPU throttling. The usable-content measurement ends when the search input can
 accept input. The input measurement uses Event Timing during palette filtering.
 The warm-navigation measurement covers a repeat trip from Home to Work, from
 click to the first animation frame with the visible Work route in the DOM.
-The single-sample CI run reports that observation directly. Compare repeated
-samples on the same machine and with the same motion preference.
+Compare repeated samples on the same machine and with the same motion
+preference. To run the measured replay in GitHub Actions, dispatch
+**Portfolio performance profile** on the branch you want to measure. GitHub makes the
+dispatch control available once the workflow is on the default branch.
 
 Budgets apply to the union of same-origin JS and CSS requested before the first
 interaction, assets referenced by the document, and static Vite manifest
@@ -175,10 +177,14 @@ keyboard navigation from the hydrated snapshot, offline fallback, and recovery.
 
 The workflow checks types, lint, and formatting in one job while the test,
 React Doctor, and production jobs run independently. The production job builds
-once and reuses the same preview for the PWA and browser-budget checks. CI
-caches successful React Compiler transforms by source, module ID and type,
-toolchain, and compiler configuration. Bundling and both browser checks still
-run on each build. Native
+once and reuses the preview to check PWA behavior, all seven public routes,
+Search, and navigation. The smoke replay runs without CPU throttling or Brotli
+measurement. The on-demand workflow runs the measured replay and enforces the
+asset limits. Hosted setup and job timings are reported as warnings because
+cache and runner variance can exceed the targets even when checks pass. Test,
+scan, build, and browser failures still fail CI. CI caches successful React
+Compiler transforms by source, module ID and type, toolchain, and compiler
+configuration. Native
 Bun test workers use module isolation, randomized execution, and the timings
 recorded by the most recent main run. One CI shard uses all four hosted Linux
 cores. Each file in the shard must appear in the observed timing record.

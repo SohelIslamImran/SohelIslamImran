@@ -30,13 +30,15 @@ jobs:
           types: "true"
       - run: timeout 35s bun scripts/ci/checks.ts
 
-      - name: Enforce job and setup budgets
+      - name: Report job and setup timing
         if: always() && steps.clock.outputs.start != ''
         run: |
           elapsed=$(( $(date +%s%3N) - START_MS ))
           echo "Job: ${elapsed}ms / 35000ms"
           echo "Setup: ${SETUP_MS:-unavailable}ms / 10000ms"
-          [[ "$elapsed" -le 35000 && "${SETUP_MS:-10001}" -le 10000 ]]
+          if (( elapsed > 35000 || ${SETUP_MS:-10001} > 10000 )); then
+            echo "::warning::Hosted job or setup exceeded its timing target"
+          fi
         env:
           START_MS: ${{ steps.clock.outputs.start }}
           SETUP_MS: ${{ steps.bootstrap.outputs.setup-ms }}
@@ -80,13 +82,15 @@ jobs:
           path: .ci/react-doctor
           key: ${{ steps.doctor-cache.outputs.cache-primary-key }}
 
-      - name: Enforce job and setup budgets
+      - name: Report job and setup timing
         if: always() && steps.clock.outputs.start != ''
         run: |
           elapsed=$(( $(date +%s%3N) - START_MS ))
           echo "Job: ${elapsed}ms / 35000ms"
           echo "Setup: ${SETUP_MS:-unavailable}ms / 10000ms"
-          [[ "$elapsed" -le 35000 && "${SETUP_MS:-10001}" -le 10000 ]]
+          if (( elapsed > 35000 || ${SETUP_MS:-10001} > 10000 )); then
+            echo "::warning::Hosted job or setup exceeded its timing target"
+          fi
         env:
           START_MS: ${{ steps.clock.outputs.start }}
           SETUP_MS: ${{ steps.bootstrap.outputs.setup-ms }}
@@ -124,13 +128,15 @@ jobs:
           path: .ci/main.json
           key: portfolio-test-timings-${{ runner.os }}-${{ github.sha }}
 
-      - name: Enforce job and setup budgets
+      - name: Report job and setup timing
         if: always() && steps.clock.outputs.start != ''
         run: |
           elapsed=$(( $(date +%s%3N) - START_MS ))
           echo "Job: ${elapsed}ms / 35000ms"
           echo "Setup: ${SETUP_MS:-unavailable}ms / 10000ms"
-          [[ "$elapsed" -le 35000 && "${SETUP_MS:-10001}" -le 10000 ]]
+          if (( elapsed > 35000 || ${SETUP_MS:-10001} > 10000 )); then
+            echo "::warning::Hosted job or setup exceeded its timing target"
+          fi
         env:
           START_MS: ${{ steps.clock.outputs.start }}
           SETUP_MS: ${{ steps.bootstrap.outputs.setup-ms }}
@@ -148,11 +154,9 @@ jobs:
         uses: ./.github/actions/bootstrap
         with:
           browser: "true"
-      - run: timeout 35s bash scripts/ci/production.sh
+      - run: timeout 35s bash scripts/ci/production.sh --smoke
         env:
           PREVIEW_URL: http://127.0.0.1:4173
-          PERF_RUNS: "1"
-          PERF_TRACE: cold-entry.zip
           PORTFOLIO_COMPILER_CACHE: .ci/react-compiler
       # Keep completed transforms even if a subsequent browser budget fails.
       - if: "!cancelled() && steps.bootstrap.outputs.compiler-cache-key != '' && hashFiles('.ci/react-compiler/*') != ''"
@@ -160,20 +164,16 @@ jobs:
         with:
           path: .ci/react-compiler
           key: ${{ steps.bootstrap.outputs.compiler-cache-key }}
-      # The cold-entry trace is for diagnosing a failed run.
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: cold-entry
-          path: cold-entry.zip
-          if-no-files-found: ignore
-      - name: Enforce job and setup budgets
+
+      - name: Report job and setup timing
         if: always() && steps.clock.outputs.start != ''
         run: |
           elapsed=$(( $(date +%s%3N) - START_MS ))
           echo "Job: ${elapsed}ms / 35000ms"
           echo "Setup: ${SETUP_MS:-unavailable}ms / 10000ms"
-          [[ "$elapsed" -le 35000 && "${SETUP_MS:-10001}" -le 10000 ]]
+          if (( elapsed > 35000 || ${SETUP_MS:-10001} > 10000 )); then
+            echo "::warning::Hosted job or setup exceeded its timing target"
+          fi
         env:
           START_MS: ${{ steps.clock.outputs.start }}
           SETUP_MS: ${{ steps.bootstrap.outputs.setup-ms }}

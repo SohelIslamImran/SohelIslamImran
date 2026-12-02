@@ -122,6 +122,8 @@ Use the in-app browser for visual, responsive, keyboard, and reduced-motion QA.
   above these targets use measured regression limits. Lower a limit when the
   payload shrinks and record any increase with measurements in the PR. Compare
   cold entry, filtering input latency, and warm navigation before changing the renderer.
+  Keep the measured replay available on demand. Run the unthrottled browser
+  smoke and PWA checks in regular CI.
 
 ## CI reliability
 
