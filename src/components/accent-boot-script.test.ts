@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "bun:test";
-import { accentIds, accentBootScript, themeColors, themeModes } from "./AccentSwitcher";
+import { accentIds, accentBootScript, themeColors, themeModes } from "./appearance";
 
 // The boot script does not require the switcher UI.
 vi.mock("./ui/popover", () => ({}));

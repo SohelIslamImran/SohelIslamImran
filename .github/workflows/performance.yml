@@ -146,8 +146,9 @@ jobs:
         with:
           path: .ci/react-compiler
           key: ${{ steps.bootstrap.outputs.compiler-cache-key }}
+      # The cold-entry trace is for diagnosing a failed run.
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: failure()
         with:
           name: cold-entry
           path: cold-entry.zip

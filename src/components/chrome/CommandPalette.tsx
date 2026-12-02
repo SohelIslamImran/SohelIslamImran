@@ -17,11 +17,11 @@ import {
 	applyThemeMode,
 	themeModeLabels,
 	themeModes,
-	ThemeModeIcon,
 	useAppearance,
 	type AccentId,
 	type ThemeMode,
-} from "../AccentSwitcher";
+} from "../appearance";
+import { ThemeModeIcon } from "../ThemeModeIcon";
 import { useCopyToClipboard } from "../motion/CopyButton";
 import { Kbd } from "../ui/portfolio";
 import { cn } from "@/lib/utils";

@@ -76,10 +76,11 @@ full-document SSR, streaming, and a Cloudflare Workers runtime.
 - Render Motion elements with `m` (`m.div`), not `motion`. The root
   `LazyMotion` loads `domMax` after hydration, so `motion.*` would put every
   feature back in the entry chunk.
-- Keep popup machinery (Base UI roots, positioners, popups) out of always-mounted
-  chrome. Mount it on first intent, as `AccentSwitcher` does with a detached
-  trigger handle, and import that trigger from Base UI rather than a wrapper
-  module that also exports the popup.
+- Keep popup machinery (Base UI roots, triggers, positioners, popups) out of
+  always-mounted chrome. Render a plain button with the same look and ARIA,
+  load the popover on first intent, and swap it in only after activation, as
+  `AccentSwitcher` does. Keep the focused button mounted during a key press.
+  A Base UI trigger alone brings its hover, focus-guard, and Floating UI code.
 
 ## Validation
 

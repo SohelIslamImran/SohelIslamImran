@@ -1,7 +1,7 @@
 import { useRef } from "react";
-import { animate } from "motion/react";
 import { cn } from "@/lib/utils";
 import { prefersReducedMotion, useEnterViewportOnce } from "./hooks";
+import { tween } from "./tween";
 
 export interface ParsedCount {
 	prefix: string;
@@ -69,18 +69,18 @@ export function CountUp({ value, duration = 1.4, className }: CountUpProps) {
 		const live = liveRef.current;
 		if (!parsed || !live || wasVisibleOnMount || prefersReducedMotion()) return;
 		setText(live, formatCount(parsed, 0));
-		const controls = animate(0, parsed.value, {
+		const stop = tween(
+			parsed.value,
 			duration,
-			ease: [0.22, 1, 0.36, 1],
-			onUpdate: (latest) => {
+			(latest) => {
 				setText(live, formatCount(parsed, parsed.decimals ? latest : Math.round(latest)));
 			},
-			onComplete: () => {
+			() => {
 				setText(live, value);
 			},
-		});
+		);
 		return () => {
-			controls.stop();
+			stop();
 			setText(live, value);
 		};
 	});

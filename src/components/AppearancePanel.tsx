@@ -1,39 +1,38 @@
-import { useEffect } from "react";
+import type { ReactNode } from "react";
 import {
 	accentOptions,
 	applyAccent,
 	applyThemeMode,
 	themeModeLabels,
 	themeModes,
-	ThemeModeIcon,
 	useAppearance,
 	type ThemeMode,
-} from "./AccentSwitcher";
-import type { Popover as PopoverPrimitive } from "@base-ui/react/popover";
-import { Popover, PopoverContent, PopoverHeader, PopoverTitle } from "./ui/popover";
+} from "./appearance";
+import { ThemeModeIcon } from "./ThemeModeIcon";
+import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from "./ui/popover";
 import { MenuIndicator, MenuSurface } from "./ui/portfolio";
 
-interface AppearancePanelProps {
-	handle: PopoverPrimitive.Handle<unknown>;
-	triggerId: string;
+interface AppearancePopoverProps {
+	className: string;
+	label: string;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	onReady: () => void;
+	children: ReactNode;
 }
 
 /**
- * The appearance popover body. `AccentSwitcher` loads it on first hover, focus,
- * touch, or press so Floating UI and the popup stay out of the entry chunk.
+ * The appearance popover with its trigger. `AccentSwitcher` loads it on first
+ * hover, focus, touch, or press, so Base UI's popover and Floating UI stay out
+ * of the entry chunk, and renders it in place of its placeholder button.
  */
-export default function AppearancePanel({
-	handle,
-	triggerId,
+export default function AppearancePopover({
+	className,
+	label,
 	open,
 	onOpenChange,
-	onReady,
-}: AppearancePanelProps) {
+	children,
+}: AppearancePopoverProps) {
 	const { theme, resolvedTheme, accent, transitioning } = useAppearance();
-	useEffect(onReady, [onReady]);
 
 	// The popover trigger may move focus during the reveal; hand it back after.
 	const selectTheme = (mode: ThemeMode, source: HTMLButtonElement) => {
@@ -50,12 +49,10 @@ export default function AppearancePanel({
 		resolvedTheme === "dark" ? option.darkColor : option.color;
 
 	return (
-		<Popover
-			handle={handle}
-			triggerId={triggerId}
-			open={open}
-			onOpenChange={(next) => onOpenChange(next)}
-		>
+		<Popover open={open} onOpenChange={(next) => onOpenChange(next)}>
+			<PopoverTrigger className={className} aria-label={label} aria-haspopup="dialog">
+				{children}
+			</PopoverTrigger>
 			{/* Fixed, like the dock it opens from, so scrolling never moves it. */}
 			<PopoverContent
 				align="end"

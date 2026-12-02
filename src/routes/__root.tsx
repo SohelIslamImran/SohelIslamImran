@@ -11,7 +11,7 @@ import {
 import { LazyMotion, MotionConfig } from "motion/react";
 import { Beacon } from "../components/analytics/Beacon";
 import { railBootScript } from "../components/cms/shell/rail-preference";
-import { accentBootScript, themeColors } from "../components/AccentSwitcher";
+import { accentBootScript, themeColors } from "../components/appearance";
 import {
 	CommandPaletteProvider,
 	useCommandPalette,

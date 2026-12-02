@@ -15,7 +15,6 @@ export async function createTestD1(options?: { media?: boolean }) {
 			{
 				config: {
 					name: "portfolio-content-test",
-					type: "worker",
 					compatibilityDate: "2026-08-25",
 					manifest: {
 						mainModule: "index.js",

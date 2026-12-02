@@ -18,13 +18,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { m } from "motion/react";
 import { cloudflareLinks } from "../../../lib/cloudflare-dashboard";
 import { cn } from "../../../lib/utils";
-import {
-	applyThemeMode,
-	themeModeLabels,
-	themeModes,
-	ThemeModeIcon,
-	useAppearance,
-} from "../../AccentSwitcher";
+import { applyThemeMode, themeModeLabels, themeModes, useAppearance } from "../../appearance";
+import { ThemeModeIcon } from "../../ThemeModeIcon";
 import { Kbd } from "../../ui/portfolio";
 import { useDraftSelector, useDraftStore, usePublicOrigin } from "../draft/context";
 import { SECTIONS } from "../sections/registry";

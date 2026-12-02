@@ -5,7 +5,7 @@ import {
 	applyThemeMode,
 	useAppearance,
 	type AccentId,
-} from "../AccentSwitcher";
+} from "../appearance";
 import { useCopyToClipboard } from "../motion/CopyButton";
 import { cn } from "@/lib/utils";
 import type { Destination } from "./lost-routes";

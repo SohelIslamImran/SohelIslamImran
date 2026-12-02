@@ -121,6 +121,20 @@ try {
 	await context.setOffline(false);
 	await page.getByRole("link", { name: "Retry on the home page" }).click();
 	await expect(page.locator('[data-page="home"]')).toBeVisible();
+	const popupChunk = page.waitForResponse((response) =>
+		new URL(response.url()).pathname.startsWith("/assets/AppearancePanel-"),
+	);
+	await appearance.focus();
+	await page.keyboard.down("Space");
+	await popupChunk;
+	await expect(appearance).toBeFocused();
+	await expect(appearance).toHaveAttribute("aria-expanded", "false");
+	await page.keyboard.up("Space");
+	const appearanceDialog = page.getByRole("dialog", { name: "Appearance" });
+	await expect(appearanceDialog).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(appearanceDialog).toBeHidden();
+	await expect(appearance).toBeFocused();
 } finally {
 	await browser.close();
 }

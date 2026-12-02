@@ -47,14 +47,14 @@
 		"@vitejs/plugin-react": "6.3.0",
 		"babel-plugin-react-compiler": "1.0.0",
 		"bun-types": "1.4.5-canary.20261201T141219",
-		"miniflare": "5.20260911.0-alpha",
+		"miniflare": "5.20261123.1-beta",
 		"playwright": "1.65.2",
 		"react-doctor": "0.9.23",
 		"shadcn": "^4.23.1",
 		"tailwindcss": "4.3.5",
 		"typescript": "7.0.2",
 		"vite": "8.4.0",
-		"wrangler": "4.169.0"
+		"wrangler": "4.168.0"
 	},
 	"packageManager": "bun@1.4.5-canary.20261201.1"
 }

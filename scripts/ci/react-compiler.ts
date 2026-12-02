@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import babel from "@rolldown/plugin-babel";
 import { reactCompilerPreset } from "@vitejs/plugin-react";
@@ -45,7 +45,12 @@ export async function reactCompiler() {
 		const cached = await readFile(path, "utf8").catch((error: NodeJS.ErrnoException) => {
 			if (error.code !== "ENOENT") throw error;
 		});
-		if (cached !== undefined) return JSON.parse(cached);
+		if (cached !== undefined) {
+			// production.sh prunes entries this build did not touch before the cache is saved.
+			const now = new Date();
+			await utimes(path, now, now);
+			return JSON.parse(cached);
+		}
 		const result = await transform.call(this, code, id, options);
 		if (result) {
 			const temporary = path + "." + randomUUID();
