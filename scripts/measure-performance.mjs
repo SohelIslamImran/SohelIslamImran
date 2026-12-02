@@ -213,7 +213,18 @@ try {
 			await context.close();
 		}
 	}
-	for (const path of paths) await checkRoute(path);
+	// Keep the throttled Home replay isolated from the other browser contexts.
+	if (paths.includes("/")) await checkRoute("/");
+	const secondary = paths.filter((path) => path !== "/");
+	for (let index = 0; index < secondary.length; index += 2) {
+		const results = await Promise.allSettled(secondary.slice(index, index + 2).map(checkRoute));
+		for (const result of results) {
+			if (result.status === "rejected") {
+				console.error(result.reason);
+				process.exitCode = 1;
+			}
+		}
+	}
 	if (samples.length === 1) {
 		console.log("Single sample (ms)", samples[0]);
 	} else if (samples.length > 1) {
