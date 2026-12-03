@@ -79,6 +79,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 			ref={sectionRef}
 			aria-labelledby="hero-title"
 			data-slot="home-hero"
+			data-wisp-target="hero"
 			className="relative min-w-0 overflow-x-clip pt-[clamp(16px,3vw,40px)] pb-[calc(var(--section-space)/2)] lg:flex lg:min-h-[min(calc(100svh-var(--dock-space-top)),980px)] lg:flex-col lg:justify-center lg:pb-[clamp(72px,8vw,112px)]"
 		>
 			<style dangerouslySetInnerHTML={{ __html: HERO_CSS }} />

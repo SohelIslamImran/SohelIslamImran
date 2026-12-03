@@ -46,6 +46,41 @@ full-document SSR, streaming, and a Cloudflare Workers runtime.
   which covers `transform`, `translate`, `scale`, and `rotate`. Check the
   generated or computed CSS for hover, active, focus, and data-state motion.
 
+## Wisp (the site companion)
+
+Wisp is a character, not a widget. Before changing anything under
+`src/*/wisp/`, the Wisp CMS section, or `/api/wisp/*`, read `docs/wisp/README.md`
+and the documents it points to: `character.md` for anything visible or audible,
+`guidelines.md` for rules, performance budgets, and the regression checklist,
+`architecture.md` for the turn pipeline and free-tier safeguards, and `cms.md`
+for settings.
+
+- Wisp is Sohel's companion, never Sohel. It states facts only from published
+  content and the owner's CMS knowledge, and never says "I can't help with
+  that". Keep its identity, look, and core prompt rules in code; the CMS tunes
+  delivery, not identity.
+- No sound and no microphone before the visitor taps Wisp. Proactive moments
+  are silent. Sounds go through `session.chirp` or `session.react`, which hold
+  the opt-in, the CMS switches, and `SoundGate` (cooldowns, a shared budget,
+  quiet while speaking). Fire a sound from the same hook as the expression it
+  voices.
+- Never log or store transcripts, questions, replies, audio, or the private
+  settings (`wisp.personality.guidance`, `wisp.knowledge`, `wisp.limits`).
+  Keep them out of public content and `/api/wisp/config`.
+- Keep it free: every model call goes through the Turnstile pass, the rate
+  limits, the settings check, and the D1 neuron budget, capped at 9,500 neurons
+  a day whatever the CMS says. No paid services, external keys, or always-on
+  connections.
+- Behaviour the owner may want to tune belongs in `wisp.*` settings: add it in
+  `src/lib/wisp/settings.ts` (default, range, audience), the CMS editor, the
+  field labels, tests, and `docs/wisp/cms.md`. Missing values must mean the
+  default; booleans that default to on use `SwitchField optional={false}`.
+- Keep Wisp lazy and light: it loads after the page is idle, pauses when the tab
+  is hidden, honours `prefers-reduced-motion`, and stays within the budgets in
+  `docs/wisp/guidelines.md`.
+- Update `docs/wisp/` in the same change when behaviour, sounds, settings, or
+  costs change.
+
 ## Validation
 
 Run these before handoff:

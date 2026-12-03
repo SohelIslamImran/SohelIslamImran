@@ -1,0 +1,861 @@
+import { fallbackAnswer } from "../../lib/wisp/fallback";
+import { LISTEN_AGAIN, LISTEN_FIRST, MOMENTS } from "../../lib/wisp/persona";
+import {
+	WISP_LIMITS,
+	type WispAction,
+	type WispContext,
+	type WispErrorCode,
+	type WispEvent,
+	type WispHistoryItem,
+	type WispMood,
+	type WispVoice,
+} from "../../lib/wisp/protocol";
+import { DEFAULT_WISP_CLIENT_SETTINGS, type WispClientSettings } from "../../lib/wisp/settings";
+import { REACTION_SOUNDS, type LifeReaction } from "../../lib/wisp/sound-gate";
+import { FRAME_MS, VoiceActivityDetector, frameDb } from "../../lib/wisp/vad";
+import { encodeWav, toBase64 } from "../../lib/wisp/wav";
+import {
+	WispAudio,
+	audioSupported as audioSupportedHere,
+	micSupported,
+	type ChirpKind,
+} from "./audio";
+import { DeviceVoice, deviceVoiceSupported } from "./device-voice";
+import { TurnClient, type TurnBody, type TurnOutcome } from "./link";
+
+/**
+ * One conversation with Wisp. Owns the microphone, playback, and the turn
+ * requests, and turns server events into the snapshot the UI renders.
+ *
+ * Turn-taking is hands-free: once the visitor taps Wisp and allows the
+ * microphone, Wisp listens, answers, and listens again, like a phone call.
+ * The browser's own voice detector cuts each utterance; only that audio is
+ * sent, as one request, so silence costs nothing. On a short pause the turn
+ * is sent early ("eager") and its reply held back; if the visitor carries on,
+ * that request is cancelled, and if they have finished, the reply is already
+ * on its way.
+ *
+ * While Wisp talks, nothing is sent unless the detector hears the visitor
+ * clearly over Wisp's own voice (barge-in), so Wisp never answers itself.
+ *
+ * Voices: `studio` speech streams from the server while the day's studio
+ * share lasts; then the browser's own free voice reads the words; without
+ * sound, captions are paced by reading time. When the AI is out of reach,
+ * Wisp answers typed questions from its offline notes.
+ */
+
+export type WispPhase =
+	| "closed"
+	/** Asking for the microphone. */
+	| "waking"
+	| "listening"
+	/** The visitor is talking. */
+	| "hearing"
+	| "thinking"
+	| "speaking"
+	/** Open, microphone off (typing, or rested after a quiet spell). */
+	| "idle";
+
+export interface WispSnapshot {
+	phase: WispPhase;
+	/** Wisp's current line. */
+	caption: string;
+	/** Changes whenever a new line is shown, for live-region announcements and pop-in. */
+	captionId: number;
+	/** What the visitor said or typed. */
+	visitorLine: string;
+	mood: WispMood;
+	/** Whether the small text box is showing. */
+	typing: boolean;
+	micOn: boolean;
+	voiceOn: boolean;
+	canUseMic: boolean;
+}
+
+export interface SessionHooks {
+	context: () => WispContext;
+	onActions: (actions: WispAction[]) => void;
+	onChirp?: (kind: ChirpKind) => void;
+	/** The visitor's turn ended and Wisp is about to answer. */
+	onHeard?: () => void;
+}
+
+type SentenceMode = "studio" | "device" | "caption";
+
+interface SentenceState {
+	text: string;
+	mood: WispMood;
+	actions: WispAction[];
+	mode: SentenceMode;
+	shown: boolean;
+	gotAudio: boolean;
+	timer?: ReturnType<typeof setTimeout>;
+}
+
+interface Reply {
+	id: number;
+	sentences: Map<number, SentenceState>;
+	next: number;
+	done: boolean;
+	finished: boolean;
+	trailing: { after: number; actions: WispAction[] }[];
+	said: string[];
+	/** Eager replies stay held until the visitor's turn really ends. */
+	committed: boolean;
+	held: (() => void)[];
+	abort: AbortController;
+	/** What the visitor typed (for the offline notes if the AI can't answer). */
+	question?: string;
+	/** A thoughtful "hmm" if the first sentence is slow to arrive. */
+	hmm?: ReturnType<typeof setTimeout>;
+}
+
+const PREROLL_FRAMES = 20; // 400 ms before the detector was sure, so first words aren't lost
+const KEEP_SILENCE_MS = 200; // trailing silence kept on an utterance
+const DEAF_AFTER_SPEECH_MS = 280; // the room's echo of Wisp's last word
+const LISTEN_TIMEOUT_MS = 25_000;
+const AUDIO_GRACE_MS = 4_000;
+const THINKING_HMM_MS = 1_400; // a reply this slow to start gets a "hmm", so the wait feels like thought
+/** Assumed output level of the device voice, which the page cannot measure. */
+const DEVICE_VOICE_DB = -22;
+
+function readingMs(text: string) {
+	return Math.min(5200, 900 + text.length * 42);
+}
+
+const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]!;
+
+export class WispSession {
+	#hooks: SessionHooks;
+	#listeners = new Set<() => void>();
+	#snapshot: WispSnapshot;
+	#audio: WispAudio | undefined;
+	#device: DeviceVoice | undefined;
+	#client = new TurnClient();
+	#vad = new VoiceActivityDetector();
+	#reply: Reply | undefined;
+	#replyIds = 0;
+	#history: WispHistoryItem[] = [];
+	#listening = false;
+	#bargedIn = false;
+	#deafUntil = 0;
+	#preroll: Float32Array[] = [];
+	#utterance: Float32Array[] | undefined;
+	#inputDb = -120;
+	#listenTimer: ReturnType<typeof setTimeout> | undefined;
+	#pumpTimer: ReturnType<typeof setTimeout> | undefined;
+	#listenedBefore = false;
+	/** Set when the day's allowance (site-wide or this visitor's) is spent: offline notes only. */
+	#offline: "budget" | "visitor_limit" | undefined;
+	#settings: WispClientSettings = DEFAULT_WISP_CLIENT_SETTINGS;
+
+	constructor(hooks: SessionHooks) {
+		this.#hooks = hooks;
+		this.#snapshot = {
+			phase: "closed",
+			caption: "",
+			captionId: 0,
+			visitorLine: "",
+			mood: "neutral",
+			typing: false,
+			micOn: false,
+			voiceOn: false,
+			canUseMic: micSupported(),
+		};
+	}
+
+	subscribe = (listener: () => void) => {
+		this.#listeners.add(listener);
+		return () => this.#listeners.delete(listener);
+	};
+
+	getSnapshot = () => this.#snapshot;
+
+	#set(patch: Partial<WispSnapshot>) {
+		this.#snapshot = { ...this.#snapshot, ...patch };
+		for (const listener of this.#listeners) listener();
+	}
+
+	#say(caption: string, patch: Partial<WispSnapshot> = {}) {
+		this.#set({ caption, captionId: this.#snapshot.captionId + 1, ...patch });
+	}
+
+	/** Settings from the CMS: sounds, voice pitch, and whether the microphone is offered. */
+	configure(settings: WispClientSettings) {
+		this.#settings = settings;
+		this.#applySound();
+		if (!settings.features.voiceInput) this.#set({ canUseMic: false });
+	}
+
+	#applySound() {
+		if (!this.#audio) return;
+		this.#audio.sounds.setVolume(this.#settings.sounds.enabled ? this.#settings.sounds.volume : 0);
+		this.#audio.voiceRate = this.#settings.voice.pitch;
+	}
+
+	setMicPermission(state: PermissionState) {
+		if (state === "denied" || !this.#settings.features.voiceInput) this.#set({ canUseMic: false });
+		else if (micSupported()) this.#set({ canUseMic: true });
+	}
+
+	/** 0–1 output level for the mouth and aurora. */
+	get outputLevel(): number {
+		if (this.#audio?.speaking) return Math.min(1, this.#audio.level() * 4.5);
+		return this.#device?.level(performance.now()) ?? 0;
+	}
+
+	/** 0–1 microphone level for the listening ripples. */
+	get inputLevel(): number {
+		if (!this.#listening) return 0;
+		return Math.max(0, Math.min(1, (this.#inputDb + 60) / 40));
+	}
+
+	/**
+	 * Plays a sound only once the visitor has chosen sound (their first tap on
+	 * Wisp) and the CMS allows it. Pitch follows the current mood.
+	 */
+	chirp(kind: ChirpKind): boolean {
+		if (!this.#snapshot.voiceOn || !this.#settings.sounds.enabled) return false;
+		const speaking = !!this.#audio?.speaking || !!this.#device?.speaking;
+		const played = !!this.#audio?.chirp(kind, { mood: this.#snapshot.mood, speaking });
+		if (played) this.#hooks.onChirp?.(kind);
+		return played;
+	}
+
+	/** A life-engine reaction (hover, petting, a toss…), voiced if the settings allow. */
+	react(reaction: LifeReaction): boolean {
+		const sounds = this.#settings.sounds;
+		if (reaction === "hover" && !sounds.hover) return false;
+		if ((reaction === "pet" || reaction === "purr") && !sounds.petting) return false;
+		const options: readonly ChirpKind[] = REACTION_SOUNDS[reaction];
+		return this.chirp(pick(options));
+	}
+
+	/** The visitor looks about to talk to Wisp: warm up the bot check so the first turn is quick. */
+	prepare() {
+		this.#client.prepare();
+	}
+
+	// ── Visitor actions ────────────────────────────────────────────────────
+
+	/** Tap on Wisp: start (or resume) talking. Must run inside the tap handler. */
+	async talk(): Promise<void> {
+		const first = this.#snapshot.phase === "closed";
+		this.#enableSound();
+		if (this.#offline) {
+			this.#say(this.#offline === "budget" ? MOMENTS.budget : MOMENTS.visitorLimit, {
+				phase: "idle",
+				typing: true,
+				mood: "sleepy",
+			});
+			return;
+		}
+		// Start the bot check while the permission prompt is open.
+		void this.#client.ensurePass();
+		const audio = this.#audio;
+		if (!this.#snapshot.canUseMic || !audio) {
+			this.#set({ phase: "idle", typing: true });
+			if (first) this.#say(MOMENTS.noMic);
+			return;
+		}
+		this.#set({ phase: "waking", typing: false, visitorLine: "", mood: "curious" });
+		try {
+			await audio.startMic();
+		} catch {
+			this.#say(MOMENTS.micDenied, { phase: "idle", typing: true, canUseMic: false, mood: "sad" });
+			return;
+		}
+		// Closed (or switched to typing) while the permission prompt was open: never keep the mic.
+		if (this.#snapshot.phase !== "waking") {
+			this.#audio?.stopMic();
+			return;
+		}
+		this.#startListening(true);
+	}
+
+	/** Tap while listening: rest the microphone, keep the conversation open. */
+	stopListening() {
+		this.#stopListening();
+		if (this.#snapshot.phase === "listening" || this.#snapshot.phase === "hearing") {
+			this.#set({ phase: "idle", visitorLine: "" });
+		}
+	}
+
+	/** Cut Wisp off (tap, Escape, or the visitor talking over it). */
+	interrupt(byVoice = false): boolean {
+		const reply = this.#reply;
+		if (!reply || reply.finished || !reply.committed) return false;
+		this.#dropReply();
+		if (!byVoice) this.chirp("heard");
+		this.#set({ phase: this.#listening ? "listening" : "idle" });
+		if (this.#listening) this.#armListenTimer();
+		return true;
+	}
+
+	/**
+	 * A typed question, or one asked on the visitor's behalf when they tap a
+	 * thought. `voice` (only from a tap) lets Wisp answer out loud.
+	 */
+	async ask(text: string, options: { voice?: boolean } = {}) {
+		const question = text.trim().slice(0, WISP_LIMITS.textChars);
+		if (!question) return;
+		this.interrupt();
+		if (options.voice) this.#enableSound();
+		this.#remember({ role: "visitor", text: question });
+		if (this.#offline) {
+			this.#answerOffline(question);
+			return;
+		}
+		this.#set({ phase: "thinking", visitorLine: question, mood: "thinking" });
+		this.#startTurn({ text: question }, true, question);
+	}
+
+	showTyping() {
+		if (this.#snapshot.phase === "closed") this.#say(MOMENTS.typing, { phase: "idle" });
+		this.#set({ typing: true });
+	}
+
+	/** The page changed. Context travels with each turn, so there is nothing to send. */
+	updateContext() {}
+
+	/** The tab was hidden: stop talking and listening at once. */
+	pause() {
+		if (this.#snapshot.phase === "closed") return;
+		this.interrupt();
+		this.#dropReply();
+		this.#stopListening();
+		this.#set({ phase: "idle", visitorLine: "" });
+	}
+
+	close() {
+		this.#dropReply();
+		this.#stopListening();
+		this.#set({
+			phase: "closed",
+			caption: "",
+			visitorLine: "",
+			mood: "neutral",
+			typing: false,
+		});
+	}
+
+	dispose() {
+		this.close();
+		this.#device?.stop();
+		this.#audio?.dispose();
+		this.#audio = undefined;
+		this.#listeners.clear();
+	}
+
+	// ── Sound ──────────────────────────────────────────────────────────────
+
+	/** Runs inside a tap: unlocks audio output and the device voice. */
+	#enableSound() {
+		if (audioSupportedHere()) {
+			if (!this.#audio) {
+				this.#audio = this.#createAudio();
+				this.#applySound();
+			}
+		}
+		if (!this.#device && deviceVoiceSupported()) {
+			this.#device = new DeviceVoice();
+			this.#device.prime();
+		}
+		const first = !this.#snapshot.voiceOn;
+		if (first) this.#set({ voiceOn: true });
+		// The tap that turns sound on is answered with a hello: Wisp heard the visitor arrive.
+		void this.#audio
+			?.resume()
+			.then(() => first && this.chirp("hello"))
+			.catch(() => {});
+	}
+
+	#createAudio(): WispAudio {
+		const audio = new WispAudio();
+		audio.onFrame = (frame) => this.#onFrame(frame);
+		audio.onSentence = (id, index) => {
+			if (this.#reply?.id === id) this.#showSentence(index);
+		};
+		audio.onIdle = () => {
+			this.#deafUntil = performance.now() + DEAF_AFTER_SPEECH_MS;
+			this.#pump();
+		};
+		return audio;
+	}
+
+	#wispTalking(): boolean {
+		return (
+			!!this.#audio?.speaking || !!this.#device?.speaking || performance.now() < this.#deafUntil
+		);
+	}
+
+	// ── Listening ──────────────────────────────────────────────────────────
+
+	#startListening(withChirp: boolean) {
+		if (!this.#audio?.micActive) return;
+		this.#listening = true;
+		this.#vad.reset();
+		this.#preroll = [];
+		this.#utterance = undefined;
+		const line = this.#listenedBefore ? pick(LISTEN_AGAIN) : LISTEN_FIRST;
+		this.#listenedBefore = true;
+		this.#set({ phase: "listening", micOn: true, visitorLine: "", mood: "curious" });
+		if (!this.#reply) this.#say(line);
+		if (withChirp) this.chirp("listen");
+		this.#armListenTimer();
+	}
+
+	#stopListening() {
+		this.#clearListenTimer();
+		this.#listening = false;
+		this.#bargedIn = false;
+		this.#utterance = undefined;
+		const eager = this.#reply;
+		if (eager && !eager.committed) this.#dropReply();
+		this.#audio?.stopMic();
+		this.#inputDb = -120;
+		this.#set({ micOn: false });
+	}
+
+	#armListenTimer() {
+		this.#clearListenTimer();
+		this.#listenTimer = setTimeout(() => {
+			if (this.#snapshot.phase !== "listening") return;
+			this.#stopListening();
+			this.chirp("yawn");
+			this.#say(MOMENTS.sleepyMic, { phase: "idle", mood: "sleepy" });
+		}, LISTEN_TIMEOUT_MS);
+	}
+
+	#clearListenTimer() {
+		clearTimeout(this.#listenTimer);
+		this.#listenTimer = undefined;
+	}
+
+	#onFrame(frame: Float32Array) {
+		const db = frameDb(frame);
+		this.#inputDb += (db - this.#inputDb) * 0.35;
+		if (!this.#listening) return;
+		this.#preroll.push(frame);
+		if (this.#preroll.length > PREROLL_FRAMES) this.#preroll.shift();
+
+		if (this.#wispTalking() && !this.#bargedIn) {
+			const playbackDb = this.#audio?.speaking
+				? this.#audio.levelDb()
+				: this.#device?.speaking
+					? DEVICE_VOICE_DB
+					: -120;
+			if (this.#vad.process(frame, playbackDb, true)?.type === "barge-in") {
+				// The visitor is talking over Wisp: stop at once and let them be heard,
+				// starting from a moment before the detector was sure.
+				this.#bargedIn = true;
+				this.interrupt(true);
+				this.#utterance = [...this.#preroll];
+				this.#hearing();
+			}
+			// Wisp's own voice is never sent anywhere.
+			return;
+		}
+
+		this.#utterance?.push(frame);
+		const event = this.#vad.process(frame, -120, false);
+		if (!event) return;
+		switch (event.type) {
+			case "start":
+				this.#utterance = this.#preroll.slice(-event.preRollFrames);
+				this.#hearing();
+				return;
+			case "eager": {
+				// Prepare the reply early, unless Wisp is still busy with the last one.
+				const active = this.#reply;
+				if (active && active.committed && !active.finished) return;
+				const audio = this.#takeAudio(event.silentMs, false);
+				if (audio) this.#startTurn({ audio }, false);
+				return;
+			}
+			case "resume": {
+				const eager = this.#reply;
+				if (eager && !eager.committed) this.#dropReply();
+				return;
+			}
+			case "end": {
+				this.#bargedIn = false;
+				const eager = this.#reply;
+				if (eager && !eager.committed && !eager.finished) {
+					this.#utterance = undefined;
+					this.#commit(eager);
+					return;
+				}
+				const audio = this.#takeAudio(event.silentMs, true);
+				if (audio) this.#startTurn({ audio }, true);
+				return;
+			}
+			case "discard": {
+				this.#bargedIn = false;
+				this.#utterance = undefined;
+				const eager = this.#reply;
+				if (eager && !eager.committed) this.#dropReply();
+				if (this.#snapshot.phase === "hearing") {
+					this.#set({ phase: "listening" });
+					this.#armListenTimer();
+				}
+				return;
+			}
+		}
+	}
+
+	#hearing() {
+		this.#clearListenTimer();
+		const phase = this.#snapshot.phase;
+		if (phase === "listening" || phase === "idle" || phase === "speaking") {
+			this.#set({ phase: "hearing", visitorLine: "", mood: "curious" });
+		}
+	}
+
+	/** The utterance so far as base64 WAV, without most of its trailing silence. */
+	#takeAudio(silentMs: number, final: boolean): string | undefined {
+		const frames = this.#utterance;
+		if (final) this.#utterance = undefined;
+		if (!frames?.length) return undefined;
+		const trim = Math.max(0, Math.floor((silentMs - KEEP_SILENCE_MS) / FRAME_MS));
+		const maxFrames = Math.floor((WISP_LIMITS.audioSeconds * 1000) / FRAME_MS) - 1;
+		const kept = frames.slice(Math.max(0, frames.length - trim - maxFrames), frames.length - trim);
+		return kept.length ? toBase64(encodeWav(kept)) : undefined;
+	}
+
+	// ── Turns ──────────────────────────────────────────────────────────────
+
+	#startTurn(input: { text?: string; audio?: string }, committed: boolean, question?: string) {
+		this.#dropReply();
+		const reply: Reply = {
+			id: ++this.#replyIds,
+			sentences: new Map(),
+			next: 0,
+			done: false,
+			finished: false,
+			trailing: [],
+			said: [],
+			committed: false,
+			held: [],
+			abort: new AbortController(),
+			question,
+		};
+		this.#reply = reply;
+		// A typed question is already the last history item: don't send it twice.
+		const history = input.text ? this.#history.slice(0, -1) : this.#history;
+		const body: TurnBody = {
+			...input,
+			history: history.slice(-WISP_LIMITS.historyItems),
+			context: this.#hooks.context(),
+			voice: this.#snapshot.voiceOn && (!!this.#audio || !!this.#device),
+		};
+		const deliver = (run: () => void) => {
+			if (this.#reply !== reply || reply.finished) return;
+			if (reply.committed) run();
+			else reply.held.push(run);
+		};
+		void this.#client
+			.turn(
+				body,
+				{
+					onEvent: (event) => deliver(() => this.#onEvent(reply, event)),
+					onSpeech: (index, pcm) => deliver(() => this.#onSpeech(reply, index, pcm)),
+				},
+				reply.abort.signal,
+			)
+			.then((outcome) => deliver(() => this.#onOutcome(reply, outcome)));
+		if (committed) this.#commit(reply);
+	}
+
+	#commit(reply: Reply) {
+		reply.committed = true;
+		this.#clearListenTimer();
+		if (!reply.question) {
+			this.#set({ phase: "thinking", mood: "thinking" });
+			this.chirp("heard");
+		}
+		reply.hmm = setTimeout(() => {
+			if (this.#reply === reply && reply.next === 0 && !reply.finished) this.chirp("hmm");
+		}, THINKING_HMM_MS);
+		this.#hooks.onHeard?.();
+		const held = reply.held;
+		reply.held = [];
+		for (const run of held) run();
+	}
+
+	#onOutcome(reply: Reply, outcome: TurnOutcome) {
+		if (outcome === "aborted") return;
+		if (outcome === "ok") {
+			reply.done = true;
+			this.#pump();
+			return;
+		}
+		this.#onError(reply, outcome);
+	}
+
+	#onEvent(reply: Reply, event: WispEvent) {
+		switch (event.type) {
+			case "transcript":
+				this.#remember({ role: "visitor", text: event.text });
+				this.#set({ phase: "thinking", visitorLine: event.text, mood: "thinking" });
+				return;
+			case "say": {
+				const sentence: SentenceState = {
+					text: event.text,
+					mood: event.mood,
+					actions: event.actions,
+					mode: this.#modeFor(event.voice),
+					shown: false,
+					gotAudio: false,
+				};
+				if (sentence.mode === "studio") {
+					// If no audio turns up, use the free voice instead.
+					sentence.timer = setTimeout(() => this.#degrade(sentence), AUDIO_GRACE_MS);
+				}
+				reply.sentences.set(event.index, sentence);
+				this.#pump();
+				return;
+			}
+			case "spoken": {
+				const sentence = reply.sentences.get(event.index);
+				if (sentence && !sentence.gotAudio) this.#degrade(sentence);
+				return;
+			}
+			case "act":
+				reply.trailing.push({ after: event.after, actions: event.actions });
+				this.#pump();
+				return;
+			case "done":
+				reply.done = true;
+				this.#pump();
+				return;
+			case "error":
+				this.#onError(reply, event.code);
+				return;
+		}
+	}
+
+	#modeFor(voice: WispVoice): SentenceMode {
+		if (voice === "studio" && this.#audio) return "studio";
+		if (voice !== "none" && this.#device && this.#snapshot.voiceOn) return "device";
+		return "caption";
+	}
+
+	/** Studio audio failed for a sentence: read it with the free voice (or show it). */
+	#degrade(sentence: SentenceState) {
+		clearTimeout(sentence.timer);
+		if (sentence.mode !== "studio" || sentence.gotAudio) return;
+		sentence.mode = this.#device && this.#snapshot.voiceOn ? "device" : "caption";
+		this.#pump();
+	}
+
+	#onError(reply: Reply, code: WispErrorCode) {
+		const question = reply.question;
+		this.#dropReply();
+		if (code === "no_speech") {
+			// Breath, a cough, or Wisp's own echo: keep listening quietly.
+			if (this.#listening) {
+				this.#set({ phase: "listening", visitorLine: "" });
+				this.#armListenTimer();
+			} else {
+				this.#set({ phase: "idle" });
+			}
+			return;
+		}
+		if (code === "rate_limited") {
+			this.chirp("oops");
+			this.#say(MOMENTS.rateLimited, {
+				phase: this.#listening ? "listening" : "idle",
+				mood: "sad",
+				visitorLine: "",
+			});
+			if (this.#listening) this.#armListenTimer();
+			return;
+		}
+		if (code === "budget" || code === "visitor_limit") {
+			// Out of allowance for today: rest the microphone and carry on from offline notes.
+			this.#offline = code;
+			this.#stopListening();
+			this.chirp("sad");
+			this.#say(code === "budget" ? MOMENTS.budget : MOMENTS.visitorLimit, {
+				phase: "idle",
+				typing: true,
+				mood: "sleepy",
+				visitorLine: question ?? "",
+			});
+			if (question) setTimeout(() => this.#answerOffline(question), 2600);
+			return;
+		}
+		// Unreachable, bot check failed, or a malformed turn.
+		if (question) {
+			this.#answerOffline(question);
+			return;
+		}
+		this.chirp("oops");
+		this.#stopListening();
+		this.#say(MOMENTS.offline, { phase: "idle", typing: true, mood: "sad", visitorLine: "" });
+	}
+
+	/** Answers from the offline notes, through the same playback path as a real reply. */
+	#answerOffline(question: string) {
+		this.#dropReply();
+		const lines = fallbackAnswer(question, this.#hooks.context().path);
+		const reply: Reply = {
+			id: ++this.#replyIds,
+			sentences: new Map(),
+			next: 0,
+			done: true,
+			finished: false,
+			trailing: [],
+			said: [],
+			committed: true,
+			held: [],
+			abort: new AbortController(),
+		};
+		lines.forEach((line, index) => {
+			reply.sentences.set(index, {
+				...line,
+				mode: this.#modeFor("device"),
+				shown: false,
+				gotAudio: false,
+			});
+		});
+		this.#reply = reply;
+		this.#set({ phase: "thinking", visitorLine: question, mood: "thinking" });
+		this.#pump();
+	}
+
+	#onSpeech(reply: Reply, index: number, pcm: Uint8Array) {
+		const sentence = reply.sentences.get(index);
+		if (!sentence || sentence.mode !== "studio" || !this.#audio) return;
+		if (!sentence.gotAudio && this.#studioBlocked(reply, index)) {
+			// An earlier sentence is being read by another voice: don't talk over it.
+			this.#degrade(sentence);
+			return;
+		}
+		sentence.gotAudio = true;
+		clearTimeout(sentence.timer);
+		this.#audio.push(reply.id, index, pcm);
+	}
+
+	#studioBlocked(reply: Reply, index: number): boolean {
+		if (this.#device?.speaking || this.#pumpTimer) return true;
+		for (let i = reply.next; i < index; i++) {
+			const earlier = reply.sentences.get(i);
+			if (earlier && !earlier.shown && earlier.mode !== "studio") return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Moves the reply forward, one sentence at a time. Studio sentences are
+	 * shown by the audio clock as they start playing; device sentences when the
+	 * browser starts reading them; captions are paced by reading time.
+	 */
+	#pump() {
+		const reply = this.#reply;
+		if (!reply || reply.finished || !reply.committed || this.#pumpTimer) return;
+		if (this.#device?.speaking) return;
+		const next = reply.sentences.get(reply.next);
+		if (!next) {
+			if (reply.done && !this.#audio?.speaking) this.#finishReply(reply);
+			return;
+		}
+		if (next.shown) {
+			reply.next++;
+			this.#pump();
+			return;
+		}
+		if (next.mode === "studio") return; // its audio will show it
+		if (this.#audio?.speaking) return; // wait for the sentence before it to finish
+		const index = reply.next;
+		if (next.mode === "device" && this.#device) {
+			const device = this.#device;
+			void device
+				.speak(next.text, () => {
+					if (this.#reply === reply) this.#showSentence(index);
+				})
+				.then((ok) => {
+					if (this.#reply !== reply || reply.finished) return;
+					if (!ok && !next.shown) {
+						// The browser could not speak: show the words instead.
+						next.mode = "caption";
+					}
+					this.#deafUntil = performance.now() + DEAF_AFTER_SPEECH_MS;
+					this.#pump();
+				});
+			return;
+		}
+		this.#showSentence(index);
+		this.#pumpTimer = setTimeout(() => {
+			this.#pumpTimer = undefined;
+			this.#pump();
+		}, readingMs(next.text));
+	}
+
+	#showSentence(index: number) {
+		const reply = this.#reply;
+		const sentence = reply?.sentences.get(index);
+		if (!reply || !sentence || sentence.shown) return;
+		sentence.shown = true;
+		clearTimeout(sentence.timer);
+		reply.next = Math.max(reply.next, index + 1);
+		reply.said.push(sentence.text);
+		this.#say(sentence.text, { phase: "speaking", mood: sentence.mood });
+		this.#runTrailing(reply, index - 1);
+		if (sentence.actions.length) this.#hooks.onActions(sentence.actions);
+	}
+
+	#runTrailing(reply: Reply, upTo: number) {
+		const due = reply.trailing.filter((t) => t.after <= upTo);
+		if (!due.length) return;
+		reply.trailing = reply.trailing.filter((t) => t.after > upTo);
+		for (const item of due) this.#hooks.onActions(item.actions);
+	}
+
+	#finishReply(reply: Reply) {
+		reply.finished = true;
+		this.#runTrailing(reply, Number.POSITIVE_INFINITY);
+		if (reply.said.length) {
+			this.#remember({
+				role: "wisp",
+				text: reply.said.join(" ").slice(0, WISP_LIMITS.historyChars),
+			});
+		}
+		this.#deafUntil = performance.now() + DEAF_AFTER_SPEECH_MS;
+		if (this.#listening) {
+			this.#set({ phase: "listening", visitorLine: "" });
+			this.#armListenTimer();
+		} else {
+			this.#set({ phase: "idle" });
+		}
+	}
+
+	/** Forget the current reply: cancel its request, stop its audio and timers. */
+	#dropReply() {
+		clearTimeout(this.#pumpTimer);
+		this.#pumpTimer = undefined;
+		const reply = this.#reply;
+		if (!reply) return;
+		clearTimeout(reply.hmm);
+		reply.abort.abort();
+		if (reply.committed) {
+			this.#audio?.stop();
+			this.#device?.stop();
+		}
+		for (const sentence of reply.sentences.values()) clearTimeout(sentence.timer);
+		if (!reply.finished && reply.said.length) {
+			this.#remember({
+				role: "wisp",
+				text: `${reply.said.join(" ")}…`.slice(0, WISP_LIMITS.historyChars),
+			});
+		}
+		reply.finished = true;
+		this.#reply = undefined;
+	}
+
+	#remember(item: WispHistoryItem) {
+		this.#history.push(item);
+		if (this.#history.length > WISP_LIMITS.historyItems) this.#history.shift();
+	}
+}

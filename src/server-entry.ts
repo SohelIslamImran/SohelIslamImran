@@ -1,6 +1,7 @@
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
 import { toPublicCmsPath } from "./lib/cms-host";
 import { maintainAnalytics } from "./server/analytics.server";
+import { pruneUsage } from "./server/wisp/budget.server";
 
 // Keep the stream handler explicit so independent route data can flush while
 // the SSR document is still being assembled. Critical identity/SEO content is
@@ -13,7 +14,7 @@ const CMS_HOST = "cms.sohelislamimran.com";
 
 const securityHeaders: Record<string, string> = {
 	"Content-Security-Policy":
-		"default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; font-src 'self' data:",
+		"default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://cloudflareinsights.com; font-src 'self' data:",
 	"Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
 	"Referrer-Policy": "strict-origin-when-cross-origin",
 	"Strict-Transport-Security": "max-age=31536000; includeSubDomains",
@@ -24,7 +25,11 @@ const securityHeaders: Record<string, string> = {
 };
 
 export async function scheduled(controller: ScheduledController, env: Env) {
-	await maintainAnalytics(env.DB, controller.scheduledTime);
+	await Promise.all([
+		maintainAnalytics(env.DB, controller.scheduledTime),
+		// Wisp's daily usage rows hold hashed visitor keys: keep two days at most.
+		pruneUsage(env.DB, controller.scheduledTime),
+	]);
 }
 
 export default {
@@ -125,6 +130,7 @@ function withSecurityHeaders(
 		!headers.has("Set-Cookie") &&
 		!headers.has("X-Robots-Tag")
 	) {
+		headers.set("Permissions-Policy", "camera=(), microphone=(self), geolocation=(), payment=()");
 		headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=86400");
 	}
 

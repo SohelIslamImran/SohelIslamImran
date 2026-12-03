@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import { CueStream, type CueOutput, cleanSpoken, isLikelyEcho, toSpeechText } from "./markup";
+
+function run(chunks: string[]) {
+	const stream = new CueStream();
+	const sentences: { text: string; mood: string }[] = [];
+	const attached: { sentence: string; verb: string; target: string }[] = [];
+	const collect = (out: CueOutput) => {
+		for (const sentence of out.sentences) {
+			sentences.push({ text: sentence.text, mood: sentence.mood });
+			for (const action of sentence.actions) attached.push({ sentence: sentence.text, ...action });
+		}
+	};
+	for (const chunk of chunks) collect(stream.push(chunk));
+	const out = stream.end();
+	collect(out);
+	return { sentences, attached, trailing: out.trailing };
+}
+
+describe("CueStream", () => {
+	it("splits streamed text into sentences without cutting words", () => {
+		const { sentences } = run([
+			"Sohel leads full-stack engin",
+			"eering at Kuno. He started on mob",
+			"ile apps!",
+		]);
+		expect(sentences.map((s) => s.text)).toEqual([
+			"Sohel leads full-stack engineering at Kuno.",
+			"He started on mobile apps!",
+		]);
+	});
+
+	it("applies mood tags to the sentence they open and carries them forward", () => {
+		const { sentences } = run([
+			"{happy} Oh, I love this one. It replays an animat",
+			"ion. {curious} Want to see it?",
+		]);
+		expect(sentences).toEqual([
+			{ text: "Oh, I love this one.", mood: "happy" },
+			{ text: "It replays an animation.", mood: "happy" },
+			{ text: "Want to see it?", mood: "curious" },
+		]);
+	});
+
+	it("handles a cue split across chunks and never speaks it", () => {
+		const { sentences, trailing } = run(["Let me show you. [[op", "en:/work/ghost", "time]]"]);
+		expect(sentences.map((s) => s.text)).toEqual(["Let me show you."]);
+		expect(trailing).toEqual([{ verb: "open", target: "/work/ghosttime" }]);
+	});
+
+	it("attaches each action to the sentence it sits in", () => {
+		const { sentences, attached, trailing } = run([
+			"{proud} Here's his best work. [[open:/work/kuno]] This poster [[sh",
+			"ow:project-poster]] says it all. [[show:project-numbers]] And the numbers! ",
+			"[[celebrate]]",
+		]);
+		expect(sentences.map((s) => s.text)).toEqual([
+			"Here's his best work.",
+			"This poster says it all.",
+			"And the numbers!",
+		]);
+		expect(attached).toEqual([
+			{ sentence: "This poster says it all.", verb: "open", target: "/work/kuno" },
+			{ sentence: "This poster says it all.", verb: "show", target: "project-poster" },
+			{ sentence: "And the numbers!", verb: "show", target: "project-numbers" },
+		]);
+		expect(trailing).toEqual([{ verb: "celebrate", target: "" }]);
+	});
+
+	it("holds a lone opening bracket until the next delta", () => {
+		const { sentences, trailing } = run(["Sure thing, switching now. [", "[theme:dark]]"]);
+		expect(sentences.map((s) => s.text)).toEqual(["Sure thing, switching now."]);
+		expect(trailing).toEqual([{ verb: "theme", target: "dark" }]);
+	});
+
+	it("drops unknown brace words instead of reading them aloud", () => {
+		const { sentences } = run(["{Ooh, curious!} Ghosttime is a terminal animation."]);
+		expect(sentences.map((s) => s.text).join(" ")).not.toContain("{");
+	});
+
+	it("does not split after common abbreviations", () => {
+		const { sentences } = run(["He likes tools, e.g. Bun and Terraform, for shipping safely."]);
+		expect(sentences).toHaveLength(1);
+	});
+
+	it("merges a tiny exclamation into the next sentence", () => {
+		const { sentences } = run(["Oh! That is his open-source update module for Expo apps."]);
+		expect(sentences).toHaveLength(1);
+		expect(sentences[0]!.text).toBe("Oh! That is his open-source update module for Expo apps.");
+	});
+
+	it("cuts very long sentences at a soft boundary", () => {
+		const long = `${"He works on interfaces, services, data models, and releases, ".repeat(5)}and more.`;
+		const { sentences } = run([long]);
+		expect(sentences.length).toBeGreaterThan(1);
+		for (const sentence of sentences) expect(sentence.text.length).toBeLessThanOrEqual(230);
+	});
+});
+
+describe("speech text", () => {
+	it("strips markdown, links, and URLs from captions", () => {
+		expect(cleanSpoken("**Kuno** is [here](https://x.y) at https://kuno.co ok")).toBe(
+			"Kuno is here at ok",
+		);
+	});
+
+	it("rewrites tricky terms for the voice only", () => {
+		expect(toSpeechText("Next.js, PostgreSQL & AWS")).toBe("Next J S, Postgres and A W S");
+	});
+});
+
+describe("echo filter", () => {
+	it("recognises Wisp's own words coming back through the microphone", () => {
+		const said = "Sohel built an open-source tool that lets an Expo app check for updates.";
+		expect(isLikelyEcho("an open source tool that lets an expo app check", said)).toBe(true);
+		expect(isLikelyEcho("what else did he build", said)).toBe(false);
+		expect(isLikelyEcho("yes", said)).toBe(false);
+	});
+});

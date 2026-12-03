@@ -1,0 +1,498 @@
+import { applyAccent, applyThemeMode } from "../AccentSwitcher";
+import type { WispAction } from "../../lib/wisp/protocol";
+import type { WispLife } from "./life";
+
+/**
+ * Wisp's stage hands. Actions arrive as Wisp starts each sentence and run one
+ * after another: open a page, then fly a loop around the thing it's talking
+ * about while a glowing ring and a soft spotlight pick it out of the page,
+ * sprinkle sparkles, flip the theme, or throw confetti. Everything is purely
+ * visual; under reduced motion Wisp skips the flying and particles and the
+ * spotlight simply appears.
+ */
+
+export interface DirectorHooks {
+	life: () => WispLife | null;
+	/** Wisp's own element, where theme reveals start. */
+	origin: () => Element | null;
+	path: () => string;
+	navigate: (href: string) => Promise<void>;
+	onHide: () => void;
+	/** CMS `motion.celebrations`: false keeps the spins but drops confetti and sparkles. */
+	effects?: () => boolean;
+}
+
+const SPOTLIGHT_MS = 5600;
+const FIND_TIMEOUT_MS = 3000;
+
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+function findTarget(target: string): HTMLElement | null {
+	const marked = document.querySelector<HTMLElement>(`[data-wisp-target="${CSS.escape(target)}"]`);
+	if (marked) return marked;
+	return /^[a-z0-9-]+$/i.test(target) ? document.getElementById(target) : null;
+}
+
+async function waitForTarget(target: string, timeoutMs: number): Promise<HTMLElement | null> {
+	const until = performance.now() + timeoutMs;
+	for (;;) {
+		const element = findTarget(target);
+		if (element) return element;
+		if (performance.now() > until) return null;
+		await wait(80);
+	}
+}
+
+/** Scrolls an element into a comfortable view and resolves once the page has settled. */
+async function bringIntoView(element: HTMLElement) {
+	const rect = element.getBoundingClientRect();
+	const vh = window.innerHeight;
+	const tall = rect.height > vh * 0.7;
+	const comfortable = tall
+		? rect.top >= 40 && rect.top < vh * 0.35
+		: rect.top >= 60 && rect.bottom <= vh - 60;
+	if (comfortable) return;
+	const reduced = reducedMotion();
+	element.scrollIntoView({
+		behavior: reduced ? "auto" : "smooth",
+		block: tall ? "start" : "center",
+	});
+	if (reduced) {
+		await frame();
+		return;
+	}
+	await new Promise<void>((resolve) => {
+		let done = false;
+		const finish = () => {
+			if (done) return;
+			done = true;
+			window.removeEventListener("scrollend", finish);
+			resolve();
+		};
+		window.addEventListener("scrollend", finish, { once: true });
+		setTimeout(finish, 900);
+	});
+}
+
+function accentColor(): string {
+	const value = getComputedStyle(document.documentElement)
+		.getPropertyValue("--theme-accent")
+		.trim();
+	return value || "#4c9aff";
+}
+
+// ── Spotlight ──────────────────────────────────────────────────────────────
+
+/** A glowing ring that hugs an element and follows it while the page moves. */
+class Spotlight {
+	#node: HTMLDivElement;
+	#element: HTMLElement;
+	#raf = 0;
+	#timer: ReturnType<typeof setTimeout>;
+	#gone = false;
+
+	constructor(element: HTMLElement, durationMs: number) {
+		this.#element = element;
+		const node = document.createElement("div");
+		node.className = "wisp-spotlight";
+		node.setAttribute("aria-hidden", "true");
+		const radius = Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
+		node.style.setProperty("--wisp-spot-radius", `${Math.min(36, radius + 10)}px`);
+		node.innerHTML = '<span class="wisp-spotlight__ring"></span>';
+		document.body.appendChild(node);
+		this.#node = node;
+		this.#place();
+		requestAnimationFrame(() => {
+			if (!this.#gone) node.dataset.on = "true";
+		});
+		this.#timer = setTimeout(() => this.fade(), durationMs);
+		const tick = () => {
+			if (this.#gone) return;
+			this.#place();
+			this.#raf = requestAnimationFrame(tick);
+		};
+		this.#raf = requestAnimationFrame(tick);
+	}
+
+	#place() {
+		if (!this.#element.isConnected) {
+			this.fade();
+			return;
+		}
+		const rect = this.#element.getBoundingClientRect();
+		const pad = 10;
+		const vh = window.innerHeight;
+		// A very tall element: ring the part that is on screen.
+		const top = Math.max(rect.top, -pad * 2);
+		const bottom = Math.min(rect.bottom, vh + pad * 2);
+		const style = this.#node.style;
+		style.translate = `${rect.left - pad}px ${top - pad}px`;
+		style.width = `${rect.width + pad * 2}px`;
+		style.height = `${Math.max(0, bottom - top) + pad * 2}px`;
+	}
+
+	fade() {
+		if (this.#gone) return;
+		this.#gone = true;
+		clearTimeout(this.#timer);
+		cancelAnimationFrame(this.#raf);
+		const node = this.#node;
+		node.dataset.on = "false";
+		setTimeout(() => node.remove(), reducedMotion() ? 0 : 520);
+	}
+}
+
+// ── Sparkles ───────────────────────────────────────────────────────────────
+
+interface Particle {
+	x: number;
+	y: number;
+	vx: number;
+	vy: number;
+	life: number;
+	age: number;
+	size: number;
+	color: string;
+	spin: number;
+	shape: "dot" | "star" | "confetti";
+	gravity: number;
+}
+
+/** A full-screen, click-through particle layer that only runs while particles live. */
+class Sparkles {
+	#canvas: HTMLCanvasElement | undefined;
+	#ctx: CanvasRenderingContext2D | null = null;
+	#particles: Particle[] = [];
+	#raf = 0;
+	#last = 0;
+	#dpr = 1;
+
+	#ensure() {
+		if (this.#canvas) return;
+		const canvas = document.createElement("canvas");
+		canvas.className = "wisp-sparkles";
+		canvas.setAttribute("aria-hidden", "true");
+		document.body.appendChild(canvas);
+		this.#canvas = canvas;
+		this.#ctx = canvas.getContext("2d");
+		this.#resize();
+	}
+
+	#resize() {
+		const canvas = this.#canvas;
+		if (!canvas) return;
+		this.#dpr = Math.min(2, window.devicePixelRatio || 1);
+		canvas.width = Math.round(window.innerWidth * this.#dpr);
+		canvas.height = Math.round(window.innerHeight * this.#dpr);
+	}
+
+	#palette(): string[] {
+		const accent = accentColor();
+		return [accent, accent, "#ffffff", "#ffd36e", `color-mix(in srgb, ${accent} 50%, white)`];
+	}
+
+	/** A few twinkles trailing behind Wisp as it flies. */
+	trail(x: number, y: number) {
+		if (reducedMotion()) return;
+		this.#ensure();
+		const colors = this.#palette();
+		for (let i = 0; i < 2; i++) {
+			this.#particles.push({
+				x: x + (Math.random() - 0.5) * 26,
+				y: y + (Math.random() - 0.5) * 26,
+				vx: (Math.random() - 0.5) * 30,
+				vy: (Math.random() - 0.5) * 30 + 12,
+				life: 0.7 + Math.random() * 0.6,
+				age: 0,
+				size: 1.6 + Math.random() * 2.6,
+				color: colors[Math.floor(Math.random() * colors.length)]!,
+				spin: Math.random() * Math.PI,
+				shape: Math.random() < 0.35 ? "star" : "dot",
+				gravity: 0,
+			});
+		}
+		this.#start();
+	}
+
+	/** A ring of stars around a point (a pop of magic). */
+	pop(x: number, y: number, count = 18) {
+		if (reducedMotion()) return;
+		this.#ensure();
+		const colors = this.#palette();
+		for (let i = 0; i < count; i++) {
+			const angle = (i / count) * Math.PI * 2 + Math.random() * 0.3;
+			const speed = 90 + Math.random() * 140;
+			this.#particles.push({
+				x,
+				y,
+				vx: Math.cos(angle) * speed,
+				vy: Math.sin(angle) * speed,
+				life: 0.6 + Math.random() * 0.5,
+				age: 0,
+				size: 2 + Math.random() * 3,
+				color: colors[i % colors.length]!,
+				spin: angle,
+				shape: "star",
+				gravity: 60,
+			});
+		}
+		this.#start();
+	}
+
+	/** Confetti fountain for celebrations. */
+	confetti(x: number, y: number) {
+		if (reducedMotion()) return;
+		this.#ensure();
+		const accent = accentColor();
+		const colors = [accent, "#ffd36e", "#ff7aa8", "#7ce3c4", "#ffffff", "#a98bff"];
+		for (let i = 0; i < 90; i++) {
+			const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+			const speed = 260 + Math.random() * 420;
+			this.#particles.push({
+				x,
+				y,
+				vx: Math.cos(angle) * speed,
+				vy: Math.sin(angle) * speed,
+				life: 1.6 + Math.random() * 1.2,
+				age: 0,
+				size: 4 + Math.random() * 4,
+				color: colors[i % colors.length]!,
+				spin: Math.random() * Math.PI,
+				shape: Math.random() < 0.7 ? "confetti" : "star",
+				gravity: 620,
+			});
+		}
+		this.#start();
+	}
+
+	#start() {
+		if (this.#raf) return;
+		this.#last = performance.now();
+		const tick = (now: number) => {
+			const dt = Math.min(0.05, (now - this.#last) / 1000);
+			this.#last = now;
+			this.#step(dt);
+			this.#raf = this.#particles.length ? requestAnimationFrame(tick) : 0;
+			if (!this.#raf) this.#clear();
+		};
+		this.#raf = requestAnimationFrame(tick);
+	}
+
+	#clear() {
+		const canvas = this.#canvas;
+		if (canvas) this.#ctx?.clearRect(0, 0, canvas.width, canvas.height);
+	}
+
+	#step(dt: number) {
+		const ctx = this.#ctx;
+		const canvas = this.#canvas;
+		if (!ctx || !canvas) return;
+		if (canvas.width !== Math.round(window.innerWidth * this.#dpr)) this.#resize();
+		ctx.setTransform(this.#dpr, 0, 0, this.#dpr, 0, 0);
+		ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+		const alive: Particle[] = [];
+		for (const p of this.#particles) {
+			p.age += dt;
+			if (p.age >= p.life) continue;
+			p.vy += p.gravity * dt;
+			p.vx *= 1 - dt * 1.4;
+			p.vy *= p.gravity ? 1 - dt * 0.6 : 1 - dt * 1.4;
+			p.x += p.vx * dt;
+			p.y += p.vy * dt;
+			p.spin += dt * 6;
+			const t = p.age / p.life;
+			ctx.globalAlpha = t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85;
+			ctx.fillStyle = p.color;
+			ctx.save();
+			ctx.translate(p.x, p.y);
+			ctx.rotate(p.spin);
+			if (p.shape === "confetti") {
+				ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+			} else if (p.shape === "star") {
+				const s = p.size * (1 - t * 0.4);
+				ctx.beginPath();
+				for (let k = 0; k < 4; k++) {
+					const a = (k * Math.PI) / 2;
+					ctx.lineTo(Math.cos(a) * s * 1.8, Math.sin(a) * s * 1.8);
+					ctx.lineTo(Math.cos(a + Math.PI / 4) * s * 0.45, Math.sin(a + Math.PI / 4) * s * 0.45);
+				}
+				ctx.closePath();
+				ctx.fill();
+			} else {
+				ctx.beginPath();
+				ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+				ctx.fill();
+			}
+			ctx.restore();
+			alive.push(p);
+		}
+		ctx.globalAlpha = 1;
+		this.#particles = alive;
+	}
+
+	dispose() {
+		cancelAnimationFrame(this.#raf);
+		this.#raf = 0;
+		this.#particles = [];
+		this.#canvas?.remove();
+		this.#canvas = undefined;
+	}
+}
+
+// ── Director ───────────────────────────────────────────────────────────────
+
+export class WispDirector {
+	#hooks: DirectorHooks;
+	#queue: Promise<void> = Promise.resolve();
+	#generation = 0;
+	#spotlight: Spotlight | undefined;
+	#sparkles = new Sparkles();
+	#trailRaf = 0;
+	/** Called when new actions arrive, so a long orbit can make way for them. */
+	#nudge: (() => void) | undefined;
+
+	constructor(hooks: DirectorHooks) {
+		this.#hooks = hooks;
+	}
+
+	/** Queues a sentence's actions behind whatever is still running. */
+	run(actions: readonly WispAction[]) {
+		if (!actions.length) return;
+		this.#nudge?.();
+		const generation = this.#generation;
+		this.#queue = this.#queue
+			.then(async () => {
+				for (const action of actions) {
+					if (generation !== this.#generation) return;
+					await this.#perform(action, generation);
+				}
+			})
+			.catch(() => {});
+	}
+
+	/** The visitor moved on: drop queued actions and dim the spotlight. */
+	cancel() {
+		this.#generation++;
+		this.#spotlight?.fade();
+		this.#spotlight = undefined;
+	}
+
+	#effects(): boolean {
+		return this.#hooks.effects?.() ?? true;
+	}
+
+	/** A little sparkle pop at Wisp (for greetings and reactions). */
+	sparkle() {
+		const at = this.#hooks.life()?.position;
+		if (at && this.#effects()) this.#sparkles.pop(at.x, at.y, 12);
+	}
+
+	/** Releases the overlay and particles. Safe to use again afterwards (effects may re-run). */
+	dispose() {
+		this.cancel();
+		cancelAnimationFrame(this.#trailRaf);
+		this.#sparkles.dispose();
+	}
+
+	async #perform(action: WispAction, generation: number) {
+		const life = this.#hooks.life();
+		switch (action.kind) {
+			case "navigate":
+				await this.#navigate(action.href);
+				return;
+			case "show":
+				await this.#show(action.target, action.path, generation);
+				return;
+			case "theme":
+				life?.react("surprised", 1.2);
+				await applyThemeMode(action.mode, this.#hooks.origin());
+				this.sparkle();
+				return;
+			case "accent":
+				life?.react("happy", 1.4);
+				await applyAccent(action.accent, this.#hooks.origin());
+				this.sparkle();
+				return;
+			case "celebrate": {
+				life?.celebrate();
+				const at = life?.position;
+				if (at && this.#effects()) this.#sparkles.confetti(at.x, at.y);
+				await wait(400);
+				return;
+			}
+			case "hide":
+				this.#hooks.onHide();
+				return;
+		}
+	}
+
+	async #navigate(href: string) {
+		if (href === this.#hooks.path()) return;
+		this.#spotlight?.fade();
+		this.#spotlight = undefined;
+		const life = this.#hooks.life();
+		const at = life?.position;
+		if (at && this.#effects()) this.#sparkles.pop(at.x, at.y, 16);
+		life?.react("happy", 1.6);
+		await this.#hooks.navigate(href);
+		await frame();
+		await frame();
+	}
+
+	async #show(target: string, path: string | undefined, generation: number) {
+		let element = findTarget(target);
+		if (!element && path && path !== this.#hooks.path()) {
+			await this.#navigate(path);
+			if (generation !== this.#generation) return;
+		}
+		element ??= await waitForTarget(target, FIND_TIMEOUT_MS);
+		if (!element || generation !== this.#generation) return;
+
+		this.#spotlight?.fade();
+		this.#spotlight = undefined;
+		await bringIntoView(element);
+		if (generation !== this.#generation || !element.isConnected) return;
+
+		this.#spotlight = new Spotlight(element, SPOTLIGHT_MS);
+		const rect = element.getBoundingClientRect();
+		const life = this.#hooks.life();
+		if (!life) return;
+		const vh = window.innerHeight;
+		const top = Math.max(0, rect.top);
+		const focus = {
+			x: rect.left,
+			y: top,
+			w: rect.width,
+			h: Math.max(1, Math.min(vh, rect.bottom) - top),
+		};
+		this.#startTrail();
+		const nextArrived = new Promise<void>((resolve) => (this.#nudge = resolve));
+		try {
+			// Finish the loop, unless the next sentence already wants something else.
+			await Promise.race([life.showcase(focus), nextArrived.then(() => wait(450))]);
+		} finally {
+			this.#nudge = undefined;
+			this.#stopTrail();
+		}
+		const at = life.position;
+		if (this.#effects()) this.#sparkles.pop(at.x, at.y, 10);
+	}
+
+	#startTrail() {
+		if (reducedMotion()) return;
+		cancelAnimationFrame(this.#trailRaf);
+		const tick = () => {
+			const at = this.#hooks.life()?.position;
+			if (at && this.#effects()) this.#sparkles.trail(at.x, at.y);
+			this.#trailRaf = requestAnimationFrame(tick);
+		};
+		this.#trailRaf = requestAnimationFrame(tick);
+	}
+
+	#stopTrail() {
+		cancelAnimationFrame(this.#trailRaf);
+		this.#trailRaf = 0;
+	}
+}

@@ -8,6 +8,7 @@ import { DateField, MediaField } from "../fields";
 import { HeroEditor, StoryEditor } from "./object-editors";
 import { CollectionEditor } from "./CollectionEditor";
 import { LinksEditor, ProjectsEditor } from "./collection-editors";
+import { WispEditor } from "./wisp-editor";
 import { sectionSearch } from "../../../routes/cms/content.$section";
 
 vi.mock("@/lib/utils", () => import("../../../lib/utils"));
@@ -183,5 +184,28 @@ describe("CMS editor rendering", () => {
 		);
 		expect(html).toContain("Item unavailable");
 		expect(html).toContain("Return to list");
+	});
+
+	it("edits every group of Wisp's settings and estimates the day's capacity", () => {
+		const draft = structuredClone(INITIAL_PORTFOLIO_CONTENT);
+		draft.wisp.features.studioVoice = false;
+		draft.wisp.limits.dailyNeurons = 3_000;
+		const markup = renderEditor(createElement(WispEditor), draft);
+		for (const heading of [
+			"Availability",
+			"Personality",
+			"Knowledge",
+			"Voice",
+			"Look and motion",
+			"Sounds",
+			"Proactive moments",
+			"Daily limits",
+		]) {
+			expect(markup).toContain(`>${heading}</h2>`);
+		}
+		expect(markup).toContain("Show Wisp");
+		expect(markup).toContain("Prepared answers");
+		expect(markup).toContain('aria-label="Preview Wisp&#x27;s sounds"');
+		expect(markup).toContain("About 50 answers a day, all in the browser voice");
 	});
 });

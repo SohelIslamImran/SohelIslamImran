@@ -1,0 +1,571 @@
+/* Wisp: the companion, its caption bubble, and its silent thoughts.
+   Position and squash are written by the life engine as transforms only,
+   so the page never reflows because of Wisp. */
+
+.wisp {
+	--wisp-a: #8fb8ff;
+	--wisp-b: #d4a8ff;
+	--wisp-open: 1;
+	--wisp-gx: 0px;
+	--wisp-gy: 0px;
+	--wisp-glow: 0.5;
+	position: fixed;
+	left: 0;
+	top: 0;
+	width: 150px;
+	height: 150px;
+	z-index: calc(var(--z-dock) + 1);
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 700ms var(--theme-ease);
+	will-change: transform;
+	contain: layout style size;
+}
+.wisp[data-ready="true"] {
+	opacity: 1;
+}
+
+.wisp__glass {
+	position: absolute;
+	left: 30.5%;
+	top: 30.5%;
+	width: 39%;
+	height: 39%;
+	border-radius: 50%;
+	-webkit-backdrop-filter: blur(6px) saturate(1.7) brightness(1.05);
+	backdrop-filter: blur(6px) saturate(1.7) brightness(1.05);
+	transform-origin: 50% 50%;
+}
+.wisp[data-renderer="css"] .wisp__glass {
+	display: none;
+}
+
+.wisp__canvas {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.wisp__body {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 46%;
+	height: 46%;
+	translate: -50% -50%;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	pointer-events: auto;
+	cursor: pointer;
+	touch-action: none;
+	-webkit-tap-highlight-color: transparent;
+}
+.wisp__body:focus-visible {
+	outline: 2px solid var(--theme-focus);
+	outline-offset: 3px;
+}
+
+/* Fallback creature for browsers without WebGL2. */
+.wisp__fallback {
+	display: none;
+}
+.wisp[data-renderer="css"] .wisp__fallback {
+	position: absolute;
+	left: 30%;
+	top: 30%;
+	width: 40%;
+	height: 40%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 22%;
+	padding-bottom: 6%;
+	border-radius: 48% 48% 50% 50% / 46% 46% 54% 54%;
+	background:
+		radial-gradient(circle at 32% 26%, #ffffffe6 0 9%, transparent 22%),
+		radial-gradient(circle at 50% 62%, var(--wisp-a), transparent 72%),
+		radial-gradient(circle at 50% 50%, var(--wisp-b), color-mix(in srgb, var(--wisp-b) 45%, white));
+	box-shadow:
+		0 0 calc(30px * var(--wisp-glow)) color-mix(in srgb, var(--wisp-a) 70%, transparent),
+		inset 0 -6px 14px color-mix(in srgb, var(--wisp-b) 60%, transparent),
+		inset 0 0 0 1px #ffffff80;
+}
+.wisp__eye {
+	width: 13%;
+	height: calc(30% * var(--wisp-open) + 2%);
+	border-radius: 999px;
+	background: #120f26;
+	translate: var(--wisp-gx) var(--wisp-gy);
+}
+
+.wisp__zzz {
+	position: absolute;
+	left: 62%;
+	top: 12%;
+	font: 600 13px/1 var(--font-sans);
+	color: color-mix(in srgb, var(--theme-ink) 55%, transparent);
+	opacity: 0;
+	transition: opacity 600ms ease;
+}
+.wisp__zzz[data-on="true"] {
+	opacity: 1;
+}
+.wisp__zzz span {
+	position: absolute;
+	animation: wisp-z 3.2s ease-in infinite;
+	opacity: 0;
+}
+.wisp__zzz span:nth-child(2) {
+	animation-delay: 1.05s;
+	font-size: 11px;
+}
+.wisp__zzz span:nth-child(3) {
+	animation-delay: 2.1s;
+	font-size: 9px;
+}
+@keyframes wisp-z {
+	0% {
+		opacity: 0;
+		translate: 0 0;
+	}
+	20% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		translate: 14px -26px;
+	}
+}
+
+/* ── Caption bubble ─────────────────────────────────────────────────────── */
+
+.wisp-bubble,
+.wisp-thought {
+	--tail: 50%;
+	--wisp-surface: color-mix(in srgb, var(--theme-surface-solid) 82%, transparent);
+	position: fixed;
+	left: 0;
+	top: 0;
+	z-index: calc(var(--z-dock) + 2);
+	color: var(--theme-ink);
+	background: var(--wisp-surface);
+	-webkit-backdrop-filter: blur(22px) saturate(1.8);
+	backdrop-filter: blur(22px) saturate(1.8);
+	border: 1px solid color-mix(in srgb, var(--theme-accent) 22%, var(--theme-glass-border));
+	box-shadow:
+		0 1px 0 var(--theme-highlight) inset,
+		0 18px 48px -18px var(--theme-shadow-strong),
+		0 0 0 4px color-mix(in srgb, var(--theme-accent) 7%, transparent),
+		0 4px 14px var(--theme-shadow);
+	will-change: transform;
+}
+.wisp-bubble::after,
+.wisp-thought::after {
+	content: "";
+	position: absolute;
+	width: 12px;
+	height: 12px;
+	background: inherit;
+	border: inherit;
+	border-width: 0 1px 1px 0;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+.wisp-bubble[data-side="left"]::after,
+.wisp-thought[data-side="left"]::after {
+	right: -7px;
+	top: var(--tail);
+	translate: 0 -50%;
+	rotate: -45deg;
+}
+.wisp-bubble[data-side="right"]::after,
+.wisp-thought[data-side="right"]::after {
+	left: -7px;
+	top: var(--tail);
+	translate: 0 -50%;
+	rotate: 135deg;
+}
+.wisp-bubble[data-side="top"]::after,
+.wisp-thought[data-side="top"]::after {
+	bottom: -7px;
+	left: var(--tail);
+	translate: -50% 0;
+	rotate: 45deg;
+}
+.wisp-bubble[data-side="bottom"]::after,
+.wisp-thought[data-side="bottom"]::after {
+	top: -7px;
+	left: var(--tail);
+	translate: -50% 0;
+	rotate: -135deg;
+}
+
+.wisp-bubble {
+	display: grid;
+	gap: 6px;
+	width: min(310px, calc(100vw - 24px));
+	padding: 12px 15px;
+	border-radius: 22px;
+	font-size: 14.5px;
+	line-height: 1.45;
+	animation: wisp-pop 320ms var(--theme-ease) both;
+}
+@keyframes wisp-pop {
+	from {
+		opacity: 0;
+		scale: 0.9;
+	}
+}
+
+.wisp-bubble__you {
+	margin: 0;
+	color: var(--theme-muted);
+	font-size: 13px;
+	overflow-wrap: anywhere;
+}
+.wisp-bubble__you::before {
+	content: "“";
+}
+.wisp-bubble__you::after {
+	content: "”";
+}
+.wisp-bubble__you[data-live="true"] {
+	color: var(--theme-accent-text);
+}
+.wisp-bubble__line {
+	margin: 0;
+	max-height: 40vh;
+	overflow-y: auto;
+	overflow-wrap: anywhere;
+	text-wrap: pretty;
+	animation: wisp-line 280ms var(--theme-ease) both;
+}
+@keyframes wisp-line {
+	from {
+		opacity: 0;
+		translate: 0 4px;
+	}
+}
+.wisp-bubble__note {
+	margin: 2px 0 0;
+	font-size: 11.5px;
+	line-height: 1.45;
+	color: var(--theme-muted);
+}
+
+.wisp-bubble__thinking {
+	display: inline-flex;
+	gap: 4px;
+	padding: 4px 0;
+}
+.wisp-bubble__thinking span {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--theme-accent);
+	animation: wisp-think 1.1s ease-in-out infinite;
+}
+.wisp-bubble__thinking span:nth-child(2) {
+	animation-delay: 0.15s;
+}
+.wisp-bubble__thinking span:nth-child(3) {
+	animation-delay: 0.3s;
+}
+@keyframes wisp-think {
+	0%,
+	100% {
+		opacity: 0.3;
+		translate: 0 0;
+	}
+	50% {
+		opacity: 1;
+		translate: 0 -3px;
+	}
+}
+
+/* Listening: a tiny equaliser so it's obvious Wisp is all ears. */
+.wisp-bubble__ears {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	height: 16px;
+}
+.wisp-bubble__ears span {
+	width: 3px;
+	height: 100%;
+	border-radius: 2px;
+	background: var(--theme-accent);
+	transform-origin: 50% 50%;
+	animation: wisp-ears 1.2s ease-in-out infinite;
+}
+.wisp-bubble__ears span:nth-child(2) {
+	animation-delay: -0.9s;
+}
+.wisp-bubble__ears span:nth-child(3) {
+	animation-delay: -0.3s;
+}
+.wisp-bubble__ears span:nth-child(4) {
+	animation-delay: -0.6s;
+}
+.wisp-bubble__ears span:nth-child(5) {
+	animation-delay: -0.15s;
+}
+@keyframes wisp-ears {
+	0%,
+	100% {
+		scale: 1 0.25;
+	}
+	50% {
+		scale: 1 1;
+	}
+}
+
+.wisp-bubble__form {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-top: 4px;
+	padding: 3px 3px 3px 12px;
+	border: 1px solid var(--theme-line);
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--theme-surface-solid) 85%, transparent);
+}
+.wisp-bubble__form:focus-within {
+	border-color: var(--theme-accent);
+	box-shadow: 0 0 0 3px var(--theme-accent-glow);
+}
+.wisp-bubble__input {
+	flex: 1;
+	min-width: 0;
+	height: 30px;
+	border: 0;
+	background: transparent;
+	color: var(--theme-ink);
+	font: inherit;
+	font-size: 16px; /* 16px keeps iOS from zooming on focus */
+	outline: none;
+}
+.wisp-bubble__send {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var(--theme-accent);
+	color: var(--theme-accent-foreground);
+	cursor: pointer;
+	transition:
+		background-color var(--motion-control) var(--theme-ease),
+		opacity var(--motion-control) var(--theme-ease),
+		scale var(--motion-control) var(--theme-ease);
+}
+.wisp-bubble__send:hover {
+	background: color-mix(in srgb, var(--theme-accent) 88%, black);
+}
+.wisp-bubble__send:active {
+	scale: 0.92;
+}
+.wisp-bubble__send:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+.wisp-bubble__send svg {
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.wisp-bubble__send:focus-visible,
+.wisp-thought:focus-visible,
+.wisp-tab:focus-visible {
+	outline: 2px solid var(--theme-focus);
+	outline-offset: 2px;
+}
+
+/* ── Silent thought ─────────────────────────────────────────────────────── */
+
+.wisp-thought {
+	display: block;
+	max-width: min(270px, calc(100vw - 24px));
+	padding: 10px 14px;
+	border-radius: 18px;
+	font: inherit;
+	font-size: 13.5px;
+	line-height: 1.42;
+	text-align: left;
+	cursor: pointer;
+	animation: wisp-pop 420ms var(--theme-ease) both;
+	transition:
+		border-color var(--motion-control) var(--theme-ease),
+		scale var(--motion-control) var(--theme-ease);
+}
+.wisp-thought:hover {
+	border-color: color-mix(in srgb, var(--theme-accent) 55%, var(--theme-glass-border));
+}
+.wisp-thought:active {
+	scale: 0.98;
+}
+.wisp-thought[data-intro="true"] {
+	font-size: 14px;
+}
+
+/* ── Spotlight and sparkles (Wisp showing things) ──────────────────────── */
+
+@property --wisp-spin {
+	syntax: "<angle>";
+	inherits: false;
+	initial-value: 0deg;
+}
+
+/* Turnstile's slot: empty and invisible unless the check ever needs a click. */
+.wisp-turnstile {
+	position: fixed;
+	right: 16px;
+	bottom: 112px;
+	z-index: 61;
+	max-width: calc(100vw - 32px);
+}
+
+.wisp-turnstile:empty {
+	pointer-events: none;
+}
+
+.wisp-spotlight {
+	--wisp-spot-radius: 18px;
+	position: fixed;
+	left: 0;
+	top: 0;
+	z-index: calc(var(--z-dock) - 1);
+	border-radius: var(--wisp-spot-radius);
+	pointer-events: none;
+	opacity: 0;
+	box-shadow:
+		0 0 0 200vmax color-mix(in srgb, var(--theme-paper) 0%, transparent),
+		0 0 36px 4px color-mix(in srgb, var(--theme-accent) 0%, transparent);
+	transition:
+		opacity 500ms var(--theme-ease),
+		box-shadow 700ms var(--theme-ease);
+	will-change: translate, width, height;
+}
+.wisp-spotlight[data-on="true"] {
+	opacity: 1;
+	box-shadow:
+		0 0 0 200vmax color-mix(in srgb, var(--theme-paper) 52%, transparent),
+		0 0 36px 4px color-mix(in srgb, var(--theme-accent) 45%, transparent);
+}
+.wisp-spotlight__ring {
+	position: absolute;
+	inset: 0;
+	padding: 2.5px;
+	border-radius: inherit;
+	background: conic-gradient(
+		from var(--wisp-spin),
+		var(--theme-accent),
+		color-mix(in srgb, var(--theme-accent) 30%, white),
+		transparent 40%,
+		var(--theme-accent) 60%,
+		#ffd36e 75%,
+		var(--theme-accent)
+	);
+	-webkit-mask:
+		linear-gradient(#000 0 0) content-box,
+		linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask:
+		linear-gradient(#000 0 0) content-box exclude,
+		linear-gradient(#000 0 0);
+	animation: wisp-spin 2.4s linear infinite;
+}
+@keyframes wisp-spin {
+	to {
+		--wisp-spin: 360deg;
+	}
+}
+
+.wisp-sparkles {
+	position: fixed;
+	inset: 0;
+	width: 100vw;
+	height: 100vh;
+	z-index: calc(var(--z-dock) + 3);
+	pointer-events: none;
+}
+
+/* ── Hidden ─────────────────────────────────────────────────────────────── */
+
+.wisp-tab {
+	position: fixed;
+	right: 0;
+	bottom: calc(var(--dock-space-bottom) + 8px);
+	z-index: calc(var(--z-dock) + 1);
+	display: grid;
+	place-items: center;
+	width: 26px;
+	height: 44px;
+	padding: 0;
+	border: 1px solid var(--theme-glass-border);
+	border-right: 0;
+	border-radius: 14px 0 0 14px;
+	background: var(--theme-surface-solid);
+	box-shadow: 0 6px 18px var(--theme-shadow);
+	cursor: pointer;
+}
+@media (min-width: 768px) {
+	.wisp-tab {
+		bottom: 24px;
+	}
+}
+.wisp-tab__light {
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: radial-gradient(circle at 35% 30%, white, #8fb8ff 45%, #d4a8ff);
+	box-shadow: 0 0 10px #8fb8ff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wisp-bubble,
+	.wisp-thought,
+	.wisp-bubble__line {
+		animation: none;
+	}
+	.wisp__zzz span,
+	.wisp-bubble__thinking span,
+	.wisp-bubble__ears span,
+	.wisp-spotlight__ring {
+		animation: none;
+	}
+	.wisp__zzz span:first-child {
+		opacity: 1;
+	}
+	.wisp-bubble__thinking span {
+		opacity: 0.6;
+	}
+	.wisp-bubble__ears span {
+		scale: 1 0.6;
+	}
+	.wisp-spotlight {
+		transition: none;
+	}
+}
+
+@media print {
+	.wisp,
+	.wisp-bubble,
+	.wisp-thought,
+	.wisp-tab,
+	.wisp-spotlight,
+	.wisp-sparkles {
+		display: none !important;
+	}
+}

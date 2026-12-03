@@ -331,6 +331,14 @@ export function SectionIcon({ id, ...props }: IconProps & { id: string }) {
 					<path d="M12.75 6.25a3 3 0 0 1 1 5l-1.5 1.5a3 3 0 0 1-4.25 0" />
 				</Icon>
 			);
+		case "wisp":
+			return (
+				<Icon {...props}>
+					<path d="M10 4.75c2.9 0 5 2.2 5 5 0 3.3-2.6 5.5-5 5.5s-5-2.2-5-5.5c0-2.8 2.1-5 5-5Z" />
+					<path d="M8.25 9.25v.5M11.75 9.25v.5" />
+					<path d="M15.75 4.25v1.5M15 5h1.5" />
+				</Icon>
+			);
 		default:
 			return (
 				<Icon {...props}>

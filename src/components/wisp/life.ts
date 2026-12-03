@@ -1,0 +1,1404 @@
+import {
+	Spring,
+	approach,
+	blinkLid,
+	clamp,
+	exponential,
+	mix,
+	nextBlink,
+	nextGlance,
+	wander,
+} from "../../lib/wisp/motion";
+import {
+	hexToRgb,
+	palettesFor,
+	type Palette,
+	type PaletteKey,
+	type Rgb,
+} from "../../lib/wisp/palette";
+import type { WispMood } from "../../lib/wisp/protocol";
+import type { WispClientSettings } from "../../lib/wisp/settings";
+import type { LifeReaction } from "../../lib/wisp/sound-gate";
+import { accentOptions } from "../AccentSwitcher";
+import {
+	OBSTACLE_WEIGHTS,
+	choosePerch,
+	perchCost,
+	type Obstacle,
+	type PerchMode,
+	type Point,
+	type Rect,
+} from "../../lib/wisp/spatial";
+import { createRenderer, type Renderer, type WispUniforms } from "./renderer";
+import type { WispPhase } from "./session";
+
+/**
+ * The life engine. Every frame it advances springs and drives, chooses what
+ * Wisp is doing, and writes one transform plus shader uniforms. Nothing here
+ * goes through React.
+ *
+ * Layers, bottom to top:
+ * - Body physics: position springs that chase a moving "carrot" along a curved
+ *   flight path, squash and stretch from velocity, lean into motion.
+ * - Autonomic: breath, Poisson blinks, saccadic gaze with dwell times.
+ * - Drives: energy (falls when ignored, rises with play), boredom (rises while
+ *   perched), curiosity (new section, pointer nearby).
+ * - Behaviours chosen from the drives: relocate, look around, hop, spin,
+ *   stretch, nap, peek from an edge, approach.
+ * - Reactions that interrupt: hover, petting, drag and toss, startle, scroll
+ *   jostle, waking up.
+ * - Conversation: settles in a spot with room for captions and faces the visitor.
+ */
+
+/** Cobalt, the site's default accent, until the theme is read. */
+const DEFAULT_ACCENT = hexToRgb("#4c9aff");
+
+interface Expression {
+	open: number;
+	happy: number;
+	surprise: number;
+	smile: number;
+	energy: number;
+	swirl: number;
+	wobble: number;
+}
+
+const EXPRESSIONS: Record<WispMood, Expression> = {
+	neutral: { open: 1, happy: 0, surprise: 0, smile: 0.3, energy: 0.55, swirl: 0.15, wobble: 0.5 },
+	happy: { open: 1, happy: 0.85, surprise: 0, smile: 0.9, energy: 0.85, swirl: 0.3, wobble: 0.9 },
+	laugh: { open: 1, happy: 1, surprise: 0, smile: 1, energy: 1, swirl: 0.5, wobble: 1.4 },
+	curious: {
+		open: 1,
+		happy: 0,
+		surprise: 0.35,
+		smile: 0.35,
+		energy: 0.75,
+		swirl: 0.25,
+		wobble: 0.6,
+	},
+	thinking: { open: 0.82, happy: 0, surprise: 0, smile: 0.1, energy: 0.7, swirl: 1, wobble: 0.5 },
+	surprised: { open: 1, happy: 0, surprise: 1, smile: 0, energy: 0.9, swirl: 0.3, wobble: 1 },
+	shy: { open: 0.85, happy: 0.55, surprise: 0, smile: 0.5, energy: 0.5, swirl: 0.15, wobble: 0.5 },
+	proud: {
+		open: 0.95,
+		happy: 0.35,
+		surprise: 0,
+		smile: 0.85,
+		energy: 0.85,
+		swirl: 0.3,
+		wobble: 0.6,
+	},
+	sleepy: { open: 0.3, happy: 0, surprise: 0, smile: 0.1, energy: 0.2, swirl: 0.05, wobble: 0.3 },
+	sad: { open: 0.8, happy: 0, surprise: 0, smile: 0, energy: 0.35, swirl: 0.1, wobble: 0.3 },
+};
+
+type Behaviour =
+	| { kind: "enter" }
+	| { kind: "settle"; until: number }
+	| {
+			kind: "flight";
+			from: Point;
+			ctrl: Point;
+			to: Point;
+			start: number;
+			duration: number;
+	  }
+	| { kind: "look"; until: number }
+	| { kind: "hop"; until: number }
+	| { kind: "spin"; until: number }
+	| { kind: "stretch"; start: number }
+	| { kind: "nap" }
+	| { kind: "drag"; grab: Point }
+	| { kind: "thrown"; vx: number; vy: number }
+	| { kind: "dizzy"; until: number }
+	| { kind: "stage" }
+	| {
+			kind: "orbit";
+			center: Point;
+			rx: number;
+			ry: number;
+			a0: number;
+			r0: number;
+			dir: number;
+			start: number;
+			duration: number;
+			focus: Rect;
+			resolve: () => void;
+	  };
+
+export interface LifeElements {
+	root: HTMLElement;
+	glass: HTMLElement;
+	canvas: HTMLCanvasElement;
+	button: HTMLElement;
+	zzz: HTMLElement;
+}
+
+export interface LifeHooks {
+	phase: () => WispPhase;
+	mood: () => WispMood;
+	outputLevel: () => number;
+	inputLevel: () => number;
+	/** A calm moment to offer something. Return true if an offer was shown. */
+	onOfferMoment?: (section: string | undefined) => boolean;
+	/**
+	 * A reaction the body just made (hover, petting, a toss…). The session
+	 * voices it with a matching sound at the same moment as the expression.
+	 */
+	onReact?: (reaction: LifeReaction) => void;
+	/** Press and hold on Wisp: the visitor wants it gone for now. */
+	onLongPress?: () => void;
+}
+
+/** Look and temperament from the CMS (`wisp.appearance`, `wisp.motion`). */
+export type LifeOptions = Pick<WispClientSettings, "appearance" | "motion">;
+
+const DEFAULT_LIFE_OPTIONS: LifeOptions = {
+	appearance: { color: "accent", size: "medium" },
+	motion: { energy: "lively", roam: true, celebrations: true },
+};
+
+const SIZE_SCALE = { small: 0.84, medium: 1, large: 1.16 } as const;
+/** Scales playful extras (hops, spins, bob) without changing who Wisp is. */
+const ENERGY_BIAS = { calm: 0.55, lively: 1, bouncy: 1.5 } as const;
+/** A second pet within this many seconds turns giggles into a purr. */
+const PURR_WINDOW_S = 4;
+
+const random = Math.random;
+const SECTION_SELECTOR = "main section[id], main [data-wisp-section]";
+const OBSTACLE_SELECTOR =
+	"h1,h2,h3,h4,p,li,blockquote,pre,figure,img,video,canvas,table,button,a,input,textarea,select,label,[role=button],nav,header";
+
+export class WispLife {
+	#el: LifeElements;
+	#hooks: LifeHooks;
+	#renderer: Renderer | undefined;
+	#size = 150;
+	#dpr = 1;
+	#raf = 0;
+	#lastRender = 0;
+	#time = random() * 100;
+	#disposed = false;
+	#reduced = false;
+	#lowPower = false;
+	#dark = 0;
+	#accent: Rgb = DEFAULT_ACCENT;
+	#palettes: Record<PaletteKey, Palette> = palettesFor(DEFAULT_ACCENT);
+
+	#x = new Spring(0, 26, 8.5);
+	#y = new Spring(0, 26, 8.5);
+	#carrot: Point = { x: 0, y: 0 };
+	#driftX = new Spring(0, 70, 9);
+	#driftY = new Spring(0, 70, 9);
+	#squash = new Spring(1, 260, 11);
+	#tilt = new Spring(0, 90, 10);
+	#spin = new Spring(0, 40, 9);
+	#gazeX = new Spring(0, 900, 48);
+	#gazeY = new Spring(0, 900, 48);
+	#wobble = new Spring(0.5, 30, 6);
+
+	#expr: Expression = { ...EXPRESSIONS.neutral };
+	#colorA: Rgb = [...this.#palettes.rest.a];
+	#colorB: Rgb = [...this.#palettes.rest.b];
+	#mouth = 0;
+	#listen = 0;
+	#inLevel = 0;
+	#level = 0;
+	#sleep = 0;
+	#glintStart = -10;
+
+	#behaviour: Behaviour = { kind: "enter" };
+	#transientMood: { mood: WispMood; until: number } | undefined;
+	#blinkAt = 0;
+	#blinkStart = -10;
+	#doubleBlink = false;
+	#glanceAt = 0;
+	#look: Point | "visitor" = "visitor";
+	#energy = 0.8;
+	#boredom = 0;
+	#lastActivity = 0;
+	#lastApproach = -100;
+	#lastOfferCheck = 0;
+	#mountedAt = 0;
+
+	#pointer: Point | undefined;
+	#pointerV: Point = { x: 0, y: 0 };
+	#pointerAt = 0;
+	#hovering = false;
+	#strokes: { dir: number; count: number; since: number } = { dir: 0, count: 0, since: 0 };
+	#press: { start: Point; at: number; id: number } | undefined;
+	#longPress: ReturnType<typeof setTimeout> | undefined;
+	#suppressClick = false;
+
+	#scrollY = 0;
+	#scrollSpeed = 0;
+	#scrollAt = -100;
+	#readingUntil = 0;
+	#recheckAt = 0;
+	#section: string | undefined;
+	#observer: IntersectionObserver | undefined;
+	#themeObserver: MutationObserver | undefined;
+	#bubble: HTMLElement | undefined;
+	#bubbleSide = "";
+	#stage: Point | undefined;
+	#cleanup: (() => void)[] = [];
+	#options: LifeOptions;
+	#lastPet = -100;
+
+	constructor(
+		elements: LifeElements,
+		hooks: LifeHooks,
+		options: LifeOptions = DEFAULT_LIFE_OPTIONS,
+	) {
+		this.#el = elements;
+		this.#hooks = hooks;
+		this.#options = options;
+		this.#renderer = createRenderer(elements.canvas);
+		elements.root.dataset.renderer = this.#renderer ? "webgl" : "css";
+		// GPU resets: fall back to CSS while lost, rebuild the shader when restored.
+		const restored = () => {
+			this.#renderer?.dispose();
+			this.#renderer = createRenderer(elements.canvas);
+			this.#renderer?.resize(this.#size, this.#dpr);
+			elements.root.dataset.renderer = this.#renderer ? "webgl" : "css";
+		};
+		const lost = () => {
+			elements.root.dataset.renderer = "css";
+		};
+		elements.canvas.addEventListener("webglcontextrestored", restored);
+		elements.canvas.addEventListener("webglcontextlost", lost);
+		this.#cleanup.push(() => {
+			elements.canvas.removeEventListener("webglcontextrestored", restored);
+			elements.canvas.removeEventListener("webglcontextlost", lost);
+		});
+		this.#lowPower =
+			(navigator.hardwareConcurrency ?? 8) <= 4 ||
+			!!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+		this.#readTheme();
+		this.#bindInputs();
+		this.#resize();
+		const now = performance.now() / 1000;
+		this.#mountedAt = now;
+		this.#lastActivity = now;
+		this.#blinkAt = now + 1.5;
+		this.#scrollY = window.scrollY;
+		// Enter from beyond the right edge, low, and drift in.
+		const start = { x: window.innerWidth + this.#size * 0.4, y: window.innerHeight * 0.72 };
+		this.#x.value = start.x;
+		this.#y.value = start.y;
+		this.#carrot = { ...start };
+		this.#x.target = start.x;
+		this.#y.target = start.y;
+		if (this.#reduced) this.#placeStill();
+		else this.#flyTo(this.#options.motion.roam ? this.#pickPerch("wander") : this.#corner(), 2.2);
+		this.#raf = requestAnimationFrame(this.#frame);
+		if (import.meta.env.DEV) (window as unknown as { __wisp?: WispLife }).__wisp = this;
+	}
+
+	/** Development aid: current physics and expression state. */
+	debug() {
+		return {
+			behaviour: this.#behaviour.kind,
+			squash: this.#squash.value,
+			energy: this.#energy,
+			expr: { ...this.#expr },
+			reading: this.#reading(this.#now()),
+			section: this.#section,
+		};
+	}
+
+	get size() {
+		return this.#size;
+	}
+
+	/** Centre of Wisp's body in viewport pixels. */
+	get position(): Point {
+		return { x: this.#x.value + this.#driftX.value, y: this.#y.value + this.#driftY.value };
+	}
+
+	get section() {
+		return this.#section;
+	}
+
+	setBubble(element: HTMLElement | null) {
+		this.#bubble = element ?? undefined;
+		this.#bubbleSide = "";
+	}
+
+	/** True once after a drag ended, so the click that follows does not open the bubble. */
+	consumeClickSuppression(): boolean {
+		const value = this.#suppressClick;
+		this.#suppressClick = false;
+		return value;
+	}
+
+	/** Brief reaction layered over the current mood. */
+	react(mood: WispMood, seconds = 1.4) {
+		this.#transientMood = { mood, until: this.#now() + seconds };
+		this.#wobble.kick(mood === "laugh" || mood === "surprised" ? 6 : 3);
+		if (mood === "happy" || mood === "laugh" || mood === "proud") this.glint();
+	}
+
+	glint() {
+		this.#glintStart = this.#now();
+	}
+
+	/** A little "hello!" hop. */
+	greet() {
+		this.#wake();
+		this.react("happy", 2.2);
+		this.#hooks.onReact?.("greet");
+		if (this.#reduced) return;
+		this.#driftY.kick(-240);
+		this.#squash.kick(-3);
+		this.#wobble.kick(5);
+	}
+
+	/** A happy spin with a bounce, for celebrations and tricks. */
+	celebrate() {
+		this.#wake();
+		this.react("laugh", 2);
+		this.#hooks.onReact?.("celebrate");
+		if (this.#reduced) return;
+		this.#spin.target += Math.PI * 2 * (random() < 0.5 ? 1 : -1);
+		this.#squash.kick(-3.5);
+		this.#driftY.kick(-320);
+	}
+
+	/**
+	 * Fly a loop around something on screen, eyes on it, then perch beside it.
+	 * Resolves when the loop is done (at once under reduced motion).
+	 */
+	showcase(rect: Rect): Promise<void> {
+		this.#wake();
+		this.attend(rect);
+		const vw = window.innerWidth;
+		const vh = window.innerHeight;
+		const left = clamp(rect.x, 0, vw);
+		const right = clamp(rect.x + rect.w, 0, vw);
+		const top = clamp(rect.y, 0, vh);
+		const bottom = clamp(rect.y + rect.h, 0, vh);
+		const focus = { x: left, y: top, w: Math.max(1, right - left), h: Math.max(1, bottom - top) };
+		if (this.#reduced) return Promise.resolve();
+		const center = { x: (left + right) / 2, y: (top + bottom) / 2 };
+		const margin = this.#size * 0.28;
+		const rx = clamp((right - left) / 2 + margin, 70, vw / 2 - this.#size * 0.22);
+		const ry = clamp((bottom - top) / 2 + margin, 60, vh / 2 - this.#size * 0.22);
+		const here = this.position;
+		const a0 = Math.atan2((here.y - center.y) / ry, (here.x - center.x) / rx);
+		const r0 = Math.hypot((here.x - center.x) / rx, (here.y - center.y) / ry);
+		const now = this.#now();
+		if (this.#behaviour.kind === "orbit") this.#behaviour.resolve();
+		return new Promise((resolve) => {
+			this.#behaviour = {
+				kind: "orbit",
+				center,
+				rx,
+				ry,
+				a0,
+				r0,
+				dir: random() < 0.5 ? 1 : -1,
+				start: now,
+				duration: clamp(1.4 + (rx + ry) / 900, 1.5, 2.3),
+				focus,
+				resolve,
+			};
+			this.#x.stiffness = this.#y.stiffness = 110;
+			this.#x.damping = this.#y.damping = 17;
+			this.#transientMood = { mood: "happy", until: now + 2.4 };
+			this.#look = center;
+			this.#glanceAt = now + 3;
+			this.#squash.kick(-2.2);
+		});
+	}
+
+	/** Look at and drift towards something Wisp is pointing to (after an action). */
+	attend(rect: Rect) {
+		if (this.#reduced) return;
+		this.#look = { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
+		this.#glanceAt = this.#now() + 2.5;
+		this.glint();
+	}
+
+	/** Conversation opened or closed: move to the stage, or go back to wandering. */
+	refreshStage() {
+		const talking = this.#hooks.phase() !== "closed";
+		if (talking) {
+			this.#wake();
+			if (!this.#stage || this.#behaviour.kind !== "stage") {
+				this.#stage = this.#reduced ? this.position : this.#pickPerch("talking");
+				if (!this.#reduced) this.#flyTo(this.#stage, 0.9);
+				else this.#behaviour = { kind: "stage" };
+			}
+		} else if (this.#stage) {
+			this.#stage = undefined;
+			if (this.#reduced) this.#placeStill();
+			else this.#behaviour = { kind: "settle", until: this.#now() + 3 };
+		}
+	}
+
+	dispose() {
+		this.#disposed = true;
+		clearTimeout(this.#longPress);
+		if (this.#behaviour.kind === "orbit") this.#behaviour.resolve();
+		cancelAnimationFrame(this.#raf);
+		this.#observer?.disconnect();
+		this.#themeObserver?.disconnect();
+		for (const fn of this.#cleanup) fn();
+		this.#renderer?.dispose();
+	}
+
+	#now() {
+		return performance.now() / 1000;
+	}
+
+	// ── Inputs ──────────────────────────────────────────────────────────────
+
+	#bindInputs() {
+		const on = <K extends keyof WindowEventMap>(
+			type: K,
+			fn: (event: WindowEventMap[K]) => void,
+			target: Window | Document = window,
+		) => {
+			target.addEventListener(type, fn as EventListener, { passive: true });
+			this.#cleanup.push(() => target.removeEventListener(type, fn as EventListener));
+		};
+		on("pointermove", (e) => this.#onPointerMove(e));
+		on("scroll", () => this.#onScroll());
+		on("keydown", () => this.#activity());
+		on("resize", () => this.#resize());
+		on("pointerdown", () => this.#activity());
+		document.addEventListener("visibilitychange", this.#onVisibility);
+		this.#cleanup.push(() => document.removeEventListener("visibilitychange", this.#onVisibility));
+
+		const button = this.#el.button;
+		const down = (e: PointerEvent) => this.#onPress(e);
+		const up = (e: PointerEvent) => this.#onRelease(e);
+		const enter = (e: Event) => {
+			const wasHovering = this.#hovering;
+			this.#hovering = true;
+			this.#wake();
+			// A mouse arriving gets a little hello; touch is about to tap, focus is not a visit.
+			if (
+				!wasHovering &&
+				e instanceof PointerEvent &&
+				e.pointerType !== "touch" &&
+				this.#behaviour.kind !== "drag"
+			) {
+				this.#squash.kick(-1.4);
+				this.glint();
+				this.#hooks.onReact?.("hover");
+			}
+		};
+		const leave = () => {
+			this.#hovering = false;
+			this.#strokes.count = 0;
+		};
+		button.addEventListener("pointerdown", down);
+		button.addEventListener("pointerup", up);
+		button.addEventListener("pointercancel", up);
+		button.addEventListener("pointerenter", enter);
+		button.addEventListener("pointerleave", leave);
+		button.addEventListener("focus", enter);
+		button.addEventListener("blur", leave);
+		this.#cleanup.push(() => {
+			button.removeEventListener("pointerdown", down);
+			button.removeEventListener("pointerup", up);
+			button.removeEventListener("pointercancel", up);
+			button.removeEventListener("pointerenter", enter);
+			button.removeEventListener("pointerleave", leave);
+			button.removeEventListener("focus", enter);
+			button.removeEventListener("blur", leave);
+		});
+
+		const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+		const onMotion = () => {
+			this.#reduced = motion.matches;
+			if (this.#reduced) this.#placeStill();
+		};
+		this.#reduced = motion.matches;
+		motion.addEventListener("change", onMotion);
+		this.#cleanup.push(() => motion.removeEventListener("change", onMotion));
+
+		this.#themeObserver = new MutationObserver(() => this.#readTheme());
+		this.#themeObserver.observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: ["data-theme-resolved", "data-accent", "class", "style"],
+		});
+
+		this.#observer = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (entry.isIntersecting) {
+						const id = (entry.target as HTMLElement).dataset.wispSection || entry.target.id;
+						if (id !== this.#section) {
+							this.#section = id;
+							this.#boredom += 0.25;
+						}
+					}
+				}
+			},
+			{ rootMargin: "-45% 0px -45% 0px" },
+		);
+		this.observeSections();
+	}
+
+	/** Re-scan sections after client-side navigation. */
+	observeSections() {
+		if (!this.#observer) return;
+		this.#observer.disconnect();
+		this.#section = undefined;
+		for (const el of document.querySelectorAll(SECTION_SELECTOR)) this.#observer.observe(el);
+		// The new page has new content under Wisp; look again once it has laid out.
+		this.#recheckAt = this.#now() + 0.6;
+	}
+
+	#onVisibility = () => {
+		if (document.hidden) {
+			cancelAnimationFrame(this.#raf);
+			this.#raf = 0;
+		} else if (!this.#raf && !this.#disposed) {
+			this.#raf = requestAnimationFrame(this.#frame);
+		}
+	};
+
+	#readTheme() {
+		const root = document.documentElement;
+		this.#dark = root.dataset.themeResolved === "dark" ? 1 : 0;
+		const fixed = accentOptions.find((option) => option.id === this.#options.appearance.color);
+		const accent = fixed
+			? this.#dark
+				? fixed.darkColor
+				: fixed.color
+			: getComputedStyle(root).getPropertyValue("--theme-accent").trim();
+		if (/^#[0-9a-f]{3,8}$/i.test(accent)) {
+			this.#accent = hexToRgb(accent);
+			this.#palettes = palettesFor(this.#accent);
+		}
+	}
+
+	#resize() {
+		const small = window.innerWidth < 640;
+		this.#size = Math.round((small ? 124 : 150) * SIZE_SCALE[this.#options.appearance.size]);
+		this.#dpr = Math.min(window.devicePixelRatio || 1, this.#lowPower ? 1.5 : 2);
+		const { root, canvas } = this.#el;
+		root.style.width = `${this.#size}px`;
+		root.style.height = `${this.#size}px`;
+		canvas.style.width = `${this.#size}px`;
+		canvas.style.height = `${this.#size}px`;
+		this.#renderer?.resize(this.#size, this.#dpr);
+		this.#recheckAt = this.#now() + 0.4;
+		if (this.#stage) this.#stage = undefined;
+		if (this.#hooks.phase() !== "closed") this.refreshStage();
+		else if (this.#reduced) this.#placeStill();
+	}
+
+	#activity() {
+		const now = this.#now();
+		const wasNapping = this.#behaviour.kind === "nap";
+		this.#lastActivity = now;
+		if (wasNapping) this.#wake();
+	}
+
+	#wake() {
+		this.#lastActivity = this.#now();
+		if (this.#behaviour.kind === "nap") {
+			this.#energy = 0.75;
+			this.#blinkStart = this.#now();
+			this.#behaviour = { kind: "stretch", start: this.#now() };
+			this.#hooks.onReact?.("wake");
+		}
+		this.#energy = Math.max(this.#energy, 0.7);
+	}
+
+	#onPointerMove(e: PointerEvent) {
+		const now = this.#now();
+		const point = { x: e.clientX, y: e.clientY };
+		if (this.#pointer) {
+			const dt = Math.max(0.008, now - this.#pointerAt);
+			const vx = (point.x - this.#pointer.x) / dt;
+			const vy = (point.y - this.#pointer.y) / dt;
+			this.#pointerV = { x: mix(this.#pointerV.x, vx, 0.4), y: mix(this.#pointerV.y, vy, 0.4) };
+			if (this.#hovering && e.pointerType === "mouse")
+				this.#trackStroke(point.x - this.#pointer.x, now);
+		}
+		this.#pointer = point;
+		this.#pointerAt = now;
+		this.#activity();
+
+		if (this.#behaviour.kind === "drag") {
+			this.#x.target = point.x;
+			this.#y.target = point.y;
+			return;
+		}
+		// Startle when something rushes at Wisp.
+		const body = this.position;
+		const dx = body.x - point.x;
+		const dy = body.y - point.y;
+		const distance = Math.hypot(dx, dy);
+		const approachSpeed = (this.#pointerV.x * dx + this.#pointerV.y * dy) / Math.max(1, distance);
+		if (distance < this.#size * 1.1 && approachSpeed > 2400 && !this.#hovering && !this.#reduced) {
+			this.react("surprised", 0.7);
+			this.#hooks.onReact?.("startle");
+			this.#driftX.kick((dx / distance) * 260);
+			this.#driftY.kick((dy / distance) * 260);
+		}
+	}
+
+	#trackStroke(dx: number, now: number) {
+		if (Math.abs(dx) < 2) return;
+		const dir = Math.sign(dx);
+		const strokes = this.#strokes;
+		if (now - strokes.since > 1.4) {
+			strokes.count = 0;
+			strokes.since = now;
+		}
+		if (strokes.dir && dir !== strokes.dir) strokes.count++;
+		strokes.dir = dir;
+		if (strokes.count >= 4) {
+			strokes.count = 0;
+			strokes.since = now;
+			// Keep stroking and the giggles melt into a purr, eyes soft.
+			const purring = now - this.#lastPet < PURR_WINDOW_S;
+			this.#lastPet = now;
+			if (purring) {
+				this.react("happy", 2.4);
+				this.#squash.kick(-1.2);
+				this.#hooks.onReact?.("purr");
+			} else {
+				this.react("laugh", 1.8);
+				this.#squash.kick(-2.5);
+				this.#hooks.onReact?.("pet");
+			}
+		}
+	}
+
+	#onPress(e: PointerEvent) {
+		if (e.button !== 0) return;
+		this.#press = { start: { x: e.clientX, y: e.clientY }, at: this.#now(), id: e.pointerId };
+		this.#squash.kick(-3);
+		this.#wake();
+		clearTimeout(this.#longPress);
+		this.#longPress = setTimeout(() => {
+			if (!this.#press || this.#behaviour.kind === "drag") return;
+			this.#press = undefined;
+			this.#suppressClick = true;
+			this.#hooks.onLongPress?.();
+		}, 700);
+		const move = (ev: PointerEvent) => {
+			if (!this.#press || ev.pointerId !== this.#press.id) return;
+			const moved = Math.hypot(ev.clientX - this.#press.start.x, ev.clientY - this.#press.start.y);
+			if (moved > 8 && this.#behaviour.kind !== "drag" && !this.#reduced) {
+				clearTimeout(this.#longPress);
+				this.#behaviour = { kind: "drag", grab: { x: ev.clientX, y: ev.clientY } };
+				this.#x.stiffness = this.#y.stiffness = 220;
+				this.#x.damping = this.#y.damping = 20;
+				this.#transientMood = { mood: "surprised", until: this.#now() + 0.5 };
+				this.#hooks.onReact?.("grab");
+				try {
+					this.#el.button.setPointerCapture(ev.pointerId);
+				} catch {
+					// Capture is best effort.
+				}
+			}
+		};
+		window.addEventListener("pointermove", move, { passive: true });
+		const done = () => {
+			window.removeEventListener("pointermove", move);
+			window.removeEventListener("pointerup", done);
+			window.removeEventListener("pointercancel", done);
+		};
+		window.addEventListener("pointerup", done);
+		window.addEventListener("pointercancel", done);
+	}
+
+	#onRelease(_e: PointerEvent) {
+		this.#press = undefined;
+		clearTimeout(this.#longPress);
+		if (this.#behaviour.kind !== "drag") return;
+		this.#suppressClick = true;
+		this.#x.stiffness = this.#y.stiffness = 26;
+		this.#x.damping = this.#y.damping = 8.5;
+		const vx = clamp(this.#pointerV.x, -2600, 2600);
+		const vy = clamp(this.#pointerV.y, -2600, 2600);
+		if (Math.hypot(vx, vy) > 300) {
+			this.#behaviour = { kind: "thrown", vx, vy };
+			this.#transientMood = { mood: "laugh", until: this.#now() + 1.2 };
+			this.#hooks.onReact?.("throw");
+		} else {
+			this.#carrot = { x: this.#x.value, y: this.#y.value };
+			this.#behaviour = { kind: "settle", until: this.#now() + 4 };
+			if (this.#stage) this.#stage = { x: this.#x.value, y: this.#y.value };
+		}
+	}
+
+	#onScroll() {
+		const now = this.#now();
+		const y = window.scrollY;
+		const dy = y - this.#scrollY;
+		this.#scrollY = y;
+		const dt = Math.max(0.016, now - this.#scrollAt);
+		this.#scrollAt = now;
+		const speed = Math.abs(dy) / dt;
+		this.#scrollSpeed = mix(this.#scrollSpeed, speed, 0.3);
+		this.#activity();
+		if (this.#scrollSpeed > 20 && this.#scrollSpeed < 1800) this.#readingUntil = now + 5;
+		if (!this.#reduced && this.#behaviour.kind !== "drag") {
+			// Buoyed by the page: carried a little with the content, then springs back.
+			this.#driftY.kick(clamp(-dy * 5, -900, 900));
+			this.#squash.kick(clamp(Math.abs(dy) * 0.05, 0, 2.5));
+		}
+		this.#recheckAt = now + 0.45;
+	}
+
+	// ── Space ───────────────────────────────────────────────────────────────
+
+	#obstacles(): Obstacle[] {
+		const vw = window.innerWidth;
+		const vh = window.innerHeight;
+		const out: Obstacle[] = [];
+		const own = [this.#el.root, this.#bubble].filter(Boolean) as HTMLElement[];
+		for (const el of document.querySelectorAll<HTMLElement>(OBSTACLE_SELECTOR)) {
+			if (own.some((o) => o.contains(el))) continue;
+			const r = el.getBoundingClientRect();
+			if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) {
+				continue;
+			}
+			if (r.width * r.height > vw * vh * 0.7) continue;
+			const tag = el.tagName;
+			const weight =
+				tag === "NAV" || tag === "HEADER"
+					? OBSTACLE_WEIGHTS.chrome
+					: /^(A|BUTTON|INPUT|TEXTAREA|SELECT|LABEL)$/.test(tag) ||
+						  el.getAttribute("role") === "button"
+						? OBSTACLE_WEIGHTS.control
+						: /^(IMG|VIDEO|CANVAS|FIGURE|TABLE)$/.test(tag)
+							? OBSTACLE_WEIGHTS.media
+							: OBSTACLE_WEIGHTS.text;
+			out.push({ x: r.left, y: r.top, w: r.width, h: r.height, weight });
+			if (out.length > 320) break;
+		}
+		return out;
+	}
+
+	#perchInput(mode: PerchMode, focus?: Rect) {
+		const body = this.#size * 0.46;
+		return {
+			viewport: { w: window.innerWidth, h: window.innerHeight },
+			size: body,
+			obstacles: this.#obstacles(),
+			current: { x: this.#x.target, y: this.#y.target },
+			...(this.#pointer ? { pointer: this.#pointer } : {}),
+			...(focus ? { focus } : {}),
+			mode,
+			// The dock sits at the top on wide screens and at the bottom on phones.
+			insets:
+				window.innerWidth < 768
+					? { top: 8, right: 4, bottom: 92, left: 4 }
+					: { top: 76, right: 4, bottom: 8, left: 4 },
+			random,
+		};
+	}
+
+	#pickPerch(mode: PerchMode, focus?: Rect): Point {
+		return choosePerch(this.#perchInput(mode, focus));
+	}
+
+	/** The home corner: bottom right, clear of the phone's thumb zone. */
+	#corner(): Point {
+		const vw = window.innerWidth;
+		const vh = window.innerHeight;
+		return { x: vw - this.#size * 0.42, y: vh - this.#size * (vw < 640 ? 1.05 : 0.5) };
+	}
+
+	#placeStill() {
+		const vw = window.innerWidth;
+		const vh = window.innerHeight;
+		const narrow = vw < 640;
+		const spot = { x: vw - this.#size * 0.42, y: vh - this.#size * (narrow ? 1.05 : 0.5) };
+		this.#x.value = this.#x.target = this.#carrot.x = spot.x;
+		this.#y.value = this.#y.target = this.#carrot.y = spot.y;
+		this.#x.velocity = this.#y.velocity = 0;
+		this.#behaviour =
+			this.#hooks.phase() !== "closed" ? { kind: "stage" } : { kind: "settle", until: Infinity };
+	}
+
+	#flyTo(to: Point, duration?: number) {
+		const from = { x: this.#x.value, y: this.#y.value };
+		const dx = to.x - from.x;
+		const dy = to.y - from.y;
+		const distance = Math.hypot(dx, dy);
+		// Curve the path: sideways bow plus a little lift, like a moth rather than a cursor.
+		const bow = (random() - 0.5) * 0.6 * distance;
+		const ctrl = {
+			x: from.x + dx / 2 + (-dy / Math.max(1, distance)) * bow,
+			y: from.y + dy / 2 + (dx / Math.max(1, distance)) * bow - Math.min(90, distance * 0.18),
+		};
+		const time = duration ?? clamp(0.7 + distance / (520 + this.#energy * 420), 0.8, 2.8);
+		this.#squash.kick(-2.2); // anticipation
+		this.#behaviour = {
+			kind: "flight",
+			from,
+			ctrl,
+			to,
+			start: this.#now() + 0.12,
+			duration: time,
+		};
+		this.#boredom = 0;
+	}
+
+	// ── Behaviour ───────────────────────────────────────────────────────────
+
+	#reading(now: number) {
+		return now < this.#readingUntil;
+	}
+
+	#chooseNext(now: number) {
+		const reading = this.#reading(now);
+		const visitorIdle = now - this.#lastActivity;
+		if (this.#energy < 0.22) {
+			this.#behaviour = { kind: "nap" };
+			return;
+		}
+		if (
+			now - this.#lastOfferCheck > 6 &&
+			!reading &&
+			visitorIdle > 2.2 &&
+			now - this.#mountedAt > 9
+		) {
+			this.#lastOfferCheck = now;
+			if (this.#hooks.onOfferMoment?.(this.#section)) {
+				this.#transientMood = { mood: "curious", until: now + 6 };
+				this.glint();
+				this.#behaviour = { kind: "settle", until: now + 8 };
+				return;
+			}
+		}
+		const roam = this.#options.motion.roam;
+		if (reading && roam) {
+			const here = perchCost(this.#perchInput("reading"), { x: this.#x.target, y: this.#y.target });
+			if (here > 0.9) this.#flyTo(this.#pickPerch("reading"));
+			else this.#behaviour = { kind: "settle", until: now + exponential(6, 3, 14, random) };
+			return;
+		}
+		const pointerFresh = this.#pointer && now - this.#pointerAt < 2.5;
+		const bias = ENERGY_BIAS[this.#options.motion.energy];
+		const options: [number, () => void][] = [
+			[roam ? 0.9 + this.#boredom : 0, () => this.#flyTo(this.#pickPerch("wander"))],
+			[0.8, () => (this.#behaviour = { kind: "look", until: now + 2.4 })],
+			[0.45 * this.#energy * bias, () => (this.#behaviour = { kind: "hop", until: now + 0.9 })],
+			[
+				0.22 * this.#energy * bias,
+				() => {
+					this.#spin.target += Math.PI * 2 * (random() < 0.5 ? 1 : -1);
+					this.#transientMood = { mood: "happy", until: now + 1.3 };
+					this.#behaviour = { kind: "spin", until: now + 1.1 };
+				},
+			],
+			[0.35 * (1 - this.#energy), () => (this.#behaviour = { kind: "stretch", start: now })],
+			[
+				roam && pointerFresh && now - this.#lastApproach > 40 ? 0.6 : 0,
+				() => {
+					this.#lastApproach = now;
+					this.#flyTo(this.#pickPerch("engaged"));
+				},
+			],
+		];
+		let pick = random() * options.reduce((sum, [w]) => sum + w, 0);
+		for (const [weight, run] of options) {
+			pick -= weight;
+			if (pick <= 0) {
+				run();
+				return;
+			}
+		}
+		this.#behaviour = { kind: "settle", until: now + 6 };
+	}
+
+	#updateBehaviour(now: number, dt: number) {
+		const b = this.#behaviour;
+		const talking = this.#hooks.phase() !== "closed";
+		if (
+			talking &&
+			b.kind !== "flight" &&
+			b.kind !== "drag" &&
+			b.kind !== "thrown" &&
+			b.kind !== "orbit"
+		) {
+			if (b.kind !== "stage") this.#behaviour = { kind: "stage" };
+		}
+		switch (b.kind) {
+			case "enter":
+				break;
+			case "flight": {
+				const t = clamp((now - b.start) / b.duration, 0, 1);
+				const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+				const u = 1 - e;
+				this.#carrot = {
+					x: u * u * b.from.x + 2 * u * e * b.ctrl.x + e * e * b.to.x,
+					y: u * u * b.from.y + 2 * u * e * b.ctrl.y + e * e * b.to.y,
+				};
+				if (t >= 1) {
+					this.#squash.kick(3); // landing
+					if (talking) this.#behaviour = { kind: "stage" };
+					else this.#behaviour = { kind: "settle", until: now + exponential(9, 4, 22, random) };
+				}
+				break;
+			}
+			case "settle":
+				if (!talking && now > b.until && !this.#reduced) this.#chooseNext(now);
+				if (!talking && this.#reduced && this.#energy < 0.22) this.#behaviour = { kind: "nap" };
+				break;
+			case "look":
+				if (now > b.until)
+					this.#behaviour = { kind: "settle", until: now + exponential(7, 3, 16, random) };
+				break;
+			case "hop": {
+				const t = 1 - (b.until - now) / 0.9;
+				if (t < 0.05) this.#squash.target = 0.82;
+				else if (t < 0.12) {
+					this.#squash.target = 1;
+					this.#driftY.kick(-120 * dt * 60);
+				} else this.#squash.target = 1;
+				if (now > b.until)
+					this.#behaviour = { kind: "settle", until: now + exponential(7, 3, 16, random) };
+				break;
+			}
+			case "spin":
+				if (now > b.until)
+					this.#behaviour = { kind: "settle", until: now + exponential(8, 4, 18, random) };
+				break;
+			case "stretch": {
+				const t = now - b.start;
+				this.#squash.target = t < 0.5 ? 1.22 : t < 0.9 ? 0.9 : 1;
+				this.#transientMood = { mood: "sleepy", until: now + 0.1 };
+				this.#mouth = Math.max(this.#mouth, t < 0.9 ? 0.55 : 0);
+				if (t > 1.3)
+					this.#behaviour = { kind: "settle", until: now + exponential(6, 3, 14, random) };
+				break;
+			}
+			case "nap":
+				if (now - this.#lastActivity < 0.5 || talking) this.#wake();
+				break;
+			case "drag":
+				this.#carrot = { x: this.#x.target, y: this.#y.target };
+				break;
+			case "thrown": {
+				const vw = window.innerWidth;
+				const vh = window.innerHeight;
+				const r = this.#size * 0.22;
+				let { vx, vy } = b;
+				let x = this.#x.value + vx * dt;
+				let y = this.#y.value + vy * dt;
+				const bumped = x < r || x > vw - r || y < r || y > vh - r;
+				if (bumped && Math.hypot(vx, vy) > 520) this.#hooks.onReact?.("land");
+				if (x < r || x > vw - r) {
+					vx = -vx * 0.62;
+					x = clamp(x, r, vw - r);
+					this.#squash.kick(4);
+				}
+				if (y < r || y > vh - r) {
+					vy = -vy * 0.62;
+					y = clamp(y, r, vh - r);
+					this.#squash.kick(-4);
+				}
+				const damping = Math.exp(-1.7 * dt);
+				b.vx = vx * damping;
+				b.vy = vy * damping;
+				this.#x.value = this.#x.target = this.#carrot.x = x;
+				this.#y.value = this.#y.target = this.#carrot.y = y;
+				this.#x.velocity = b.vx;
+				this.#y.velocity = b.vy;
+				if (Math.hypot(b.vx, b.vy) < 60) {
+					this.#behaviour = { kind: "dizzy", until: now + 1.2 };
+					this.#wobble.kick(8);
+				}
+				break;
+			}
+			case "dizzy":
+				this.#transientMood = { mood: "surprised", until: now + 0.1 };
+				if (now > b.until) {
+					if (talking) {
+						this.#stage = { x: this.#x.value, y: this.#y.value };
+						this.#behaviour = { kind: "stage" };
+					} else {
+						const here = perchCost(this.#perchInput("wander"), {
+							x: this.#x.value,
+							y: this.#y.value,
+						});
+						if (here > 0.6) this.#flyTo(this.#pickPerch("wander"));
+						else this.#behaviour = { kind: "settle", until: now + 6 };
+					}
+				}
+				break;
+			case "stage":
+				if (!talking) this.#behaviour = { kind: "settle", until: now + 3 };
+				else if (this.#stage) this.#carrot = this.#stage;
+				break;
+			case "orbit": {
+				const t = clamp((now - b.start) / b.duration, 0, 1);
+				const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+				const angle = b.a0 + e * Math.PI * 2 * b.dir;
+				// Glide from wherever Wisp was onto the loop during the first quarter.
+				const r = mix(clamp(b.r0, 0.6, 3), 1, clamp(t / 0.28, 0, 1));
+				this.#carrot = {
+					x: b.center.x + Math.cos(angle) * b.rx * r,
+					y: b.center.y + Math.sin(angle) * b.ry * r,
+				};
+				this.#look = b.center;
+				if (t >= 1) {
+					this.#x.stiffness = this.#y.stiffness = 26;
+					this.#x.damping = this.#y.damping = 8.5;
+					b.resolve();
+					const perch = choosePerch(this.#perchInput("offer", b.focus));
+					const to = { x: perch.x, y: perch.y };
+					if (talking) this.#stage = to;
+					this.#flyTo(to, 0.8);
+				}
+				break;
+			}
+		}
+
+		// Content moved under Wisp (scroll, layout): step aside if it now covers something.
+		if (
+			now > this.#recheckAt &&
+			this.#recheckAt > 0 &&
+			!this.#reduced &&
+			(this.#behaviour.kind === "settle" ||
+				this.#behaviour.kind === "look" ||
+				this.#behaviour.kind === "nap" ||
+				this.#behaviour.kind === "stage")
+		) {
+			this.#recheckAt = 0;
+			if (talking) {
+				// A new page or a scroll can slide content under the stage mid-conversation.
+				const input = this.#perchInput("talking");
+				const here = perchCost(input, { x: this.#x.target, y: this.#y.target });
+				if (here > 1.2) {
+					const next = choosePerch(input);
+					// Only move for a clearly better spot, so a crowded phone screen doesn't cause hopping.
+					if (here - next.cost > 0.6) {
+						this.#stage = { x: next.x, y: next.y };
+						this.#flyTo(this.#stage, 0.9);
+					}
+				}
+			} else {
+				const mode = this.#reading(now) ? "reading" : "wander";
+				const here = perchCost(this.#perchInput(mode), { x: this.#x.target, y: this.#y.target });
+				if (here > 1.1) this.#flyTo(this.#pickPerch(mode));
+			}
+		}
+	}
+
+	// ── Frame ───────────────────────────────────────────────────────────────
+
+	#frame = (ms: number) => {
+		if (this.#disposed) return;
+		this.#raf = requestAnimationFrame(this.#frame);
+		const now = ms / 1000;
+
+		const phase = this.#hooks.phase();
+		const talking = phase !== "closed";
+		const napping = this.#behaviour.kind === "nap";
+		const moving =
+			!this.#x.settled(0.5) || !this.#y.settled(0.5) || this.#behaviour.kind === "flight";
+		const fps = this.#reduced
+			? 20
+			: napping
+				? 20
+				: talking || moving || this.#hovering
+					? 60
+					: this.#lowPower
+						? 24
+						: 40;
+		const frameDt = now - this.#lastRender;
+		if (frameDt < 1 / fps - 0.004) return;
+		this.#lastRender = now;
+		const step = Math.min(0.05, frameDt);
+		this.#time += step * (this.#reduced ? 0.4 : 1);
+		this.#update(now, step, phase);
+	};
+
+	#update(now: number, dt: number, phase: WispPhase) {
+		const talking = phase !== "closed";
+		const idleFor = now - this.#lastActivity;
+
+		// Drives.
+		const energyTarget = talking ? 0.95 : idleFor > 70 ? 0.12 : idleFor > 35 ? 0.4 : 0.78;
+		this.#energy = approach(this.#energy, energyTarget, idleFor > 35 && !talking ? 0.05 : 0.6, dt);
+		this.#boredom = Math.min(2, this.#boredom + dt * 0.02);
+
+		this.#updateBehaviour(now, dt);
+
+		// Mood.
+		const sessionMood = this.#hooks.mood();
+		let mood: WispMood =
+			this.#transientMood && now < this.#transientMood.until
+				? this.#transientMood.mood
+				: sessionMood;
+		if (!talking && mood === "neutral" && this.#hovering) mood = "happy";
+		if (this.#behaviour.kind === "nap") mood = "sleepy";
+		const expression = { ...EXPRESSIONS[mood] };
+		if (phase === "listening" || phase === "hearing") {
+			expression.energy = Math.max(expression.energy, 0.85);
+			expression.happy = 0;
+		}
+		if (phase === "thinking") {
+			expression.swirl = 1;
+			expression.happy = 0;
+		}
+		const k = 1 - Math.exp(-dt * 7);
+		for (const key of Object.keys(expression) as (keyof Expression)[]) {
+			this.#expr[key] += (expression[key] - this.#expr[key]) * k;
+		}
+
+		// Palette.
+		const paletteKey =
+			this.#behaviour.kind === "nap"
+				? "sleepy"
+				: phase === "listening" ||
+					  phase === "hearing" ||
+					  phase === "thinking" ||
+					  phase === "speaking"
+					? mood !== "neutral" && phase === "speaking"
+						? mood
+						: phase
+					: mood === "neutral"
+						? "rest"
+						: mood;
+		const palette = this.#palettes[paletteKey as PaletteKey] ?? this.#palettes.rest;
+		const kc = 1 - Math.exp(-dt * 3);
+		for (let i = 0; i < 3; i++) {
+			this.#colorA[i]! += (palette.a[i]! - this.#colorA[i]!) * kc;
+			this.#colorB[i]! += (palette.b[i]! - this.#colorB[i]!) * kc;
+		}
+
+		// Audio coupling.
+		const out = this.#hooks.outputLevel();
+		const input = this.#hooks.inputLevel();
+		this.#level = approach(this.#level, out, out > this.#level ? 30 : 9, dt);
+		this.#inLevel = approach(this.#inLevel, input, input > this.#inLevel ? 25 : 6, dt);
+		const listening = phase === "listening" || phase === "hearing" ? 1 : 0;
+		this.#listen = approach(this.#listen, listening, 5, dt);
+		const mouthTarget = phase === "speaking" ? clamp(this.#level * 2.4, 0, 1) : 0;
+		this.#mouth = approach(this.#mouth, mouthTarget, mouthTarget > this.#mouth ? 28 : 14, dt);
+		this.#sleep = approach(this.#sleep, this.#behaviour.kind === "nap" ? 1 : 0, 1.5, dt);
+
+		// Body physics.
+		const calm = this.#reduced ? 1 : 0;
+		const hover = calm ? 0 : 1;
+		const wanderAmp =
+			(4 + 6 * this.#energy) *
+			hover *
+			Math.sqrt(ENERGY_BIAS[this.#options.motion.energy]) *
+			(this.#behaviour.kind === "nap" ? 0.4 : 1);
+		const bob = wander(this.#time * 0.35, 1) * wanderAmp;
+		const sway = wander(this.#time * 0.25, 7) * wanderAmp * 0.7;
+		if (this.#behaviour.kind !== "thrown" && this.#behaviour.kind !== "drag") {
+			this.#x.target = this.#carrot.x + sway;
+			this.#y.target = this.#carrot.y + bob;
+		}
+		if (this.#behaviour.kind !== "thrown") {
+			this.#x.step(dt);
+			this.#y.step(dt);
+		}
+		this.#driftX.step(dt);
+		this.#driftY.step(dt);
+		this.#driftX.value = clamp(this.#driftX.value, -70, 70);
+		this.#driftY.value = clamp(this.#driftY.value, -70, 70);
+
+		const vx = this.#x.velocity + this.#driftX.velocity;
+		const vy = this.#y.velocity + this.#driftY.velocity;
+		const speed = Math.hypot(vx, vy);
+		const breathRate = this.#behaviour.kind === "nap" ? 0.18 : 0.28 + this.#energy * 0.12;
+		const breath =
+			Math.sin(this.#time * Math.PI * 2 * breathRate) *
+			(this.#behaviour.kind === "nap" ? 0.035 : 0.02) *
+			hover;
+		if (this.#behaviour.kind !== "hop" && this.#behaviour.kind !== "stretch") {
+			const stretchTarget = 1 + clamp(Math.abs(vy) * 0.00035 - Math.abs(vx) * 0.00012, -0.14, 0.2);
+			this.#squash.target = this.#behaviour.kind === "nap" ? 0.96 : stretchTarget;
+		}
+		this.#squash.step(dt);
+		const sy = clamp(this.#squash.value, 0.7, 1.35);
+		const sx = 1 / Math.sqrt(sy);
+
+		let lean = clamp(vx * 0.0007, -0.38, 0.38);
+		if (mood === "curious") lean += 0.14 * Math.sin(this.#time * 0.6 + 1);
+		if (this.#behaviour.kind === "nap") lean = 0.18;
+		if (this.#behaviour.kind === "dizzy") lean += Math.sin(this.#time * 11) * 0.25;
+		this.#tilt.target = lean * hover;
+		this.#tilt.step(dt);
+		this.#spin.step(dt);
+		this.#wobble.target = this.#expr.wobble * hover;
+		this.#wobble.step(dt);
+
+		// Eyes: blinks and glances.
+		if (now > this.#blinkAt) {
+			this.#blinkStart = now;
+			const next = nextBlink(random, this.#energy);
+			this.#blinkAt = now + (this.#doubleBlink ? 0.22 : next.delay);
+			this.#doubleBlink = !this.#doubleBlink && next.double;
+		}
+		if (now > this.#glanceAt) this.#chooseLook(now, phase);
+		const gaze = this.#gazeVector(phase);
+		this.#gazeX.target = gaze.x;
+		this.#gazeY.target = gaze.y;
+		this.#gazeX.step(dt);
+		this.#gazeY.step(dt);
+		const lid = blinkLid(now - this.#blinkStart);
+
+		// Write the frame.
+		const pos = this.position;
+		const { root, glass, zzz } = this.#el;
+		const half = this.#size / 2;
+		root.style.transform = `translate3d(${(pos.x - half).toFixed(1)}px, ${(pos.y - half).toFixed(1)}px, 0)`;
+		const tilt = this.#tilt.value + this.#spin.value;
+		glass.style.transform = `rotate(${(-tilt).toFixed(3)}rad) scale(${(sx * (1 + breath)).toFixed(3)}, ${(sy * (1 + breath)).toFixed(3)})`;
+		zzz.dataset.on = this.#behaviour.kind === "nap" ? "true" : "false";
+		root.dataset.phase = phase;
+		if (this.#bubble) this.#placeBubble(pos);
+
+		const glint = clamp((now - this.#glintStart) / 0.7, 0, 1);
+		const uniforms: WispUniforms = {
+			time: this.#time,
+			dark: this.#dark,
+			accent: this.#accent,
+			colorA: this.#colorA,
+			colorB: this.#colorB,
+			squash: [sx, sy],
+			tilt,
+			wobble: this.#wobble.value + Math.min(0.6, speed * 0.0006),
+			breath,
+			gaze: [this.#gazeX.value, this.#gazeY.value],
+			open: this.#expr.open * lid,
+			happy: this.#expr.happy * (lid < 0.5 ? 0 : 1),
+			surprise: this.#expr.surprise,
+			mouth: this.#mouth,
+			smile: this.#expr.smile * (1 - this.#mouth),
+			energy: this.#expr.energy * (0.6 + 0.4 * this.#energy),
+			swirl: this.#expr.swirl,
+			level: this.#level,
+			listen: this.#listen,
+			inLevel: this.#inLevel,
+			sleep: this.#sleep,
+			glint: glint > 0 && glint < 1 ? glint : 0,
+			calm,
+		};
+		if (this.#renderer && !this.#renderer.lost) this.#renderer.render(uniforms);
+		else this.#renderFallback(uniforms);
+	}
+
+	#chooseLook(now: number, phase: WispPhase) {
+		this.#glanceAt = now + nextGlance(random, this.#energy);
+		const pointerFresh = this.#pointer && now - this.#pointerAt < 3;
+		if (phase === "thinking") {
+			const side = random() < 0.5 ? -1 : 1;
+			const here = this.position;
+			this.#look = { x: here.x + side * 200, y: here.y - 180 };
+			return;
+		}
+		if (phase !== "closed") {
+			// Mostly at the visitor; sometimes at the caption or the pointer.
+			const r = random();
+			this.#look =
+				r < 0.65 || !this.#pointer ? "visitor" : pointerFresh ? this.#pointer : "visitor";
+			return;
+		}
+		if (this.#behaviour.kind === "look") {
+			const vw = window.innerWidth;
+			const vh = window.innerHeight;
+			this.#look = { x: random() * vw, y: random() * vh * 0.8 };
+			this.#glanceAt = now + 0.35 + random() * 0.4;
+			return;
+		}
+		const r = random();
+		if (pointerFresh && r < 0.7) this.#look = this.#pointer!;
+		else if (r < 0.85) this.#look = "visitor";
+		else this.#look = { x: random() * window.innerWidth, y: random() * window.innerHeight };
+	}
+
+	#gazeVector(phase: WispPhase): Point {
+		if (this.#behaviour.kind === "nap") return { x: 0, y: -0.4 };
+		if (this.#hovering && this.#pointer) {
+			return this.#toGaze(this.#pointer);
+		}
+		if (this.#look === "visitor") {
+			// Micro-saccades keep a steady gaze alive.
+			return {
+				x: wander(this.#time * 1.7, 3) * 0.06,
+				y: wander(this.#time * 1.5, 5) * 0.05 + (phase === "speaking" ? 0.02 : 0),
+			};
+		}
+		return this.#toGaze(this.#look);
+	}
+
+	#toGaze(point: Point): Point {
+		const here = this.position;
+		const dx = point.x - here.x;
+		const dy = point.y - here.y;
+		const distance = Math.hypot(dx, dy);
+		const reach = clamp(distance / 260, 0, 1);
+		return { x: (dx / Math.max(1, distance)) * reach, y: (-dy / Math.max(1, distance)) * reach };
+	}
+
+	#placeBubble(pos: Point) {
+		const bubble = this.#bubble!;
+		const vw = window.innerWidth;
+		const vh = window.innerHeight;
+		const w = bubble.offsetWidth;
+		const h = bubble.offsetHeight;
+		if (!w || !h) return;
+		const body = this.#size * 0.22;
+		const gap = 12;
+		const roomLeft = pos.x - body - gap;
+		const roomRight = vw - pos.x - body - gap;
+		let side = this.#bubbleSide;
+		const fitsSide = Math.max(roomLeft, roomRight) >= w + 8;
+		if (!side || (side === "left" && roomLeft < w + 8) || (side === "right" && roomRight < w + 8)) {
+			side = !fitsSide
+				? pos.y - body - gap > h + 8
+					? "top"
+					: "bottom"
+				: roomLeft >= w + 8 && (roomLeft >= roomRight || roomRight < w + 8)
+					? "left"
+					: "right";
+		}
+		if ((side === "top" || side === "bottom") && fitsSide && vw >= 640)
+			side = roomLeft >= roomRight ? "left" : "right";
+		this.#bubbleSide = side;
+		let x: number;
+		let y: number;
+		if (side === "left" || side === "right") {
+			x = side === "left" ? pos.x - body - gap - w : pos.x + body + gap;
+			y = clamp(pos.y - h * 0.62, 8, vh - h - 8);
+		} else {
+			x = clamp(pos.x - w / 2, 8, vw - w - 8);
+			y = side === "top" ? pos.y - body - gap - h : pos.y + body + gap;
+			y = clamp(y, 8, vh - h - 8);
+		}
+		bubble.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+		bubble.dataset.side = side;
+		const tail =
+			side === "left" || side === "right"
+				? clamp(pos.y - y, 16, h - 16)
+				: clamp(pos.x - x, 16, w - 16);
+		bubble.style.setProperty("--tail", `${Math.round(tail)}px`);
+	}
+
+	#renderFallback(u: WispUniforms) {
+		const root = this.#el.root;
+		root.style.setProperty(
+			"--wisp-a",
+			`rgb(${u.colorA.map((c) => Math.round(c * 255)).join(" ")})`,
+		);
+		root.style.setProperty(
+			"--wisp-b",
+			`rgb(${u.colorB.map((c) => Math.round(c * 255)).join(" ")})`,
+		);
+		root.style.setProperty("--wisp-open", u.open.toFixed(2));
+		root.style.setProperty("--wisp-gx", `${(u.gaze[0] * 6).toFixed(1)}px`);
+		root.style.setProperty("--wisp-gy", `${(-u.gaze[1] * 4).toFixed(1)}px`);
+		root.style.setProperty("--wisp-glow", (0.35 + u.energy * 0.4 + u.level * 0.5).toFixed(2));
+	}
+}

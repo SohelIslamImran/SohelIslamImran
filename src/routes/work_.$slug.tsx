@@ -224,7 +224,7 @@ function ProjectDetail({
 				</Link>
 			</nav>
 
-			<header className="grid min-w-0 gap-6 md:gap-7">
+			<header data-wisp-target="project-title" className="grid min-w-0 gap-6 md:gap-7">
 				<p className="mono-label m-0 flex flex-wrap items-center gap-x-3 gap-y-1">
 					<span className="text-primary-text">{categoryLabels[project.category]}</span>
 					{place ? (
@@ -253,7 +253,7 @@ function ProjectDetail({
 				) : null}
 			</header>
 
-			<figure className="m-0 mt-10 md:mt-14">
+			<figure data-wisp-target="project-poster" className="m-0 mt-10 md:mt-14">
 				<div
 					data-poster-host=""
 					data-vt-hero=""
@@ -278,6 +278,7 @@ function ProjectDetail({
 				{hasFacts ? (
 					<aside
 						aria-labelledby="project-facts-title"
+						data-wisp-target="project-facts"
 						className="min-w-0 lg:sticky lg:top-[calc(var(--dock-space-top)+24px)] lg:self-start"
 					>
 						<div className="surface-card grid min-w-0 gap-6 p-6">
@@ -311,7 +312,7 @@ function ProjectDetail({
 								</div>
 							) : null}
 							{links.length > 0 ? (
-								<div className="border-t border-line pt-5">
+								<div data-wisp-target="project-links" className="border-t border-line pt-5">
 									<ProjectExternalLinks project={project} links={links} size="page" />
 								</div>
 							) : null}
@@ -325,6 +326,7 @@ function ProjectDetail({
 							as="section"
 							key={block.id}
 							aria-labelledby={`project-${block.id}`}
+							data-wisp-target={`project-${block.id}`}
 							className={cn(
 								"grid min-w-0 gap-6 py-10 first:pt-0 md:py-12",
 								index > 0 && "border-t border-line",
@@ -352,6 +354,7 @@ function ProjectDetail({
 
 			<nav
 				aria-label="Project navigation"
+				data-wisp-target="project-next"
 				className="mt-[clamp(40px,6vw,80px)] grid min-w-0 gap-4 border-t border-line pt-10 md:pt-14"
 			>
 				{next ? (

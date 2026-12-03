@@ -1,9 +1,9 @@
 import { SECTIONS, type SectionGroup } from "../sections/registry";
 
-export type FoldableGroup = Exclude<SectionGroup, "links">;
+export type FoldableGroup = Exclude<SectionGroup, "links" | "assistant">;
 
 export function isFoldableGroup(group: SectionGroup): group is FoldableGroup {
-	return group !== "links";
+	return group !== "links" && group !== "assistant";
 }
 
 export function initialOpenGroups(pathname: string): ReadonlySet<FoldableGroup> {

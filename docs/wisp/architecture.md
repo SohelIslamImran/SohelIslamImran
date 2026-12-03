@@ -1,0 +1,228 @@
+# Wisp's architecture
+
+How Wisp is built, how a conversation turn works, how it stays inside the free
+tier, and how to operate it. For the rules that govern changes, see
+[guidelines.md](guidelines.md); for the settings, see [cms.md](cms.md).
+
+## Modules
+
+```
+src/lib/wisp/            pure, tested logic shared by client and server
+  settings.ts            CMS settings: types, defaults, ranges, reader, public/client views
+  sound-gate.ts          when a sound may play: cues vs reactions, cooldowns, budget, mood pitch
+  protocol.ts            turn request, framed response, events, showable targets, accents
+  markup.ts              sentence splitting, mood and action cues, echo and noise filters
+  fallback.ts            offline notes: free answers when the AI is out of reach
+  palette.ts             mood colours derived from the site accent
+  vad.ts                 voice detector: turn start, eager pause, end, barge-in
+  wav.ts                 16 kHz PCM16 WAV encoding for one utterance
+  spatial.ts             perch scoring
+  motion.ts              springs, noise, blink/saccade scheduling
+  persona.ts             authored lines: intro, offers, listening, moments
+src/components/wisp/     browser only, lazy-loaded after the page is idle
+  Wisp.tsx               idle-time loader: fetches /api/wisp/config, honours enabled/hiddenOn
+  WispCompanion.tsx      composition: tap behaviour, intro, offers, context, hide tab
+  session.ts             the conversation: phases, turns, playback, fallbacks, sound opt-in
+  link.ts                HTTP turn client and the pass from the bot check
+  turnstile.ts           lazy Turnstile loader (invisible widget)
+  audio.ts               one AudioContext: mic worklet capture, studio PCM scheduler
+  sounds.ts              the synthesised sound palette
+  device-voice.ts        the browser's own speech synthesis (free voice)
+  director.ts            actions: navigate, spotlight + orbit, theme/accent, confetti
+  life.ts                life engine: physics, drives, gaze, expressions, reactions
+  renderer.ts            WebGL2 liquid-glass shader (CSS fallback)
+  WispBubble.tsx         caption bubble (no buttons; a text box only when typing)
+src/server/wisp/
+  turn.server.ts         POST /api/wisp/turn: pass → limit → settings → budget → Whisper → LLM → Aura-2
+  pass.server.ts         GET/POST /api/wisp/pass: Turnstile siteverify → signed 30-minute pass
+  settings.server.ts     GET /api/wisp/config: the public client settings
+  budget.server.ts       daily neuron accounting in D1 (migrations/0005_wisp_usage.sql)
+  reply.server.ts        streams the LLM reply into sentences and validated actions
+  actions.server.ts      validates model actions against what exists (and what the CMS allows)
+  prompt.server.ts       persona rules, playbook, examples, and the owner's settings
+  knowledge.server.ts    compact knowledge sheet from published content
+  guard.server.ts        origin check, hashed visitor keys, rate limits
+  config.server.ts       models, neuron prices, budget, reply shape per setting
+src/components/cms/sections/wisp-editor.tsx   the CMS "Wisp" section
+```
+
+## Loading
+
+`Wisp.tsx` is mounted in the root layout. After the page is idle
+(`requestIdleCallback`, 3 s timeout) it fetches `/api/wisp/config`. Only if
+Wisp is enabled and the current path is not hidden does it import the
+`WispCompanion` chunk (about 80 kB, 29 kB gzipped, plus 10 kB of CSS). A
+disabled or hidden Wisp costs one small cached request and nothing else. Wisp
+never loads on the CMS host.
+
+## Settings flow
+
+```
+CMS editor (wisp.*) ── save/publish ──▶ D1 portfolio_documents (published JSON)
+                                          │
+              ┌───────────────────────────┴───────────────────────────┐
+              ▼                                                       ▼
+getWispPublication(env)  (memoised per published revision)   toPublicPortfolioContent
+  ├─ turn.server: enabled, features, tone, length, guidance,     strips guidance, knowledge,
+  │  knowledge, speaker, limits                                  limits (SSR-safe)
+  └─ settings.server → GET /api/wisp/config (public, max-age=60)
+        enabled, features.voiceInput, hiddenOn, voice.pitch,
+        appearance, motion, sounds, proactive
+              │
+              ▼
+        Wisp.tsx → WispCompanion → session.configure / LifeEngine options / director effects
+```
+
+A publish takes effect on the next turn (the Worker reads the new revision) and
+on the next page load for visitors (the config response may be reused for a
+minute).
+
+## One request per turn
+
+Each turn is one short HTTP request, so the Worker does nothing (and costs
+nothing) while the visitor reads, thinks, or is silent, and every turn starts
+with a fresh CPU budget. An earlier design kept a WebSocket open to streaming
+speech recognition; it was quicker by a few hundred milliseconds, but it cost
+about 15 times more per voiced turn, and long-lived sockets are a poor fit for
+the Free plan.
+
+1. **Listening happens in the browser.** An AudioWorklet feeds 20 ms frames to an
+   energy detector with an adaptive noise floor (`vad.ts`). Only the utterance
+   itself, from 400 ms before the detector was sure to 200 ms after the last
+   word, is sent: a 16 kHz WAV, at most 15 s.
+2. **Eager turns.** After 320 ms of silence the utterance is sent at once and its
+   reply is held. If the visitor carries on talking, that request is cancelled;
+   when the full pause (760 ms, 1.1 s after a short burst) confirms the turn,
+   the held reply plays immediately.
+3. **Server.** The turn handler checks the pass, the rate limit, and the CMS
+   settings (403 when Wisp is off, 400 for audio when voice conversation is
+   off), charges the budget, then runs Whisper
+   (`@cf/openai/whisper-large-v3-turbo`, with the site's names as vocabulary).
+   Noise transcripts and Wisp's own echo are dropped before the LLM runs. Gemma
+   (`@cf/google/gemma-4-26b-a4b-it`, thinking off) streams with the token cap
+   and temperature for the CMS tone and length; each sentence goes to the
+   browser the moment it is complete, and in parallel to Aura-2 (at most three
+   requests at a time) in the CMS speaker.
+4. **Response frames.** One binary stream of `[kind u8][length u24 LE]` frames:
+   JSON events (`transcript`, `say`, `act`, `spoken`, `done`, `error`) and 24 kHz
+   PCM16 speech tagged with its sentence. Each caption, mood, and action appears
+   when its sentence starts to play.
+
+## Audio graph
+
+One `AudioContext`, created inside the visitor's tap:
+
+```
+studio PCM ─▶ voice in ─▶ low-shelf −4 dB ─▶ presence +2.5 dB ─▶ air ─▶ compressor ─┐
+sounds ─▶ palette out (volume) ───────────────────────────────────────────────────┼─▶ master ─▶ analyser ─▶ speakers
+mic ─▶ capture worklet ─▶ silent sink ─▶ speakers (gain 0)                         │
+```
+
+The analyser drives the mouth and aurora from the real output level. On iOS a
+silent media element played inside the tap moves the page into the playback
+audio session, so Wisp is heard with the ring switch off.
+
+## Self-hearing
+
+While Wisp speaks (and for 280 ms after) nothing is sent. The detector learns
+how loud Wisp's own voice arrives at the microphone and needs the visitor
+clearly louder than that to barge in; then playback stops and the 400 ms before
+the detector was sure starts the next utterance. The server also drops a
+transcript that matches what Wisp just said.
+
+## Grounding and actions
+
+The knowledge sheet is generated from the **published** portfolio document and
+lists what Wisp may open and show: pages, home sections, project cards
+(`project:<slug>`), and each case study's parts (`project-poster`,
+`project-facts`, `project-numbers`…). The owner's CMS facts and prepared answers
+are added to the prompt as `MORE KNOWLEDGE`. The page tells Wisp what is
+showable on the current screen (`data-wisp-target` names). Every action the
+model writes is validated on the server against that list and the CMS switches
+(`actions.server.ts`), capped at six per reply with one page change.
+
+The prompt order is fixed: core rules (identity, truth, cues, playbook) → the
+owner's style, notes, knowledge, and topics to avoid → the knowledge sheet.
+Owner text is stripped of cue syntax (`[[`, `]]`, braces) and framed as
+subordinate to the rules, so a CMS note cannot forge actions or break
+character.
+
+## Free-tier strategy and safeguards
+
+The goal is $0 a month on the Workers Free plan. On Free, Workers AI cannot
+bill: past the 10,000 daily neurons, calls simply fail. So the safeguards
+protect the _experience_ (keeping the allowance for real visitors) as much as
+the wallet, and if the site moves to Workers Paid they become the spending cap.
+
+| Layer            | What it does                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Bot check        | Invisible Turnstile before any AI is used. The Worker verifies the token with siteverify (hostname and the `wisp` action) and issues a pass: `expiry.HMAC(expiry.visitor)`, keyed by HKDF from the Turnstile secret, valid 30 minutes and only from the same IP. Turns without a valid pass get 401. Production fails closed if Turnstile is not configured.                                                                         |
+| Rate limits      | Workers Rate Limiting per hashed IP: 12 turns and 6 bot checks a minute (`WISP_LIMITER`, `WISP_PASS_LIMITER`).                                                                                                                                                                                                                                                                                                                       |
+| Daily budget     | `wisp_usage` in D1 keeps the day's neurons for the site and each visitor. Each turn is charged a pessimistic estimate _before_ any model runs and settled afterwards from the reported tokens. The CMS sets the daily total (500–9,500, default 9,000), the studio-voice share (default 3,500), and questions per visitor (default 30); `budgetFor` applies them and never exceeds 9,500. If D1 cannot be read, the turn is refused. |
+| Allocation guard | If Workers AI reports its allocation is gone (error 4006), the day is marked spent so later turns skip the AI.                                                                                                                                                                                                                                                                                                                       |
+| Request limits   | Same-origin only, never the CMS host; JSON only; body size capped; 500-character questions, 15 s of audio, 12 history items; 4, 6, or 8 sentences and 140, 220, or 320 tokens per reply by CMS length.                                                                                                                                                                                                                               |
+| Privacy          | Visitor keys are SHA-256 hashes of the IP; the usage key is salted with the day, and the daily cron deletes rows older than yesterday. Nothing logs transcripts, questions, or replies.                                                                                                                                                                                                                                              |
+
+**Graceful degradation.** Studio share spent, or studio voice off → the free
+device voice. Visitor's share or the daily allowance spent → Wisp says so in
+character, rests the microphone, and answers typed questions from its offline
+notes (`fallback.ts`). The same notes answer when the network or the bot check
+fails.
+
+**What a day buys.** The prompt is about 6,000 tokens, so a turn costs about 60
+neurons (75 charged up front). Whisper adds about 0.8 a second of speech. A
+studio-voiced reply of 150 characters adds about 410. With the defaults that is
+roughly 100 conversational turns a day, the first eight or nine with the studio
+voice. The CMS shows this estimate live under Daily limits. Everything else
+stays well inside Free: two D1 rows read and four written per turn, and two
+Worker requests per turn plus one bot check per half hour.
+
+## Operations
+
+**Bot protection setup (once, before launch).** Until this is done, production
+Wisp answers only from its offline notes.
+
+1. Cloudflare dashboard → Turnstile → Add widget. Hostname: the public site.
+   Widget mode: **Invisible**.
+2. Put the site key in `wrangler.jsonc` → `vars.TURNSTILE_SITE_KEY` (it is public).
+3. `bunx wrangler secret put TURNSTILE_SECRET_KEY` and paste the secret key.
+4. `bunx wrangler d1 migrations apply DB --remote` for `0005_wisp_usage.sql`, then deploy.
+
+**Local development.** `.dev.vars` sets `ENVIRONMENT="development"` and
+Turnstile's documented test keys (always pass, invisible); see
+`.dev.vars.example`. Calls from `vite dev` spend the same daily allowance as
+production.
+
+- Bindings: `AI`, `DB`, `WISP_LIMITER`, `WISP_PASS_LIMITER`; secret `TURNSTILE_SECRET_KEY`.
+- Models and neuron prices live in `src/server/wisp/config.server.ts`. Re-check
+  prices at developers.cloudflare.com/workers-ai/platform/pricing when changing
+  a model, and update `NEURON_RATES` and the CMS estimate constants together.
+- Day-to-day tuning (voice, limits, personality, sounds) happens in the CMS, not
+  in code.
+- Today's spend: `bunx wrangler d1 execute DB --remote --command "SELECT * FROM wisp_usage WHERE scope = 'all'"`.
+- To make a new element showable, add `data-wisp-target="name"`, add the name to
+  `HOME_TARGETS` or `PROJECT_TARGETS` in `protocol.ts`, and list it in
+  `knowledge.server.ts`.
+
+## Verification status
+
+| Area             | How it was checked                                                 | Result                                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server pipeline  | Unit tests with fake Workers AI and D1 (`wisp.test.ts`)            | Framed sentences and validated actions; studio speech per sentence; device voice once the studio share is spent; noise and echo dropped before the LLM; limits refuse before any model runs; 4006 marks the day spent; unreachable D1 refuses.                                                                                               |
+| CMS settings     | Unit tests (`settings.test.ts`, `wisp.test.ts`, `editors.test.ts`) | Defaults for old documents; clamping and issues; private parts stripped from public content and the config endpoint; Wisp off → 403 before any model; voice off → spoken turns refused; chosen speaker sent to Aura-2; studio voice off → device voice; actions and theme control filtered; prompt sections; the editor renders every group. |
+| Sounds           | Unit tests (`sound-gate.test.ts`), browser                         | Cues spaced; reactions quiet while speaking, cooled down, and capped; pitch follows mood.                                                                                                                                                                                                                                                    |
+| Bot check        | Unit tests, plus the real siteverify endpoint with test keys       | Token traded for a pass; wrong hostname, action, or IP refused; forged and expired passes get 401.                                                                                                                                                                                                                                           |
+| Allocation guard | Live in `vite dev`                                                 | Workers AI answered 4006; the day was marked spent and the next turn never reached the AI.                                                                                                                                                                                                                                                   |
+
+Not yet verified, and needed before calling voice done:
+
+- Live answers from Whisper, Gemma, and Aura-2 under this design (the daily
+  allocation was spent during development). Confirm Aura-2 over HTTP accepts
+  `encoding: "linear16"`, `container: "none"`, `sample_rate: 24000` and check
+  real neurons per turn against the estimates.
+- A live microphone conversation in Chrome, Safari, Firefox, iOS Safari, and
+  Android Chrome: permission prompt, turn ending, eager turns, barge-in, echo on
+  laptop speakers.
+- The device voice on each platform, and the sound palette through phone speakers.
+- Turnstile with the production widget (it should stay invisible).
+- Screen reader announcements for captions.

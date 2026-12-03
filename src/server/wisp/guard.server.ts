@@ -1,0 +1,82 @@
+import { isCmsHostname } from "../../lib/cms-host";
+import type { PortfolioContent } from "../../types/content";
+
+type Limiter = { limit(input: { key: string }): Promise<{ success: boolean }> };
+
+export interface WispEnvironment {
+	AI?: Pick<Ai, "run">;
+	DB?: D1Database;
+	/** Turns per visitor per minute. */
+	WISP_LIMITER?: Limiter;
+	/** Bot checks per visitor per minute. */
+	WISP_PASS_LIMITER?: Limiter;
+	CMS_ORIGIN?: string;
+	APP_ORIGIN?: string;
+	ENVIRONMENT?: string;
+	TURNSTILE_SITE_KEY?: string;
+	TURNSTILE_SECRET_KEY?: string;
+}
+
+export interface WispDependencies {
+	loadContent?: (env: WispEnvironment) => Promise<PortfolioContent>;
+	now?: () => number;
+	/** Outbound fetch (Turnstile siteverify); replaceable in tests. */
+	fetch?: typeof fetch;
+	/** Keeps the Worker alive for bookkeeping after the response ends. */
+	waitUntil?: (promise: Promise<unknown>) => void;
+}
+
+const encoder = new TextEncoder();
+
+async function digest(value: string): Promise<string> {
+	const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
+	return Array.from(bytes.subarray(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function clientIp(request: Request): string {
+	return request.headers.get("CF-Connecting-IP") ?? "local";
+}
+
+/** Same-origin browser requests from the public host only (never the CMS host). */
+export function isAllowedOrigin(request: Request, env: WispEnvironment): boolean {
+	const url = new URL(request.url);
+	if (isCmsHostname(url.hostname)) return false;
+	if (env.CMS_ORIGIN && env.CMS_ORIGIN !== env.APP_ORIGIN && url.origin === env.CMS_ORIGIN) {
+		return false;
+	}
+	return request.headers.get("Origin") === url.origin;
+}
+
+/** A per-visitor key for rate limits and passes. The IP is hashed so it never sits in a key or a log in clear. */
+export function visitorKey(request: Request): Promise<string> {
+	return digest(`wisp:${clientIp(request)}`);
+}
+
+/** A per-visitor key for one UTC day's usage row; unlinkable across days. */
+export function dailyVisitorKey(request: Request, day: string): Promise<string> {
+	return digest(`wisp-usage:${day}:${clientIp(request)}`);
+}
+
+export async function isRateLimited(key: string, limiter: Limiter | undefined): Promise<boolean> {
+	if (!limiter) return false;
+	try {
+		return !(await limiter.limit({ key })).success;
+	} catch {
+		// The daily budget in D1 still bounds spend if the limiter is unreachable.
+		return false;
+	}
+}
+
+/**
+ * Whether turns need a pass from a Turnstile check. Always in production; in
+ * development only when a secret is configured (use Turnstile's test keys).
+ */
+export function passRequired(env: WispEnvironment): boolean {
+	return env.ENVIRONMENT === "production" || !!env.TURNSTILE_SECRET_KEY;
+}
+
+export const noStore = { "Cache-Control": "no-store" } as const;
+
+export function jsonError(status: number, code: string, headers: HeadersInit = {}) {
+	return Response.json({ type: "error", code }, { status, headers: { ...noStore, ...headers } });
+}

@@ -9,6 +9,7 @@ import {
 	useRouterState,
 } from "@tanstack/react-router";
 import { MotionConfig, motion, useReducedMotion } from "motion/react";
+import { Wisp } from "../components/wisp/Wisp";
 import { Beacon } from "../components/analytics/Beacon";
 import { railBootScript } from "../components/cms/shell/rail-preference";
 import { accentBootScript, themeColors } from "../components/AccentSwitcher";
@@ -73,6 +74,9 @@ function RootComponent() {
 		select: (state) => resolveCommittedRouteKey(state.matches, state.location.pathname),
 	});
 	const focusOnClientNavigation = hasHydratedRootRoute;
+	const isResumeEditor = useRouterState({
+		select: (state) => state.matches.some((match) => match.routeId === "/resume/edit"),
+	});
 
 	// The CMS (`/cms/*`, served at the root of the CMS host) brings its own
 	// dashboard shell. It skips the public dock, footer, and command palette.
@@ -114,6 +118,7 @@ function RootComponent() {
 						<RouteOutlet key={committedMatchId} focusOnClientNavigation={focusOnClientNavigation} />
 					</div>
 					<SiteFooter />
+					{!isResumeEditor && <Wisp />}
 				</CommandPaletteProvider>
 			</RootDocument>
 		</MotionConfig>

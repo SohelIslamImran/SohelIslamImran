@@ -1,0 +1,155 @@
+# Working on Wisp
+
+Implementation rules, performance budgets, and the regression checklist. Read
+[character.md](character.md) first if the change is visible or audible.
+
+## Principles
+
+1. **Character before feature.** A change that makes Wisp useful but less
+   alive, less kind, or more intrusive is a regression.
+2. **Procedural, not scripted.** Motion comes from springs and drives, sounds
+   from jittered synthesis, words from the model. Avoid loops, keyframes,
+   recordings, and canned replies, except the authored lines in `persona.ts`.
+3. **Every visible reaction has a cause.** Wisp reacts to the visitor, the page,
+   or its own drives. Sounds fire from the same hook as the expression they
+   voice (`LifeHooks.onReact` → `session.react`), never on a separate timer.
+4. **Silent until invited.** Sound and the microphone need the visitor's tap.
+5. **The owner tunes, the code defines.** Tunable behaviour reads `wisp.*`
+   settings; identity, safety, and cost ceilings stay in code.
+6. **Free by construction.** No new paid service, external API key, or
+   always-on connection. New AI work goes through the budget.
+
+## Rules
+
+### Privacy and safety
+
+- Never log, store, or send to analytics what visitors say or type, Wisp's
+  replies, audio, transcripts, or the owner's private settings (guidance,
+  knowledge, limits).
+- Never put private settings in public content, the config endpoint, or client
+  code. `publicWispSettings` and `clientWispSettings` are the boundary; extend
+  their tests when you add a field.
+- Keep owner text below the core rules in the prompt and run it through
+  `clean()`.
+- Visitor identity is a salted hash of the IP, never the IP itself.
+
+### Cost
+
+- Every model call happens after the pass, the rate limit, the settings check,
+  and `planTurn` charged the estimate. Do not add a model call outside
+  `turn.server.ts` without the same chain.
+- Keep the daily ceiling at 9,500 neurons whatever the CMS says.
+- When changing a model or prompt size, update `NEURON_RATES`, the estimate in
+  `turn.server.ts`, and the capacity constants in `wisp-editor.tsx`, and
+  re-check the numbers in [architecture.md](architecture.md).
+
+### Sound
+
+- Follow the sound rules in [character.md](character.md#sound-rules). New sounds
+  go through `SoundGate`; reactions get a cooldown.
+- Use `session.chirp` or `session.react`, never `WispSounds.play` directly from
+  components; the session holds the opt-in and CMS checks. `preview: true` is
+  only for the CMS sound board.
+- Keep the palette quiet: test at 100% volume on laptop speakers and headphones.
+
+### Motion and rendering
+
+- Animate with the life engine's springs, not CSS transitions on the body.
+- Respect `prefers-reduced-motion`: Wisp is still and placed; the director skips
+  trails, sparkle pops, and confetti, and scrolls without smooth motion.
+- Any CSS transition on `translate`, `scale`, or `rotate` utilities must list the
+  longhand properties (see Animation in `AGENTS.md`).
+- Check the CMS switches when adding effects: `motion.celebrations` gates
+  sparkle, confetti, and trails through `DirectorHooks.effects`; `motion.roam`
+  keeps Wisp in its corner.
+
+### Accessibility
+
+- Wisp is a real `button` with a label that describes the current phase.
+- Captions are always shown; sound is never the only channel.
+- Typing on a focused Wisp opens the text box; Escape interrupts, then closes.
+- Hide with a long press; the edge tab brings it back and is keyboard reachable.
+
+### Code
+
+- Pure logic goes in `src/lib/wisp/` with tests; browser code in
+  `src/components/wisp/`; Worker code in `src/server/wisp/*.server.ts`.
+- Keep `settings.ts` free of `protocol.ts` (it is imported by content types and
+  must not pull in zod). The colour list is duplicated on purpose; a test keeps
+  it equal to `ACCENTS` and `accentOptions`.
+- Keep the companion lazy: nothing from `src/components/wisp/` except `Wisp.tsx`
+  may be imported statically by routes or the root layout. The CMS sound board
+  imports `sounds.ts` dynamically, on the owner's first preview click.
+
+## Performance budgets
+
+| Measure                   | Budget                                                 | How it is met                                                                                                      |
+| ------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Effect on page load       | 0 bytes before idle                                    | `Wisp.tsx` waits for `requestIdleCallback` (3 s timeout), then fetches config.                                     |
+| Companion chunk           | ≤ 35 kB gzipped JS, ≤ 12 kB CSS                        | One shader, synthesised sounds, no assets beyond a 1 kB silent MP3 and a worklet. Currently about 29 kB and 10 kB. |
+| Frame work                | < 2 ms per frame on a mid-range phone                  | One canvas, one draw call, device pixel ratio capped at 2 (1.5 in low-power mode).                                 |
+| Hidden tab                | No frames, no timers that do work                      | `visibilitychange` cancels the animation frame.                                                                    |
+| Config request            | 1 per page load, cached 60 s                           | `Cache-Control: public, max-age=60`.                                                                               |
+| Time to first spoken word | < 1.5 s after the visitor stops talking (studio voice) | Eager turns, streamed sentences, parallel Aura-2 requests.                                                         |
+| Workers AI per turn       | ≈ 60 neurons text, + ≈ 410 per studio reply            | 6,000-token prompt, capped reply tokens.                                                                           |
+| D1 per turn               | 2 reads, 4 writes                                      | One usage read, a batched settle.                                                                                  |
+
+## Testing
+
+| Area                                                          | Tests                                         |
+| ------------------------------------------------------------- | --------------------------------------------- |
+| Settings reader, audiences, colours                           | `src/lib/wisp/settings.test.ts`               |
+| Sound gate                                                    | `src/lib/wisp/sound-gate.test.ts`             |
+| Turn pipeline, budget, pass, prompt, actions, config endpoint | `src/server/wisp/wisp.test.ts`                |
+| CMS editor                                                    | `src/components/cms/sections/editors.test.ts` |
+| Markup, fallback, VAD, WAV, palette, perches                  | `src/lib/wisp/*.test.ts`                      |
+
+Run the project validation (`bun run typecheck`, `bun run check`,
+`bun run test`, `bun run build`) and then the checklist below in the in-app
+browser.
+
+## Regression checklist
+
+Run the items your change could affect; run all of them for changes to
+`life.ts`, `session.ts`, `audio.ts`, `sounds.ts`, `WispCompanion.tsx`, or the
+settings.
+
+**Presence**
+
+- [ ] Wisp appears after the page is idle, finds an empty perch, and does not
+      cover headings, buttons, or form fields.
+- [ ] It breathes, blinks, glances, gets bored, naps, and wakes; never loops visibly.
+- [ ] Hover turns and brightens it; stroke giggles; repeated strokes purr;
+      drag, toss, and edge bump feel physical.
+- [ ] Long press hides it; the edge tab brings it back after a reload.
+
+**Sound**
+
+- [ ] Nothing is audible before the first tap.
+- [ ] After the tap: hello, then listen; reactions play on hover and petting,
+      never while Wisp speaks, and never in a rapid string.
+- [ ] Turning sounds, hover, or petting off in the CMS silences exactly those.
+
+**Conversation**
+
+- [ ] Tap → microphone prompt → "I'm all ears" → spoken question → spoken
+      answer with captions and actions → listening again.
+- [ ] Barge-in, tap-to-stop, Escape, and the quiet auto-close work.
+- [ ] Typed questions work with the microphone denied or switched off.
+- [ ] With the allowance spent, Wisp says so in character and answers from the
+      offline notes.
+
+**CMS**
+
+- [ ] Every Wisp setting saves, shows under Changes with its label, publishes,
+      and takes effect on reload (config) or the next turn (Worker).
+- [ ] Wisp off → no companion and the turn API refuses; hidden paths hide it.
+- [ ] Private settings never appear in page source or `/api/wisp/config`.
+
+**Comfort**
+
+- [ ] `prefers-reduced-motion`: still and placed; no trails, sparkle pops, or
+      confetti; scrolling jumps instead of gliding.
+- [ ] Light and dark themes and every accent; fixed CMS colour overrides the accent.
+- [ ] Phone width: Wisp and its bubble stay on screen and out of the way.
+- [ ] Keyboard: focus Wisp, type to open the text box, Escape to close.
