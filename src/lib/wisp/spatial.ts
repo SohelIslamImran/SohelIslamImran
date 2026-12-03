@@ -156,3 +156,107 @@ export function choosePerch(input: PerchInput): Perch {
 	}
 	return pool[0]!;
 }
+
+// ── Caption bubble ──────────────────────────────────────────────────────────
+
+export type BubbleSide = "left" | "right" | "top" | "bottom";
+
+export interface BubbleInput {
+	viewport: { w: number; h: number };
+	/** Wisp's centre. */
+	anchor: Point;
+	/** Distance from the centre to the edge of Wisp's body. */
+	body: number;
+	gap: number;
+	size: { w: number; h: number };
+	obstacles: readonly Obstacle[];
+	/** The side the bubble is on now, kept unless another is clearly better. */
+	current?: BubbleSide;
+	/** Keep `current` whatever the cost while it still fits (it moved there a moment ago). */
+	hold?: boolean;
+}
+
+export interface BubblePlacement {
+	side: BubbleSide;
+	rect: Rect;
+}
+
+const BUBBLE_MARGIN = 8;
+/** How much less content another side must cover before the bubble jumps there. */
+const BUBBLE_STICKINESS = 0.12;
+/** On wide screens a bubble beside Wisp reads better than one above or below. */
+const BUBBLE_STACKED_PENALTY = 0.06;
+
+/** Where the bubble would sit on `side`, or undefined when it doesn't fit there. */
+export function bubbleRect(input: BubbleInput, side: BubbleSide): Rect | undefined {
+	const { viewport: vp, anchor, body, gap, size } = input;
+	const m = BUBBLE_MARGIN;
+	const clampY = (y: number) => Math.min(Math.max(y, m), vp.h - size.h - m);
+	const clampX = (x: number) => Math.min(Math.max(x, m), vp.w - size.w - m);
+	switch (side) {
+		case "left":
+			if (anchor.x - body - gap < size.w + m) return undefined;
+			return { x: anchor.x - body - gap - size.w, y: clampY(anchor.y - size.h * 0.62), ...size };
+		case "right":
+			if (vp.w - anchor.x - body - gap < size.w + m) return undefined;
+			return { x: anchor.x + body + gap, y: clampY(anchor.y - size.h * 0.62), ...size };
+		case "top":
+			if (anchor.y - body - gap < size.h + m) return undefined;
+			return { x: clampX(anchor.x - size.w / 2), y: anchor.y - body - gap - size.h, ...size };
+		case "bottom":
+			if (vp.h - anchor.y - body - gap < size.h + m) return undefined;
+			return { x: clampX(anchor.x - size.w / 2), y: anchor.y + body + gap, ...size };
+	}
+}
+
+/** Share of the bubble that covers content, weighted like perches (controls cost most). */
+export function bubbleCost(rect: Rect, obstacles: readonly Obstacle[]): number {
+	let covered = 0;
+	for (const obstacle of obstacles) covered += overlapArea(rect, obstacle) * obstacle.weight;
+	return covered / Math.max(1, rect.w * rect.h);
+}
+
+/**
+ * Picks the side of Wisp for its caption bubble: one that fits, covering as
+ * little of the page (especially buttons and links) as possible, and staying
+ * put unless another side is clearly better, so the bubble doesn't hop about.
+ */
+export function chooseBubbleSide(input: BubbleInput): BubblePlacement {
+	const wide = input.viewport.w >= 640;
+	const sides: BubbleSide[] = ["left", "right", "top", "bottom"];
+	const options = sides
+		.map((side) => ({ side, rect: bubbleRect(input, side) }))
+		.filter((option): option is BubblePlacement => !!option.rect);
+	if (!options.length) {
+		// Nowhere fits cleanly (a tiny viewport): below, held inside the screen.
+		const { viewport: vp, anchor, body, gap, size } = input;
+		const m = BUBBLE_MARGIN;
+		return {
+			side: "bottom",
+			rect: {
+				x: Math.min(Math.max(anchor.x - size.w / 2, m), vp.w - size.w - m),
+				y: Math.min(Math.max(anchor.y + body + gap, m), vp.h - size.h - m),
+				...size,
+			},
+		};
+	}
+	const current = options.find((option) => option.side === input.current);
+	if (current && input.hold) return current;
+	const besideFits = options.some((o) => o.side === "left" || o.side === "right");
+	const cost = (option: BubblePlacement) =>
+		bubbleCost(option.rect, input.obstacles) +
+		(wide && besideFits && (option.side === "top" || option.side === "bottom")
+			? BUBBLE_STACKED_PENALTY
+			: 0);
+	let best = options[0]!;
+	let bestCost = cost(best);
+	for (const option of options.slice(1)) {
+		const value = cost(option);
+		if (value < bestCost) {
+			best = option;
+			bestCost = value;
+		}
+	}
+	if (current && cost(current) <= bestCost + BUBBLE_STICKINESS) return current;
+	return best;
+}

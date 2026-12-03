@@ -26,6 +26,8 @@ export function WispBubble({ ref, snapshot, prefill, onPrefillUsed, onAsk }: Bub
 
 	useEffect(() => {
 		if (!typing) return;
+		// On touch screens focus would throw up the keyboard unasked; the box is there to tap.
+		if (window.matchMedia?.("(pointer: coarse)").matches) return;
 		inputRef.current?.focus({ preventScroll: true });
 	}, [typing]);
 

@@ -34,7 +34,7 @@ export interface TokenUsage {
  */
 export function isQuotaError(error: unknown): boolean {
 	const message = error instanceof Error ? error.message : String(error);
-	return /\b4006\b|daily free allocation|neurons/i.test(message);
+	return /\b4006\b|daily free allocation/i.test(message);
 }
 
 /** Reads Workers AI's server-sent events and yields text deltas, whichever shape the model uses. */

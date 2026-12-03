@@ -206,6 +206,15 @@ describe("CMS editor rendering", () => {
 		expect(markup).toContain("Show Wisp");
 		expect(markup).toContain("Prepared answers");
 		expect(markup).toContain('aria-label="Preview Wisp&#x27;s sounds"');
-		expect(markup).toContain("About 50 answers a day, all in the browser voice");
+		expect(markup).toContain("About 50 answers a day, all in the free voice");
+
+		// Studio replies draw from the same daily total: 8 × (60 + 410) leaves 87 plain answers.
+		const studio = structuredClone(INITIAL_PORTFOLIO_CONTENT);
+		studio.wisp.features.studioVoice = true;
+		studio.wisp.limits.dailyNeurons = 9_000;
+		studio.wisp.limits.studioNeurons = 3_500;
+		expect(renderEditor(createElement(WispEditor), studio)).toContain(
+			"About 95 answers a day, the first 8 or so in the studio voice",
+		);
 	});
 });

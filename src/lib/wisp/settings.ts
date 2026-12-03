@@ -38,6 +38,18 @@ export const WISP_SPEAKERS = [
 export type WispSpeaker = (typeof WISP_SPEAKERS)[number];
 
 /**
+ * The free voice, used whenever the studio voice is off or spent: Wisp's own
+ * creature voice (synthesised syllables, captions carry the words) or the
+ * browser's speech synthesis (real words, but it differs by device).
+ */
+export const WISP_VOICE_STYLES = ["creature", "browser"] as const;
+export type WispVoiceStyle = (typeof WISP_VOICE_STYLES)[number];
+
+/** How the creature voice sounds: a bright little robot, or a soft cooing creature. */
+export const WISP_CREATURE_TIMBRES = ["robot", "soft"] as const;
+export type WispCreatureTimbre = (typeof WISP_CREATURE_TIMBRES)[number];
+
+/**
  * The site's accents (same ids as `ACCENTS` in protocol.ts and the accent
  * switcher; a test keeps them equal). Listed here so content types stay free
  * of the protocol module and its dependencies.
@@ -71,7 +83,7 @@ export interface WispSettings {
 	features: {
 		/** Hands-free microphone conversation. Off: visitors type. */
 		voiceInput: boolean;
-		/** Aura-2 studio voice. Off: the browser's free voice only. */
+		/** Aura-2 studio voice (real words). Off: the free voice only (`voice.style`). */
 		studioVoice: boolean;
 		/** Opening pages and lighting up parts of them. */
 		actions: boolean;
@@ -96,6 +108,10 @@ export interface WispSettings {
 		avoid: string[];
 	};
 	voice: {
+		/** The free voice: creature syllables, or the browser's speech synthesis. */
+		style: WispVoiceStyle;
+		/** The creature voice's timbre. */
+		creature: WispCreatureTimbre;
 		speaker: WispSpeaker;
 		/** Playback rate of the studio voice; above 1 sounds smaller and brighter. */
 		pitch: number;
@@ -145,11 +161,16 @@ export interface WispClientSettings {
 	enabled: boolean;
 	features: Pick<WispSettings["features"], "voiceInput">;
 	hiddenOn: string[];
-	voice: Pick<WispSettings["voice"], "pitch">;
+	voice: Pick<WispSettings["voice"], "pitch" | "style" | "creature">;
 	appearance: WispSettings["appearance"];
 	motion: WispSettings["motion"];
 	sounds: WispSettings["sounds"];
 	proactive: WispSettings["proactive"];
+	/**
+	 * Live status, not a CMS setting: today's AI allowance is already spent, so
+	 * Wisp starts with typing and its notes instead of opening the microphone.
+	 */
+	resting?: boolean;
 }
 
 /** Ranges every number is held to, whatever the CMS says. */
@@ -181,11 +202,12 @@ export const WISP_TEXT_LIMITS = {
 
 export const DEFAULT_WISP_SETTINGS: WispSettings = {
 	enabled: true,
-	features: { voiceInput: true, studioVoice: true, actions: true, themeControl: true },
+	// The creature voice is Wisp's voice; the studio voice (words) is opt-in in the CMS.
+	features: { voiceInput: true, studioVoice: false, actions: true, themeControl: true },
 	hiddenOn: [],
 	personality: { tone: "playful", replyLength: "balanced", guidance: "" },
 	knowledge: { facts: [], answers: [], avoid: [] },
-	voice: { speaker: "luna", pitch: 1.12 },
+	voice: { style: "creature", creature: "robot", speaker: "luna", pitch: 1.12 },
 	appearance: { color: "accent", size: "medium" },
 	motion: { energy: "lively", roam: true, celebrations: true },
 	sounds: { enabled: true, volume: 45, hover: true, petting: true },
@@ -410,6 +432,14 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 			avoid: texts(knowledge.avoid, L.avoids, L.avoid, "wisp.knowledge.avoid", issues),
 		},
 		voice: {
+			style: choice(voice.style, WISP_VOICE_STYLES, d.voice.style, "wisp.voice.style", issues),
+			creature: choice(
+				voice.creature,
+				WISP_CREATURE_TIMBRES,
+				d.voice.creature,
+				"wisp.voice.creature",
+				issues,
+			),
 			speaker: choice(voice.speaker, WISP_SPEAKERS, d.voice.speaker, "wisp.voice.speaker", issues),
 			pitch: number(voice.pitch, R.pitch, d.voice.pitch, "wisp.voice.pitch", issues),
 		},
@@ -497,7 +527,11 @@ export function clientWispSettings(settings: WispSettings): WispClientSettings {
 		enabled: settings.enabled,
 		features: { voiceInput: settings.features.voiceInput },
 		hiddenOn: settings.hiddenOn,
-		voice: { pitch: settings.voice.pitch },
+		voice: {
+			pitch: settings.voice.pitch,
+			style: settings.voice.style,
+			creature: settings.voice.creature,
+		},
 		appearance: settings.appearance,
 		motion: settings.motion,
 		sounds: settings.sounds,

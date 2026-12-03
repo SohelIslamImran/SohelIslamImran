@@ -70,7 +70,8 @@ Signature gestures:
 - a happy squint (^ ^) when petted;
 - a yawn and slow lid droop when ignored, then a nap;
 - jostling like a buoy when the page scrolls fast;
-- a startle when the pointer rushes at it;
+- a startle when a mouse pointer rushes at it (never a finger: a touch
+  "arrives" in one jump and would push Wisp out from under the tap);
 - a loop around whatever it is showing, with a sparkle trail.
 
 ## Interaction model
@@ -92,12 +93,17 @@ There are no menus. Wisp itself is the only control.
    only what the visitor says to Wisp is sent, transcribed, and never stored.
    From then on it is a phone call: the visitor talks, Wisp answers, then
    listens again.
-5. **Interrupt.** Tap while listening: rest the microphone. Tap while talking or
+5. **Interrupt.** Tap while listening: rest the microphone and offer the text
+   box (on phones it is the only way to type; it is not focused unasked, so
+   the keyboard stays down until the visitor taps it). Tap while talking or
    thinking: stop at once. Talking over Wisp stops it too. Escape interrupts,
    then closes. A quiet conversation closes by itself after about 20 s.
 6. **Type.** Without a microphone (unsupported, denied, switched off in the CMS,
    or a visitor who prefers typing) a small text box appears in the bubble.
    Typing any key while Wisp is focused opens it too.
+   On a day without AI (the allowance is spent) Wisp's ears nap: it says so
+   once, in character, and keeps answering typed questions from its notes,
+   plainer than usual but still true and still showing things.
 7. **Show.** Answers carry actions. Wisp opens pages and projects, scrolls to the
    thing it is talking about, flies a loop around it, and lights it up with an
    accent ring and a soft spotlight. It can switch the theme or accent, throw
@@ -106,13 +112,28 @@ There are no menus. Wisp itself is the only control.
 
 ## Voice
 
-- **Studio voice:** Aura-2 "luna" by default, played 1.12× faster in the browser
-  so pitch and formants rise together, like a smaller vocal tract. It reads as
-  small and bright without chipmunk artefacts. The CMS can choose another
-  Aura-2 voice and a pitch from 1.0 to 1.25.
-- **Device voice:** the browser's own speech synthesis, pitched up. Used when the
-  studio share is spent, the studio voice is off, or one sentence's audio fails.
+- **Creature voice (default):** Wisp's own voice, synthesised in the page
+  (`babble.ts` plans it, `creature-voice.ts` sings it). Every sentence becomes
+  tiny sung syllables that follow the words without saying them: one to three
+  per word, coloured by the word's vowels, the same note for the same word (so
+  it sounds like a language), statements drifting down, questions rising,
+  exclamations bouncing, commas taking a breath, pitch following the mood. The
+  caption carries the meaning and stays up long enough to read. Two timbres:
+  **little robot** (bright sawtooth with an FM sparkle, the default) and **soft
+  creature** (rounder, cooing, a touch of vibrato). Free, instant, identical in
+  every browser, and still talking on a day without AI.
+- **Studio voice (opt-in):** real words in Aura-2 "luna", played 1.12× faster
+  so pitch and formants rise together, like a smaller vocal tract. Off by
+  default; when on, it speaks while its daily share lasts and the free voice
+  takes over after. The CMS can choose another Aura-2 voice and a pitch from
+  1.0 to 1.25.
+- **Browser voice (option):** the browser's speech synthesis as the free voice
+  instead of the creature. Real words, but it sounds different on every device
+  and can't be shaped (it never passes through Web Audio).
 - **Captions** always, paced by reading time when sound is off.
+
+Keep the creature voice a creature: no recognisable words, no samples of any
+real character or product, and the same small, rounded palette as the sounds.
 
 ## Sound design
 
@@ -144,7 +165,7 @@ by ±10%.
 | `squeak`        | grabbed for a drag                                                    | surprised                       |
 | `whee`          | tossed                                                                | laugh                           |
 | `oof` / `boop`  | a fast toss bumps the edge                                            | bounce                          |
-| `gasp`          | the pointer rushes at Wisp                                            | surprised                       |
+| `gasp`          | a mouse pointer rushes at Wisp                                        | surprised                       |
 
 ### Sound rules
 

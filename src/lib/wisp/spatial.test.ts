@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { Spring, blinkLid, nextBlink } from "./motion";
 import { offerKeyFor, offersFor } from "./persona";
-import { choosePerch, overlapArea, type Obstacle, type PerchInput } from "./spatial";
+import {
+	bubbleRect,
+	chooseBubbleSide,
+	choosePerch,
+	overlapArea,
+	type BubbleInput,
+	type Obstacle,
+	type PerchInput,
+} from "./spatial";
 
 const seeded = (start = 7) => {
 	let s = start;
@@ -96,5 +104,57 @@ describe("offers", () => {
 		expect(offerKeyFor("/story")).toBe("/story");
 		expect(offerKeyFor("/unknown")).toBe("idle");
 		expect(offersFor("contact").length).toBeGreaterThan(0);
+	});
+});
+
+describe("chooseBubbleSide", () => {
+	const base: BubbleInput = {
+		viewport: { w: 1200, h: 800 },
+		anchor: { x: 600, y: 400 },
+		body: 33,
+		gap: 12,
+		size: { w: 280, h: 90 },
+		obstacles: [],
+	};
+
+	it("only offers sides where the bubble fits", () => {
+		expect(bubbleRect({ ...base, anchor: { x: 100, y: 400 } }, "left")).toBeUndefined();
+		expect(bubbleRect({ ...base, anchor: { x: 100, y: 400 } }, "right")).toBeDefined();
+	});
+
+	it("prefers a side over above or below on wide screens", () => {
+		expect(["left", "right"]).toContain(chooseBubbleSide(base).side);
+	});
+
+	it("moves off a button or headline when another side is clear", () => {
+		const left = bubbleRect(base, "left")!;
+		const button: Obstacle = { ...left, weight: 1.8 };
+		expect(chooseBubbleSide({ ...base, obstacles: [button] }).side).not.toBe("left");
+	});
+
+	it("stays put unless another side is clearly better", () => {
+		const right = bubbleRect(base, "right")!;
+		const speck: Obstacle = { x: right.x, y: right.y, w: 20, h: 20, weight: 1 };
+		expect(chooseBubbleSide({ ...base, obstacles: [speck], current: "right" }).side).toBe("right");
+	});
+
+	it("holds a side it just moved to while it still fits", () => {
+		const left = bubbleRect(base, "left")!;
+		const button: Obstacle = { ...left, weight: 1.8 };
+		const input = { ...base, obstacles: [button], current: "left" as const };
+		expect(chooseBubbleSide({ ...input, hold: true }).side).toBe("left");
+		expect(chooseBubbleSide(input).side).not.toBe("left");
+	});
+
+	it("chooses between above and below on a phone by what is covered", () => {
+		const phone: BubbleInput = {
+			...base,
+			viewport: { w: 390, h: 844 },
+			anchor: { x: 330, y: 500 },
+			size: { w: 300, h: 100 },
+		};
+		const top = bubbleRect(phone, "top")!;
+		const headline: Obstacle = { ...top, weight: 1 };
+		expect(chooseBubbleSide({ ...phone, obstacles: [headline] }).side).toBe("bottom");
 	});
 });

@@ -1,5 +1,23 @@
+import type { WispMood } from "../../lib/wisp/protocol";
+
 /**
- * Wisp's free voice: the browser's own speech synthesis. It costs nothing and
+ * A voice that costs nothing: the creature voice (`creature-voice.ts`, the
+ * default) or the browser's own speech synthesis (this file). Either reads a
+ * sentence when the studio voice is off, spent, or failed for that sentence.
+ */
+export interface FreeVoice {
+	readonly speaking: boolean;
+	/** 0–1 mouth level. */
+	level(now: number): number;
+	/** Real output level in dBFS, when the voice can measure it (for the echo gate). */
+	levelDb?(): number;
+	/** Reads one sentence. `onStart` fires when sound begins; resolves when it ends or fails. */
+	speak(text: string, onStart: () => void, mood?: WispMood): Promise<boolean>;
+	stop(): void;
+}
+
+/**
+ * Wisp's browser voice: the browser's own speech synthesis. It costs nothing and
  * starts instantly, so it takes over whenever the studio voice's daily share
  * is used up. A raised pitch and a slightly quicker rate keep it Wisp-like.
  */
@@ -16,7 +34,7 @@ export function deviceVoiceSupported(): boolean {
 	return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
-export class DeviceVoice {
+export class DeviceVoice implements FreeVoice {
 	#voice: SpeechSynthesisVoice | undefined;
 	#current: SpeechSynthesisUtterance | undefined;
 	#startedAt = 0;

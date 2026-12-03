@@ -40,8 +40,10 @@ Sources: [Web Speech API (MDN)](https://developer.mozilla.org/docs/Web/API/Web_S
   they share drafts, publishing, history, restore, and the release diff with
   the rest of the site, with no new migration.
 - **Two audiences.** The browser gets only what it renders, from a cached public
-  endpoint. Guidance, knowledge, and limits stay on the Worker and are stripped
-  from public SSR content.
+  endpoint. Guidance, knowledge, and limits stay on the Worker. In public SSR
+  content (`toPublicPortfolioContent`) they are replaced by the defaults (empty
+  text and lists, default limits), because the document's type keeps the
+  fields; the owner's values never reach the page.
 - **Clamped, not trusted.** Every number has a range in `settings.ts`; the
   free-tier ceiling holds even if the CMS is misused.
 - **Tune, don't redefine.** Tone and length tune delivery; the core rules,

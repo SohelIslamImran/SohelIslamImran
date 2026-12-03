@@ -103,6 +103,7 @@ Implementation rules, performance budgets, and the regression checklist. Read
 | Turn pipeline, budget, pass, prompt, actions, config endpoint | `src/server/wisp/wisp.test.ts`                |
 | CMS editor                                                    | `src/components/cms/sections/editors.test.ts` |
 | Markup, fallback, VAD, WAV, palette, perches                  | `src/lib/wisp/*.test.ts`                      |
+| Notes (answers without AI)                                    | `src/server/wisp/notes.test.ts`               |
 
 Run the project validation (`bun run typecheck`, `bun run check`,
 `bun run test`, `bun run build`) and then the checklist below in the in-app
@@ -136,20 +137,26 @@ settings.
       answer with captions and actions → listening again.
 - [ ] Barge-in, tap-to-stop, Escape, and the quiet auto-close work.
 - [ ] Typed questions work with the microphone denied or switched off.
-- [ ] With the allowance spent, Wisp says so in character and answers from the
-      offline notes.
+- [ ] With the allowance spent, typed questions still get real answers from
+      the notes (a project, his experience, a technology, contact), the
+      explanation is said once rather than on every tap, and no AI is called.
 
 **CMS**
 
 - [ ] Every Wisp setting saves, shows under Changes with its label, publishes,
       and takes effect on reload (config) or the next turn (Worker).
 - [ ] Wisp off → no companion and the turn API refuses; hidden paths hide it.
-- [ ] Private settings never appear in page source or `/api/wisp/config`.
+- [ ] The owner's private settings never appear in page source (only the
+      defaults) or in `/api/wisp/config` (not at all).
 
 **Comfort**
 
 - [ ] `prefers-reduced-motion`: still and placed; no trails, sparkle pops, or
       confetti; scrolling jumps instead of gliding.
 - [ ] Light and dark themes and every accent; fixed CMS colour overrides the accent.
-- [ ] Phone width: Wisp and its bubble stay on screen and out of the way.
+- [ ] Phone width: Wisp and its bubble stay on screen and out of the way; the
+      bubble takes the side that covers the least content, buttons first.
+- [ ] Touch with normal motion: one tap on Wisp opens the conversation (the
+      click lands on Wisp, not the page under it); tap again rests the
+      microphone and shows the text box.
 - [ ] Keyboard: focus Wisp, type to open the text box, Escape to close.

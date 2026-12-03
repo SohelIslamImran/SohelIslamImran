@@ -1,3 +1,4 @@
+import type { FallbackLine } from "../../lib/wisp/fallback";
 import { isLikelyEcho, isNoiseTranscript, toSpeechText } from "../../lib/wisp/markup";
 import {
 	encodeFrameHeader,
@@ -45,6 +46,7 @@ import {
 	type WispEnvironment,
 } from "./guard.server";
 import { knowledgeFor } from "./knowledge.server";
+import { notesAnswer } from "./notes.server";
 import { hasValidPass } from "./pass.server";
 import { buildMessages } from "./prompt.server";
 import { isQuotaError, streamReply, type TokenUsage } from "./reply.server";
@@ -53,6 +55,11 @@ import { isQuotaError, streamReply, type TokenUsage } from "./reply.server";
  * One conversational turn: `POST /api/wisp/turn`.
  *
  *   pass → rate limit → daily budget → (Whisper) → Gemma → (Aura-2 per sentence)
+ *
+ * When the day's allowance is spent (Wisp's budget or Cloudflare's free
+ * allocation), typed turns are answered from Wisp's notes instead
+ * (`notes.server.ts`), which costs no AI. Spoken turns can't be: listening is
+ * a model too.
  *
  * Everything that can refuse happens before the response starts, as a JSON
  * error with a status. After that the response streams frames (see protocol):
@@ -88,6 +95,44 @@ function speechFrame(index: number, pcm: Uint8Array): Uint8Array {
 	payload[0] = index;
 	payload.set(pcm, 1);
 	return frame(FRAME_SPEECH, payload);
+}
+
+function notesEvents(
+	lines: FallbackLine[],
+	reason: "budget" | "visitor_limit",
+	voice: boolean,
+): WispEvent[] {
+	const said = lines.slice(0, WISP_LIMITS.sentences);
+	return [
+		{ type: "notes", reason },
+		...said.map((line, index): WispEvent => ({
+			type: "say",
+			index,
+			text: line.text,
+			mood: line.mood,
+			actions: line.actions,
+			voice: voice ? "device" : "none",
+		})),
+		{ type: "done", sentences: said.length },
+	];
+}
+
+/** A whole reply from Wisp's notes, in the same frames as a model reply. */
+function notesResponse(events: WispEvent[]): Response {
+	const chunks = events.map(eventFrame);
+	const body = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.length, 0));
+	let at = 0;
+	for (const chunk of chunks) {
+		body.set(chunk, at);
+		at += chunk.length;
+	}
+	return new Response(body, {
+		headers: {
+			...noStore,
+			"Content-Type": "application/octet-stream",
+			"X-Content-Type-Options": "nosniff",
+		},
+	});
 }
 
 /** Seconds of audio in a base64 16 kHz PCM16 WAV. */
@@ -270,7 +315,14 @@ export async function handleWispTurn(
 		// Cannot see the budget: refuse rather than spend blind.
 		return jsonError(503, "unavailable");
 	}
-	if (!plan.ok) return jsonError(429, plan.code);
+	if (!plan.ok) {
+		// Typed questions still get an answer, from the notes, at no AI cost.
+		if (body.text && !body.audio) {
+			const lines = notesAnswer(publication.content, settings, body.text, body.context.path);
+			return notesResponse(notesEvents(lines, plan.code, body.voice));
+		}
+		return jsonError(429, plan.code);
+	}
 
 	// Up-front charge: listening plus a pessimistic chat estimate.
 	const listenSeconds = body.audio ? audioSeconds(body.audio) : 0;
@@ -327,8 +379,9 @@ export async function handleWispTurn(
 		let studioChars = 0;
 		let exhausted = false;
 		let chatStarted = false;
+		let question = body.text ?? "";
+		let said = 0;
 		try {
-			let question = body.text ?? "";
 			if (body.audio) {
 				question = (await transcribe(ai, body.audio, signal)).slice(0, WISP_LIMITS.textChars);
 				const lastWisp =
@@ -363,6 +416,7 @@ export async function handleWispTurn(
 				}
 				if (index >= Math.min(generation.sentences, WISP_LIMITS.sentences)) break;
 				const i = index++;
+				said = index;
 				replyChars += piece.text.length;
 				const spoken = toSpeechText(piece.text);
 				// One voice per reply: once the studio share runs out, the rest uses the device voice.
@@ -427,7 +481,13 @@ export async function handleWispTurn(
 			// Details stay out of logs and responses: they may include visitor words.
 			if (isQuotaError(error)) exhausted = true;
 			if (!signal.aborted) {
-				await send({ type: "error", code: exhausted ? "budget" : "unavailable" });
+				if (exhausted && question && said === 0) {
+					// Cloudflare's allocation ran out under this turn: answer from the notes instead.
+					const lines = notesAnswer(publication.content, settings, question, body.context.path);
+					for (const event of notesEvents(lines, "budget", body.voice)) await send(event);
+				} else {
+					await send({ type: "error", code: exhausted ? "budget" : "unavailable" });
+				}
 			}
 		} finally {
 			await output.catch(() => {});

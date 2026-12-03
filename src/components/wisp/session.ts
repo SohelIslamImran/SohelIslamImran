@@ -20,7 +20,8 @@ import {
 	micSupported,
 	type ChirpKind,
 } from "./audio";
-import { DeviceVoice, deviceVoiceSupported } from "./device-voice";
+import { CreatureVoice } from "./creature-voice";
+import { DeviceVoice, deviceVoiceSupported, type FreeVoice } from "./device-voice";
 import { TurnClient, type TurnBody, type TurnOutcome } from "./link";
 
 /**
@@ -40,8 +41,9 @@ import { TurnClient, type TurnBody, type TurnOutcome } from "./link";
  *
  * Voices: `studio` speech streams from the server while the day's studio
  * share lasts; then the browser's own free voice reads the words; without
- * sound, captions are paced by reading time. When the AI is out of reach,
- * Wisp answers typed questions from its offline notes.
+ * sound, captions are paced by reading time. When the day's AI allowance is
+ * spent, the server answers typed questions from Wisp's notes (no AI); when
+ * the server can't be reached at all, the browser's offline notes answer.
  */
 
 export type WispPhase =
@@ -116,7 +118,7 @@ const DEAF_AFTER_SPEECH_MS = 280; // the room's echo of Wisp's last word
 const LISTEN_TIMEOUT_MS = 25_000;
 const AUDIO_GRACE_MS = 4_000;
 const THINKING_HMM_MS = 1_400; // a reply this slow to start gets a "hmm", so the wait feels like thought
-/** Assumed output level of the device voice, which the page cannot measure. */
+/** Assumed output level of the browser voice, which the page cannot measure. */
 const DEVICE_VOICE_DB = -22;
 
 function readingMs(text: string) {
@@ -130,7 +132,8 @@ export class WispSession {
 	#listeners = new Set<() => void>();
 	#snapshot: WispSnapshot;
 	#audio: WispAudio | undefined;
-	#device: DeviceVoice | undefined;
+	/** The free voice: the creature voice, or the browser's own (CMS `voice.style`). */
+	#device: FreeVoice | undefined;
 	#client = new TurnClient();
 	#vad = new VoiceActivityDetector();
 	#reply: Reply | undefined;
@@ -145,8 +148,11 @@ export class WispSession {
 	#listenTimer: ReturnType<typeof setTimeout> | undefined;
 	#pumpTimer: ReturnType<typeof setTimeout> | undefined;
 	#listenedBefore = false;
-	/** Set when the day's allowance (site-wide or this visitor's) is spent: offline notes only. */
+	/** Set when the day's allowance (site-wide or this visitor's) is spent: typed questions, notes only. */
 	#offline: "budget" | "visitor_limit" | undefined;
+	/** Whether Wisp has explained why it can't listen today (said once, not on every tap). */
+	#offlineExplained = false;
+	#explainAfterReply = false;
 	#settings: WispClientSettings = DEFAULT_WISP_CLIENT_SETTINGS;
 
 	constructor(hooks: SessionHooks) {
@@ -183,7 +189,10 @@ export class WispSession {
 	/** Settings from the CMS: sounds, voice pitch, and whether the microphone is offered. */
 	configure(settings: WispClientSettings) {
 		this.#settings = settings;
+		// Today's allowance was already spent when the page loaded: start on typing and notes.
+		if (settings.resting && !this.#offline) this.#offline = "budget";
 		this.#applySound();
+		if (this.#snapshot.voiceOn) this.#ensureFreeVoice();
 		if (!settings.features.voiceInput) this.#set({ canUseMic: false });
 	}
 
@@ -243,10 +252,13 @@ export class WispSession {
 		const first = this.#snapshot.phase === "closed";
 		this.#enableSound();
 		if (this.#offline) {
-			this.#say(this.#offline === "budget" ? MOMENTS.budget : MOMENTS.visitorLimit, {
+			// Listening needs the AI too, so today it's typing. Explain once, then just open the box.
+			const explained = this.#offlineExplained;
+			this.#offlineExplained = true;
+			this.#say(explained ? MOMENTS.typing : this.#offlineLine(), {
 				phase: "idle",
 				typing: true,
-				mood: "sleepy",
+				mood: explained ? "curious" : "sleepy",
 			});
 			return;
 		}
@@ -273,11 +285,19 @@ export class WispSession {
 		this.#startListening(true);
 	}
 
-	/** Tap while listening: rest the microphone, keep the conversation open. */
+	/**
+	 * Tap while listening: rest the microphone, keep the conversation open, and
+	 * offer the text box, the only way to type on a phone without a keyboard.
+	 */
 	stopListening() {
 		this.#stopListening();
 		if (this.#snapshot.phase === "listening" || this.#snapshot.phase === "hearing") {
-			this.#set({ phase: "idle", visitorLine: "" });
+			this.#say(MOMENTS.restedMic, {
+				phase: "idle",
+				visitorLine: "",
+				typing: true,
+				mood: "neutral",
+			});
 		}
 	}
 
@@ -302,10 +322,8 @@ export class WispSession {
 		this.interrupt();
 		if (options.voice) this.#enableSound();
 		this.#remember({ role: "visitor", text: question });
-		if (this.#offline) {
-			this.#answerOffline(question);
-			return;
-		}
+		// Even on a day without AI, the server answers from Wisp's notes (published content and
+		// the owner's knowledge), which know far more than the browser's offline notes.
 		this.#set({ phase: "thinking", visitorLine: question, mood: "thinking" });
 		this.#startTurn({ text: question }, true, question);
 	}
@@ -357,10 +375,7 @@ export class WispSession {
 				this.#applySound();
 			}
 		}
-		if (!this.#device && deviceVoiceSupported()) {
-			this.#device = new DeviceVoice();
-			this.#device.prime();
-		}
+		this.#ensureFreeVoice();
 		const first = !this.#snapshot.voiceOn;
 		if (first) this.#set({ voiceOn: true });
 		// The tap that turns sound on is answered with a hello: Wisp heard the visitor arrive.
@@ -368,6 +383,28 @@ export class WispSession {
 			?.resume()
 			.then(() => first && this.chirp("hello"))
 			.catch(() => {});
+	}
+
+	/** Creates (or swaps to) the free voice the CMS chose. Runs inside a tap the first time. */
+	#ensureFreeVoice() {
+		const wantCreature = this.#settings.voice.style === "creature" && !!this.#audio;
+		const timbre = this.#settings.voice.creature;
+		if (this.#device) {
+			const current = this.#device;
+			const same = wantCreature
+				? current instanceof CreatureVoice && current.timbre === timbre
+				: !(current instanceof CreatureVoice);
+			if (same) return;
+			current.stop();
+			this.#device = undefined;
+		}
+		if (wantCreature) {
+			this.#device = new CreatureVoice(this.#audio!.ctx, this.#audio!.output, timbre);
+		} else if (deviceVoiceSupported()) {
+			const browser = new DeviceVoice();
+			browser.prime();
+			this.#device = browser;
+		}
 	}
 
 	#createAudio(): WispAudio {
@@ -443,7 +480,7 @@ export class WispSession {
 			const playbackDb = this.#audio?.speaking
 				? this.#audio.levelDb()
 				: this.#device?.speaking
-					? DEVICE_VOICE_DB
+					? (this.#device.levelDb?.() ?? DEVICE_VOICE_DB)
 					: -120;
 			if (this.#vad.process(frame, playbackDb, true)?.type === "barge-in") {
 				// The visitor is talking over Wisp: stop at once and let them be heard,
@@ -625,6 +662,9 @@ export class WispSession {
 				reply.trailing.push({ after: event.after, actions: event.actions });
 				this.#pump();
 				return;
+			case "notes":
+				this.#goOffline(event.reason);
+				return;
 			case "done":
 				reply.done = true;
 				this.#pump();
@@ -673,17 +713,20 @@ export class WispSession {
 			return;
 		}
 		if (code === "budget" || code === "visitor_limit") {
-			// Out of allowance for today: rest the microphone and carry on from offline notes.
-			this.#offline = code;
-			this.#stopListening();
+			// A spoken turn on a day without AI: rest the microphone and switch to typing.
+			this.#goOffline(code);
+			if (question) {
+				this.#answerOffline(question);
+				return;
+			}
+			this.#offlineExplained = true;
 			this.chirp("sad");
-			this.#say(code === "budget" ? MOMENTS.budget : MOMENTS.visitorLimit, {
+			this.#say(this.#offlineLine(), {
 				phase: "idle",
 				typing: true,
 				mood: "sleepy",
-				visitorLine: question ?? "",
+				visitorLine: "",
 			});
-			if (question) setTimeout(() => this.#answerOffline(question), 2600);
 			return;
 		}
 		// Unreachable, bot check failed, or a malformed turn.
@@ -696,7 +739,22 @@ export class WispSession {
 		this.#say(MOMENTS.offline, { phase: "idle", typing: true, mood: "sad", visitorLine: "" });
 	}
 
-	/** Answers from the offline notes, through the same playback path as a real reply. */
+	/** The day's allowance is spent: no more listening today, typed questions get notes. */
+	#goOffline(reason: "budget" | "visitor_limit") {
+		this.#offline = reason;
+		if (this.#listening) {
+			// The microphone closes under the visitor: say why once this answer is over.
+			this.#stopListening();
+			if (!this.#offlineExplained) this.#explainAfterReply = true;
+		}
+		this.#set({ typing: true });
+	}
+
+	#offlineLine(): string {
+		return this.#offline === "visitor_limit" ? MOMENTS.visitorLimit : MOMENTS.budget;
+	}
+
+	/** Answers from the browser's offline notes, through the same playback path as a real reply. */
 	#answerOffline(question: string) {
 		this.#dropReply();
 		const lines = fallbackAnswer(question, this.#hooks.context().path);
@@ -771,18 +829,36 @@ export class WispSession {
 		const index = reply.next;
 		if (next.mode === "device" && this.#device) {
 			const device = this.#device;
+			const startedAt = performance.now();
 			void device
-				.speak(next.text, () => {
-					if (this.#reply === reply) this.#showSentence(index);
-				})
+				.speak(
+					next.text,
+					() => {
+						if (this.#reply === reply) this.#showSentence(index);
+					},
+					next.mood,
+				)
 				.then((ok) => {
 					if (this.#reply !== reply || reply.finished) return;
 					if (!ok && !next.shown) {
-						// The browser could not speak: show the words instead.
+						// The voice could not speak: show the words instead.
 						next.mode = "caption";
 					}
 					this.#deafUntil = performance.now() + DEAF_AFTER_SPEECH_MS;
-					this.#pump();
+					// The creature voice says no words, so the caption is the message: leave it up
+					// long enough to read before the next sentence replaces it.
+					const hold =
+						ok && device instanceof CreatureVoice
+							? Math.max(0, readingMs(next.text) * 0.85 - (performance.now() - startedAt))
+							: 0;
+					if (!hold) {
+						this.#pump();
+						return;
+					}
+					this.#pumpTimer = setTimeout(() => {
+						this.#pumpTimer = undefined;
+						this.#pump();
+					}, hold);
 				});
 			return;
 		}
@@ -823,7 +899,11 @@ export class WispSession {
 			});
 		}
 		this.#deafUntil = performance.now() + DEAF_AFTER_SPEECH_MS;
-		if (this.#listening) {
+		if (this.#explainAfterReply) {
+			this.#explainAfterReply = false;
+			this.#offlineExplained = true;
+			this.#say(this.#offlineLine(), { phase: "idle", typing: true, mood: "sleepy" });
+		} else if (this.#listening) {
 			this.#set({ phase: "listening", visitorLine: "" });
 			this.#armListenTimer();
 		} else {

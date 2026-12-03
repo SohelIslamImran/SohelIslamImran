@@ -10,6 +10,7 @@ import {
 import {
 	INTRO_LINES,
 	RETURNING_INTRO_LINES,
+	TYPING_INTRO_LINES,
 	offerKeyFor,
 	offersFor,
 	type Offer,
@@ -252,11 +253,15 @@ function Companion({ settings, onHide }: { settings: WispClientSettings; onHide:
 			write("wisp:intro", "1", "session");
 			write("wisp:met", "1");
 			offers.current.lastAt = performance.now() / 1000;
+			// No talking today (the allowance is spent, or no microphone): don't invite speech.
+			const typingOnly = !!settingsRef.current.resting || !session.getSnapshot().canUseMic;
 			const lines = introLines.length
 				? introLines
 				: returning
 					? RETURNING_INTRO_LINES
-					: INTRO_LINES;
+					: typingOnly
+						? TYPING_INTRO_LINES
+						: INTRO_LINES;
 			setThought({ line: pick(lines), intro: true });
 			lifeRef.current?.greet();
 			director.sparkle();
@@ -380,7 +385,13 @@ function Companion({ settings, onHide }: { settings: WispClientSettings; onHide:
 		}
 		write("wisp:met", "1");
 		lifeRef.current?.react("happy", 1.2);
-		void session.talk();
+		void session.talk().then(() => {
+			// On a day without AI the tap opens (or returns to) the text box. On touch screens it
+			// stays a tap away, so the keyboard doesn't jump up over the page unasked.
+			if (session.getSnapshot().typing && !window.matchMedia?.("(pointer: coarse)").matches) {
+				bubbleRef.current?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+			}
+		});
 	};
 
 	// Typing on Wisp opens the text box, so keyboard visitors can just start typing.

@@ -24,7 +24,8 @@ const line = (text: string, mood: WispMood, actions: WispAction[] = []): Fallbac
 	actions,
 });
 
-const RULES: Rule[] = [
+/** Requests to do something (hide, theme, accent, a joke), checked before any topic. */
+const COMMANDS: Rule[] = [
 	{
 		test: /\b(bye|goodbye|see you|hide|go away|close)\b/i,
 		answer: () => [
@@ -52,6 +53,18 @@ const RULES: Rule[] = [
 			]),
 		],
 	},
+	{
+		test: /\b(joke|funny|laugh)\b/i,
+		answer: () => [
+			line("Why did the developer go broke? He used up all his cache.", "laugh", [
+				{ kind: "celebrate" },
+			]),
+		],
+	},
+];
+
+/** Topics the offline notes can point to. */
+const TOPICS: Rule[] = [
 	{
 		test: /\b(hire|hiring|contact|email|e-mail|reach|get in touch|talk to (him|sohel)|available|availability|freelance|contract|work with)\b/i,
 		answer: () => [
@@ -97,14 +110,6 @@ const RULES: Rule[] = [
 		],
 	},
 	{
-		test: /\b(joke|funny|laugh)\b/i,
-		answer: () => [
-			line("Why did the developer go broke? He used up all his cache.", "laugh", [
-				{ kind: "celebrate" },
-			]),
-		],
-	},
-	{
 		test: /\b(hi|hello|hey|yo|howdy)\b/i,
 		answer: () => [
 			line(
@@ -123,11 +128,20 @@ const DEFAULT: FallbackLine[] = [
 	),
 ];
 
-/** Answers from the offline notes. Always returns at least one line. */
-export function fallbackAnswer(question: string, path: string): FallbackLine[] {
-	for (const rule of RULES) {
+function firstMatch(rules: readonly Rule[], question: string, path: string) {
+	for (const rule of rules) {
 		const match = question.match(rule.test);
 		if (match) return rule.answer(match, path);
 	}
-	return DEFAULT;
+	return undefined;
+}
+
+/** A request to hide, change the theme or accent, or tell a joke, if the question is one. */
+export function commandAnswer(question: string, path: string): FallbackLine[] | undefined {
+	return firstMatch(COMMANDS, question, path);
+}
+
+/** Answers from the offline notes. Always returns at least one line. */
+export function fallbackAnswer(question: string, path: string): FallbackLine[] {
+	return firstMatch(COMMANDS, question, path) ?? firstMatch(TOPICS, question, path) ?? DEFAULT;
 }

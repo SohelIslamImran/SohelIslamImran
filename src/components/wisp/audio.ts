@@ -42,6 +42,8 @@ export class WispAudio {
 	readonly ctx: AudioContext;
 	#voiceIn: GainNode;
 	readonly sounds: WispSounds;
+	/** Where other voices (the creature voice) join the output, before the analyser. */
+	readonly output: GainNode;
 	/** Studio-voice playback rate: pitch and formants rise together, like a smaller vocal tract. */
 	voiceRate = VOICE_RATE;
 	#analyser: AnalyserNode;
@@ -75,6 +77,7 @@ export class WispAudio {
 		const ctx = this.ctx;
 
 		const master = ctx.createGain();
+		this.output = master;
 		this.#analyser = ctx.createAnalyser();
 		this.#analyser.fftSize = 512;
 		this.#samples = new Float32Array(this.#analyser.fftSize);

@@ -166,6 +166,12 @@ export type WispEvent =
 	| { type: "act"; after: number; actions: WispAction[] }
 	/** Studio audio for this sentence is complete; `ok: false` means none came, so use the device voice. */
 	| { type: "spoken"; index: number; ok: boolean }
+	/**
+	 * This reply comes from Wisp's notes, not the AI: the day's allowance is
+	 * spent. Sent before the reply's sentences; spoken turns stop working until
+	 * tomorrow, typed ones keep getting notes.
+	 */
+	| { type: "notes"; reason: "budget" | "visitor_limit" }
 	| { type: "done"; sentences: number }
 	| { type: "error"; code: WispErrorCode };
 

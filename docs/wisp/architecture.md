@@ -12,13 +12,14 @@ src/lib/wisp/            pure, tested logic shared by client and server
   sound-gate.ts          when a sound may play: cues vs reactions, cooldowns, budget, mood pitch
   protocol.ts            turn request, framed response, events, showable targets, accents
   markup.ts              sentence splitting, mood and action cues, echo and noise filters
-  fallback.ts            offline notes: free answers when the AI is out of reach
+  fallback.ts            browser offline notes: commands and pointers when the server can't be reached
   palette.ts             mood colours derived from the site accent
   vad.ts                 voice detector: turn start, eager pause, end, barge-in
   wav.ts                 16 kHz PCM16 WAV encoding for one utterance
   spatial.ts             perch scoring
   motion.ts              springs, noise, blink/saccade scheduling
   persona.ts             authored lines: intro, offers, listening, moments
+  babble.ts              the creature voice's plan: syllables, vowel formants, prosody
 src/components/wisp/     browser only, lazy-loaded after the page is idle
   Wisp.tsx               idle-time loader: fetches /api/wisp/config, honours enabled/hiddenOn
   WispCompanion.tsx      composition: tap behaviour, intro, offers, context, hide tab
@@ -27,7 +28,8 @@ src/components/wisp/     browser only, lazy-loaded after the page is idle
   turnstile.ts           lazy Turnstile loader (invisible widget)
   audio.ts               one AudioContext: mic worklet capture, studio PCM scheduler
   sounds.ts              the synthesised sound palette
-  device-voice.ts        the browser's own speech synthesis (free voice)
+  creature-voice.ts      the creature voice: synthesised syllables (default free voice)
+  device-voice.ts        FreeVoice interface; the browser's speech synthesis (optional free voice)
   director.ts            actions: navigate, spotlight + orbit, theme/accent, confetti
   life.ts                life engine: physics, drives, gaze, expressions, reactions
   renderer.ts            WebGL2 liquid-glass shader (CSS fallback)
@@ -43,6 +45,7 @@ src/server/wisp/
   knowledge.server.ts    compact knowledge sheet from published content
   guard.server.ts        origin check, hashed visitor keys, rate limits
   config.server.ts       models, neuron prices, budget, reply shape per setting
+  notes.server.ts        answers without AI from published content and CMS knowledge (spent days)
 src/components/cms/sections/wisp-editor.tsx   the CMS "Wisp" section
 ```
 
@@ -159,21 +162,32 @@ the wallet, and if the site moves to Workers Paid they become the spending cap.
 | Bot check        | Invisible Turnstile before any AI is used. The Worker verifies the token with siteverify (hostname and the `wisp` action) and issues a pass: `expiry.HMAC(expiry.visitor)`, keyed by HKDF from the Turnstile secret, valid 30 minutes and only from the same IP. Turns without a valid pass get 401. Production fails closed if Turnstile is not configured.                                                                         |
 | Rate limits      | Workers Rate Limiting per hashed IP: 12 turns and 6 bot checks a minute (`WISP_LIMITER`, `WISP_PASS_LIMITER`).                                                                                                                                                                                                                                                                                                                       |
 | Daily budget     | `wisp_usage` in D1 keeps the day's neurons for the site and each visitor. Each turn is charged a pessimistic estimate _before_ any model runs and settled afterwards from the reported tokens. The CMS sets the daily total (500–9,500, default 9,000), the studio-voice share (default 3,500), and questions per visitor (default 30); `budgetFor` applies them and never exceeds 9,500. If D1 cannot be read, the turn is refused. |
-| Allocation guard | If Workers AI reports its allocation is gone (error 4006), the day is marked spent so later turns skip the AI.                                                                                                                                                                                                                                                                                                                       |
+| Allocation guard | If Workers AI reports its allocation is gone (error 4006), the day is marked spent so later turns skip the AI, and the turn that hit it is answered from the notes if it had a question and no sentence had been sent.                                                                                                                                                                                                               |
 | Request limits   | Same-origin only, never the CMS host; JSON only; body size capped; 500-character questions, 15 s of audio, 12 history items; 4, 6, or 8 sentences and 140, 220, or 320 tokens per reply by CMS length.                                                                                                                                                                                                                               |
 | Privacy          | Visitor keys are SHA-256 hashes of the IP; the usage key is salted with the day, and the daily cron deletes rows older than yesterday. Nothing logs transcripts, questions, or replies.                                                                                                                                                                                                                                              |
 
 **Graceful degradation.** Studio share spent, or studio voice off → the free
-device voice. Visitor's share or the daily allowance spent → Wisp says so in
-character, rests the microphone, and answers typed questions from its offline
-notes (`fallback.ts`). The same notes answer when the network or the bot check
-fails.
+device voice. Visitor's share or the daily allowance spent (Wisp's own budget
+or Cloudflare's 4006) → typed turns still reach the Worker, which answers from
+**the notes** (`notes.server.ts`) with no model: commands, topics the owner
+steers away from, the owner's prepared answers and facts, a named project,
+employer, or technology, broad experience and skills questions, then the
+browser notes' pointers. The reply arrives in the normal frames, after a
+`notes` event, read by the device voice, and still opens pages and lights
+things up. Spoken turns can't be answered (listening is a model too): the
+client closes the microphone, explains once in character, and opens the text
+box; later taps just open the box. If the day was already spent when the
+page loaded, `GET /api/wisp/config` says `"resting": true` (site total only,
+from D1), so the very first tap goes straight to typing instead of opening a
+microphone Wisp can't use. When the Worker can't be reached at all
+(network, bot check), the browser's own notes (`fallback.ts`) answer.
 
 **What a day buys.** The prompt is about 6,000 tokens, so a turn costs about 60
 neurons (75 charged up front). Whisper adds about 0.8 a second of speech. A
-studio-voiced reply of 150 characters adds about 410. With the defaults that is
-roughly 100 conversational turns a day, the first eight or nine with the studio
-voice. The CMS shows this estimate live under Daily limits. Everything else
+studio-voiced reply of 150 characters adds about 410. With the defaults (studio
+voice off, the creature voice speaking) that is roughly 150 conversational
+turns a day; with the studio voice on and its default 3,500 share, about 95,
+the first eight with the studio voice. The CMS shows this estimate live under Daily limits. Everything else
 stays well inside Free: two D1 rows read and four written per turn, and two
 Worker requests per turn plus one bot check per half hour.
 
@@ -191,7 +205,12 @@ Wisp answers only from its offline notes.
 **Local development.** `.dev.vars` sets `ENVIRONMENT="development"` and
 Turnstile's documented test keys (always pass, invisible); see
 `.dev.vars.example`. Calls from `vite dev` spend the same daily allowance as
-production.
+production: Cloudflare's 10,000 neurons are per account, and local D1 does not
+see production's usage. Model experiments (other models, voices, latency
+tests) can exhaust the day for the live site; run them sparingly and check
+usage with the GraphQL `aiInferenceAdaptiveGroups` dataset. The docs say the
+allocation resets at 00:00 UTC; on 2026-12-03 it was still refusing at 06:00
+UTC after a spent day, so don't rely on the exact hour.
 
 - Bindings: `AI`, `DB`, `WISP_LIMITER`, `WISP_PASS_LIMITER`; secret `TURNSTILE_SECRET_KEY`.
 - Models and neuron prices live in `src/server/wisp/config.server.ts`. Re-check
@@ -206,13 +225,13 @@ production.
 
 ## Verification status
 
-| Area             | How it was checked                                                 | Result                                                                                                                                                                                                                                                                                                                                       |
-| ---------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Server pipeline  | Unit tests with fake Workers AI and D1 (`wisp.test.ts`)            | Framed sentences and validated actions; studio speech per sentence; device voice once the studio share is spent; noise and echo dropped before the LLM; limits refuse before any model runs; 4006 marks the day spent; unreachable D1 refuses.                                                                                               |
-| CMS settings     | Unit tests (`settings.test.ts`, `wisp.test.ts`, `editors.test.ts`) | Defaults for old documents; clamping and issues; private parts stripped from public content and the config endpoint; Wisp off → 403 before any model; voice off → spoken turns refused; chosen speaker sent to Aura-2; studio voice off → device voice; actions and theme control filtered; prompt sections; the editor renders every group. |
-| Sounds           | Unit tests (`sound-gate.test.ts`), browser                         | Cues spaced; reactions quiet while speaking, cooled down, and capped; pitch follows mood.                                                                                                                                                                                                                                                    |
-| Bot check        | Unit tests, plus the real siteverify endpoint with test keys       | Token traded for a pass; wrong hostname, action, or IP refused; forged and expired passes get 401.                                                                                                                                                                                                                                           |
-| Allocation guard | Live in `vite dev`                                                 | Workers AI answered 4006; the day was marked spent and the next turn never reached the AI.                                                                                                                                                                                                                                                   |
+| Area             | How it was checked                                                 | Result                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Server pipeline  | Unit tests with fake Workers AI and D1 (`wisp.test.ts`)            | Framed sentences and validated actions; studio speech per sentence; device voice once the studio share is spent; noise and echo dropped before the LLM; limits refuse before any model runs; 4006 marks the day spent; unreachable D1 refuses.                                                                                                                     |
+| CMS settings     | Unit tests (`settings.test.ts`, `wisp.test.ts`, `editors.test.ts`) | Defaults for old documents; clamping and issues; private parts replaced by defaults in public content and left out of the config endpoint; Wisp off → 403 before any model; voice off → spoken turns refused; chosen speaker sent to Aura-2; studio voice off → device voice; actions and theme control filtered; prompt sections; the editor renders every group. |
+| Sounds           | Unit tests (`sound-gate.test.ts`), browser                         | Cues spaced; reactions quiet while speaking, cooled down, and capped; pitch follows mood.                                                                                                                                                                                                                                                                          |
+| Bot check        | Unit tests, plus the real siteverify endpoint with test keys       | Token traded for a pass; wrong hostname, action, or IP refused; forged and expired passes get 401.                                                                                                                                                                                                                                                                 |
+| Allocation guard | Live in `vite dev`                                                 | Workers AI answered 4006; the day was marked spent and the next turn never reached the AI.                                                                                                                                                                                                                                                                         |
 
 Not yet verified, and needed before calling voice done:
 

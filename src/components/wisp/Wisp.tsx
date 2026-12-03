@@ -29,7 +29,10 @@ async function loadSettings(): Promise<WispClientSettings> {
 		const response = await fetch("/api/wisp/config", { headers: { Accept: "application/json" } });
 		if (!response.ok) return DEFAULT_WISP_CLIENT_SETTINGS;
 		// Read through the same validator as the CMS, so a bad value can't break the page.
-		return clientWispSettings(readWispSettings(await response.json()));
+		const body: unknown = await response.json();
+		const settings = clientWispSettings(readWispSettings(body));
+		const resting = (body as { resting?: unknown } | null)?.resting === true;
+		return resting ? { ...settings, resting } : settings;
 	} catch {
 		return DEFAULT_WISP_CLIENT_SETTINGS;
 	}

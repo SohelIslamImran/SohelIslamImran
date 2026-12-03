@@ -22,8 +22,10 @@ import type { LifeReaction } from "../../lib/wisp/sound-gate";
 import { accentOptions } from "../AccentSwitcher";
 import {
 	OBSTACLE_WEIGHTS,
+	chooseBubbleSide,
 	choosePerch,
 	perchCost,
+	type BubbleSide,
 	type Obstacle,
 	type PerchMode,
 	type Point,
@@ -163,6 +165,8 @@ const SIZE_SCALE = { small: 0.84, medium: 1, large: 1.16 } as const;
 const ENERGY_BIAS = { calm: 0.55, lively: 1, bouncy: 1.5 } as const;
 /** A second pet within this many seconds turns giggles into a purr. */
 const PURR_WINDOW_S = 4;
+/** After the caption bubble changes side, it stays there at least this long while it fits. */
+const BUBBLE_HOLD_S = 1;
 
 const random = Math.random;
 const SECTION_SELECTOR = "main section[id], main [data-wisp-section]";
@@ -239,7 +243,10 @@ export class WispLife {
 	#observer: IntersectionObserver | undefined;
 	#themeObserver: MutationObserver | undefined;
 	#bubble: HTMLElement | undefined;
-	#bubbleSide = "";
+	#bubbleSide: BubbleSide | "" = "";
+	#bubbleSideAt = 0;
+	/** The page under the bubble, re-read a few times a second rather than every frame. */
+	#bubbleObstacles: { at: number; list: Obstacle[] } | undefined;
 	#stage: Point | undefined;
 	#cleanup: (() => void)[] = [];
 	#options: LifeOptions;
@@ -323,6 +330,8 @@ export class WispLife {
 	setBubble(element: HTMLElement | null) {
 		this.#bubble = element ?? undefined;
 		this.#bubbleSide = "";
+		this.#bubbleSideAt = 0;
+		this.#bubbleObstacles = undefined;
 	}
 
 	/** True once after a drag ended, so the click that follows does not open the bubble. */
@@ -631,7 +640,9 @@ export class WispLife {
 			this.#y.target = point.y;
 			return;
 		}
-		// Startle when something rushes at Wisp.
+		// Startle when something rushes at Wisp. Only a free-moving mouse: a finger "arrives"
+		// in one jump, which reads as a rush and would push Wisp out from under the tap.
+		if (e.pointerType !== "mouse" || e.buttons !== 0) return;
 		const body = this.position;
 		const dx = body.x - point.x;
 		const dy = body.y - point.y;
@@ -1344,39 +1355,27 @@ export class WispLife {
 
 	#placeBubble(pos: Point) {
 		const bubble = this.#bubble!;
-		const vw = window.innerWidth;
-		const vh = window.innerHeight;
 		const w = bubble.offsetWidth;
 		const h = bubble.offsetHeight;
 		if (!w || !h) return;
-		const body = this.#size * 0.22;
-		const gap = 12;
-		const roomLeft = pos.x - body - gap;
-		const roomRight = vw - pos.x - body - gap;
-		let side = this.#bubbleSide;
-		const fitsSide = Math.max(roomLeft, roomRight) >= w + 8;
-		if (!side || (side === "left" && roomLeft < w + 8) || (side === "right" && roomRight < w + 8)) {
-			side = !fitsSide
-				? pos.y - body - gap > h + 8
-					? "top"
-					: "bottom"
-				: roomLeft >= w + 8 && (roomLeft >= roomRight || roomRight < w + 8)
-					? "left"
-					: "right";
+		const now = this.#now();
+		if (!this.#bubbleObstacles || now - this.#bubbleObstacles.at > 0.6) {
+			this.#bubbleObstacles = { at: now, list: this.#obstacles() };
 		}
-		if ((side === "top" || side === "bottom") && fitsSide && vw >= 640)
-			side = roomLeft >= roomRight ? "left" : "right";
+		const { side, rect } = chooseBubbleSide({
+			viewport: { w: window.innerWidth, h: window.innerHeight },
+			anchor: pos,
+			body: this.#size * 0.22,
+			gap: 12,
+			size: { w, h },
+			obstacles: this.#bubbleObstacles.list,
+			...(this.#bubbleSide ? { current: this.#bubbleSide } : {}),
+			// Wisp drifts and the caption grows while it opens; one move a second at most.
+			hold: now - this.#bubbleSideAt < BUBBLE_HOLD_S,
+		});
+		if (side !== this.#bubbleSide) this.#bubbleSideAt = now;
 		this.#bubbleSide = side;
-		let x: number;
-		let y: number;
-		if (side === "left" || side === "right") {
-			x = side === "left" ? pos.x - body - gap - w : pos.x + body + gap;
-			y = clamp(pos.y - h * 0.62, 8, vh - h - 8);
-		} else {
-			x = clamp(pos.x - w / 2, 8, vw - w - 8);
-			y = side === "top" ? pos.y - body - gap - h : pos.y + body + gap;
-			y = clamp(y, 8, vh - h - 8);
-		}
+		const { x, y } = rect;
 		bubble.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
 		bubble.dataset.side = side;
 		const tail =

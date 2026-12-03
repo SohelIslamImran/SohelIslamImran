@@ -11,7 +11,14 @@ import {
 } from "../../lib/wisp/protocol";
 import { toPublicPortfolioContent } from "../cms-storage.server";
 import { ActionBudget, MAX_ACTIONS_PER_REPLY, resolveAction } from "./actions.server";
-import { planTurn, pruneUsage, readUsage, recordUsage, type Usage } from "./budget.server";
+import {
+	planTurn,
+	pruneUsage,
+	readUsage,
+	recordUsage,
+	siteResting,
+	type Usage,
+} from "./budget.server";
 import {
 	WISP_BUDGET,
 	WISP_MODELS,
@@ -33,7 +40,11 @@ import { handleWispConfig } from "./settings.server";
 import { handleWispTurn } from "./turn.server";
 
 const ORIGIN = "https://sohelislamimran.com";
-const content = toPublicPortfolioContent(INITIAL_PORTFOLIO_CONTENT);
+// The studio voice is opt-in; the pipeline tests exercise it, so this content switches it on.
+const content = toPublicPortfolioContent({
+	...INITIAL_PORTFOLIO_CONTENT,
+	wisp: readWispSettings({ features: { studioVoice: true } }),
+});
 const knowledge = buildKnowledge(content);
 const loadContent = async () => content;
 const NOW = Date.UTC(2026, 11, 3, 12);
@@ -680,7 +691,7 @@ describe("POST /api/wisp/turn", () => {
 		}
 	});
 
-	it("refuses before any model runs once the day's allowance or the visitor's share is spent", async () => {
+	it("answers from the notes, with no model, once the day's allowance or the visitor's share is spent", async () => {
 		const ai = fakeAi();
 		const env = wispEnv(ai);
 		fakeDb(env).apply("upsert excluded.turns", [
@@ -691,9 +702,24 @@ describe("POST /api/wisp/turn", () => {
 			0,
 			0,
 		]);
-		const spent = await handleWispTurn(turnRequest(textTurn()), env, deps());
-		expect(spent.status).toBe(429);
-		expect(await spent.json()).toEqual({ type: "error", code: "budget" });
+		const spent = await handleWispTurn(turnRequest(textTurn(true)), env, deps());
+		expect(spent.status).toBe(200);
+		const { events } = await readTurn(spent);
+		expect(events[0]).toEqual({ type: "notes", reason: "budget" });
+		const says = events.filter((event) => event.type === "say");
+		expect(says.length).toBeGreaterThan(0);
+		expect(says.every((event) => event.voice === "device")).toBe(true);
+		expect(events.at(-1)).toEqual({ type: "done", sentences: says.length });
+		expect(ai.run).not.toHaveBeenCalled();
+		// Spoken turns can't be: listening needs a model too.
+		const spoken = await handleWispTurn(
+			turnRequest({ audio: AUDIO, history: [], context: { path: "/" }, voice: true }),
+			env,
+			deps(),
+		);
+		expect(spoken.status).toBe(429);
+		expect(await spoken.json()).toEqual({ type: "error", code: "budget" });
+		expect(ai.run).not.toHaveBeenCalled();
 
 		const env2 = wispEnv(ai);
 		const d = deps();
@@ -703,7 +729,7 @@ describe("POST /api/wisp/turn", () => {
 		}
 		await d.settle();
 		const tired = await handleWispTurn(turnRequest(textTurn()), env2, deps());
-		expect(await tired.json()).toEqual({ type: "error", code: "visitor_limit" });
+		expect((await readTurn(tired)).events[0]).toEqual({ type: "notes", reason: "visitor_limit" });
 		// Another visitor is unaffected.
 		const other = await handleWispTurn(
 			turnRequest(textTurn(), { ip: "198.51.100.9" }),
@@ -715,7 +741,7 @@ describe("POST /api/wisp/turn", () => {
 		expect(ai.run).toHaveBeenCalledTimes(WISP_BUDGET.visitorTurns + 1);
 	});
 
-	it("marks the day spent when Workers AI reports its allocation is gone", async () => {
+	it("marks the day spent and answers from the notes when Workers AI reports its allocation is gone", async () => {
 		const ai = fakeAi({
 			chatError: new Error("AiError: 4006: you have used up your daily free allocation"),
 		});
@@ -723,7 +749,9 @@ describe("POST /api/wisp/turn", () => {
 		const d = deps();
 		const { events } = await readTurn(await handleWispTurn(turnRequest(textTurn()), env, d));
 		await d.settle();
-		expect(events).toEqual([{ type: "error", code: "budget" }]);
+		expect(events[0]).toEqual({ type: "notes", reason: "budget" });
+		expect(events.some((event) => event.type === "say")).toBe(true);
+		expect(events.at(-1)?.type).toBe("done");
 		expect(fakeDb(env).site()!.neurons).toBeGreaterThanOrEqual(WISP_BUDGET.dailyNeurons);
 	});
 
@@ -860,7 +888,14 @@ describe("CMS settings", () => {
 		expect(generationFor(DEFAULT_WISP_SETTINGS).maxTokens).toBe(220);
 		const noStudio = budgetFor(readWispSettings({ features: { studioVoice: false } }));
 		expect(noStudio.studioNeurons).toBe(0);
-		const tight = budgetFor(readWispSettings({ limits: { dailyNeurons: 1_000, visitorTurns: 5 } }));
+		const tight = budgetFor(
+			readWispSettings({
+				features: { studioVoice: true },
+				limits: { dailyNeurons: 1_000, visitorTurns: 5 },
+			}),
+		);
+		// By default Wisp uses its free creature voice and spends nothing on studio speech.
+		expect(budgetFor(DEFAULT_WISP_SETTINGS).studioNeurons).toBe(0);
 		expect(tight.dailyNeurons).toBe(1_000);
 		expect(tight.studioNeurons).toBe(1_000);
 		expect(tight.visitorTurns).toBe(5);
@@ -902,7 +937,7 @@ describe("CMS settings", () => {
 
 	it("speaks with the chosen voice, or only the free voice when the studio voice is off", async () => {
 		const ai = fakeAi();
-		const d = withSettings({ voice: { speaker: "orion" } });
+		const d = withSettings({ features: { studioVoice: true }, voice: { speaker: "orion" } });
 		await readTurn(await handleWispTurn(turnRequest(textTurn(true)), wispEnv(ai), d));
 		const speechCall = ai.run.mock.calls.find(([model]) => model === WISP_MODELS.speech)!;
 		expect(speechCall[1]).toMatchObject({ speaker: "orion" });
@@ -920,6 +955,16 @@ describe("CMS settings", () => {
 			"device",
 		]);
 		expect(quiet.run.mock.calls.some(([model]) => model === WISP_MODELS.speech)).toBe(false);
+	});
+
+	it("knows when today's site allowance is already spent, for the config's resting flag", async () => {
+		const db = new FakeD1();
+		const d1 = db as unknown as D1Database;
+		expect(await siteResting(d1, "2026-12-03")).toBe(false);
+		db.apply("upsert excluded.turns", ["2026-12-03", "all", 1, WISP_BUDGET.dailyNeurons, 0, 0]);
+		expect(await siteResting(d1, "2026-12-03")).toBe(true);
+		// A new UTC day starts fresh.
+		expect(await siteResting(d1, "2026-12-04")).toBe(false);
 	});
 
 	it("serves only what the browser needs, and keeps Wisp off the CMS host", async () => {

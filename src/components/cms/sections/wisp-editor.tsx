@@ -26,6 +26,8 @@ import {
 	type WispSize,
 	type WispSpeaker,
 	type WispTone,
+	type WispCreatureTimbre,
+	type WispVoiceStyle,
 } from "../../../lib/wisp/settings";
 import { EditorGroup } from "./EditorLayout";
 
@@ -52,6 +54,20 @@ const LENGTHS: ChoiceOption<WispReplyLength>[] = [
 	{ value: "short", label: "Short", hint: "One or two sentences" },
 	{ value: "balanced", label: "Balanced", hint: "A few sentences" },
 	{ value: "detailed", label: "Detailed", hint: "More depth when asked" },
+];
+
+const VOICE_STYLES: ChoiceOption<WispVoiceStyle>[] = [
+	{
+		value: "creature",
+		label: "Creature",
+		hint: "Wisp's own little voice; captions carry the words",
+	},
+	{ value: "browser", label: "Browser", hint: "Real words; sounds different on every device" },
+];
+
+const CREATURE_TIMBRES: ChoiceOption<WispCreatureTimbre>[] = [
+	{ value: "robot", label: "Little robot", hint: "Bright, with a sparkle" },
+	{ value: "soft", label: "Soft creature", hint: "Round and cooing" },
 ];
 
 const SPEAKER_NOTES: Partial<Record<WispSpeaker, string>> = {
@@ -110,7 +126,7 @@ export function WispEditor() {
 						path="wisp.features.studioVoice"
 						optional={false}
 						label="Studio voice"
-						description="Replies in the Aura voice while the daily budget lasts. Off: the browser's free voice."
+						description="Real words in the Aura voice while its daily share lasts. Off: Wisp only uses its free voice (below, under Voice)."
 					/>
 					<SwitchField
 						path="wisp.features.actions"
@@ -194,8 +210,17 @@ export function WispEditor() {
 
 			<EditorGroup
 				title="Voice"
-				description="The studio voice. When it is off or the day's budget runs out, Wisp uses the visitor's browser voice."
+				description="Wisp's free voice speaks whenever the studio voice is off or its share is spent. The studio voice settings apply only when Studio voice is on."
 			>
+				<div className="cms-field-pair">
+					<SegmentedField path="wisp.voice.style" label="Free voice" options={VOICE_STYLES} />
+					<SegmentedField
+						path="wisp.voice.creature"
+						label="Creature sound"
+						options={CREATURE_TIMBRES}
+					/>
+				</div>
+				<VoicePreview />
 				<div className="cms-field-pair">
 					<SelectField path="wisp.voice.speaker" label="Speaker" options={SPEAKERS} />
 					<NumberField
@@ -338,7 +363,7 @@ export function WispEditor() {
 						max={R.studioNeurons.max}
 						step={100}
 						placeholder={String(D.limits.studioNeurons)}
-						description="Part of the daily neurons. 0 uses the browser voice only."
+						description="Part of the daily neurons. 0 uses the free voice only."
 					/>
 					<NumberField
 						path="wisp.limits.visitorTurns"
@@ -378,14 +403,23 @@ function CapacityEstimate() {
 	const studioOn = useDraftValue<boolean | undefined>("wisp.features.studioVoice") ?? true;
 	const cappedDaily = Math.min(Math.max(daily, R.dailyNeurons.min), R.dailyNeurons.max);
 	const studioShare = studioOn ? Math.min(Math.max(studio, 0), cappedDaily) : 0;
-	const studioReplies = Math.floor(studioShare / NEURONS_PER_STUDIO_REPLY);
-	const textTurns = Math.floor(cappedDaily / NEURONS_PER_TEXT_TURN);
+	// Studio replies come out of the same daily total: each costs its answer plus its voice.
+	const studioReplies = Math.min(
+		Math.floor(studioShare / NEURONS_PER_STUDIO_REPLY),
+		Math.floor(cappedDaily / (NEURONS_PER_TEXT_TURN + NEURONS_PER_STUDIO_REPLY)),
+	);
+	const textTurns =
+		studioReplies +
+		Math.floor(
+			(cappedDaily - studioReplies * (NEURONS_PER_TEXT_TURN + NEURONS_PER_STUDIO_REPLY)) /
+				NEURONS_PER_TEXT_TURN,
+		);
 	return (
 		<p className="m-0 text-[13px] text-muted-foreground" aria-live="polite">
 			About {textTurns.toLocaleString("en")} answers a day
 			{studioReplies > 0
 				? `, the first ${studioReplies.toLocaleString("en")} or so in the studio voice`
-				: ", all in the browser voice"}
+				: ", all in the free voice"}
 			. After the limit, Wisp still chats with prepared answers at no cost.
 		</p>
 	);
@@ -405,6 +439,64 @@ const PREVIEW_SOUNDS: { kind: SoundKind; label: string }[] = [
 	{ kind: "happy", label: "Happy" },
 	{ kind: "oops", label: "Oops" },
 ];
+
+const PREVIEW_LINES = [
+	"Hi! I'm Wisp. Want to see his best work?",
+	"Ooh, this one is my favourite! He built the whole thing, from the screens to the database.",
+	"Email is the quickest way to reach him. Here, let me show you!",
+];
+
+/** Lets the owner hear the creature voice say a few lines (the studio voice costs neurons). */
+function VoicePreview() {
+	const style = useDraftValue<WispVoiceStyle | undefined>("wisp.voice.style") ?? D.voice.style;
+	const timbre =
+		useDraftValue<WispCreatureTimbre | undefined>("wisp.voice.creature") ?? D.voice.creature;
+	const audio = useRef<{
+		ctx: AudioContext;
+		voice: import("../../wisp/creature-voice").CreatureVoice;
+	} | null>(null);
+	const [line, setLine] = useState(0);
+	const [speaking, setSpeaking] = useState(false);
+
+	useEffect(
+		() => () => {
+			audio.current?.voice.stop();
+			void audio.current?.ctx.close().catch(() => {});
+		},
+		[],
+	);
+
+	if (style !== "creature") return null;
+
+	const speak = async () => {
+		if (!audio.current || audio.current.voice.timbre !== timbre) {
+			audio.current?.voice.stop();
+			const ctx = audio.current?.ctx ?? new AudioContext({ latencyHint: "interactive" });
+			const { CreatureVoice } = await import("../../wisp/creature-voice");
+			audio.current = { ctx, voice: new CreatureVoice(ctx, ctx.destination, timbre) };
+		}
+		const { ctx, voice } = audio.current;
+		await ctx.resume().catch(() => {});
+		const text = PREVIEW_LINES[line % PREVIEW_LINES.length]!;
+		setLine((value) => value + 1);
+		setSpeaking(true);
+		await voice.speak(text, () => {}, "happy");
+		setSpeaking(false);
+	};
+
+	return (
+		<div className="flex flex-wrap items-center gap-2">
+			<Button type="button" variant="outline" size="sm" onClick={() => void speak()}>
+				{speaking ? "Again" : "Hear Wisp talk"}
+			</Button>
+			<p className="m-0 text-[12px] text-muted-foreground" aria-live="polite">
+				{line > 0
+					? `“${PREVIEW_LINES[(line - 1) % PREVIEW_LINES.length]}”`
+					: "Plays a sample line. No neurons used."}
+			</p>
+		</div>
+	);
+}
 
 /** Plays each sound at the draft volume, so the owner hears what visitors will. */
 function SoundBoard() {

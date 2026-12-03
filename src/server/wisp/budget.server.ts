@@ -65,6 +65,16 @@ export async function readUsage(
 	return { site: toUsage(SITE), visitor: toUsage(visitor) };
 }
 
+/** Whether today's site-wide allowance is spent (Wisp's budget, or marked spent after a 4006). */
+export async function siteResting(
+	db: D1Database,
+	day: string,
+	budget: typeof WISP_BUDGET = WISP_BUDGET,
+): Promise<boolean> {
+	const { site } = await readUsage(db, day, SITE);
+	return site.neurons + budget.turnReserve > budget.dailyNeurons;
+}
+
 /** Decides whether a turn may run and how much studio voice it may use. */
 export function planTurn(
 	site: Usage,
