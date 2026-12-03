@@ -108,8 +108,10 @@ The static command runs native Bun lint, formatting, and TypeScript checks in pa
 
 React DOM is the default. Build the browser-only Redact candidate with
 `PORTFOLIO_RENDERER=redact bun run build`. Both builds use React Compiler 1.0.0
-and the same React DOM server renderer. Use the pinned Bun package version in
-`package.json` (the canary binary reports its own development version).
+and the same React DOM server renderer. Cloudflare Workers Builds installs the
+stable Bun release pinned in `package.json`. For native lint, formatting,
+typechecking, and tests, use the Bun canary pinned in
+[`.github/actions/bootstrap/action.yml`](../.github/actions/bootstrap/action.yml).
 
 To measure a production build, install Chromium with
 `bun run playwright install chromium`, run `bun run db:migrate`, and start
@@ -219,7 +221,7 @@ still runs on every PR for repositories without a merge queue. Only set
 `PORTFOLIO_MERGE_QUEUE=enabled` after configuring a queue that requires the
 full test check on merge-group commits.
 
-Install the project hk hooks with `hk install` using the pinned Bun on your
+Install the project hk hooks with `hk install` using the pinned Bun canary on your
 PATH. Pre-commit formats and lints staged files. Pre-push shares the static
 full unit-test, and changed-code React Doctor commands with CI. Production browser and deployment-runtime
 checks run on the Linux runner.

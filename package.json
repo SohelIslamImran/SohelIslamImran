@@ -56,5 +56,5 @@
 		"vite": "8.4.0",
 		"wrangler": "4.168.0"
 	},
-	"packageManager": "bun@1.4.5-canary.20261201.1"
+	"packageManager": "bun@1.4.4"
 }
