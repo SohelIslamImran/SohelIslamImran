@@ -132,6 +132,8 @@ const FACE_PALETTE: Partial<Record<Face, PaletteKey>> = { bored: "rest", excited
 type Behaviour =
 	| { kind: "enter" }
 	| { kind: "settle"; until: number }
+	/** Just took over from the ember: lids heavy, glow gathering, then a blink and a stretch. */
+	| { kind: "awaken"; start: number }
 	| {
 			kind: "flight";
 			from: Point;
@@ -279,6 +281,8 @@ export class WispLife {
 	#inLevel = 0;
 	#level = 0;
 	#sleep = 0;
+	/** Waking from the ember: keeps the ember's colour through the yawn instead of going grey. */
+	#fromEmber = false;
 	#glintStart = -10;
 
 	#behaviour: Behaviour = { kind: "enter" };
@@ -350,6 +354,8 @@ export class WispLife {
 		elements: LifeElements,
 		hooks: LifeHooks,
 		options: LifeOptions = DEFAULT_LIFE_OPTIONS,
+		/** Take over from the ember (`WispSeed`): start in its place, half asleep, and wake up. */
+		awaken = false,
 	) {
 		this.#el = elements;
 		this.#hooks = hooks;
@@ -383,14 +389,24 @@ export class WispLife {
 		this.#lastActivity = now;
 		this.#blinkAt = now + 1.5;
 		this.#scrollY = this.#centredAtY = window.scrollY;
-		// Rise from below the bottom edge, in the middle, and wait there to be noticed.
-		const start = { x: window.innerWidth / 2, y: window.innerHeight + this.#size * 0.6 };
+		// Rise from below the bottom edge, in the middle, and wait there to be noticed;
+		// or, taking over from the ember, start right where it glowed.
+		const start = awaken
+			? this.#centre()
+			: { x: window.innerWidth / 2, y: window.innerHeight + this.#size * 0.6 };
 		this.#x.value = start.x;
 		this.#y.value = start.y;
 		this.#carrot = { ...start };
 		this.#x.target = start.x;
 		this.#y.target = start.y;
+		if (awaken) {
+			// The ember's last look: dim, eyes shut, low on energy. The rest of the waking is Wisp's own.
+			this.#sleep = 0.55;
+			this.#energy = 0.35;
+			this.#fromEmber = true;
+		}
 		if (this.#reduced) this.#placeStill();
+		else if (awaken) this.#behaviour = { kind: "awaken", start: now };
 		else this.#flyTo(this.#centre(), 1.8);
 		this.#raf = requestAnimationFrame(this.#frame);
 		if (import.meta.env.DEV) {
@@ -1478,13 +1494,26 @@ export class WispLife {
 				if (now > b.until)
 					this.#behaviour = { kind: "settle", until: now + exponential(8, 4, 18, random) };
 				break;
+			case "awaken": {
+				const t = now - b.start;
+				// A sleepy sway while the lids lift, a slow blink, then the big stretch.
+				this.#transientMood = { mood: "sleepy", until: now + 0.1 };
+				if (t > 0.8) {
+					this.#blinkStart = now;
+					this.#glintStart = now;
+					this.#behaviour = { kind: "stretch", start: now };
+				}
+				break;
+			}
 			case "stretch": {
 				const t = now - b.start;
 				this.#squash.target = t < 0.5 ? 1.22 : t < 0.9 ? 0.9 : 1;
 				this.#transientMood = { mood: "sleepy", until: now + 0.1 };
 				this.#mouth = Math.max(this.#mouth, t < 0.9 ? 0.55 : 0);
-				if (t > 1.3)
+				if (t > 1.3) {
+					this.#fromEmber = false;
 					this.#behaviour = { kind: "settle", until: now + exponential(6, 3, 14, random) };
+				}
 				break;
 			}
 			case "nap":
@@ -1823,7 +1852,10 @@ export class WispLife {
 		}
 
 		// Palette.
-		const tint = mood === "neutral" ? "rest" : (FACE_PALETTE[mood] ?? mood);
+		const tint =
+			mood === "neutral" || (mood === "sleepy" && this.#fromEmber)
+				? "rest"
+				: (FACE_PALETTE[mood] ?? mood);
 		const paletteKey =
 			this.#behaviour.kind === "nap"
 				? "sleepy"
@@ -1852,7 +1884,10 @@ export class WispLife {
 		this.#listen = approach(this.#listen, listening, 5, dt);
 		const mouthTarget = phase === "speaking" ? clamp(this.#level * 2.4, 0, 1) : 0;
 		this.#mouth = approach(this.#mouth, mouthTarget, mouthTarget > this.#mouth ? 28 : 14, dt);
-		this.#sleep = approach(this.#sleep, this.#behaviour.kind === "nap" ? 1 : 0, 1.5, dt);
+		const kind = this.#behaviour.kind;
+		const sleepTarget = kind === "nap" ? 1 : kind === "awaken" ? 0.3 : 0;
+		// Waking from the ember is brisk; dozing off and waking from a nap are slow.
+		this.#sleep = approach(this.#sleep, sleepTarget, kind === "awaken" ? 3 : 1.5, dt);
 
 		// Body physics.
 		const calm = this.#reduced ? 1 : 0;

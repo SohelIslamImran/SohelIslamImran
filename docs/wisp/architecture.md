@@ -24,8 +24,9 @@ src/lib/wisp/            pure, tested logic shared by client and server
   offers.ts              silent section offers (own chunk, fetched 6 s after Wisp appears when offers are on)
   local-voice-policy.ts  which devices fetch the on-device voice; manifest reader
   moonshine.ts           on-device ears: decoding rules, name fixes, which devices fetch them, manifest reader
-src/components/wisp/     browser only, lazy-loaded after the page is idle
-  Wisp.tsx               idle-time loader: fetches /api/wisp/config, honours enabled/hiddenOn
+src/components/wisp/     browser only, lazy-loaded after the page is idle (except the loader and ember)
+  Wisp.tsx               idle-time loader: fetches /api/wisp/config, honours enabled/hiddenOn, counts start-up milestones
+  WispSeed.tsx           the ember: Wisp waking up while it loads (SSR, CSS only; styles/wisp-seed.css)
   WispCompanion.tsx      rendering only: reads the controller's stores, owns the typed draft
   controller.ts          WispController: owns session, director, life; page wiring, intro, offers, thoughts
   session.ts             the conversation: phases, turns, playback, fallbacks, sound opt-in
@@ -82,11 +83,50 @@ Wisp never loads on the CMS host.
 The loader waits for the `load` event plus 0.4 s before asking for idle time
 (Wisp is usually on screen about a second after `load` on a desktop, and its
 hello follows 2 s later),
-and the only Wisp code in the entry bundle is that loader (about 1 kB); the
-settings reader ships with the content validator anyway. Page scrolls Wisp
+and the only Wisp code in the entry bundle is that loader and the ember (about
+2 kB, plus about 1 kB of CSS); the settings reader ships with the content
+validator anyway. Page scrolls Wisp
 starts (to show something) are its own eased glide, scaled by distance
 (0.38–1.1 s), and stop the moment the visitor wheels, touches, taps, or presses
 a key.
+
+### The ember: waking up while it loads
+
+Wisp doesn't wait off screen while it loads. When the route's published
+content says Wisp is on and welcome on this path, SSR draws the ember
+(`WispSeed.tsx`) with the page: a small sleeping spark at the exact spot where
+Wisp will appear (the life engine's `#centre()`, at the owner's size). It is
+plain HTML and CSS in the page's stylesheet, so it paints with the first frame,
+changes only `transform` and `opacity`, is `aria-hidden`, and is never
+focusable. A head script hides it at once for a visitor who tucked Wisp away.
+
+The ember's energy is the real loading progress, not a timer. The loader counts
+milestones in whatever order they arrive, and each one sets the ember's
+`data-level`; CSS transitions glide between levels, so a fast connection wakes
+it in about a second and a slow one gradually:
+
+| Level | Milestone                   | The ember                                              |
+| ----- | --------------------------- | ------------------------------------------------------ |
+| 0     | painted with the page       | a dim spark, half sunk, a faint pulse                  |
+| 1     | hydrated (interactive)      | stirring; the first specks of light drift in           |
+| 2     | the `load` event            | gathering light: brighter, bigger, specks streaming in |
+| 3     | `/api/wisp/config` arrived  | dreaming: eyes appear, shut                            |
+| 4     | the companion chunk arrived | full height, lids lifting, a blink                     |
+
+When the companion has attached and drawn its first frame (the shader compiles
+in the life engine's constructor), it calls `onAwake`. The ember blooms and
+fades over 0.9 s while the real Wisp fades in on the same spot, half asleep
+(`awaken`: the life engine starts at the centre, lids half shut, low energy,
+in the ember's colours). It finishes waking on its own: the lids lift, a blink
+and a glint, a big stretch, then its first hello. Measured centres match to
+the pixel on desktop and phone at the handoff.
+
+A poke (tap or click) on the ember wakes it sooner: the loader fetches the
+settings at once instead of waiting for `load` and an idle moment, and the
+ember flares. Switched off, a failed config request, or a tucked-away Wisp
+removes the ember without a handoff; if the companion throws, the ember leaves
+with it. With reduced motion the ember holds still and only brightens, then
+crossfades into Wisp, which appears in place without the stretch.
 
 ### The on-device voice
 

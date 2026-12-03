@@ -44,7 +44,8 @@ instead of quietly breaking it.
 5. **The owner controls it without a deploy.** Behaviour that the owner might
    reasonably want to tune belongs in the CMS settings (`wisp.*`), validated
    and clamped in `src/lib/wisp/settings.ts`.
-6. **It never gets in the way.** Lazy-loaded after the page is idle, paused when
+6. **It never gets in the way.** Lazy-loaded after the page is idle (only a
+   CSS ember, waking as it loads, comes with the page), paused when
    the tab is hidden, still under `prefers-reduced-motion`, and hideable with a
    long press.
 

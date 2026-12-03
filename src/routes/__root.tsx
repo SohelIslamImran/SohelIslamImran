@@ -11,7 +11,7 @@ import {
 	useRouterState,
 } from "@tanstack/react-router";
 import { LazyMotion, MotionConfig } from "motion/react";
-import { Wisp } from "../components/wisp/Wisp";
+import { Wisp, wispBootScript } from "../components/wisp/Wisp";
 import { Beacon } from "../components/analytics/Beacon";
 import { railBootScript } from "../components/cms/shell/rail-preference";
 import { accentBootScript, themeColors } from "../components/appearance";
@@ -404,7 +404,11 @@ function RootDocument({ children, cms }: Readonly<{ children: ReactNode; cms?: b
 			<head>
 				<HeadContent />
 				<script dangerouslySetInnerHTML={{ __html: accentBootScript }} />
-				{cms ? <script dangerouslySetInnerHTML={{ __html: railBootScript }} /> : null}
+				{cms ? (
+					<script dangerouslySetInnerHTML={{ __html: railBootScript }} />
+				) : (
+					<script dangerouslySetInnerHTML={{ __html: wispBootScript }} />
+				)}
 			</head>
 			<body className="bg-background font-sans text-foreground">
 				{children}

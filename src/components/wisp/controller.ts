@@ -170,9 +170,13 @@ export class WispController {
 	#lookTried = -Infinity;
 	#tapHinted = false;
 
-	constructor(settings: WispClientSettings, path: string) {
+	/** The ember was showing: Wisp wakes where it was instead of rising from the edge. */
+	#awaken: boolean;
+
+	constructor(settings: WispClientSettings, path: string, awaken = false) {
 		this.#settings = settings;
 		this.#path = path;
+		this.#awaken = awaken;
 		this.director = new LazyDirector({
 			life: () => this.#life,
 			origin: () => this.#el?.button ?? null,
@@ -276,6 +280,7 @@ export class WispController {
 				onDrop: (point) => this.#onDrop(point),
 			},
 			this.#settings,
+			this.#awaken,
 		);
 		this.#life = life;
 		elements.root.dataset.ready = "true";

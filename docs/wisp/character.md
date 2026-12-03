@@ -133,8 +133,17 @@ with cooldowns between games and a cap per visit on the attention-seeking ones.
 The CMS switch `motion.playful` turns off follow, peek, beckon, and tag; `roam`
 off keeps Wisp in its corner with only in-place play.
 
-**Arrival.** Wisp rises from below the bottom edge, in the middle, and waits
-there in plain sight (above the dock on phones), playing only on the spot. The
+**Waking up.** Wisp is there from the first frame, as an ember: a sleeping
+spark at the bottom centre that wakes as Wisp really loads. Each step of the
+loading gives it more energy: it glows and rises, draws in specks of light,
+dreams with its eyes shut, then lifts its lids. A poke wakes it sooner. When
+Wisp itself is ready, the ember blooms and Wisp takes its place, still drowsy,
+in the ember's colours; it blinks, stretches, and says hello. A slow
+connection simply means a longer, slower wake-up, never a spinner.
+
+**Arrival.** Wisp wakes at the bottom centre (or, without the ember, rises from
+below the bottom edge) and waits there in plain sight (above the dock on
+phones), playing only on the spot. The
 first scroll sends it aside to a perch (or its corner); so do a conversation, a
 drag, or a game of tag. Under reduced motion it simply appears there and
 moves to the corner on the first scroll.

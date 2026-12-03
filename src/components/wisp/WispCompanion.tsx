@@ -1,6 +1,7 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
 	useEffect,
+	useEffectEvent,
 	useRef,
 	useState,
 	useSyncExternalStore,
@@ -12,7 +13,15 @@ import { WispController, readStored, writeStored } from "./controller";
 import type { WispSnapshot } from "./session";
 import "../../styles/wisp.css";
 
-export default function WispCompanion({ settings }: { settings: WispClientSettings }) {
+interface CompanionProps {
+	settings: WispClientSettings;
+	/** The ember was showing: Wisp starts where it was, half asleep, and finishes waking. */
+	awaken?: boolean;
+	/** Wisp drew its first frame: the ember can hand over. */
+	onAwake?: () => void;
+}
+
+export default function WispCompanion({ settings, awaken = false, onAwake }: CompanionProps) {
 	const [hidden, setHidden] = useState(() => readStored("wisp:hidden") === "1");
 	if (hidden) {
 		return (
@@ -32,6 +41,8 @@ export default function WispCompanion({ settings }: { settings: WispClientSettin
 	return (
 		<Companion
 			settings={settings}
+			awaken={awaken}
+			onAwake={onAwake}
 			onHide={() => {
 				writeStored("wisp:hidden", "1");
 				setHidden(true);
@@ -52,10 +63,16 @@ function labelFor(snapshot: WispSnapshot): string {
 	return canUseMic ? "Wisp. Press and talk." : "Wisp. Type a question below.";
 }
 
-function Companion({ settings, onHide }: { settings: WispClientSettings; onHide: () => void }) {
+function Companion({
+	settings,
+	awaken,
+	onAwake,
+	onHide,
+}: Omit<CompanionProps, "awaken"> & { awaken: boolean; onHide: () => void }) {
 	const navigate = useNavigate();
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
-	const [controller] = useState(() => new WispController(settings, pathname));
+	const [controller] = useState(() => new WispController(settings, pathname, awaken));
+	const awoke = useEffectEvent(() => onAwake?.());
 	const { session } = controller;
 
 	const rootRef = useRef<HTMLDivElement>(null);
@@ -84,7 +101,7 @@ function Companion({ settings, onHide }: { settings: WispClientSettings; onHide:
 			zzzRef.current,
 		];
 		if (!root || !glass || !canvas || !button || !zzz) return;
-		return controller.attach({
+		const detach = controller.attach({
 			root,
 			glass,
 			canvas,
@@ -92,6 +109,12 @@ function Companion({ settings, onHide }: { settings: WispClientSettings; onHide:
 			zzz,
 			bubble: () => bubbleRef.current,
 		});
+		// Once its first frame is on screen, the ember hands over.
+		const frame = requestAnimationFrame(awoke);
+		return () => {
+			cancelAnimationFrame(frame);
+			detach();
+		};
 	}, [controller]);
 	useEffect(() => () => controller.dispose(), [controller]);
 
