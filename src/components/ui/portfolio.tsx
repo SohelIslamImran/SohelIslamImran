@@ -1,6 +1,6 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { cn } from "@/lib/utils";
 import { Badge } from "./badge";
 import { Card } from "./card";
@@ -61,9 +61,9 @@ export function MenuSurface({ className, ...props }: React.ComponentProps<"div">
 }
 
 /** Sliding selection pill. Give siblings a shared `layoutId` so it glides between them. */
-export function MenuIndicator({ className, ...props }: React.ComponentProps<typeof motion.span>) {
+export function MenuIndicator({ className, ...props }: React.ComponentProps<typeof m.span>) {
 	return (
-		<motion.span
+		<m.span
 			data-slot="menu-indicator"
 			aria-hidden="true"
 			className={cn("pointer-events-none absolute inset-0 z-0 rounded-full bg-ink/7", className)}

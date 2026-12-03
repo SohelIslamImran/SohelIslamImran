@@ -1,7 +1,8 @@
+import { parse } from "valibot";
 import { Link, createFileRoute, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 import { useLiveReducedMotion } from "../../components/cms/shell/use-live-reduced-motion";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { CountryMap } from "../../components/cms/analytics/CountryMap";
 import { TrafficChart } from "../../components/cms/analytics/TrafficChart";
 import {
@@ -54,6 +55,7 @@ const ranges = [
 export const Route = createFileRoute("/cms/analytics")({
 	validateSearch: analyticsSearch,
 	loaderDeps: ({ search: { range } }) => ({ range }),
+	preloadStaleTime: 30_000,
 	loader: async ({ deps }) => {
 		const summary = await getAnalyticsSummary({ data: deps }).catch(() => null);
 		const overview =
@@ -111,8 +113,8 @@ function Analytics() {
 			state.status === "pending" &&
 			state.resolvedLocation !== undefined &&
 			state.location.pathname === state.resolvedLocation.pathname &&
-			analyticsSearch.parse(state.location.search ?? {}).range !==
-				analyticsSearch.parse(state.resolvedLocation.search ?? {}).range,
+			parse(analyticsSearch, state.location.search ?? {}).range !==
+				parse(analyticsSearch, state.resolvedLocation.search ?? {}).range,
 	});
 	const publicOrigin = usePublicOrigin();
 	const profileLinks = useDraftSelector((state) => state.published.profileLinks);
@@ -191,7 +193,7 @@ function Analytics() {
 								className={segItemClass}
 							>
 								{isActive ? (
-									<motion.span
+									<m.span
 										layoutId={reduced ? undefined : "cms-analytics-range-pill"}
 										initial={reduced ? { opacity: 0 } : false}
 										animate={{ opacity: 1 }}

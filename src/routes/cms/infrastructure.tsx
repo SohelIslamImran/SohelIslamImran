@@ -4,8 +4,9 @@
  * analytics. Each section links to the matching dashboard page for detail.
  */
 import { Link, createFileRoute, useRouter, useRouterState } from "@tanstack/react-router";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { useState, type ReactNode } from "react";
+import { parse } from "valibot";
 import { CloudflareDashboardLinks } from "../../components/cms/CloudflarePanel";
 import { RelativeTime } from "../../components/cms/analytics/RelativeTime";
 import { TrafficChart } from "../../components/cms/analytics/TrafficChart";
@@ -56,6 +57,7 @@ const ranges: readonly (readonly [InsightsRange, string])[] = [
 export const Route = createFileRoute("/cms/infrastructure")({
 	validateSearch: insightsSearch,
 	loaderDeps: ({ search: { range } }) => ({ range }),
+	preloadStaleTime: 30_000,
 	loader: ({ deps }) =>
 		getCloudflareInsights({ data: deps }).catch(() => ({
 			ok: false as const,
@@ -71,17 +73,17 @@ export const Route = createFileRoute("/cms/infrastructure")({
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 /** Full digits below 10,000, then 12.3K style. */
-export const requestCount = (value: number) =>
+const requestCount = (value: number) =>
 	Math.abs(value) < 10_000 ? countLabel(value) : compact.format(value);
 
-export function formatMs(value: number): string {
+function formatMs(value: number): string {
 	if (value >= 1000) return `${(value / 1000).toFixed(value >= 10_000 ? 0 : 1)} s`;
 	if (value >= 100) return `${Math.round(value)} ms`;
 	if (value >= 10) return `${value.toFixed(0)} ms`;
 	return `${value.toFixed(1)} ms`;
 }
 
-export function formatBytes(value: number): string {
+function formatBytes(value: number): string {
 	if (value < 1024) return `${value} B`;
 	const units = ["KB", "MB", "GB", "TB"];
 	let size = value / 1024;
@@ -93,7 +95,7 @@ export function formatBytes(value: number): string {
 	return `${size >= 100 ? Math.round(size) : size.toFixed(1)} ${units[unit]}`;
 }
 
-export function formatRate(errors: number, requests: number): string {
+function formatRate(errors: number, requests: number): string {
 	if (requests === 0) return "0%";
 	const rate = (errors / requests) * 100;
 	if (rate === 0) return "0%";
@@ -405,8 +407,8 @@ function Infrastructure() {
 			state.status === "pending" &&
 			state.resolvedLocation !== undefined &&
 			state.location.pathname === state.resolvedLocation.pathname &&
-			insightsSearch.parse(state.location.search ?? {}).range !==
-				insightsSearch.parse(state.resolvedLocation.search ?? {}).range,
+			parse(insightsSearch, state.location.search ?? {}).range !==
+				parse(insightsSearch, state.resolvedLocation.search ?? {}).range,
 	});
 	const rangeLabel = ranges.find(([value]) => value === range)?.[1] ?? "this range";
 	const showRangeControl = result.ok || result.reason === "unavailable";
@@ -446,7 +448,7 @@ function Infrastructure() {
 											className={segItemClass}
 										>
 											{isActive ? (
-												<motion.span
+												<m.span
 													layoutId={reduced ? undefined : "cms-infra-range-pill"}
 													initial={reduced ? { opacity: 0 } : false}
 													animate={{ opacity: 1 }}

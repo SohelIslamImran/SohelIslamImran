@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { INITIAL_PORTFOLIO_CONTENT as initialContent } from "../../../content/initial";
 import type { PortfolioContent } from "../../../types/content";
 import { correspondingPath, getAt, indexIssues, parsePath, setAt } from "./paths";

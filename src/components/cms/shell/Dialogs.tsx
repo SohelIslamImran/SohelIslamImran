@@ -58,41 +58,30 @@ function ConflictDialogBody() {
 	const [busy, setBusy] = useState(false);
 	const popupRef = useRef<HTMLDivElement>(null);
 
-	const liveDiffSections = useMemo(() => {
-		if (!liveConflict) return [];
-		return diffPortfolioDocuments(liveConflict.draft, draft).changedSections.map(
+	const activeView = useMemo(() => {
+		if (!liveConflict) return null;
+		const diffSections = diffPortfolioDocuments(liveConflict.draft, draft).changedSections.map(
 			(entry) => entry.section.label,
 		);
-	}, [liveConflict, draft]);
-
-	// Resolving the conflict clears it (and replaces the local draft) while the
-	// popup is still fading out. Keep showing what the owner decided on.
-	const lastView = useRef<{
-		conflict: NonNullable<typeof liveConflict>;
-		draftRevision: number;
-		draftUpdatedAt: typeof liveDraftUpdatedAt;
-		diffSections: string[];
-	} | null>(null);
-	if (liveConflict) {
-		lastView.current = {
+		return {
 			conflict: liveConflict,
 			draftRevision: liveDraftRevision,
 			draftUpdatedAt: liveDraftUpdatedAt,
-			diffSections: liveDiffSections,
+			diffSections,
 		};
-	}
-	const view = lastView.current;
+	}, [liveConflict, draft, liveDraftRevision, liveDraftUpdatedAt]);
+
+	// Keep the last conflict visible during the portal's exit animation.
+	const [lastView, setLastView] = useState(activeView);
+	if (activeView && activeView !== lastView) setLastView(activeView);
+	const view = activeView ?? lastView;
 	if (!view) return null;
 	// The store ignores both resolutions once the conflict is gone.
 	const { conflict, draftRevision, draftUpdatedAt, diffSections } = view;
 
 	const handleOverwrite = async () => {
 		setBusy(true);
-		try {
-			await store.overwriteRemote();
-		} finally {
-			setBusy(false);
-		}
+		await store.overwriteRemote().finally(() => setBusy(false));
 	};
 
 	return (
@@ -225,22 +214,25 @@ function PublishConfirmDialogBody({
 	// A successful publish updates the store while the popup is still fading
 	// out. Keep rendering the last "Publishing…" frame until it is gone, so the
 	// diff, revisions, and button never change under the exit animation.
-	const publishing = useRef<{
+	const [publishing, setPublishing] = useState<{
 		published: typeof livePublished;
 		draftRevision: number;
 		publishedRevision: number;
 	} | null>(null);
-	if (status === "publishing") {
-		publishing.current = {
+	if (
+		status === "publishing" &&
+		(publishing?.published !== livePublished ||
+			publishing.draftRevision !== liveDraftRevision ||
+			publishing.publishedRevision !== livePublishedRevision)
+	) {
+		setPublishing({
 			published: livePublished,
 			draftRevision: liveDraftRevision,
 			publishedRevision: livePublishedRevision,
-		};
+		});
 	}
 	const frozen =
-		publishing.current && publishing.current.publishedRevision !== livePublishedRevision
-			? publishing.current
-			: null;
+		publishing && publishing.publishedRevision !== livePublishedRevision ? publishing : null;
 	const published = frozen?.published ?? livePublished;
 	const draftRevision = frozen?.draftRevision ?? liveDraftRevision;
 	const publishedRevision = frozen?.publishedRevision ?? livePublishedRevision;
@@ -274,17 +266,16 @@ function PublishConfirmDialogBody({
 		else setAttemptFailed(true);
 	};
 
-	const retryPublish = async () => {
-		setRetrying(true);
-		try {
-			if (!(await refreshSession())) {
-				setStillSignedOut(true);
-				return;
-			}
-			if (await store.resumeAfterSignIn()) await confirmPublish();
-		} finally {
-			setRetrying(false);
+	const retryAfterSignIn = async () => {
+		if (!(await refreshSession())) {
+			setStillSignedOut(true);
+			return;
 		}
+		if (await store.resumeAfterSignIn()) await confirmPublish();
+	};
+	const retryPublish = () => {
+		setRetrying(true);
+		return retryAfterSignIn().finally(() => setRetrying(false));
 	};
 
 	return (
@@ -392,7 +383,7 @@ function PublishConfirmDialogBody({
 						) : authExpired ? (
 							<a
 								ref={signInRef}
-								href={new URL("/", window.location.origin).href}
+								href="/"
 								target="_blank"
 								rel="noopener"
 								onClick={() => {

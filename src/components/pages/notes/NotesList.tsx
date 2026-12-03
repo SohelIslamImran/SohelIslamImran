@@ -1,3 +1,4 @@
+import { withListKeys } from "../../list-keys";
 import { PortfolioImage } from "../../PortfolioImage";
 import { mediaHref } from "../../../lib/media";
 import type { MediaAsset, TravelEntryContent } from "../../../types/content";
@@ -65,7 +66,6 @@ export function NotesList({
 						const region = entry.region?.trim() || "";
 						const summary = entry.summary?.trim() || "";
 						const reflection = entry.reflection?.trim() || "";
-						const key = entry.id || `field-note-${index}`;
 						const titleId = `field-note-${index}-title`;
 						const coords = [
 							coordinate(entry.latitude, "N", "S"),
@@ -77,7 +77,7 @@ export function NotesList({
 							.map((id) => assets.get(id))
 							.filter((asset): asset is MediaAsset => Boolean(asset));
 						return (
-							<li key={key} className="relative min-w-0 pl-[30px] min-[900px]:pl-10">
+							<li key={entry.id} className="relative min-w-0 pl-[30px] min-[900px]:pl-10">
 								<span className={`${nodeClass} top-9`} aria-hidden="true" />
 								<article
 									className="grid gap-x-[clamp(24px,4vw,48px)] gap-y-5 rounded-card border border-line bg-surface-solid p-[clamp(24px,4vw,44px)] shadow-raised min-[900px]:grid-cols-[170px_minmax(0,1fr)]"
@@ -108,9 +108,9 @@ export function NotesList({
 												className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))] gap-2 [&>*]:aspect-[4/3] [&>*]:overflow-hidden [&>*]:rounded-inner data-[count=1]:[&>*]:aspect-video"
 												data-count={Math.min(media.length, 3)}
 											>
-												{media.map((asset, assetIndex) => (
+												{withListKeys(media, (asset) => asset.id).map(({ item: asset, key }) => (
 													<PortfolioImage
-														key={asset.id || `${key}-${assetIndex}`}
+														key={key}
 														src={mediaHref(asset)}
 														alt={asset.alt?.trim() || place}
 														width={asset.width ?? 1200}

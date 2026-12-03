@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import type { ProjectContent } from "../../types/content";
 import { paletteProjects } from "./palette-projects";
 

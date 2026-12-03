@@ -1,6 +1,7 @@
+import "@/styles/cms-entry.css";
 import { Link } from "@tanstack/react-router";
 import { cn } from "../../../lib/utils";
-import { useSystemThemeSync } from "../../AccentSwitcher";
+import { useSystemThemeSync } from "../../appearance";
 import { buttonVariants } from "../../ui/button";
 import { ExternalArrowIcon, LockIcon } from "./cms-icons";
 

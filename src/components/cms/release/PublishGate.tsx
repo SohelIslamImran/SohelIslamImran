@@ -6,7 +6,7 @@
  */
 import { useId, useLayoutEffect, useRef, type Ref } from "react";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { controlClass, panelHeadingClass } from "../analytics/Widgets";
 import { REDUCED, SPRING_MOVE, SPRING_SNAPPY } from "../motion";
 import { RELEASE_GATE_ID } from "../shell/CmsShell";
@@ -225,7 +225,7 @@ function PublishTrace({ step }: { step: PublishStep }) {
 				{steps.map((value) => (
 					<span key={value} className="relative grid h-1.5 w-5 place-items-center">
 						{value === step.step ? (
-							<motion.span
+							<m.span
 								layoutId={reduced ? undefined : "cms-release-publish-step"}
 								initial={reduced ? { opacity: 0 } : false}
 								animate={{ opacity: 1 }}
@@ -262,7 +262,7 @@ export function PublishedReceipt({
 	const reduced = useLiveReducedMotion();
 	const host = new URL(publicOrigin).host;
 	return (
-		<motion.section
+		<m.section
 			ref={ref}
 			tabIndex={-1}
 			aria-labelledby="cms-publish-receipt-title"
@@ -302,6 +302,6 @@ export function PublishedReceipt({
 					<PublishTrace step={step} />
 				</div>
 			) : null}
-		</motion.section>
+		</m.section>
 	);
 }

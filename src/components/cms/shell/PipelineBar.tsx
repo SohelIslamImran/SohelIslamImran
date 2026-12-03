@@ -16,7 +16,7 @@ import {
 	useState,
 } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import { RollingNumber } from "../../motion/RollingNumber";
 import { Button } from "../../ui/button";
 import { Kbd } from "../../ui/portfolio";
@@ -300,18 +300,21 @@ export function PipelineBar({
 }) {
 	const { stage, phase, label } = usePipelineStage(publishFailed, saveFeedback);
 	const draftRevision = useDraftSelector((state) => state.draftRevision);
-	const announcedSave = useRef<number | null>(null);
-	if (stage === "ahead" && phase === "saved") announcedSave.current = draftRevision;
-	else if (stage !== "ahead") announcedSave.current = null;
-	// The live region speaks once per settled outcome: progress (Unsaved,
-	// Saving…, Publishing…) stays in the visible pill, and each completed save
-	// names its revision so a second save in a row is still announced.
-	const settledAnnouncement = useRef("");
-	if (stage !== "dirty" && stage !== "saving") {
-		settledAnnouncement.current =
-			announcedSave.current === draftRevision
+	const [lastAnnouncement, setLastAnnouncement] = useState({
+		revision: null as number | null,
+		text: "",
+	});
+	const announcedRevision =
+		stage === "ahead" ? (phase === "saved" ? draftRevision : lastAnnouncement.revision) : null;
+	// The live region stays quiet during saves and announces distinct saved revisions.
+	const announcement =
+		stage === "dirty" || stage === "saving"
+			? lastAnnouncement.text
+			: announcedRevision === draftRevision
 				? `Draft saved as revision ${draftRevision}. ${label}`
 				: label;
+	if (announcedRevision !== lastAnnouncement.revision || announcement !== lastAnnouncement.text) {
+		setLastAnnouncement({ revision: announcedRevision, text: announcement });
 	}
 	const publishedRevision = useDraftSelector((state) => state.publishedRevision);
 	const draftUpdatedAt = useDraftSelector((state) => state.draftUpdatedAt);
@@ -375,7 +378,7 @@ export function PipelineBar({
 						</span>
 					</Link>
 					<span role="status" className="sr-only">
-						{settledAnnouncement.current}
+						{announcement}
 					</span>
 				</div>
 
@@ -549,7 +552,7 @@ export function MobileActionBar({
 	return (
 		<AnimatePresence initial={false}>
 			{visible ? (
-				<motion.div
+				<m.div
 					ref={bar}
 					data-slot="cms-mobile-action-bar"
 					className="cms-overlay cms-glass fixed inset-x-(--cms-chrome-inset) bottom-[max(var(--cms-chrome-inset),env(safe-area-inset-bottom))] z-(--z-dock) flex items-center gap-2 rounded-[20px] p-2 lg:hidden"
@@ -579,7 +582,7 @@ export function MobileActionBar({
 					) : (
 						<PipelineActions onRequestPublish={onRequestPublish} saveFeedback={saveFeedback} />
 					)}
-				</motion.div>
+				</m.div>
 			) : null}
 		</AnimatePresence>
 	);

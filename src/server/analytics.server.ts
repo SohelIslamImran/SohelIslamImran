@@ -100,10 +100,12 @@ function rawMetrics(details: boolean) {
 export async function maintainAnalytics(db: D1Database, now = Date.now()) {
 	const today = dateKey(now);
 	const pending = await db
-		.prepare(`
+		.prepare(
+			`
 		SELECT DISTINCT day FROM analytics_events
 		WHERE day < ? AND day NOT IN (${finalizedDay}) ORDER BY day
-	`)
+	`,
+		)
 		.bind(today)
 		.all<{ day: string }>();
 
@@ -118,7 +120,8 @@ export async function maintainAnalytics(db: D1Database, now = Date.now()) {
 					.prepare(`DELETE FROM analytics_daily WHERE day = ?1 AND ?1 NOT IN (${finalizedDay})`)
 					.bind(day),
 				db
-					.prepare(`
+					.prepare(
+						`
 				WITH events AS (SELECT * FROM analytics_events WHERE day = ?1),
 				     metrics AS (${rawMetrics(true)})
 				INSERT INTO analytics_daily (day, dimension, value, metric, count)
@@ -127,7 +130,8 @@ export async function maintainAnalytics(db: D1Database, now = Date.now()) {
 				UNION ALL
 				SELECT ?1, 'site', '*', 'pageviews', 0
 				WHERE ?1 NOT IN (${finalizedDay}) AND NOT EXISTS (SELECT 1 FROM events WHERE kind = 'pageview')
-			`)
+			`,
+					)
 					.bind(day),
 			]),
 		);
@@ -342,10 +346,12 @@ export async function readAnalyticsOverview(db: D1Database, now = Date.now()) {
 	const seriesStart = all.end - 30 * DAY;
 	const elapsedVisitors = (offset: number) =>
 		db
-			.prepare(`
+			.prepare(
+				`
 				SELECT COUNT(DISTINCT visitor_key) AS count
 				FROM analytics_events WHERE kind = 'pageview' AND ts >= ? AND ts < ?
-			`)
+			`,
+			)
 			.bind(iso(midnight - offset), iso(now - offset));
 	const [recent, [allTimeResult, elapsedToday, elapsedYesterday]] = await Promise.all([
 		readAnalyticsSummary(db, "30d", now),
@@ -385,10 +391,12 @@ export async function readAnalyticsOverview(db: D1Database, now = Date.now()) {
 
 export async function readLiveVisitors(db: D1Database, now = Date.now()): Promise<LiveVisitors> {
 	const { results: paths } = await db
-		.prepare(`
+		.prepare(
+			`
 		SELECT path AS value, COUNT(*) AS count FROM analytics_presence
 		WHERE last_seen >= ? GROUP BY path ORDER BY count DESC, path
-	`)
+	`,
+		)
 		.bind(iso(now - activeWindowMs))
 		.all<AnalyticsCount>();
 	return { count: paths.reduce((sum, path) => sum + path.count, 0), paths };

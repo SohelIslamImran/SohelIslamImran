@@ -1,0 +1,250 @@
+/* depth pass: story+notes */
+/* Story and Field notes: 3D stacks, scroll-driven planes, keyframes, and pseudo-elements.
+   Layout, spacing, typography, and colors live in src/components/pages/{story,notes}/*. */
+@layer components {
+	.sd-stack-rig {
+		transform-style: preserve-3d;
+		transform: rotateX(calc(4deg + var(--wp-rx, 0deg))) rotateY(calc(-12deg + var(--wp-ry, 0deg)));
+		transition: transform 800ms var(--theme-ease);
+	}
+	.sd-stack-rig[data-tilt] {
+		transition-duration: 220ms;
+	}
+	.sd-plate {
+		--spread: 1;
+		position: absolute;
+		inset: 0;
+		border-radius: 28px;
+		transform: translate3d(
+			calc(var(--d) * 7px * var(--spread)),
+			calc(var(--d) * var(--dy) * -1 * var(--spread)),
+			calc(var(--d) * -70px * var(--spread))
+		);
+		transition: transform 800ms var(--theme-ease);
+	}
+	.sd-opening:hover .sd-plate,
+	.sd-opening:focus-within .sd-plate {
+		--spread: 1.22;
+	}
+	@keyframes sd-plate-in {
+		from {
+			transform: translate3d(0, 0, 0);
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.sd-plate-back {
+			animation: sd-plate-in 900ms var(--theme-ease) both;
+			animation-delay: calc(240ms + var(--d) * 80ms);
+		}
+	}
+
+	/* The one layer stack: six isometric planes, a trace dot falling through them. */
+	.sd-depth-plane {
+		position: absolute;
+		top: calc(50% - 22px);
+		left: calc(50% - 22px);
+		width: 44px;
+		height: 44px;
+		border: 1px solid var(--theme-line-strong);
+		border-radius: 7px;
+		background: color-mix(in srgb, var(--theme-ink) 4%, var(--theme-surface-solid));
+		transform: rotateX(60deg) rotateZ(45deg);
+		transition:
+			translate 450ms var(--theme-ease),
+			background-color 450ms var(--theme-ease),
+			border-color 450ms var(--theme-ease),
+			box-shadow 450ms var(--theme-ease);
+	}
+	.sd-depth-row[data-state] .sd-depth-plane {
+		border-color: var(--theme-accent-line);
+		background: color-mix(in srgb, var(--theme-accent-soft) 85%, var(--theme-surface-solid));
+	}
+	.sd-depth-row[data-state="here"] .sd-depth-plane {
+		border-color: var(--theme-accent);
+		background: color-mix(in srgb, var(--theme-accent) 72%, var(--theme-surface-solid));
+		box-shadow: 0 0 0 4px var(--theme-accent-soft);
+		translate: 8px 0;
+	}
+	@media (hover: hover) and (pointer: fine) {
+		a.sd-depth-link:hover .sd-depth-plane {
+			translate: 0 -4px;
+		}
+		.sd-depth-row[data-state="here"] a.sd-depth-link:hover .sd-depth-plane {
+			translate: 8px -4px;
+		}
+	}
+	.sd-depth-dot-track {
+		/* Rest on the deepest lit plane: 0 = Interface, 1 = Release. */
+		translate: 0 calc(var(--depth, 0) * 100%);
+	}
+	/* One pulse per chapter change: start at the interface, fall to the deepest lit layer. */
+	@keyframes sd-depth-pulse {
+		from {
+			translate: 0 0;
+		}
+	}
+	@keyframes sd-depth-glow {
+		0%,
+		70% {
+			box-shadow: 0 0 0 7px color-mix(in srgb, var(--theme-accent) 30%, transparent);
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.sd-depth-dot-track {
+			animation: sd-depth-pulse calc(220ms + var(--depth, 0) * 420ms) var(--theme-ease) both;
+		}
+		.sd-depth-dot-track .sd-depth-dot {
+			animation: sd-depth-glow 700ms var(--theme-ease) both;
+		}
+	}
+	.sd-mini-stack {
+		flex-shrink: 0;
+		width: 20px;
+		height: 26px;
+		overflow: visible;
+	}
+	.sd-mini-stack path {
+		fill: var(--theme-surface-solid);
+		stroke: var(--theme-line-strong);
+		stroke-width: 0.8;
+		stroke-linejoin: round;
+	}
+	.sd-mini-stack path[data-state] {
+		fill: var(--theme-accent-soft);
+		stroke: var(--theme-accent-line);
+	}
+	.sd-mini-stack path[data-state="here"] {
+		fill: var(--theme-accent);
+		stroke: var(--theme-accent);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.sd-depth-plane {
+			transition: none;
+		}
+	}
+
+	/* While stuck, paper fades in from the viewport top to the bar's bottom edge so
+	   body text never shows in the slit between the dock and the bar. */
+	.sd-bar::before {
+		content: "";
+		position: absolute;
+		inset-inline: -16px;
+		top: calc(-1 * (var(--dock-space-top) + 4px));
+		z-index: -1;
+		height: calc(var(--dock-space-top) + 4px + 54px);
+		background: linear-gradient(
+			to bottom,
+			var(--theme-paper) 0,
+			var(--theme-paper) calc(100% - 40px),
+			color-mix(in srgb, var(--theme-paper) 0%, transparent) 100%
+		);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 200ms var(--theme-ease);
+	}
+	.sd-bar[data-stuck]::before {
+		opacity: 1;
+	}
+	.sd-bar-summary::-webkit-details-marker {
+		display: none;
+	}
+	@keyframes sd-plane-forward {
+		from {
+			opacity: 0.3;
+			transform: translateZ(-150px);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+	@supports (animation-timeline: view()) {
+		@media (prefers-reduced-motion: no-preference) {
+			.sd-plane {
+				animation: sd-plane-forward linear both;
+				animation-timeline: view();
+				animation-range: entry 0% entry 70%;
+			}
+		}
+	}
+
+	/* Field notes draft stack: 3D pointer tilt and character typing keyframes. */
+	.fn-rig {
+		transform-style: preserve-3d;
+		transform: rotateX(calc(12deg + var(--wp-rx, 0deg))) rotateY(calc(-16deg + var(--wp-ry, 0deg)))
+			rotateZ(-2deg);
+		transition: transform 800ms var(--theme-ease);
+	}
+	.fn-rig[data-tilt] {
+		transition-duration: 220ms;
+	}
+	.fn-sheet {
+		--spread: 1;
+		position: absolute;
+		inset: 0;
+		border: 1px solid var(--theme-line-strong);
+		border-radius: 22px;
+		background: var(--theme-surface-solid);
+		box-shadow:
+			0 -1px 0 var(--theme-highlight) inset,
+			0 24px 48px -32px var(--theme-shadow-strong);
+		transform: translate3d(
+				calc(var(--d) * 9px * var(--spread)),
+				calc(var(--d) * 16px * var(--spread)),
+				calc(var(--d) * -46px * var(--spread))
+			)
+			rotateZ(calc(var(--d) * 1.4deg * var(--spread)));
+		transition: transform 800ms var(--theme-ease);
+	}
+	.fn-empty:hover .fn-sheet,
+	.fn-empty:focus-within .fn-sheet {
+		--spread: 1.35;
+	}
+	@media (max-width: 599px) {
+		.fn-empty:hover .fn-sheet,
+		.fn-empty:focus-within .fn-sheet {
+			--spread: 1;
+		}
+	}
+	.fn-sheet-blank {
+		background:
+			repeating-linear-gradient(
+					180deg,
+					transparent 0 31px,
+					color-mix(in srgb, var(--theme-ink) 6%, transparent) 31px 32px
+				)
+				0 64px / 100% calc(100% - 96px) no-repeat,
+			var(--theme-surface-solid);
+	}
+	@keyframes fn-type {
+		from {
+			opacity: 0;
+		}
+		to {
+			opacity: 1;
+		}
+	}
+	@keyframes fn-blink {
+		50% {
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.fn-char {
+			animation: fn-type 1ms linear both;
+			animation-delay: calc(900ms + var(--c) * 55ms);
+		}
+		.fn-caret {
+			animation:
+				fn-type 1ms linear both,
+				fn-blink 1.1s steps(1) 8;
+			animation-delay: calc(900ms + var(--c) * 55ms);
+		}
+		.fn-sheet-blank {
+			animation: sd-plate-in 900ms var(--theme-ease) both;
+			animation-delay: calc(150ms + var(--d) * 90ms);
+		}
+	}
+}
+/* end depth pass: story+notes */

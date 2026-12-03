@@ -79,30 +79,30 @@ export function AssetCard({
 		setSaving(true);
 		setFeedback(null);
 		const trimmed = alt.trim();
-		try {
-			const result = await mutate((csrfToken) =>
-				saveAlt({ data: { id: asset.id, alt: trimmed, csrfToken } }),
-			);
-			if (result.ok) {
-				onUpdated(result.id, result.alt, result.updatedAt);
-				setFeedback({ tone: "ok", text: "Saved" });
-				savedTimer.current = window.setTimeout(() => setFeedback(null), 2000);
-			} else {
-				setFeedback({ tone: "error", text: "This asset no longer exists." });
-			}
-		} catch {
-			setFeedback({ tone: "error", text: "Could not save alt text." });
-		} finally {
-			setSaving(false);
-			if (focusWasInForm) {
-				requestAnimationFrame(() => {
-					const active = document.activeElement;
-					if (active === null || active === document.body || form.contains(active)) {
-						document.getElementById(altId)?.focus({ preventScroll: true });
-					}
-				});
-			}
-		}
+		await mutate((csrfToken) => saveAlt({ data: { id: asset.id, alt: trimmed, csrfToken } }))
+			.then((result) => {
+				if (result.ok) {
+					onUpdated(result.id, result.alt, result.updatedAt);
+					setFeedback({ tone: "ok", text: "Saved" });
+					savedTimer.current = window.setTimeout(() => setFeedback(null), 2000);
+				} else {
+					setFeedback({ tone: "error", text: "This asset no longer exists." });
+				}
+			})
+			.catch(() => {
+				setFeedback({ tone: "error", text: "Could not save alt text." });
+			})
+			.finally(() => {
+				setSaving(false);
+				if (focusWasInForm) {
+					requestAnimationFrame(() => {
+						const active = document.activeElement;
+						if (active === null || active === document.body || form.contains(active)) {
+							document.getElementById(altId)?.focus({ preventScroll: true });
+						}
+					});
+				}
+			});
 	};
 
 	const copyUrl = async () => {

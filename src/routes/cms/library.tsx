@@ -50,19 +50,21 @@ function LibraryRoute() {
 	const load = useCallback(async () => {
 		setLoading(true);
 		setError(null);
-		try {
-			const result = await fetchMedia();
-			setMediaEnabled(result.mediaEnabled);
-			setItems(result.items);
-			if (result.mediaEnabled && result.items.length === 0) {
-				setUploadOpen(true);
-				setUploadMounted(true);
-			}
-		} catch {
-			setError("Could not load media.");
-		} finally {
-			setLoading(false);
-		}
+		await fetchMedia()
+			.then((result) => {
+				setMediaEnabled(result.mediaEnabled);
+				setItems(result.items);
+				if (result.mediaEnabled && result.items.length === 0) {
+					setUploadOpen(true);
+					setUploadMounted(true);
+				}
+			})
+			.catch(() => {
+				setError("Could not load media.");
+			})
+			.finally(() => {
+				setLoading(false);
+			});
 	}, [fetchMedia]);
 
 	useEffect(() => {

@@ -14,14 +14,7 @@ import { isAbort, useOnScreen, wait } from "./hooks";
 
 type Platform = "android" | "ios";
 type Step =
-	| "idle"
-	| "checking"
-	| "available"
-	| "downloading"
-	| "ready"
-	| "restarting"
-	| "done"
-	| "store";
+	"idle" | "checking" | "available" | "downloading" | "ready" | "restarting" | "done" | "store";
 
 /** The visible step list for each platform, in order. */
 const STAGES: Record<Platform, { id: string; label: string; steps: Step[] }[]> = {

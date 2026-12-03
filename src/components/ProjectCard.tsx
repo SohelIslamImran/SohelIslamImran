@@ -80,9 +80,9 @@ export function ProjectStatus({ status, className }: { status: string; className
 	);
 }
 
-function CardTags({ tags, max = tags.length }: { tags: string[]; max?: number }) {
+function CardTags({ tags, max }: { tags: string[]; max?: number }) {
 	if (tags.length === 0) return null;
-	const shown = tags.slice(0, max);
+	const shown = tags.slice(0, max ?? tags.length);
 	const hidden = tags.length - shown.length;
 	return (
 		<ul aria-label="Built with" className="m-0 flex min-w-0 list-none flex-wrap gap-1.5 p-0">

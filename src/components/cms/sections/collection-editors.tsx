@@ -1,5 +1,5 @@
 import { CopyAction } from "../fields/InputShell";
-import { LayoutGroup, motion } from "motion/react";
+import { LayoutGroup, m } from "motion/react";
 import { useId } from "react";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
 import { REDUCED, SPRING_MOVE } from "../motion";
@@ -530,7 +530,7 @@ export function LinksEditor(props: EditorProps) {
 					{tabItems.map((entry) => (
 						<Tabs.Tab key={entry.value} value={entry.value} className="cms-segment cms-press">
 							{tab === entry.value ? (
-								<motion.span
+								<m.span
 									aria-hidden="true"
 									className="cms-choice-highlight"
 									layoutId={reduced ? undefined : "tab"}

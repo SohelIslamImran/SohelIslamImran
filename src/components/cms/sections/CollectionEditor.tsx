@@ -1,4 +1,4 @@
-import { animate, AnimatePresence, LayoutGroup, motion, Reorder, useIsPresent } from "motion/react";
+import { animate, AnimatePresence, LayoutGroup, m, Reorder, useIsPresent } from "motion/react";
 import {
 	memo,
 	useCallback,
@@ -123,7 +123,9 @@ export function CollectionEditor<T extends { id: string }>({
 	const removals = usePendingRemovals<T>(path, MAX_COLLECTION_ITEMS, sameRow);
 	const { keys: rowKeys, move: moveRow } = removals;
 	const rowKeysRef = useRef(rowKeys);
-	rowKeysRef.current = rowKeys;
+	useLayoutEffect(() => {
+		rowKeysRef.current = rowKeys;
+	}, [rowKeys]);
 	const reorderFeedback = useReorderFeedback();
 	const { markMoved, startDrag, endDrag } = reorderFeedback;
 	const handleDragEnd = useCallback(() => endDrag(rowKeysRef.current), [endDrag]);
@@ -349,12 +351,11 @@ export function CollectionEditor<T extends { id: string }>({
 			// Router navigation may settle before React commits the next pane.
 			const ready = () =>
 				document.querySelector(`[id="${CSS.escape(detailHeadingId(id))}"]:not([inert] *)`);
-			let attempts = 12;
-			const wait = () => {
+			const wait = (attempts: number) => {
 				if (ready()) callback();
-				else if (attempts-- > 0) requestAnimationFrame(wait);
+				else if (attempts > 0) requestAnimationFrame(() => wait(attempts - 1));
 			};
-			requestAnimationFrame(wait);
+			requestAnimationFrame(() => wait(12));
 		},
 		[detailHeadingId],
 	);
@@ -857,7 +858,7 @@ function BackButton({
 	);
 }
 
-function CollectionDetailPane(props: ComponentPropsWithRef<typeof motion.div>) {
+function CollectionDetailPane(props: ComponentPropsWithRef<typeof m.div>) {
 	const present = useIsPresent();
 	useLayoutEffect(() => {
 		const active = document.activeElement;
@@ -865,7 +866,7 @@ function CollectionDetailPane(props: ComponentPropsWithRef<typeof motion.div>) {
 		if (!present && active instanceof HTMLElement && active.closest("[data-detail-pane][inert]"))
 			active.blur();
 	}, [present]);
-	return <motion.div {...props} data-detail-pane="" inert={!present} />;
+	return <m.div {...props} data-detail-pane="" inert={!present} />;
 }
 
 const NARROW_QUERY = "(max-width: 63.999rem)";
@@ -1007,7 +1008,7 @@ function CollectionRow<T extends { id: string }>({
 			onDragEnd={onDragEnd}
 		>
 			{selected ? (
-				<motion.span
+				<m.span
 					aria-hidden="true"
 					className="cms-choice-highlight"
 					layoutId={reduced ? undefined : "selected-row"}
@@ -1224,11 +1225,7 @@ function ProfileSlugField({
 				if (pending || slug === id || taken || slug.length > 80 || !PUBLIC_SLUG_PATTERN.test(slug))
 					return;
 				setPending(true);
-				try {
-					await onRename(slug);
-				} finally {
-					setPending(false);
-				}
+				await onRename(slug).finally(() => setPending(false));
 			}}
 		>
 			<label htmlFor={inputId} className="cms-field-label">

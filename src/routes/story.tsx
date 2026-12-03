@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { getPublishedContent } from "../server/content";
 import { articleJsonLd, pageHead } from "../lib/seo";
 import { EMPTY_PORTFOLIO_CONTENT } from "../types/content";
 import { EmptyState, PageShell } from "../components/ui/portfolio";
@@ -12,7 +11,7 @@ import { ChapterPlane } from "../components/pages/story/ChapterPlane";
 import { StoryEnding } from "../components/pages/story/StoryEnding";
 
 export const Route = createFileRoute("/story")({
-	loader: getPublishedContent,
+	loader: ({ context }) => context.publishedContent.read(),
 	head: ({ loaderData }) => {
 		const c = loaderData ?? EMPTY_PORTFOLIO_CONTENT;
 		const name = c.identity.name.trim() || "Sohel Islam Imran";

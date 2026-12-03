@@ -50,7 +50,8 @@ export function chapterLayers(chapter: StoryChapterContent): StoryLayerId[] {
 }
 
 export function layerLabels(ids: readonly StoryLayerId[]) {
-	return STORY_LAYERS.filter((layer) => ids.includes(layer.id)).map((layer) => layer.label);
+	const activeLayers = new Set(ids);
+	return STORY_LAYERS.filter((layer) => activeLayers.has(layer.id)).map((layer) => layer.label);
 }
 
 export function fragmentToken(value: string) {

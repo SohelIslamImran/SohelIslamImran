@@ -1,6 +1,5 @@
 import { Fragment, type ReactNode } from "react";
 import { Link, createFileRoute, notFound, useLocation } from "@tanstack/react-router";
-import { getPublishedContent } from "../server/content";
 import { absolute, jsonLd, mediaSocialImage, pageHead } from "../lib/seo";
 import { cn } from "../lib/utils";
 import { EMPTY_PORTFOLIO_CONTENT, type ProjectContent } from "../types/content";
@@ -34,8 +33,8 @@ import {
  * The public URL is still /work/<slug>.
  */
 export const Route = createFileRoute("/work_/$slug")({
-	loader: async ({ params }) => {
-		const content = await getPublishedContent();
+	loader: async ({ context, params }) => {
+		const content = await context.publishedContent.read();
 		if (!findProjectBySlug(content.projects, params.slug)) throw notFound();
 		return content;
 	},
@@ -71,10 +70,10 @@ export const Route = createFileRoute("/work_/$slug")({
 					description,
 					genre: categoryLabels[project.category],
 					keywords: nonEmpty(project.tags).join(", ") || undefined,
-					...(cover ? { image: absolute(cover.href) } : {}),
-					...(year ? { dateCreated: year } : {}),
-					...(repository ? { codeRepository: repository } : {}),
-					...(site && /^https?:\/\//i.test(site) ? { sameAs: [site] } : {}),
+					...(cover ? { image: absolute(cover.href) } : undefined),
+					...(year ? { dateCreated: year } : undefined),
+					...(repository ? { codeRepository: repository } : undefined),
+					...(site && /^https?:\/\//i.test(site) ? { sameAs: [site] } : undefined),
 				},
 			],
 		});

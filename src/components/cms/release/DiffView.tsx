@@ -6,7 +6,7 @@
 import { useId, useLayoutEffect, useState, type ReactNode } from "react";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
 import { Link } from "@tanstack/react-router";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { cn } from "../../../lib/utils";
 import { EmptyState, staggerStyle } from "../analytics/Widgets";
 import { REDUCED, SPRING_MOVE } from "../motion";
@@ -431,7 +431,7 @@ export function DiffView({
 								className="cms-page-focus cms-press relative isolate inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-surface-solid px-3 text-[13px] text-foreground pointer-coarse:min-h-11"
 							>
 								{active ? (
-									<motion.span
+									<m.span
 										aria-hidden="true"
 										layoutId={reduced ? undefined : `cms-review-index-${indexId}`}
 										initial={reduced ? { opacity: 0 } : false}

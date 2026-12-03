@@ -1,5 +1,5 @@
 import { Input } from "@base-ui/react/input";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
 import { cn } from "../../../lib/utils";
@@ -82,7 +82,7 @@ export function Counter({
 			</svg>
 			<span>
 				<AnimatePresence initial={false}>
-					<motion.span
+					<m.span
 						key={count}
 						className="inline-block"
 						initial={{ opacity: 0.5, y: reduced ? 0 : 3 }}
@@ -90,7 +90,7 @@ export function Counter({
 						transition={reduced ? REDUCED : SPRING_SNAPPY}
 					>
 						{count}
-					</motion.span>
+					</m.span>
 				</AnimatePresence>
 				{unit === "items" ? `/${max}` : null}
 			</span>

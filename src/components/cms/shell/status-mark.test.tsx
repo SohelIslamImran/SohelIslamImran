@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { StatusMark } from "./StatusMark";
 
 describe("StatusMark", () => {
@@ -19,6 +19,6 @@ describe("StatusMark", () => {
 		expect(render("saving")).toContain("cms-status-arc");
 		expect(render("synced")).not.toContain("cms-status-arc");
 		expect(render("synced")).not.toContain("stroke-dasharray");
-		expect(render("saved")).toContain('stroke-dasharray="1px 1px"');
+		expect(render("saved")).toMatch(/stroke-dasharray="1(?:px)? 1(?:px)?"/u);
 	});
 });

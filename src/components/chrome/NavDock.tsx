@@ -4,7 +4,7 @@ import { AccentSwitcher } from "../AccentSwitcher";
 import { useMediaQuery } from "../motion/hooks";
 import { Kbd, MenuIndicator } from "../ui/portfolio";
 import { cn } from "@/lib/utils";
-import { useCommandPalette } from "./CommandPalette";
+import { useCommandPalette } from "./CommandPaletteProvider";
 import {
 	HomeIcon,
 	LinksIcon,

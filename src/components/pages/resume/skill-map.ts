@@ -9,13 +9,7 @@ import type { CapabilityContent, ExperienceContent, ProjectContent } from "../..
  */
 
 export type SkillLayerId =
-	| "interface"
-	| "api"
-	| "data"
-	| "access"
-	| "infrastructure"
-	| "release"
-	| "across";
+	"interface" | "api" | "data" | "access" | "infrastructure" | "release" | "across";
 
 /**
  * The layers a request crosses, front to back (the home page's planes). Each
@@ -122,9 +116,9 @@ export function skillVariants(name: string): string[] {
 }
 
 function layerFor(variants: string[], capabilityId: string): SkillLayerId {
-	const names = variants.map(lower);
+	const names = new Set(variants.map(lower));
 	const hinted = (Object.keys(LAYER_HINTS) as SkillLayerId[]).find((id) =>
-		LAYER_HINTS[id]?.some((tool) => names.includes(lower(tool))),
+		LAYER_HINTS[id]?.some((tool) => names.has(lower(tool))),
 	);
 	if (hinted) return hinted;
 	if (SKILL_LAYERS.some((layer) => layer.id === capabilityId && layer.id !== "across")) {

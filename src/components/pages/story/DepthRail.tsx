@@ -1,4 +1,4 @@
-import { motion, useMotionValue, useTransform, type MotionValue } from "motion/react";
+import { m, useMotionValue, useTransform, type MotionValue } from "motion/react";
 import { RollingNumber } from "@/components/motion/RollingNumber";
 import { TraceLine } from "@/components/motion";
 import type { ReadingProgress } from "./reading-progress";
@@ -310,7 +310,7 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 							strokeLinejoin="round"
 						/>
 					</svg>
-					<motion.span
+					<m.span
 						aria-hidden="true"
 						className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary"
 						style={{ scaleX: fill }}

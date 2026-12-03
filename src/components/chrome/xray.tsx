@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Kbd } from "../ui/portfolio";
 
 /*
@@ -70,10 +70,10 @@ export function XrayEasterEgg() {
 		return () => window.removeEventListener("keydown", onKeyDown);
 	}, []);
 
-	const [seen, setSeen] = useState(false);
+	const seen = useRef(false);
 	useEffect(() => {
-		if (on) setSeen(true);
-		if (on || seen) {
+		if (on) seen.current = true;
+		if (seen.current) {
 			setAnnouncement(on ? "X-ray on. Every box on the page is outlined." : "X-ray off.");
 		}
 		// `seen` only gates the first "off" message.

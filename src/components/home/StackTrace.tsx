@@ -14,7 +14,6 @@ import { cn } from "@/lib/utils";
 import { LayerMini } from "./hero/LayerMinis";
 import { initialRun, runReducer } from "./hero/request-run";
 import { useRunVisibility } from "./hero/use-run-visibility";
-import { STACK_CSS } from "./hero/stack-css";
 import { traceLineFor } from "./request-trace";
 import { STACK_LAYERS, type StackLayer } from "./stack-layers";
 
@@ -292,8 +291,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 					setFocusWithin(false);
 			}}
 		>
-			<style dangerouslySetInnerHTML={{ __html: STACK_CSS }} />
-
 			<div className="st-head">
 				<p className="mono-label m-0 min-w-0 text-muted-foreground">
 					<span className="text-primary-text">Stack trace</span>

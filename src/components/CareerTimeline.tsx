@@ -40,7 +40,8 @@ function ChevronIcon({ className }: { className?: string }) {
 }
 
 function layerNames(layers: CareerLayerId[]) {
-	return CAREER_LAYERS.filter((layer) => layers.includes(layer.id)).map((layer) => layer.label);
+	const activeLayers = new Set(layers);
+	return CAREER_LAYERS.filter((layer) => activeLayers.has(layer.id)).map((layer) => layer.label);
 }
 
 /**

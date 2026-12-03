@@ -3,8 +3,10 @@ import {
 	use,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
+	useState,
 	useSyncExternalStore,
 	type ReactNode,
 } from "react";
@@ -65,19 +67,20 @@ export function CmsDraftProvider({
 	children: ReactNode;
 }) {
 	const apiRef = useRef(api);
-	apiRef.current = api;
 	const refreshRef = useRef(refreshSession);
-	refreshRef.current = refreshSession;
-	const storeRef = useRef<DraftStore | null>(null);
-	if (storeRef.current === null) {
-		storeRef.current = new DraftStore(snapshot, {
-			save: (input) => apiRef.current.save(input),
-			publish: (input) => apiRef.current.publish(input),
-			restore: (input) => apiRef.current.restore(input),
-			discard: (input) => apiRef.current.discard(input),
-		});
-	}
-	const store = storeRef.current;
+	useLayoutEffect(() => {
+		apiRef.current = api;
+		refreshRef.current = refreshSession;
+	}, [api, refreshSession]);
+	const [store] = useState(
+		() =>
+			new DraftStore(snapshot, {
+				save: (input) => apiRef.current.save(input),
+				publish: (input) => apiRef.current.publish(input),
+				restore: (input) => apiRef.current.restore(input),
+				discard: (input) => apiRef.current.discard(input),
+			}),
+	);
 	const refresh = useCallback(() => (refreshRef.current ?? NO_REFRESH)(), []);
 	const value = useMemo<CmsContextValue>(
 		() => ({

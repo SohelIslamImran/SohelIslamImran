@@ -1,6 +1,14 @@
 import { InputShell, identifierAttributes, inputClass, proseAttributes } from "./InputShell";
-import { AnimatePresence, motion, Reorder, useIsPresent } from "motion/react";
-import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, m, Reorder, useIsPresent } from "motion/react";
+import {
+	memo,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+	type ReactNode,
+} from "react";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
 import { MAX_COLLECTION_ITEMS } from "../../../lib/validation";
 import { cn } from "../../../lib/utils";
@@ -267,7 +275,7 @@ function TagChip({
 	const reduced = useLiveReducedMotion();
 	const present = useIsPresent();
 	return (
-		<motion.li
+		<m.li
 			inert={!present}
 			layout={reduced ? false : "position"}
 			initial={{ opacity: 0, scale: reduced ? 1 : 0.9 }}
@@ -279,7 +287,7 @@ function TagChip({
 			className="cms-tag-chip group/tag"
 		>
 			{children}
-		</motion.li>
+		</m.li>
 	);
 }
 
@@ -323,7 +331,9 @@ export function StringListField({
 	const removals = usePendingRemovals<string>(path, max);
 	const { keys, move: moveRow, remove: removeRow } = removals;
 	const keysRef = useRef(keys);
-	keysRef.current = keys;
+	useLayoutEffect(() => {
+		keysRef.current = keys;
+	}, [keys]);
 	const reorderFeedback = useReorderFeedback();
 	const { markMoved, startDrag, endDrag } = reorderFeedback;
 	const handleDragEnd = useCallback(() => endDrag(keysRef.current), [endDrag]);

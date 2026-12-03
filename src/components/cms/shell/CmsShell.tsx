@@ -1,3 +1,4 @@
+import "@/styles/cms-entry.css";
 /**
  * Control Plane CMS Shell:
  * - Skip link + exactly one `<main id="main-content" tabIndex={-1}>`
@@ -23,7 +24,7 @@ import {
 import { Drawer } from "@base-ui/react/drawer";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { useRouter, useRouterState } from "@tanstack/react-router";
-import { AnimatePresence, animate, motion, spring, useMotionValue } from "motion/react";
+import { AnimatePresence, animate, m, spring, useMotionValue } from "motion/react";
 import { CLOUDFLARE_DASHBOARD_URL } from "../../../lib/cloudflare-dashboard";
 import { cn } from "../../../lib/utils";
 import { AccentSwitcher } from "../../AccentSwitcher";
@@ -145,7 +146,7 @@ function RailIndicator({
 	}, [y]);
 
 	return (
-		<motion.span
+		<m.span
 			ref={ref}
 			aria-hidden="true"
 			className="cms-rail-pill pointer-events-none absolute inset-x-0 top-0 rounded-[10px]"
@@ -168,7 +169,7 @@ function RailHoverRegion({ children, className }: { children: ReactNode; classNa
 			}}
 			onPointerLeave={() => move(null)}
 		>
-			<motion.span
+			<m.span
 				aria-hidden="true"
 				className="pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-(--cms-radius-control) bg-ink/6"
 				style={style}
@@ -836,10 +837,6 @@ function SessionBanners({
 			: null;
 	const key = notice ? (notice.kind === "save" ? `save:${notice.message}` : notice.kind) : null;
 	const visible = notice !== null && key !== dismissed;
-	// Keep the last notice on screen while the strip closes.
-	const shown = useRef<SessionNotice | null>(null);
-	if (notice && visible) shown.current = notice;
-	const content = shown.current;
 
 	useEffect(() => {
 		if (key === null) setDismissed(null);
@@ -881,26 +878,25 @@ function SessionBanners({
 		}
 	};
 
-	const retryAfterSignIn = async () => {
+	const resumeAfterSignIn = async () => {
 		const retryPublish = publishFailed && !dirty;
-		setRetrying(true);
-		try {
-			if (!(await refreshSession())) {
-				setStillSignedOut(true);
-				return;
-			}
-			if (await store.resumeAfterSignIn()) {
-				if (retryPublish) onRetryPublish();
-			}
-		} finally {
-			setRetrying(false);
+		if (!(await refreshSession())) {
+			setStillSignedOut(true);
+			return;
 		}
+		if (await store.resumeAfterSignIn()) {
+			if (retryPublish) onRetryPublish();
+		}
+	};
+	const retryAfterSignIn = () => {
+		setRetrying(true);
+		return resumeAfterSignIn().finally(() => setRetrying(false));
 	};
 
 	return (
 		<AnimatePresence initial={false} mode="popLayout">
-			{visible && content ? (
-				<motion.div
+			{visible && notice ? (
+				<m.div
 					ref={strip}
 					key="session-notice"
 					className="cms-session-strip w-full"
@@ -910,27 +906,25 @@ function SessionBanners({
 					<div className="mx-auto max-w-(--cms-content-max) pb-2.5">
 						<div
 							role="alert"
-							data-slot={
-								content.kind === "expired" ? "cms-auth-expired-banner" : "cms-error-banner"
-							}
+							data-slot={notice.kind === "expired" ? "cms-auth-expired-banner" : "cms-error-banner"}
 							className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-[12px] border border-[color-mix(in_srgb,var(--theme-destructive)_30%,var(--theme-line))] bg-[color-mix(in_srgb,var(--theme-destructive)_8%,var(--theme-surface-solid))] py-2 pr-2 pl-3 text-[13px] text-foreground"
 						>
 							<span className="flex min-w-0 flex-[1_0_min(240px,100%)] items-center gap-2">
 								<AlertTriangleIcon className="size-4 shrink-0 text-destructive" />
 								<span>
-									{content.kind === "expired"
+									{notice.kind === "expired"
 										? stillSignedOut
 											? "Still signed out. Sign in again in a new tab, then retry."
 											: signInOpened
 												? "Signed in again? Retry to save your edits from this tab."
 												: "You were signed out. Sign in again in a new tab; your edits stay in this one."
-										: content.kind === "publish"
+										: notice.kind === "publish"
 											? "The draft could not be published. Check your connection."
-											: content.message}
+											: notice.message}
 								</span>
 							</span>
 							<span className="flex shrink-0 items-center gap-1.5">
-								{content.kind === "expired" ? (
+								{notice.kind === "expired" ? (
 									<>
 										<Button
 											variant="ghost"
@@ -954,7 +948,7 @@ function SessionBanners({
 										) : (
 											<a
 												ref={signInRef}
-												href={new URL("/", window.location.origin).href}
+												href="/"
 												target="_blank"
 												rel="noopener"
 												onClick={() => {
@@ -976,7 +970,7 @@ function SessionBanners({
 											variant="outline"
 											size="sm"
 											onClick={(event) => {
-												if (content.kind === "publish") {
+												if (notice.kind === "publish") {
 													onRetryPublish();
 													return;
 												}
@@ -985,7 +979,7 @@ function SessionBanners({
 											}}
 											className="pointer-coarse:min-h-11"
 										>
-											{content.kind === "publish" ? "Retry publish" : "Retry save"}
+											{notice.kind === "publish" ? "Retry publish" : "Retry save"}
 										</Button>
 										<button
 											type="button"
@@ -1003,7 +997,7 @@ function SessionBanners({
 							</span>
 						</div>
 					</div>
-				</motion.div>
+				</m.div>
 			) : null}
 		</AnimatePresence>
 	);

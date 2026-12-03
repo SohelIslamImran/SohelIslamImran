@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from "react";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 
 export const linkKinds = ["all", "social", "contact", "work", "story", "other"] as const;
@@ -82,7 +82,7 @@ export function LinksFilter({
 						onKeyDown={(event) => moveFocus(event, kinds.indexOf(kind))}
 					>
 						{value === kind ? (
-							<motion.span
+							<m.span
 								className="pointer-events-none absolute inset-0 -z-1 rounded-full bg-primary shadow-[0_8px_18px_var(--theme-accent-glow)]"
 								aria-hidden="true"
 								layoutId="links-filter-indicator"

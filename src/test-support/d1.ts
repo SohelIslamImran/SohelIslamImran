@@ -15,7 +15,6 @@ export async function createTestD1(options?: { media?: boolean }) {
 			{
 				config: {
 					name: "portfolio-content-test",
-					type: "worker",
 					compatibilityDate: "2026-08-25",
 					manifest: {
 						mainModule: "index.js",
@@ -36,25 +35,31 @@ export async function createTestD1(options?: { media?: boolean }) {
 			},
 		],
 	});
-	const db = await miniflare.getD1Database("DB");
-
-	for (const migration of migrations) {
-		const sql = await readFile(resolve(process.cwd(), "migrations", migration), "utf8");
-		for (const statement of sql
-			.split(";")
-			.map((value) => value.trim())
-			.filter(Boolean)) {
-			await db.prepare(statement).run();
+	try {
+		const [db, ...sql] = await Promise.all([
+			miniflare.getD1Database("DB"),
+			...migrations.map((migration) =>
+				readFile(resolve(process.cwd(), "migrations", migration), "utf8"),
+			),
+		]);
+		for (const migration of sql) {
+			const statements = migration
+				.split(";")
+				.map((value) => value.trim())
+				.filter(Boolean);
+			await db.batch(statements.map((statement) => db.prepare(statement)));
 		}
+		return {
+			db: db as unknown as D1Database,
+			media: options?.media
+				? ((await miniflare.getR2Bucket("MEDIA")) as unknown as R2Bucket)
+				: undefined,
+			dispose: () => miniflare.dispose(),
+		};
+	} catch (error) {
+		await miniflare.dispose();
+		throw error;
 	}
-
-	return {
-		db: db as unknown as D1Database,
-		media: options?.media
-			? ((await miniflare.getR2Bucket("MEDIA")) as unknown as R2Bucket)
-			: undefined,
-		dispose: () => miniflare.dispose(),
-	};
 }
 
 export type TestD1 = Awaited<ReturnType<typeof createTestD1>>;

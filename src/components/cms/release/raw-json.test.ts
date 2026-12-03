@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { MAX_CONTENT_BYTES } from "../../../lib/validation";
 import {
 	checkImportFile,
@@ -13,7 +13,9 @@ describe("Raw JSON file and size helpers", () => {
 	});
 
 	it("leaves room for pretty printing a near-limit export", () => {
-		const document = { value: "x".repeat(MAX_CONTENT_BYTES - 12) };
+		const size = MAX_CONTENT_BYTES - 12;
+		if (size < 0) throw new Error("Invalid export test size");
+		const document = { value: "x".repeat(size) };
 		const exported = JSON.stringify(document, null, 2) + "\n";
 		expect(compactByteLength(document)).toBe(MAX_CONTENT_BYTES);
 		expect(exported.length).toBeGreaterThan(MAX_CONTENT_BYTES);

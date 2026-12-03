@@ -1,3 +1,4 @@
+import "@/styles/story-notes.css";
 import { Link } from "@tanstack/react-router";
 import type { PortfolioContent } from "../../../types/content";
 import { DraftStack } from "./DraftStack";

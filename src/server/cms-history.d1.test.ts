@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { INITIAL_PORTFOLIO_CONTENT } from "../content/initial";
 import { serializePortfolioContent } from "../lib/validation";
 import { createTestD1, type TestD1 } from "../test-support/d1";

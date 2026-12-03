@@ -1,5 +1,5 @@
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
-import { toPublicCmsPath } from "./lib/cms-host";
+import { isCmsHostname, toPublicCmsPath } from "./lib/cms-host";
 import { maintainAnalytics } from "./server/analytics.server";
 
 // Keep the stream handler explicit so independent route data can flush while
@@ -10,6 +10,7 @@ const startFetch = createStartHandler(defaultStreamHandler);
 const PUBLIC_HOST = "sohelislamimran.com";
 const WWW_HOST = "www.sohelislamimran.com";
 const CMS_HOST = "cms.sohelislamimran.com";
+const publicDocumentPath = /^\/(?:work(?:\/[^/]+)?|story|resume|links|field-notes)?$/u;
 
 const securityHeaders: Record<string, string> = {
 	"Content-Security-Policy":
@@ -77,7 +78,7 @@ export default {
 		// TanStack Start reads bindings through `cloudflare:workers`. The edge
 		// adapter still receives `env` here for host configuration and redirects.
 		const response = await startFetch(request);
-		const cmsRequest = splitCmsHost ? host === cmsHost : isLegacyCmsPath(incoming.pathname);
+		const cmsRequest = (splitCmsHost && host === cmsHost) || isCmsHostname(host);
 		return withSecurityHeaders(response, { request, cms: cmsRequest });
 	},
 } satisfies ExportedHandler<Env>;
@@ -119,13 +120,19 @@ function withSecurityHeaders(
 		headers.set("Referrer-Policy", "no-referrer");
 	} else if (
 		request &&
+		url &&
+		publicDocumentPath.test(url.pathname) &&
+		!["Authorization", "Cookie", "Cf-Access-Jwt-Assertion"].some((header) =>
+			request.headers.has(header),
+		) &&
 		(request.method === "GET" || request.method === "HEAD") &&
 		response.ok &&
 		(response.headers.get("content-type") ?? "").includes("text/html") &&
 		!headers.has("Set-Cookie") &&
-		!headers.has("X-Robots-Tag")
+		!headers.has("X-Robots-Tag") &&
+		!headers.has("Cache-Control")
 	) {
-		headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=86400");
+		headers.set("Cache-Control", "public, max-age=0, s-maxage=30, must-revalidate");
 	}
 
 	return new Response(response.body, {

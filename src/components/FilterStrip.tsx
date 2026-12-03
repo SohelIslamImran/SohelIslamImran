@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type KeyboardEvent } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { m, useReducedMotion } from "motion/react";
 import { cn } from "../lib/utils";
 import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 import { useScrollEdges } from "./useScrollEdges";
@@ -90,9 +90,10 @@ export function FilterStrip<T extends string>({
 		if (nextIndex === index) return;
 		event.preventDefault();
 		event.stopPropagation();
-		stripRef.current
-			?.querySelectorAll<HTMLButtonElement>('[data-slot="toggle-group-item"]')
-			[nextIndex]?.focus({ preventScroll: true });
+		const controls = stripRef.current?.querySelectorAll<HTMLButtonElement>(
+			'[data-slot="toggle-group-item"]',
+		);
+		controls?.[nextIndex]?.focus({ preventScroll: true });
 		onChange(options[nextIndex]);
 	};
 
@@ -160,7 +161,7 @@ export function FilterStrip<T extends string>({
 								onKeyDown={(event) => moveFocus(event, options.indexOf(option))}
 							>
 								{selected ? (
-									<motion.span
+									<m.span
 										aria-hidden="true"
 										layoutId={indicatorId}
 										className="pointer-events-none absolute inset-0 z-0 rounded-full bg-surface-solid shadow-[0_1px_2px_var(--theme-shadow-soft),0_4px_14px_var(--theme-shadow),inset_0_0_0_1px_var(--theme-line)] dark:bg-[color-mix(in_srgb,var(--theme-ink)_14%,var(--theme-surface-solid))]"

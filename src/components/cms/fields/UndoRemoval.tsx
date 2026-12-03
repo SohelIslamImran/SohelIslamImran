@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useIsPresent } from "motion/react";
+import { AnimatePresence, m, useIsPresent } from "motion/react";
 import {
 	createContext,
 	use,
@@ -199,11 +199,8 @@ export function UndoRemovalHost({ children }: { children: ReactNode }) {
 	}, [expanded, hovered, total]);
 
 	const toggleExpanded = useCallback(() => {
-		setExpanded((current) => {
-			const next = !current;
-			if (next) setHovered(false);
-			return next;
-		});
+		setExpanded((current) => !current);
+		setHovered(false);
 	}, []);
 
 	return (
@@ -515,7 +512,7 @@ function UndoToast({
 				};
 
 	return (
-		<motion.div
+		<m.div
 			layout={reduced ? false : "position"}
 			inert={!present || !slot.interactive}
 			aria-hidden={!slot.interactive || undefined}
@@ -571,6 +568,6 @@ function UndoToast({
 					{expanded ? "Show less" : `${total - 1} more`}
 				</button>
 			) : null}
-		</motion.div>
+		</m.div>
 	);
 }

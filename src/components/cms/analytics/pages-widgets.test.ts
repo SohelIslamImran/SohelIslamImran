@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { countWorkerErrors, formatDeploymentMessage } from "../../../lib/cloudflare-dashboard";
 import { TrafficChart } from "./TrafficChart";
 import { RankedList, TickingNumber, formatUtcWindow } from "./Widgets";

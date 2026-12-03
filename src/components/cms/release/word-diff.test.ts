@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { diffWords, isWhitespaceChange, whitespaceMarkers } from "./word-diff";
 
 describe("whitespace changes", () => {

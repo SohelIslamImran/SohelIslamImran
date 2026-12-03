@@ -1,3 +1,4 @@
+import "./project-poster.css";
 import { useId, useRef, type CSSProperties } from "react";
 import type { ProjectContent } from "../../types/content";
 import { mediaHref } from "../../lib/media";
@@ -5,7 +6,6 @@ import { cn } from "../../lib/utils";
 import { PortfolioImage } from "../PortfolioImage";
 import { useOffscreenPause } from "../motion";
 import { POSTER_HEIGHT, POSTER_WIDTH, posterLayers } from "./poster-art";
-import { posterStyles } from "./poster-styles";
 import { hashString, projectSlug } from "./project-utils";
 import { useDepthTilt } from "./useDepthTilt";
 
@@ -103,9 +103,6 @@ export function ProjectPoster({
 			className={cn(sizeClasses[size], className)}
 			style={style}
 		>
-			<style href="trace-work-posters" precedence="default">
-				{posterStyles}
-			</style>
 			<div data-poster-stage="">
 				{planes.map((plane) => (
 					<svg
