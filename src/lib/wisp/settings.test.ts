@@ -30,8 +30,13 @@ describe("Wisp settings", () => {
 		});
 		expect(settings.enabled).toBe(false);
 		expect(settings.features.voiceInput).toBe(false);
-		// Missing means the default: the studio voice on, as the tiny creature, browser voice after.
-		expect(settings.features.studioVoice).toBe(true);
+		// Missing means the default: the studio voice off (it costs ~530 neurons a reply),
+		// the tiny creature if it is switched on, browser voice after.
+		expect(settings.features.studioVoice).toBe(false);
+		// Every free way to listen and answer is on by default.
+		expect(settings.features.deviceEars).toBe(true);
+		expect(settings.features.browserEars).toBe(true);
+		expect(settings.features.backupBrains).toBe(true);
 		expect(settings.voice.character).toBe("creature");
 		expect(settings.voice.fallback).toBe("browser");
 		// The on-device voice is on by default, speaking as Alba.
@@ -67,7 +72,12 @@ describe("Wisp settings", () => {
 			proactive: { tricks: false },
 		});
 		const client = clientWispSettings(settings);
-		expect(client.features).toEqual({ voiceInput: true, lookToTalk: false });
+		expect(client.features).toEqual({
+			voiceInput: true,
+			lookToTalk: false,
+			deviceEars: true,
+			browserEars: true,
+		});
 		expect(client.motion.haptics).toBe(false);
 		expect(client.sounds.expressions).toBe(false);
 		expect(client.proactive.tricks).toBe(false);

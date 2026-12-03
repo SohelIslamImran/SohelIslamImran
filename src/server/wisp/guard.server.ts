@@ -15,6 +15,12 @@ export interface WispEnvironment {
 	ENVIRONMENT?: string;
 	TURNSTILE_SITE_KEY?: string;
 	TURNSTILE_SECRET_KEY?: string;
+	/** Backup brain (Gemma on Google AI Studio), used once Workers AI is spent. */
+	GOOGLE_AI_API_KEY?: string;
+	/** Backup brain and ears (Groq), used once Workers AI is spent. */
+	GROQ_API_KEY?: string;
+	/** `1` lets `vite dev` use real AI; otherwise local testing never spends the visitors' allowance. */
+	WISP_DEV_AI?: string;
 }
 
 export interface WispDependencies {
@@ -24,6 +30,14 @@ export interface WispDependencies {
 	fetch?: typeof fetch;
 	/** Keeps the Worker alive for bookkeeping after the response ends. */
 	waitUntil?: (promise: Promise<unknown>) => void;
+}
+
+/**
+ * `vite dev` without `WISP_DEV_AI=1` uses no real AI, so local testing never
+ * spends the visitors' daily allowance. (`MODE` is "test" under `bun test`.)
+ */
+export function devWithoutAi(env: Pick<WispEnvironment, "WISP_DEV_AI">): boolean {
+	return import.meta.env?.MODE === "development" && env.WISP_DEV_AI !== "1";
 }
 
 const encoder = new TextEncoder();

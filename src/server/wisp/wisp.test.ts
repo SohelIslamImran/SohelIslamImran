@@ -11,6 +11,7 @@ import {
 } from "../../lib/wisp/protocol";
 import { toPublicPortfolioContent } from "../cms-storage.server";
 import { ActionBudget, MAX_ACTIONS_PER_REPLY, resolveAction } from "./actions.server";
+import { foldSystem } from "./brains.server";
 import {
 	planTurn,
 	pruneUsage,
@@ -20,6 +21,8 @@ import {
 	type Usage,
 } from "./budget.server";
 import {
+	WISP_BACKUP_BRAINS,
+	WISP_BACKUP_EARS,
 	WISP_BUDGET,
 	WISP_MODELS,
 	WISP_VOCABULARY,
@@ -564,6 +567,11 @@ describe("pass", () => {
 	});
 });
 
+function withSettings(value: unknown) {
+	const wisp = readWispSettings(value);
+	return { ...deps(), loadContent: async () => ({ ...content, wisp }) };
+}
+
 describe("POST /api/wisp/turn", () => {
 	it("streams sentences with validated actions, then settles the day's usage", async () => {
 		const ai = fakeAi({ usage: { prompt_tokens: 6000, completion_tokens: 40 } });
@@ -772,6 +780,135 @@ describe("POST /api/wisp/turn", () => {
 		expect(fakeDb(env).site()!.neurons).toBeGreaterThanOrEqual(WISP_BUDGET.dailyNeurons);
 	});
 
+	const KEYS = { GOOGLE_AI_API_KEY: "studio-test-key", GROQ_API_KEY: "groq-test-key" };
+	const [STUDIO, GROQ] = WISP_BACKUP_BRAINS;
+
+	/** The backup services, answering per URL; every call is kept for inspection. */
+	function fakeBackups(answer: Partial<Record<string, () => Response>>) {
+		const calls: { url: string; auth: string | null; body: unknown }[] = [];
+		const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+			const url = String(input);
+			calls.push({
+				url,
+				auth: new Headers(init?.headers).get("Authorization"),
+				body: typeof init?.body === "string" ? JSON.parse(init.body) : init?.body,
+			});
+			return answer[url]?.() ?? new Response("down", { status: 503 });
+		});
+		return { calls, fetch: fetcher as unknown as typeof fetch };
+	}
+	const streams =
+		(deltas = REPLY) =>
+		() =>
+			new Response(sse(deltas), { headers: { "Content-Type": "text/event-stream" } });
+	const spendDay = (env: WispEnvironment) =>
+		fakeDb(env).apply("upsert excluded.turns", [
+			"2026-12-03",
+			"all",
+			0,
+			WISP_BUDGET.dailyNeurons,
+			0,
+			0,
+		]);
+
+	it("turns to the backup brains, in order, when Workers AI says the day is spent", async () => {
+		const ai = fakeAi({ chatError: new Error("AiError: 4006: daily free allocation used") });
+		const env = wispEnv(ai, KEYS);
+		const backups = fakeBackups({
+			[STUDIO.url]: () => new Response("slow down", { status: 429 }),
+			[GROQ.url]: streams(),
+		});
+		const d = { ...deps(), fetch: backups.fetch };
+		const { events, speech } = await readTurn(
+			await handleWispTurn(turnRequest(textTurn(true)), env, d),
+		);
+		await d.settle();
+
+		const says = events.filter((e) => e.type === "say");
+		expect(says.map((s) => s.text)).toEqual([
+			"Sohel leads full-stack engineering at Kuno.",
+			"Follow me to the project!",
+		]);
+		// The studio voice is Workers AI too: a backup's words use the device voice.
+		expect(says.every((s) => s.voice === "device")).toBe(true);
+		expect(speech.size).toBe(0);
+		expect(events.at(-1)).toEqual({ type: "done", sentences: 2 });
+
+		expect(backups.calls.map((c) => c.url)).toEqual([STUDIO.url, GROQ.url]);
+		const [studio, groq] = backups.calls as { auth: string; body: Record<string, unknown> }[];
+		expect(studio!.auth).toBe("Bearer studio-test-key");
+		expect(studio!.body.model).toBe(STUDIO.model);
+		// Gemma has no system role: the instructions ride on the first visitor message.
+		const studioMessages = studio!.body.messages as { role: string; content: string }[];
+		expect(studioMessages.some((m) => m.role === "system")).toBe(false);
+		expect(studioMessages[0]!.role).toBe("user");
+		expect(groq!.auth).toBe("Bearer groq-test-key");
+		expect(groq!.body).toMatchObject({ model: GROQ.model, stream: true, ...GROQ.extra });
+		expect(groq!.body.max_tokens).toBe(220 * GROQ.tokenFactor);
+		expect((groq!.body.messages as { role: string }[])[0]!.role).toBe("system");
+
+		// Workers AI ran once (the refused chat); the day is marked spent for everyone.
+		expect(ai.run).toHaveBeenCalledTimes(1);
+		expect(fakeDb(env).site()!.neurons).toBeGreaterThanOrEqual(WISP_BUDGET.dailyNeurons);
+	});
+
+	it("skips Workers AI on a spent day, listening with the backup ears and counting the turn", async () => {
+		const ai = fakeAi();
+		const env = wispEnv(ai, KEYS);
+		spendDay(env);
+		const backups = fakeBackups({
+			[WISP_BACKUP_EARS.url]: () => Response.json({ text: "  Who is   Sohel? " }),
+			[STUDIO.url]: streams(),
+		});
+		const d = { ...deps(), fetch: backups.fetch };
+		const { events } = await readTurn(
+			await handleWispTurn(
+				turnRequest({ audio: AUDIO, history: [], context: { path: "/" }, voice: true }),
+				env,
+				d,
+			),
+		);
+		await d.settle();
+		expect(ai.run).not.toHaveBeenCalled();
+		expect(events[0]).toEqual({ type: "transcript", text: "Who is Sohel?" });
+		expect(events.filter((e) => e.type === "say")).toHaveLength(2);
+		const ears = backups.calls[0]!;
+		expect(ears.url).toBe(WISP_BACKUP_EARS.url);
+		expect(ears.auth).toBe("Bearer groq-test-key");
+		expect((ears.body as FormData).get("model")).toBe(WISP_BACKUP_EARS.model);
+		expect((ears.body as FormData).get("file")).toBeInstanceOf(Blob);
+		// The turn counts toward the visitor's share; the free backups cost no neurons.
+		const site = fakeDb(env).site()!;
+		expect(site.turns).toBe(1);
+		expect(site.neurons).toBe(WISP_BUDGET.dailyNeurons);
+	});
+
+	it("answers from the notes when every backup refuses, or when the owner turns them off", async () => {
+		const env = wispEnv(fakeAi(), KEYS);
+		spendDay(env);
+		const refused = fakeBackups({});
+		const { events } = await readTurn(
+			await handleWispTurn(turnRequest(textTurn()), env, { ...deps(), fetch: refused.fetch }),
+		);
+		expect(refused.calls).toHaveLength(2);
+		expect(events[0]).toEqual({ type: "notes", reason: "budget" });
+		expect(events.at(-1)?.type).toBe("done");
+
+		const off = fakeBackups({ [STUDIO.url]: streams() });
+		const quiet = await handleWispTurn(turnRequest(textTurn()), env, {
+			...withSettings({ features: { backupBrains: false } }),
+			fetch: off.fetch,
+		});
+		expect((await readTurn(quiet)).events[0]).toEqual({ type: "notes", reason: "budget" });
+		expect(off.calls).toHaveLength(0);
+	});
+
+	it("keeps each visitor's share on spent days, so backups can't be drained by one visitor", () => {
+		const spent = { turns: 0, neurons: WISP_BUDGET.dailyNeurons, studioChars: 0, studioNeurons: 0 };
+		const tired = { turns: WISP_BUDGET.visitorTurns, neurons: 0, studioChars: 0, studioNeurons: 0 };
+		expect(planTurn(spent, tired, false)).toEqual({ ok: false, code: "visitor_limit" });
+	});
+
 	it("reports an unavailable model without leaking details", async () => {
 		const ai = fakeAi({ chatError: new Error("secret upstream detail") });
 		const response = await handleWispTurn(turnRequest(textTurn()), wispEnv(ai), deps());
@@ -911,17 +1048,15 @@ describe("CMS settings", () => {
 				limits: { dailyNeurons: 1_000, visitorTurns: 5 },
 			}),
 		);
-		expect(budgetFor(DEFAULT_WISP_SETTINGS).studioNeurons).toBe(3_500);
+		expect(budgetFor(DEFAULT_WISP_SETTINGS).studioNeurons).toBe(0);
+		expect(budgetFor(readWispSettings({ features: { studioVoice: true } })).studioNeurons).toBe(
+			3_500,
+		);
 		expect(tight.dailyNeurons).toBe(1_000);
 		expect(tight.studioNeurons).toBe(1_000);
 		expect(tight.visitorTurns).toBe(5);
 		expect(tight.visitorNeurons).toBeLessThanOrEqual(1_000);
 	});
-
-	function withSettings(value: unknown) {
-		const wisp = readWispSettings(value);
-		return { ...deps(), loadContent: async () => ({ ...content, wisp }) };
-	}
 
 	it("refuses every turn while Wisp is switched off, before any model runs", async () => {
 		const ai = fakeAi();
@@ -1033,5 +1168,23 @@ describe("CMS settings", () => {
 		});
 		expect(JSON.stringify(open.wisp)).not.toMatch(/secret|private/);
 		expect(open.wisp.limits).toEqual(DEFAULT_WISP_SETTINGS.limits);
+	});
+});
+
+describe("backup brains", () => {
+	it("folds Gemma's instructions into the first visitor message", () => {
+		expect(
+			foldSystem([
+				{ role: "system", content: "Be Wisp." },
+				{ role: "user", content: "Hi" },
+				{ role: "assistant", content: "Hello!" },
+			]),
+		).toEqual([
+			{ role: "user", content: "Be Wisp.\n\nHi" },
+			{ role: "assistant", content: "Hello!" },
+		]);
+		expect(foldSystem([{ role: "user", content: "Hi" }])).toEqual([
+			{ role: "user", content: "Hi" },
+		]);
 	});
 });

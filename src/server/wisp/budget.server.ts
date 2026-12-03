@@ -82,13 +82,14 @@ export function planTurn(
 	wantsVoice: boolean,
 	budget: typeof WISP_BUDGET = WISP_BUDGET,
 ): TurnPlan {
-	if (site.neurons + budget.turnReserve > budget.dailyNeurons) return { ok: false, code: "budget" };
+	// The visitor's share comes first: it still holds once the day is spent and the backup brains answer.
 	if (
 		visitor.turns >= budget.visitorTurns ||
 		visitor.neurons + budget.turnReserve > budget.visitorNeurons
 	) {
 		return { ok: false, code: "visitor_limit" };
 	}
+	if (site.neurons + budget.turnReserve > budget.dailyNeurons) return { ok: false, code: "budget" };
 	if (!wantsVoice) return { ok: true, studioChars: 0 };
 	const bySite = (budget.studioNeurons - site.studioNeurons) / NEURON_RATES.speechPerChar;
 	const byDaily =

@@ -2,10 +2,10 @@ import {
 	LOCAL_VOICE_MIN_SPEED,
 	localVoiceVerdict,
 	readLocalVoiceManifest,
-	type DeviceTraits,
-	type LocalVoiceManifest,
+	type LocalVoiceAsset,
 } from "../../lib/wisp/local-voice-policy";
 import type { WispPocketVoice } from "../../lib/wisp/settings";
+import { ASSET_ROOT as ROOT, deviceTraits, dropOldCaches, fillCache } from "./asset-cache";
 
 /**
  * Wisp's on-device voice: Pocket TTS (Kyutai, CC BY 4.0) running in a Web
@@ -34,7 +34,6 @@ import type { WispPocketVoice } from "../../lib/wisp/settings";
 export type LocalVoiceState =
 	"idle" | "downloading" | "loading" | "ready" | "failed" | "slow" | "unsupported";
 
-const ROOT = "/wisp-voice";
 const CACHE_PREFIX = "wisp-voice-";
 const SLOW_KEY = "wisp.localVoice.slowSince";
 /** The voice version this device already passed the speed test with. */
@@ -90,36 +89,6 @@ function rememberSlow() {
 	}
 }
 
-async function deviceTraits(): Promise<DeviceTraits> {
-	const nav = navigator as Navigator & {
-		connection?: { saveData?: boolean; effectiveType?: string };
-		deviceMemory?: number;
-	};
-	const capable =
-		window.isSecureContext &&
-		typeof caches !== "undefined" &&
-		typeof Worker !== "undefined" &&
-		typeof WebAssembly === "object" &&
-		typeof DecompressionStream !== "undefined";
-	let freeStorage: number | undefined;
-	try {
-		const estimate = await navigator.storage?.estimate?.();
-		if (estimate?.quota !== undefined) freeStorage = estimate.quota - (estimate.usage ?? 0);
-	} catch {
-		// Unknown: let the download try; a quota error just ends it.
-	}
-	return {
-		capable,
-		saveData: nav.connection?.saveData,
-		effectiveType: nav.connection?.effectiveType,
-		deviceMemory: nav.deviceMemory,
-		cores: nav.hardwareConcurrency || undefined,
-		freeStorage,
-		slowSince: readSlowSince(),
-		now: Date.now(),
-	};
-}
-
 export class LocalVoice {
 	#state: LocalVoiceState = "idle";
 	#speaker: WispPocketVoice;
@@ -163,7 +132,7 @@ export class LocalVoice {
 	}
 
 	async #prepare() {
-		const verdict = localVoiceVerdict(await deviceTraits());
+		const verdict = localVoiceVerdict(await deviceTraits(readSlowSince()));
 		if (!verdict.ok) {
 			this.#setState(verdict.reason === "too-slow" ? "slow" : "unsupported");
 			return;
@@ -178,35 +147,17 @@ export class LocalVoice {
 		}
 
 		const cacheName = `${CACHE_PREFIX}${manifest.version}`;
-		await this.#dropOldCaches(cacheName);
+		await dropOldCaches(CACHE_PREFIX, cacheName);
 		const cache = await caches.open(cacheName);
 		const base = `${location.origin}${ROOT}/${manifest.version}`;
 		const modelBase = `${base}/${manifest.language}`;
-		const wanted: [string, (typeof manifest.files)[string]][] = [
+		const wanted: [string, LocalVoiceAsset][] = [
 			...Object.entries(manifest.files).map(
-				([name, asset]) => [`${modelBase}/${name}`, asset] as [string, typeof asset],
+				([name, asset]) => [`${modelBase}/${name}`, asset] as [string, LocalVoiceAsset],
 			),
 			[`${base}/voice-${this.#speaker}.bin`, voice],
 		];
-		const hits = await Promise.all(wanted.map(([url]) => cache.match(url)));
-		const missing = wanted.filter(
-			([, asset], i) => Number(hits[i]?.headers.get("content-length")) !== asset.size,
-		);
-		if (missing.length) {
-			this.#setState("downloading");
-			// Every part downloads at low priority; files unpack one at a time, so memory
-			// peaks near one decompressed file rather than all of them.
-			let unpacking = Promise.resolve();
-			await Promise.all(
-				missing.map(async ([url, asset]) => {
-					const packed = await this.#fetchParts(manifest, asset, signal);
-					const turn = unpacking.then(() => this.#unpack(cache, url, asset, packed));
-					unpacking = turn.catch(() => {});
-					await turn;
-				}),
-			);
-			void navigator.storage?.persist?.().catch(() => false);
-		}
+		await fillCache(cache, manifest.version, wanted, signal, () => this.#setState("downloading"));
 
 		this.#setState("loading");
 		const { PocketTTS } = await import("pocket-tts-js");
@@ -242,50 +193,6 @@ export class LocalVoice {
 		}
 		if (signal.aborted) throw new Error("disposed");
 		this.#setState("ready");
-	}
-
-	async #fetchParts(
-		manifest: LocalVoiceManifest,
-		asset: { parts: string[] },
-		signal: AbortSignal,
-	): Promise<Blob> {
-		const parts = await Promise.all(
-			asset.parts.map(async (part) => {
-				const response = await fetch(`${ROOT}/${manifest.version}/${part}`, {
-					signal,
-					priority: "low",
-				} as RequestInit);
-				if (!response.ok) throw new Error(`voice download failed: ${response.status}`);
-				return response.blob();
-			}),
-		);
-		return new Blob(parts);
-	}
-
-	async #unpack(cache: Cache, url: string, asset: { size: number }, packed: Blob) {
-		const stream = packed.stream().pipeThrough(new DecompressionStream("gzip"));
-		const bytes = await new Response(stream).arrayBuffer();
-		if (bytes.byteLength !== asset.size) throw new Error("voice file is incomplete");
-		await cache.put(
-			url,
-			new Response(bytes, {
-				headers: {
-					"content-type": "application/octet-stream",
-					"content-length": String(bytes.byteLength),
-				},
-			}),
-		);
-	}
-
-	async #dropOldCaches(current: string) {
-		try {
-			const stale = (await caches.keys()).filter(
-				(name) => name.startsWith(CACHE_PREFIX) && name !== current,
-			);
-			await Promise.all(stale.map((name) => caches.delete(name)));
-		} catch {
-			// Storage unavailable: nothing to clean.
-		}
 	}
 
 	async #giveUpAsSlow(cacheName: string) {
@@ -359,7 +266,7 @@ export class LocalVoice {
 		this.#engine?.destroy();
 		this.#engine = undefined;
 		this.#setState("slow");
-		void this.#dropOldCaches("");
+		void dropOldCaches(CACHE_PREFIX, "");
 	}
 
 	dispose() {

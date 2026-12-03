@@ -1,0 +1,69 @@
+import { describe, expect, it } from "bun:test";
+import {
+	LOCAL_EARS_STORAGE_BYTES,
+	detokenize,
+	fixNames,
+	localEarsAllowed,
+	maxTokensFor,
+	readLocalEarsManifest,
+} from "./moonshine";
+
+describe("Moonshine ears", () => {
+	const vocab = ["<unk>", "<s>", "</s>", "▁Hi", "▁Wisp", ".", "▁caf", "<0xC3>", "<0xA9>", "!"];
+
+	it("turns token ids back into text, joining raw bytes", () => {
+		expect(detokenize([3, 4, 5], vocab)).toBe("Hi Wisp.");
+		expect(detokenize([1, 6, 7, 8, 9, 2], vocab)).toBe("café!");
+		expect(detokenize([99], vocab)).toBe("");
+	});
+
+	it("caps decoding by the utterance's length", () => {
+		expect(maxTokensFor(16_000 * 4)).toBe(26);
+		expect(maxTokensFor(100)).toBe(8);
+	});
+
+	it("puts right the names a small recogniser can't know", () => {
+		expect(fixNames("Hi Whisper. What is the best project Sahul has built?")).toBe(
+			"Hi, Wisp. What is the best project Sohel has built?",
+		);
+		expect(fixNames("whisper, who is Sohail Islam Imraan?")).toBe(
+			"Wisp, who is Sohel Islam Imran?",
+		);
+		expect(fixNames("Thai Whisper: what does he do?")).toBe("Hi, Wisp, what does he do?");
+		// Ordinary words stay as they are.
+		expect(fixNames("Can you whisper the answer?")).toBe("Can you whisper the answer?");
+	});
+
+	it("downloads only on a device and connection that can take it", () => {
+		const ok = { capable: true, now: 0 };
+		expect(localEarsAllowed(ok)).toBe(true);
+		expect(localEarsAllowed({ ...ok, capable: false })).toBe(false);
+		expect(localEarsAllowed({ ...ok, saveData: true })).toBe(false);
+		expect(localEarsAllowed({ ...ok, effectiveType: "3g" })).toBe(false);
+		expect(localEarsAllowed({ ...ok, deviceMemory: 1 })).toBe(false);
+		// Phones with a little memory are fine: the ears are small.
+		expect(localEarsAllowed({ ...ok, deviceMemory: 2, cores: 2 })).toBe(true);
+		expect(localEarsAllowed({ ...ok, freeStorage: LOCAL_EARS_STORAGE_BYTES - 1 })).toBe(false);
+	});
+
+	it("reads the ears manifest, refusing anything unexpected", () => {
+		const file = { size: 10, parts: ["encoder.onnx.gz.0"] };
+		const manifest = {
+			version: "moonshine-a6da124-1",
+			ort: "ort-1.20.0",
+			files: { "encoder.onnx": file, "decoder.onnx": file, "vocab.json": file },
+		};
+		expect(readLocalEarsManifest(manifest)?.files["vocab.json"]).toEqual(file);
+		expect(readLocalEarsManifest({ ...manifest, version: "../x" })).toBeNull();
+		expect(
+			readLocalEarsManifest({ ...manifest, files: { "encoder.onnx": file, "decoder.onnx": file } }),
+		).toBeNull();
+		expect(
+			readLocalEarsManifest({
+				...manifest,
+				files: { ...manifest.files, "vocab.json": { size: 1, parts: ["../../evil"] } },
+			}),
+		).toBeNull();
+		expect(readLocalEarsManifest(null)).toBeNull();
+	});
+});

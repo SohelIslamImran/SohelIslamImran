@@ -104,7 +104,28 @@ export interface WispSettings {
 		 * tapped it on an earlier visit and allowed the microphone.
 		 */
 		lookToTalk: boolean;
-		/** Aura-2 studio voice (real words). Off: the fallback only (`voice.fallback`). */
+		/**
+		 * Listening on the visitor's own device (Moonshine, open source, ~28 MB
+		 * once after the first tap): speech becomes text there, so audio never
+		 * leaves the device and costs no AI. Off: Whisper on the server.
+		 */
+		deviceEars: boolean;
+		/**
+		 * When nothing else can listen (no on-device ears, and the day's AI is
+		 * spent), use the browser's own speech recognition. In Chrome and Edge
+		 * that sends the visitor's audio to the browser maker's speech service.
+		 */
+		browserEars: boolean;
+		/**
+		 * Once Cloudflare's free allowance is spent, answer with free backup
+		 * brains (Gemma on Google AI Studio, then Groq) when their keys are set.
+		 */
+		backupBrains: boolean;
+		/**
+		 * Aura-2 studio voice (real words). Costs most of the daily AI allowance
+		 * (~500 neurons a reply), so it is off by default. Off: the on-device and
+		 * browser voices only (`voice.local`, `voice.fallback`).
+		 */
 		studioVoice: boolean;
 		/** Opening pages and lighting up parts of them. */
 		actions: boolean;
@@ -197,7 +218,10 @@ export interface WispSettings {
 /** What the browser receives from `GET /api/wisp/config`. */
 export interface WispClientSettings {
 	enabled: boolean;
-	features: Pick<WispSettings["features"], "voiceInput" | "lookToTalk">;
+	features: Pick<
+		WispSettings["features"],
+		"voiceInput" | "lookToTalk" | "deviceEars" | "browserEars"
+	>;
 	hiddenOn: string[];
 	voice: Pick<WispSettings["voice"], "pitch" | "character" | "fallback" | "local" | "localSpeaker">;
 	appearance: WispSettings["appearance"];
@@ -205,10 +229,13 @@ export interface WispClientSettings {
 	sounds: WispSettings["sounds"];
 	proactive: WispSettings["proactive"];
 	/**
-	 * Live status, not a CMS setting: today's AI allowance is already spent, so
-	 * Wisp starts with typing and its notes instead of opening the microphone.
+	 * Live status, not a CMS setting: today's Workers AI allowance is already
+	 * spent, so the server can't transcribe speech with it. Answers then come
+	 * from the backup brains or Wisp's notes.
 	 */
 	resting?: boolean;
+	/** Live status: on a resting day the server can still transcribe speech (backup ears). */
+	backupEars?: boolean;
 }
 
 /** Ranges every number is held to, whatever the CMS says. */
@@ -243,7 +270,10 @@ export const DEFAULT_WISP_SETTINGS: WispSettings = {
 	features: {
 		voiceInput: true,
 		lookToTalk: true,
-		studioVoice: true,
+		deviceEars: true,
+		browserEars: true,
+		backupBrains: true,
+		studioVoice: false,
 		actions: true,
 		themeControl: true,
 	},
@@ -470,6 +500,24 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 				"wisp.features.lookToTalk",
 				issues,
 			),
+			deviceEars: bool(
+				features.deviceEars,
+				d.features.deviceEars,
+				"wisp.features.deviceEars",
+				issues,
+			),
+			browserEars: bool(
+				features.browserEars,
+				d.features.browserEars,
+				"wisp.features.browserEars",
+				issues,
+			),
+			backupBrains: bool(
+				features.backupBrains,
+				d.features.backupBrains,
+				"wisp.features.backupBrains",
+				issues,
+			),
 			actions: bool(features.actions, d.features.actions, "wisp.features.actions", issues),
 			themeControl: bool(
 				features.themeControl,
@@ -622,6 +670,8 @@ export function clientWispSettings(settings: WispSettings): WispClientSettings {
 		features: {
 			voiceInput: settings.features.voiceInput,
 			lookToTalk: settings.features.lookToTalk,
+			deviceEars: settings.features.deviceEars,
+			browserEars: settings.features.browserEars,
 		},
 		hiddenOn: settings.hiddenOn,
 		voice: {

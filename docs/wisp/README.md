@@ -34,10 +34,13 @@ instead of quietly breaking it.
    works for a visitor who already tapped to talk on an earlier visit and
    whose browser still allows both. Proactive moments are silent bubbles.
 3. **Never logs what visitors say.** No transcripts, questions, replies, or audio
-   in logs, analytics, or storage.
+   in logs, analytics, or storage. Whoever turns speech into words (the
+   visitor's device, the Worker, or the browser's speech service) is named in
+   the note shown before Wisp first listens.
 4. **$0 a month.** Every AI call goes through the bot check, the rate limits, and
    the daily neuron budget. No CMS value can raise spending past 9,500 neurons
-   a day.
+   a day. The backup brains are free tiers (Google AI Studio, Groq) that refuse
+   rather than bill.
 5. **The owner controls it without a deploy.** Behaviour that the owner might
    reasonably want to tune belongs in the CMS settings (`wisp.*`), validated
    and clamped in `src/lib/wisp/settings.ts`.

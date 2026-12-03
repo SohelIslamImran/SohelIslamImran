@@ -2,7 +2,8 @@ import { CueStream, type Sentence } from "../../lib/wisp/markup";
 import type { WispAction, WispContext, WispHistoryItem, WispMood } from "../../lib/wisp/protocol";
 import { DEFAULT_WISP_SETTINGS, type WispSettings } from "../../lib/wisp/settings";
 import { ActionBudget } from "./actions.server";
-import { WISP_MODELS, generationFor } from "./config.server";
+import type { ChatRunner } from "./brains.server";
+import { generationFor } from "./config.server";
 import type { WispKnowledge } from "./knowledge.server";
 import { buildMessages } from "./prompt.server";
 
@@ -86,23 +87,16 @@ export async function* textDeltas(
  * Stops quietly when `signal` aborts (the visitor interrupted or kept talking).
  */
 export async function* streamReply(
-	ai: Pick<Ai, "run">,
+	chat: ChatRunner,
 	request: ReplyRequest,
 ): AsyncGenerator<ReplyPiece> {
 	const { knowledge, context, history, question, signal, onUsage } = request;
 	const settings = request.settings ?? DEFAULT_WISP_SETTINGS;
-	const generation = generationFor(settings);
-	const stream = (await ai.run(
-		WISP_MODELS.chat,
-		{
-			messages: buildMessages(knowledge, context, history, question, settings),
-			stream: true,
-			max_tokens: generation.maxTokens,
-			temperature: generation.temperature,
-			chat_template_kwargs: { enable_thinking: false },
-		} as never,
-		signal ? { signal } : undefined,
-	)) as unknown as ReadableStream<Uint8Array>;
+	const stream = await chat(
+		buildMessages(knowledge, context, history, question, settings),
+		generationFor(settings),
+		signal,
+	);
 
 	const cues = new CueStream();
 	const budget = new ActionBudget(settings.features);

@@ -133,6 +133,12 @@ with cooldowns between games and a cap per visit on the attention-seeking ones.
 The CMS switch `motion.playful` turns off follow, peek, beckon, and tag; `roam`
 off keeps Wisp in its corner with only in-place play.
 
+**Arrival.** Wisp rises from below the bottom edge, in the middle, and waits
+there in plain sight (above the dock on phones), playing only on the spot. The
+first scroll sends it aside to a perch (or its corner); so do a conversation, a
+drag, or a game of tag. Under reduced motion it simply appears there and
+moves to the corner on the first scroll.
+
 ### Page tricks
 
 Small ways Wisp plays along with the page (`src/lib/wisp/tricks.ts`, wired in
@@ -176,8 +182,11 @@ There are no menus. Wisp itself is the only control.
    visitor pauses over a section, Wisp shows a one-line thought. Tapping it
    asks that question for them, out loud.
 4. **Talk.** Tapping Wisp is the opt-in to sound and the microphone. Wisp chirps
-   hello, the browser asks for the microphone, and a short note explains that
-   only what the visitor says to Wisp is sent, transcribed, and never stored.
+   hello, the browser asks for the microphone, and a short note says who turns
+   the visitor's speech into words: the device itself (only the words are
+   sent), Wisp's server (only what they say to Wisp, never stored), or, on a
+   day nothing else can listen, the browser, whose maker's speech service may
+   hear it.
    From then on it is a phone call: the visitor talks, Wisp answers, then
    listens again. Nothing else to press: just start talking.
 
@@ -220,7 +229,8 @@ rejected: visitors hear sound effects, not a sentence.
   every reply at no AI cost, streaming the first sound in about 0.3 s. It goes
   through the same character and pitch as the studio voice. Kokoro (larger,
   326 MB) and Kitten TTS (smaller, less natural) were tested and not chosen.
-- **Studio voice:** Aura-2 "luna" (the CMS can choose another Aura-2 voice),
+- **Studio voice (off by default; each reply costs about nine typed ones):**
+  Aura-2 "luna" (the CMS can choose another Aura-2 voice),
   shaped in the browser by `voice-chain.ts`. Two characters, both from the same
   real words:
   - **Tiny creature (default):** played at the CMS pitch plus 0.12× (1.24× by

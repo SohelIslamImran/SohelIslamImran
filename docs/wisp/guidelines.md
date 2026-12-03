@@ -153,6 +153,9 @@ settings.
 - [ ] Moods: a mouse resting nearby makes it curious, circles make it dizzy,
       the email makes it excited, 30 s away then a move gets a happy hop, and
       about 25 s alone shows the bored face before the nap.
+- [ ] It rises from the bottom centre on load and stays there (on-the-spot
+      play only) until the first scroll, which sends it aside; above the dock
+      on phones; placed there without motion under reduced motion.
 - [ ] Scrolling floats it a few pixels with the content and eases it back
       when the page stops: no jerk, bounce, or stretch.
 - [ ] When Wisp scrolls the page to show something, the glide starts and lands
@@ -184,9 +187,18 @@ settings.
       the mouse on Wisp for a second opens its ears; keyboard focus does not;
       where the browser still wants a tap, Wisp says so silently.
 - [ ] Typed questions work with the microphone denied or switched off.
-- [ ] With the allowance spent, typed questions still get real answers from
-      the notes (a project, his experience, a technology, contact), the
-      explanation is said once rather than on every tap, and no AI is called.
+- [ ] With the allowance spent, the backup brains answer (with keys set); with
+      them off or refusing, typed questions still get real answers from the
+      notes (a project, his experience, a technology, contact), the
+      explanation is said once rather than on every tap, and Workers AI is
+      not called.
+- [ ] Device ears: after the first listen on a capable device, `ears.json`
+      and the Moonshine parts load once; later utterances send words, not
+      audio, and the note says the device hears. A revisit downloads nothing.
+- [ ] On a spent day with no backup ears: a device that loaded its ears before
+      still listens; otherwise Chrome, Edge, or Safari listen through the
+      browser, with the note naming its speech service, never while Wisp
+      talks; Firefox without device ears falls back to typing.
 
 **CMS**
 

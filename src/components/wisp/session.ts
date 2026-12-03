@@ -1,5 +1,5 @@
 import type * as Fallback from "../../lib/wisp/fallback";
-import { toSpeechText } from "../../lib/wisp/markup";
+import { isLikelyEcho, isNoiseTranscript, toSpeechText } from "../../lib/wisp/markup";
 import { LISTEN_AGAIN, LISTEN_FIRST, MOMENTS } from "../../lib/wisp/persona";
 import {
 	WISP_LIMITS,
@@ -23,10 +23,13 @@ import {
 	WispAudio,
 	audioSupported as audioSupportedHere,
 	micSupported,
+	prefetchSounds,
 	type ChirpKind,
 } from "./audio";
 import { DeviceVoice, deviceVoiceSupported } from "./device-voice";
+import type { BrowserEars } from "./browser-ears";
 import type * as Ears from "./ears";
+import type { LocalEars } from "./local-ears";
 import type { LocalVoice } from "./local-voice";
 import { voiceRateFor } from "./voice-chain";
 import { TurnClient, type TurnBody, type TurnOutcome } from "./link";
@@ -42,6 +45,13 @@ import { TurnClient, type TurnBody, type TurnOutcome } from "./link";
  * is sent early ("eager") and its reply held back; if the visitor carries on,
  * that request is cancelled, and if they have finished, the reply is already
  * on its way.
+ *
+ * Ears: once a capable device has fetched them (after the first tap that opens
+ * the microphone), the on-device ears (`local-ears.ts`) turn each utterance
+ * into words, and only the words are sent. Otherwise the server listens
+ * (Workers AI, or its backup ears once that is spent). On a day neither can,
+ * the browser's own speech recognition listens where it exists
+ * (`browser-ears.ts`), and Wisp says whose service hears the visitor.
  *
  * While Wisp talks, nothing is sent unless the detector hears the visitor
  * clearly over Wisp's own voice (barge-in), so Wisp never answers itself.
@@ -81,6 +91,8 @@ export interface WispSnapshot {
 	micOn: boolean;
 	voiceOn: boolean;
 	canUseMic: boolean;
+	/** Who turns the visitor's speech into words, for the privacy note. */
+	heardBy: "device" | "server" | "browser";
 }
 
 export interface SessionHooks {
@@ -132,6 +144,19 @@ const THINKING_HMM_MS = 1_400; // a reply this slow to start gets a "hmm", so th
 /** Assumed output level of the browser voice, which the page cannot measure. */
 const DEVICE_VOICE_DB = -22;
 
+/** Set by `local-ears.ts` once a device has loaded its own ears. */
+const EARS_READY_KEY = "wisp.localEars.readyFor";
+
+function joinFrames(frames: Float32Array[]): Float32Array {
+	const out = new Float32Array(frames.reduce((n, frame) => n + frame.length, 0));
+	let at = 0;
+	for (const frame of frames) {
+		out.set(frame, at);
+		at += frame.length;
+	}
+	return out;
+}
+
 function readingMs(text: string) {
 	return Math.min(5200, 900 + text.length * 42);
 }
@@ -155,6 +180,16 @@ export class WispSession {
 	#ears: typeof Ears | undefined;
 	#earsLoad: Promise<typeof Ears | null> | undefined;
 	#vad: InstanceType<typeof Ears.VoiceActivityDetector> | undefined;
+	/** The on-device ears (Moonshine), fetched after the first tap that opens the microphone. */
+	#localEars: LocalEars | undefined;
+	#localEarsLoad: Promise<LocalEars | null> | undefined;
+	/** The browser's speech recognition: the ears for a day nothing else can listen. */
+	#browserEars: BrowserEars | undefined;
+	#browserEarsLoad: Promise<BrowserEars | null> | undefined;
+	/** The hello after the first tap; listening chirps after it, never over it. */
+	#hello: Promise<unknown> = Promise.resolve();
+	/** Bumped per utterance heard on the device, so a stale one is dropped. */
+	#heardTicket = 0;
 	#reply: Reply | undefined;
 	#replyIds = 0;
 	#history: WispHistoryItem[] = [];
@@ -186,6 +221,7 @@ export class WispSession {
 			micOn: false,
 			voiceOn: false,
 			canUseMic: micSupported(),
+			heardBy: "server",
 		};
 	}
 
@@ -216,7 +252,7 @@ export class WispSession {
 
 	#applySound() {
 		if (!this.#audio) return;
-		this.#audio.sounds.setVolume(this.#settings.sounds.enabled ? this.#settings.sounds.volume : 0);
+		this.#audio.setVolume(this.#settings.sounds.enabled ? this.#settings.sounds.volume : 0);
 		const { character, pitch } = this.#settings.voice;
 		this.#audio.setVoice(character, voiceRateFor(character, pitch));
 	}
@@ -279,8 +315,9 @@ export class WispSession {
 	 * false so Wisp can invite a tap instead.
 	 */
 	async listenByLook(): Promise<boolean> {
-		const { phase, canUseMic } = this.#snapshot;
-		if (this.#offline || !canUseMic || phase !== "closed" || !audioSupportedHere()) return false;
+		if (!this.canListenByLook() || this.#snapshot.phase !== "closed" || !audioSupportedHere()) {
+			return false;
+		}
 		if (!this.#audio) {
 			this.#audio = this.#createAudio();
 			this.#applySound();
@@ -298,7 +335,69 @@ export class WispSession {
 	/** The visitor looks about to talk to Wisp: warm up the bot check so the first turn is quick. */
 	prepare() {
 		this.#client.prepare();
-		if (this.#settings.features.voiceInput && this.#snapshot.canUseMic) void this.#loadEars();
+		if (this.#settings.sounds.enabled) void prefetchSounds();
+		if (this.#settings.features.voiceInput && this.#snapshot.canUseMic) {
+			void this.#loadEars();
+			if (this.#useBrowserEars()) void this.#loadBrowserEars();
+		}
+	}
+
+	/** The server can turn audio into words: today's allowance lasts, or its backup ears are set up. */
+	#serverListens(): boolean {
+		return !this.#offline || (this.#offline === "budget" && !!this.#settings.backupEars);
+	}
+
+	/** The microphone path has ears: the server's, or the device's own (ready or on the way). */
+	#micCanHear(): boolean {
+		const local = this.#localEars;
+		if (this.#serverListens() || local?.ready || local?.coming) return true;
+		if (local || !this.#settings.features.deviceEars) return false;
+		// Not fetched yet: a device that loaded them before will again; others may be able to.
+		return true;
+	}
+
+	#browserEarsSupported(): boolean {
+		return (
+			this.#settings.features.browserEars &&
+			typeof window !== "undefined" &&
+			("SpeechRecognition" in window || "webkitSpeechRecognition" in window)
+		);
+	}
+
+	/** Nothing better can listen today, but the browser can. */
+	#useBrowserEars(): boolean {
+		if (this.#serverListens() || this.#localEars?.ready || !this.#browserEarsSupported()) {
+			return false;
+		}
+		return !this.#earsCached();
+	}
+
+	/** The device loaded its own ears on an earlier visit, so they'll load from disk. */
+	#earsCached(): boolean {
+		if (!this.#settings.features.deviceEars) return false;
+		try {
+			return !!localStorage.getItem(EARS_READY_KEY);
+		} catch {
+			return false;
+		}
+	}
+
+	/**
+	 * Look to talk opens the microphone without a tap, so only where it can hear:
+	 * the server's ears, or the device's own (ready, or loaded on an earlier visit).
+	 * Never the browser's: they need a tap on some browsers.
+	 */
+	canListenByLook(): boolean {
+		if (!this.#settings.features.voiceInput || !this.#snapshot.canUseMic) return false;
+		if (this.#offline === "visitor_limit") return false;
+		return this.#serverListens() || !!this.#localEars?.ready || this.#earsCached();
+	}
+
+	/** Whether Wisp can listen today at all (the intro's invitation, the tap's first move). */
+	canListen(): boolean {
+		const { voiceInput } = this.#settings.features;
+		if (!voiceInput || !this.#snapshot.canUseMic || this.#offline === "visitor_limit") return false;
+		return this.#micCanHear() || this.#browserEarsSupported();
 	}
 
 	#loadEars(): Promise<typeof Ears | null> {
@@ -317,13 +416,55 @@ export class WispSession {
 		return this.#earsLoad;
 	}
 
+	#loadLocalEars(): Promise<LocalEars | null> {
+		if (!this.#settings.features.deviceEars || !this.#settings.features.voiceInput) {
+			return Promise.resolve(null);
+		}
+		this.#localEarsLoad ??= import("./local-ears").then(
+			({ LocalEars }) => {
+				const ears = new LocalEars();
+				this.#localEars = ears;
+				void ears.prepare();
+				return ears;
+			},
+			() => {
+				this.#localEarsLoad = undefined;
+				return null;
+			},
+		);
+		return this.#localEarsLoad;
+	}
+
+	#loadBrowserEars(): Promise<BrowserEars | null> {
+		this.#browserEarsLoad ??= import("./browser-ears").then(
+			({ BrowserEars }) =>
+				(this.#browserEars = new BrowserEars({
+					onSpeech: () => this.#hearing(),
+					onInterim: (text) => {
+						if (this.#listening) this.#set({ phase: "hearing", visitorLine: text });
+					},
+					onHeard: (text) => this.#heardWords(text),
+					onQuiet: () => this.#listenAgainInBrowser(),
+					onRefused: () => {
+						this.#stopListening();
+						this.#say(MOMENTS.noMic, { phase: "idle", typing: true, mood: "sad", visitorLine: "" });
+					},
+				})),
+			() => {
+				this.#browserEarsLoad = undefined;
+				return null;
+			},
+		);
+		return this.#browserEarsLoad;
+	}
+
 	// ── Visitor actions ────────────────────────────────────────────────────
 
 	/** Tap on Wisp: start (or resume) talking. Must run inside the tap handler. */
 	async talk(): Promise<void> {
 		const first = this.#snapshot.phase === "closed";
 		this.#enableSound();
-		if (this.#offline) {
+		if (this.#offline && !this.canListen()) {
 			// Listening needs the AI too, so today it's typing. Explain once, then just open the box.
 			const explained = this.#offlineExplained;
 			this.#offlineExplained = true;
@@ -336,6 +477,12 @@ export class WispSession {
 		}
 		// Start the bot check while the permission prompt is open.
 		void this.#client.ensurePass();
+		if (this.#snapshot.canUseMic && this.#useBrowserEars()) {
+			await this.#listenWithBrowser();
+			// Next time, perhaps, this device hears on its own.
+			void this.#loadLocalEars();
+			return;
+		}
 		const audio = this.#audio;
 		if (!this.#snapshot.canUseMic || !audio) {
 			this.#set({ phase: "idle", typing: true });
@@ -362,6 +509,8 @@ export class WispSession {
 			this.#audio?.stopMic();
 			return;
 		}
+		// The device's own ears download in the background; until they're ready, the server listens.
+		void this.#loadLocalEars();
 		this.#startListening(true);
 	}
 
@@ -389,6 +538,7 @@ export class WispSession {
 		if (!byVoice) this.chirp("heard");
 		this.#set({ phase: this.#listening ? "listening" : "idle" });
 		if (this.#listening) this.#armListenTimer();
+		this.#listenAgainInBrowser();
 		return true;
 	}
 
@@ -443,6 +593,8 @@ export class WispSession {
 		this.#device?.stop();
 		this.#local?.dispose();
 		this.#local = undefined;
+		this.#localEars?.dispose();
+		this.#localEars = undefined;
 		this.#audio?.dispose();
 		this.#audio = undefined;
 		this.#listeners.clear();
@@ -466,8 +618,8 @@ export class WispSession {
 		const first = !this.#snapshot.voiceOn;
 		if (first) this.#set({ voiceOn: true });
 		// The tap that turns sound on is answered with a hello: Wisp heard the visitor arrive.
-		void this.#audio
-			?.resume()
+		this.#hello = (this.#audio?.resume() ?? Promise.resolve())
+			.then(() => this.#audio?.soundsReady)
 			.then(() => first && this.chirp("hello"))
 			.catch(() => {});
 	}
@@ -527,12 +679,44 @@ export class WispSession {
 		this.#vad.reset();
 		this.#preroll = [];
 		this.#utterance = undefined;
+		const heardBy = this.#localEars?.ready || !this.#serverListens() ? "device" : "server";
+		this.#announceListening(withChirp, heardBy);
+	}
+
+	#announceListening(withChirp: boolean, heardBy: WispSnapshot["heardBy"]) {
 		const line = this.#listenedBefore ? pick(LISTEN_AGAIN) : LISTEN_FIRST;
 		this.#listenedBefore = true;
-		this.#set({ phase: "listening", micOn: true, visitorLine: "", mood: "curious" });
+		this.#set({ phase: "listening", micOn: true, visitorLine: "", mood: "curious", heardBy });
 		if (!this.#reply) this.#say(line);
 		if (withChirp) this.chirp("listen");
 		this.#armListenTimer();
+	}
+
+	/** The browser's speech recognition, one utterance at a time. */
+	async #listenWithBrowser() {
+		this.#set({ phase: "waking", typing: false, visitorLine: "", mood: "curious" });
+		const ears = await this.#loadBrowserEars();
+		await Promise.race([this.#hello, new Promise((resolve) => setTimeout(resolve, 600))]);
+		if (this.#snapshot.phase !== "waking") return;
+		if (!ears) {
+			this.#say(MOMENTS.offline, { phase: "idle", typing: true, mood: "sad" });
+			return;
+		}
+		this.#listening = true;
+		this.#announceListening(true, "browser");
+		if (!ears.start()) {
+			this.#stopListening();
+			this.#say(MOMENTS.noMic, { phase: "idle", typing: true, mood: "sad" });
+		}
+	}
+
+	/** Browser ears end with each utterance: start them again once Wisp is quiet and still listening. */
+	#listenAgainInBrowser() {
+		if (this.#snapshot.heardBy !== "browser" || !this.#listening || !this.#browserEars) return;
+		const reply = this.#reply;
+		if (reply && !reply.finished) return;
+		if (this.#snapshot.phase === "hearing") this.#set({ phase: "listening", visitorLine: "" });
+		this.#browserEars.start();
 	}
 
 	#stopListening() {
@@ -540,9 +724,11 @@ export class WispSession {
 		this.#listening = false;
 		this.#bargedIn = false;
 		this.#utterance = undefined;
+		this.#heardTicket++;
 		const eager = this.#reply;
 		if (eager && !eager.committed) this.#dropReply();
 		this.#audio?.stopMic();
+		this.#browserEars?.stop();
 		this.#inputDb = -120;
 		this.#set({ micOn: false });
 	}
@@ -599,11 +785,13 @@ export class WispSession {
 				this.#hearing();
 				return;
 			case "eager": {
-				// Prepare the reply early, unless Wisp is still busy with the last one.
+				// Prepare the reply early, unless Wisp is still busy with the last one, or the
+				// device hears on its own (it only needs the finished utterance).
 				const active = this.#reply;
 				if (active && active.committed && !active.finished) return;
-				const audio = this.#takeAudio(event.silentMs, false);
-				if (audio) this.#startTurn({ audio }, false);
+				if (this.#localEars?.ready || !this.#serverListens()) return;
+				const frames = this.#takeFrames(event.silentMs, false);
+				if (frames) this.#startTurn({ audio: this.#wav(frames) }, false);
 				return;
 			}
 			case "resume": {
@@ -619,8 +807,8 @@ export class WispSession {
 					this.#commit(eager);
 					return;
 				}
-				const audio = this.#takeAudio(event.silentMs, true);
-				if (audio) this.#startTurn({ audio }, true);
+				const frames = this.#takeFrames(event.silentMs, true);
+				if (frames) this.#sendUtterance(frames);
 				return;
 			}
 			case "discard": {
@@ -645,8 +833,8 @@ export class WispSession {
 		}
 	}
 
-	/** The utterance so far as base64 WAV, without most of its trailing silence. */
-	#takeAudio(silentMs: number, final: boolean): string | undefined {
+	/** The utterance so far, without most of its trailing silence. */
+	#takeFrames(silentMs: number, final: boolean): Float32Array[] | undefined {
 		const frames = this.#utterance;
 		const ears = this.#ears;
 		if (final) this.#utterance = undefined;
@@ -655,13 +843,77 @@ export class WispSession {
 		const trim = Math.max(0, Math.floor((silentMs - KEEP_SILENCE_MS) / FRAME_MS));
 		const maxFrames = Math.floor((WISP_LIMITS.audioSeconds * 1000) / FRAME_MS) - 1;
 		const kept = frames.slice(Math.max(0, frames.length - trim - maxFrames), frames.length - trim);
-		return kept.length ? ears.toBase64(ears.encodeWav(kept)) : undefined;
+		return kept.length ? kept : undefined;
+	}
+
+	#wav(frames: Float32Array[]): string {
+		const ears = this.#ears!;
+		return ears.toBase64(ears.encodeWav(frames));
+	}
+
+	/** A finished utterance: words from the device's own ears when it has them, else audio for the server. */
+	#sendUtterance(frames: Float32Array[]) {
+		if (this.#localEars?.ready) void this.#hearOnDevice(frames);
+		else if (this.#serverListens()) this.#startTurn({ audio: this.#wav(frames) }, true);
+		// On a day only the device can listen, its ears may still be on their way.
+		else if (this.#micCanHear()) void this.#hearOnDevice(frames);
+		else this.#noEars();
+	}
+
+	async #hearOnDevice(frames: Float32Array[]) {
+		const ticket = ++this.#heardTicket;
+		this.#clearListenTimer();
+		this.#set({ phase: "thinking", mood: "thinking" });
+		this.chirp("heard");
+		const stale = () => ticket !== this.#heardTicket || !this.#listening;
+		const local = await this.#loadLocalEars();
+		const ready = !!local && (local.ready || (await local.settled()));
+		const text = ready ? await local!.hear(joinFrames(frames)) : null;
+		if (stale()) return;
+		if (text !== null) this.#heardWords(text);
+		else if (this.#serverListens()) this.#startTurn({ audio: this.#wav(frames) }, true);
+		else this.#noEars();
+	}
+
+	/** Words from the device's or the browser's ears: answered like a typed question, out loud. */
+	#heardWords(text: string) {
+		if (!this.#listening) return;
+		const lastWisp = [...this.#history].reverse().find((item) => item.role === "wisp")?.text ?? "";
+		if (isNoiseTranscript(text) || isLikelyEcho(text, lastWisp)) {
+			// Breath, a cough, or Wisp's own echo: keep listening quietly.
+			this.#set({ phase: "listening", visitorLine: "" });
+			this.#armListenTimer();
+			this.#listenAgainInBrowser();
+			return;
+		}
+		const question = text.slice(0, WISP_LIMITS.textChars);
+		this.#clearListenTimer();
+		if (this.#snapshot.heardBy === "browser") this.chirp("heard");
+		this.#remember({ role: "visitor", text: question });
+		this.#fallback ??= import("../../lib/wisp/fallback").catch(() => null);
+		this.#set({ phase: "thinking", visitorLine: question, mood: "thinking" });
+		this.#startTurn({ text: question }, true, question);
+	}
+
+	/** Nothing can listen any more today: rest the microphone and offer the text box. */
+	#noEars() {
+		this.#stopListening();
+		this.#offlineExplained = true;
+		this.chirp("sad");
+		this.#say(this.#offlineLine(), {
+			phase: "idle",
+			typing: true,
+			mood: "sleepy",
+			visitorLine: "",
+		});
 	}
 
 	// ── Turns ──────────────────────────────────────────────────────────────
 
 	#startTurn(input: { text?: string; audio?: string }, committed: boolean, question?: string) {
 		this.#dropReply();
+		// The browser's ears never listen while Wisp answers: they would hear Wisp.
+		this.#browserEars?.stop();
 		const reply: Reply = {
 			id: ++this.#replyIds,
 			sentences: new Map(),
@@ -848,6 +1100,10 @@ export class WispSession {
 	/** The day's allowance is spent: no more listening today, typed questions get notes. */
 	#goOffline(reason: "budget" | "visitor_limit") {
 		this.#offline = reason;
+		const stillHears =
+			reason === "budget" &&
+			(this.#snapshot.heardBy === "browser" || !!this.#localEars?.ready || this.#serverListens());
+		if (stillHears) return;
 		if (this.#listening) {
 			// The microphone closes under the visitor: say why once this answer is over.
 			this.#stopListening();
@@ -1052,6 +1308,7 @@ export class WispSession {
 		} else if (this.#listening) {
 			this.#set({ phase: "listening", visitorLine: "" });
 			this.#armListenTimer();
+			this.#listenAgainInBrowser();
 		} else {
 			this.#set({ phase: "idle" });
 		}

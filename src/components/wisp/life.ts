@@ -65,6 +65,8 @@ import type { WispPhase } from "./session";
  *   jostle, waking up, a pointer lingering or circling, a visitor coming back,
  *   an email link or project under the pointer, a tap elsewhere on the page.
  * - Conversation: settles in a spot with room for captions and faces the visitor.
+ * - Arrival: rises at the bottom centre and plays on the spot there; the first
+ *   scroll (or a conversation, a drag, a game of tag) sends it to its perches.
  */
 
 /** Cobalt, the site's default accent, until the theme is read. */
@@ -321,6 +323,12 @@ export class WispLife {
 	#suppressClick = false;
 
 	#scrollY = 0;
+	/**
+	 * First moments on the page: Wisp rises at the bottom centre and stays
+	 * there, in plain sight, until the visitor scrolls or opens a conversation.
+	 */
+	#centred = true;
+	#centredAtY = 0;
 	#scrollSpeed = 0;
 	#scrollAt = -100;
 	#readingUntil = 0;
@@ -374,16 +382,16 @@ export class WispLife {
 		this.#mountedAt = now;
 		this.#lastActivity = now;
 		this.#blinkAt = now + 1.5;
-		this.#scrollY = window.scrollY;
-		// Enter from beyond the right edge, low, and drift in.
-		const start = { x: window.innerWidth + this.#size * 0.4, y: window.innerHeight * 0.72 };
+		this.#scrollY = this.#centredAtY = window.scrollY;
+		// Rise from below the bottom edge, in the middle, and wait there to be noticed.
+		const start = { x: window.innerWidth / 2, y: window.innerHeight + this.#size * 0.6 };
 		this.#x.value = start.x;
 		this.#y.value = start.y;
 		this.#carrot = { ...start };
 		this.#x.target = start.x;
 		this.#y.target = start.y;
 		if (this.#reduced) this.#placeStill();
-		else this.#flyTo(this.#options.motion.roam ? this.#pickPerch("wander") : this.#corner(), 2.2);
+		else this.#flyTo(this.#centre(), 1.8);
 		this.#raf = requestAnimationFrame(this.#frame);
 		if (import.meta.env.DEV) {
 			// Development aids (stripped from production): `__wisp.debugPlay("peek")` in the console.
@@ -589,6 +597,7 @@ export class WispLife {
 	refreshStage() {
 		const talking = this.#hooks.phase() !== "closed";
 		if (talking) {
+			this.#centred = false;
 			this.#wake();
 			if (!this.#stage || this.#behaviour.kind !== "stage") {
 				this.#stage = this.#reduced ? this.position : this.#pickPerch("talking");
@@ -779,6 +788,7 @@ export class WispLife {
 		if (this.#stage) this.#stage = undefined;
 		if (this.#hooks.phase() !== "closed") this.refreshStage();
 		else if (this.#reduced) this.#placeStill();
+		else if (this.#centred && this.#behaviour.kind === "settle") this.#flyTo(this.#centre(), 0.6);
 	}
 
 	#activity() {
@@ -1014,6 +1024,8 @@ export class WispLife {
 			if (moved > 8 && this.#behaviour.kind !== "drag" && !this.#reduced) {
 				clearTimeout(this.#longPress);
 				this.#behaviour = { kind: "drag", grab: { x: ev.clientX, y: ev.clientY } };
+				// Carried somewhere by the visitor: that's its place now.
+				this.#centred = false;
 				this.#x.stiffness = this.#y.stiffness = 220;
 				this.#x.damping = this.#y.damping = 20;
 				this.#transientMood = { mood: "surprised", until: this.#now() + 0.5 };
@@ -1089,6 +1101,18 @@ export class WispLife {
 			this.#scrollSway.feed(dy, now, window.innerHeight * 1.5);
 		}
 		this.#recheckAt = now + 0.45;
+		if (this.#centred && Math.abs(y - this.#centredAtY) > 48) this.#leaveCentre();
+	}
+
+	/** The visitor started scrolling: step aside, to a perch (or the corner). */
+	#leaveCentre() {
+		if (!this.#centred) return;
+		this.#centred = false;
+		if (this.#hooks.phase() !== "closed") return;
+		if (this.#reduced) this.#placeStill();
+		else if (FREE.has(this.#behaviour.kind)) {
+			this.#flyTo(this.#options.motion.roam ? this.#pickPerch("wander") : this.#corner(), 1.2);
+		}
 	}
 
 	// ── Space ───────────────────────────────────────────────────────────────
@@ -1155,6 +1179,14 @@ export class WispLife {
 		return choosePerch(this.#perchInput(mode, focus));
 	}
 
+	/** Where Wisp first appears: the bottom centre, above the phone's dock. */
+	#centre(): Point {
+		return {
+			x: window.innerWidth / 2,
+			y: window.innerHeight - this.#insets().bottom - this.#size * 0.5,
+		};
+	}
+
 	/** The home corner: bottom right, clear of the phone's thumb zone. */
 	#corner(): Point {
 		const vw = window.innerWidth;
@@ -1166,7 +1198,9 @@ export class WispLife {
 		const vw = window.innerWidth;
 		const vh = window.innerHeight;
 		const narrow = vw < 640;
-		const spot = { x: vw - this.#size * 0.42, y: vh - this.#size * (narrow ? 1.05 : 0.5) };
+		const spot = this.#centred
+			? this.#centre()
+			: { x: vw - this.#size * 0.42, y: vh - this.#size * (narrow ? 1.05 : 0.5) };
 		this.#x.value = this.#x.target = this.#carrot.x = spot.x;
 		this.#y.value = this.#y.target = this.#carrot.y = spot.y;
 		this.#x.velocity = this.#y.velocity = 0;
@@ -1225,7 +1259,8 @@ export class WispLife {
 				return;
 			}
 		}
-		const roam = this.#options.motion.roam;
+		// While centred, Wisp plays on the spot: it moves aside only when the visitor scrolls.
+		const roam = this.#options.motion.roam && !this.#centred;
 		if (reading && roam) {
 			const here = perchCost(this.#perchInput("reading"), { x: this.#x.target, y: this.#y.target });
 			if (here > 0.9) this.#flyTo(this.#pickPerch("reading"));
@@ -1365,6 +1400,7 @@ export class WispLife {
 		if (!FREE.has(this.#behaviour.kind) || this.#reduced || this.#hooks.phase() !== "closed")
 			return;
 		if (!this.#options.motion.playful || !this.#options.motion.roam) return;
+		this.#centred = false;
 		this.#behaviour = { kind: "tag", until: now + 8, nextDodge: now, dodges: 0 };
 		this.#x.stiffness = this.#y.stiffness = 75;
 		this.#x.damping = this.#y.damping = 13;
@@ -1701,7 +1737,7 @@ export class WispLife {
 						this.#flyTo(this.#stage, 0.9);
 					}
 				}
-			} else {
+			} else if (!this.#centred) {
 				const mode = this.#reading(now) ? "reading" : "wander";
 				const here = perchCost(this.#perchInput(mode), { x: this.#x.target, y: this.#y.target });
 				if (here > 1.1) this.#flyTo(this.#pickPerch(mode));

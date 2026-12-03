@@ -39,8 +39,9 @@ async function loadSettings(): Promise<WispClientSettings> {
 		// Read through the same validator as the CMS, so a bad value can't break the page.
 		const body: unknown = await response.json();
 		const settings = clientWispSettings(readWispSettings(body));
-		const resting = (body as { resting?: unknown } | null)?.resting === true;
-		return resting ? { ...settings, resting } : settings;
+		const status = body as { resting?: unknown; backupEars?: unknown } | null;
+		if (status?.resting !== true) return settings;
+		return { ...settings, resting: true, backupEars: status.backupEars === true };
 	} catch {
 		return HIDDEN;
 	}

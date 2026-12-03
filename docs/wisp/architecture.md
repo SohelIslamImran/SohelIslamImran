@@ -23,6 +23,7 @@ src/lib/wisp/            pure, tested logic shared by client and server
   persona.ts             authored lines: intro, listening, moments
   offers.ts              silent section offers (own chunk, fetched 6 s after Wisp appears when offers are on)
   local-voice-policy.ts  which devices fetch the on-device voice; manifest reader
+  moonshine.ts           on-device ears: decoding rules, name fixes, which devices fetch them, manifest reader
 src/components/wisp/     browser only, lazy-loaded after the page is idle
   Wisp.tsx               idle-time loader: fetches /api/wisp/config, honours enabled/hiddenOn
   WispCompanion.tsx      rendering only: reads the controller's stores, owns the typed draft
@@ -38,12 +39,17 @@ src/components/wisp/     browser only, lazy-loaded after the page is idle
   voice-chain.ts         studio-voice shaping (creature / natural), shared with the CMS preview
   device-voice.ts        the browser's speech synthesis (default fallback voice)
   local-voice.ts         on-device voice: background download, cache, Pocket TTS worker, speed test
+  local-ears.ts          on-device ears: background download, cache, Moonshine worker (own chunk, after the first listen)
+  local-ears.worker.ts   Moonshine Tiny on ONNX Runtime Web: encoder, then greedy decoding
+  asset-cache.ts         shared by both: device traits, low-priority part downloads into Cache Storage
+  browser-ears.ts        the browser's speech recognition, the last-resort ears (own chunk)
   director.ts            actions: navigate, spotlight + orbit, theme/accent, confetti
   life.ts                life engine: physics, drives, gaze, expressions, reactions, plays
   renderer.ts            WebGL2 liquid-glass shader (CSS fallback)
   WispBubble.tsx         caption bubble (no buttons; a text box only when typing)
 src/server/wisp/
-  turn.server.ts         POST /api/wisp/turn: pass → limit → settings → budget → Whisper → LLM → Aura-2
+  turn.server.ts         POST /api/wisp/turn: pass → limit → settings → budget → ears → brain → Aura-2
+  brains.server.ts       where answers come from: Workers AI, then the backup brains and ears
   schemas.server.ts      zod validation of the turn and pass requests, checked against protocol.ts types
   pass.server.ts         GET/POST /api/wisp/pass: Turnstile siteverify → signed 30-minute pass
   settings.server.ts     GET /api/wisp/config: the public client settings
@@ -64,10 +70,10 @@ src/components/cms/sections/wisp-preview-audio.ts   CMS voice sample and sound b
 `Wisp.tsx` is mounted in the root layout. After the page is idle
 (`requestIdleCallback`, 1.5 s timeout) it fetches `/api/wisp/config`. Only if
 Wisp is enabled and the current path is not hidden does it import the
-`WispCompanion` chunk (about 35 kB gzipped, plus 10 kB of CSS). The
-on-device voice, offline notes, section offers, page tricks, the voice
-detector, haptics, and the Turnstile loader are separate small chunks fetched only when
-needed. A
+`WispCompanion` chunk (about 34 kB gzipped, plus 10 kB of CSS). The
+on-device voice and ears, the browser's ears, offline notes, section offers,
+page tricks, the voice detector, haptics, sounds, the action director, and the
+Turnstile loader are separate small chunks fetched only when needed. A
 disabled or hidden Wisp costs one small cached request and nothing else. If
 the settings can't be read (the request fails, or the Worker can't read the
 published content), Wisp stays hidden, so the owner's off switch always holds.
@@ -112,6 +118,39 @@ is made in order in the worker and streamed into `WispAudio.pushSamples`, the
 same queue as studio audio, so the character, mouth, captions, and barge-in all
 behave the same. Escape, barge-in, or a new turn stops it at once.
 
+### The on-device ears
+
+The same script also prepares Moonshine Tiny (Useful Sensors, MIT; ONNX export
+`onnx-community/moonshine-tiny-ONNX`, pinned revision and SHA-256) under its
+own folder and `ears.json`: the quantised encoder and merged decoder, and the
+tokenizer reduced to its token list (`vocab.json`), 21 MB gzipped. Either part
+can fail without the other.
+
+After the first tap that opens the microphone, `local-ears.ts` checks the
+device (`moonshine.ts`: secure context, no Save-Data, a 4G-class connection,
+2 GB of memory where the browser says, ~80 MB of free storage), fetches the
+parts at low priority into Cache Storage (`wisp-ears-<version>`), and starts
+`local-ears.worker.ts`, which loads ONNX Runtime Web from Wisp's own copy.
+From then on each finished utterance is transcribed on the device (about
+0.3 s for four seconds of speech on a laptop), Sohel's and Wisp's names are
+put right (`fixNames`), noise and Wisp's own echo are dropped, and only the
+words are sent, as a typed turn would be. Eager turns are skipped (the device
+only needs the finished utterance). A device that takes longer than 1.5× the
+speech is remembered for 30 days and goes back to the server's ears.
+
+Which ears hear an utterance:
+
+1. The device's own, once ready.
+2. Otherwise the server: Whisper on Workers AI, or, once the day's allowance is
+   spent, Groq's free Whisper (`backupEars` in the config response says so).
+3. On a day neither can, the device's ears if they are on their way (Wisp waits
+   for them) or were loaded on an earlier visit.
+4. Otherwise the browser's speech recognition (`browser-ears.ts`, Chrome, Edge,
+   Safari): one utterance at a time, restarted after each reply, never while
+   Wisp talks; no barge-in. Its note says the browser's maker may hear the
+   audio.
+5. Otherwise typing.
+
 ## Settings flow
 
 ```
@@ -123,7 +162,7 @@ getWispPublication(env)  (memoised per published revision)   toPublicPortfolioCo
   ├─ turn.server: enabled, features, tone, length, guidance,     strips guidance, knowledge,
   │  knowledge, speaker, limits                                  limits (SSR-safe)
   └─ settings.server → GET /api/wisp/config (public, max-age=60)
-        enabled, features.voiceInput/lookToTalk, hiddenOn, voice.pitch,
+        enabled, features.voiceInput/lookToTalk/deviceEars/browserEars, hiddenOn, voice.pitch,
         appearance, motion, sounds, proactive
               │
               ▼
@@ -146,7 +185,8 @@ the Free plan.
 1. **Listening happens in the browser.** An AudioWorklet feeds 20 ms frames to an
    energy detector with an adaptive noise floor (`vad.ts`). Only the utterance
    itself, from 400 ms before the detector was sure to 200 ms after the last
-   word, is sent: a 16 kHz WAV, at most 15 s.
+   word, is used: transcribed on the device when it has its own ears (only the
+   words are sent), otherwise sent as a 16 kHz WAV, at most 15 s.
 2. **Eager turns.** After 320 ms of silence the utterance is sent at once and its
    reply is held. If the visitor carries on talking, that request is cancelled;
    when the full pause (760 ms, 1.1 s after a short burst) confirms the turn,
@@ -159,7 +199,16 @@ the Free plan.
    (`@cf/google/gemma-4-26b-a4b-it`, thinking off) streams with the token cap
    and temperature for the CMS tone and length; each sentence goes to the
    browser the moment it is complete, and in parallel to Aura-2 (at most three
-   requests at a time) in the CMS speaker.
+   requests at a time) in the CMS speaker, when the studio voice is on.
+   If Workers AI is spent (error 4006, or Wisp's own budget), the backup brains
+   answer in order (`brains.server.ts`): Gemma on Google AI Studio
+   (`gemma-4-26b-a4b-it`; Gemma has no system role, so the instructions lead
+   the first message), then Groq (`openai/gpt-oss-120b`, low reasoning). Both
+   speak the OpenAI chat format and stream the same way; a brain without a key
+   is skipped, one that refuses (rate limit, outage) passes to the next, and a
+   reply half-sent is never restarted in another voice. Their words use the
+   device voice (the studio voice is Workers AI too). After every brain, the
+   notes answer.
 4. **Response frames.** One binary stream of `[kind u8][length u24 LE]` frames:
    JSON events (`transcript`, `say`, `act`, `spoken`, `done`, `error`) and 24 kHz
    PCM16 speech tagged with its sentence. Each caption, mood, and action appears
@@ -211,36 +260,40 @@ bill: past the 10,000 daily neurons, calls simply fail. So the safeguards
 protect the _experience_ (keeping the allowance for real visitors) as much as
 the wallet, and if the site moves to Workers Paid they become the spending cap.
 
-| Layer            | What it does                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Bot check        | Invisible Turnstile before any AI is used. The Worker verifies the token with siteverify (hostname and the `wisp` action) and issues a pass: `expiry.HMAC(expiry.visitor)`, keyed by HKDF from the Turnstile secret, valid 30 minutes and only from the same IP. Turns without a valid pass get 401. Production fails closed if Turnstile is not configured.                                                                         |
-| Rate limits      | Workers Rate Limiting per hashed IP: 12 turns and 6 bot checks a minute (`WISP_LIMITER`, `WISP_PASS_LIMITER`).                                                                                                                                                                                                                                                                                                                       |
-| Daily budget     | `wisp_usage` in D1 keeps the day's neurons for the site and each visitor. Each turn is charged a pessimistic estimate _before_ any model runs and settled afterwards from the reported tokens. The CMS sets the daily total (500–9,500, default 9,000), the studio-voice share (default 3,500), and questions per visitor (default 30); `budgetFor` applies them and never exceeds 9,500. If D1 cannot be read, the turn is refused. |
-| Allocation guard | If Workers AI reports its allocation is gone (error 4006), the day is marked spent so later turns skip the AI, and the turn that hit it is answered from the notes if it had a question and no sentence had been sent.                                                                                                                                                                                                               |
-| Request limits   | Same-origin only, never the CMS host; JSON only; body size capped; 500-character questions, 15 s of audio, 12 history items; 4, 6, or 8 sentences and 140, 220, or 320 tokens per reply by CMS length.                                                                                                                                                                                                                               |
-| Privacy          | Visitor keys are SHA-256 hashes of the IP; the usage key is salted with the day, and the daily cron deletes rows older than yesterday. Nothing logs transcripts, questions, or replies.                                                                                                                                                                                                                                              |
+| Layer             | What it does                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Bot check         | Invisible Turnstile before any AI is used. The Worker verifies the token with siteverify (hostname and the `wisp` action) and issues a pass: `expiry.HMAC(expiry.visitor)`, keyed by HKDF from the Turnstile secret, valid 30 minutes and only from the same IP. Turns without a valid pass get 401. Production fails closed if Turnstile is not configured.                                                                         |
+| Rate limits       | Workers Rate Limiting per hashed IP: 12 turns and 6 bot checks a minute (`WISP_LIMITER`, `WISP_PASS_LIMITER`).                                                                                                                                                                                                                                                                                                                       |
+| Daily budget      | `wisp_usage` in D1 keeps the day's neurons for the site and each visitor. Each turn is charged a pessimistic estimate _before_ any model runs and settled afterwards from the reported tokens. The CMS sets the daily total (500–9,500, default 9,000), the studio-voice share (default 3,500), and questions per visitor (default 30); `budgetFor` applies them and never exceeds 9,500. If D1 cannot be read, the turn is refused. |
+| Allocation guard  | If Workers AI reports its allocation is gone (error 4006), the day is marked spent so later turns skip the AI, and the turn that hit it goes to the backup brains (or the notes) if no sentence had been sent.                                                                                                                                                                                                                       |
+| Backup brains     | Free tiers that refuse rather than bill: Google AI Studio (Gemma) and Groq (gpt-oss-120b, Whisper). Used only once Workers AI is spent, cost no neurons, and still count each visitor's turns: the visitor's share is checked before the site's, so one visitor can't drain them. CMS `features.backupBrains` turns them off; without keys they are skipped.                                                                         |
+| Local development | `vite dev` uses no real AI unless `WISP_DEV_AI=1` (`devWithoutAi`): the config says `resting`, and turns answer from the notes, so local testing never spends the live site's allowance.                                                                                                                                                                                                                                             |
+| Request limits    | Same-origin only, never the CMS host; JSON only; body size capped; 500-character questions, 15 s of audio, 12 history items; 4, 6, or 8 sentences and 140, 220, or 320 tokens per reply by CMS length.                                                                                                                                                                                                                               |
+| Privacy           | Visitor keys are SHA-256 hashes of the IP; the usage key is salted with the day, and the daily cron deletes rows older than yesterday. Nothing logs transcripts, questions, or replies.                                                                                                                                                                                                                                              |
 
 **Graceful degradation.** Studio share spent, or studio voice off → the free
-device voice. Visitor's share or the daily allowance spent (Wisp's own budget
-or Cloudflare's 4006) → typed turns still reach the Worker, which answers from
+device voice. The daily allowance spent (Wisp's own budget or Cloudflare's 4006) → the backup brains answer, and the backup ears (or the device's, or the
+browser's) listen. The visitor's share spent, or no backup could answer → typed
+and device-heard turns still reach the Worker, which answers from
 **the notes** (`notes.server.ts`) with no model: commands, topics the owner
 steers away from, the owner's prepared answers and facts, a named project,
 employer, or technology, broad experience and skills questions, then the
 browser notes' pointers. The reply arrives in the normal frames, after a
 `notes` event, read by the device voice, and still opens pages and lights
-things up. Spoken turns can't be answered (listening is a model too): the
-client closes the microphone, explains once in character, and opens the text
-box; later taps just open the box. If the day was already spent when the
-page loaded, `GET /api/wisp/config` says `"resting": true` (site total only,
-from D1), so the very first tap goes straight to typing instead of opening a
-microphone Wisp can't use. When the Worker can't be reached at all
+things up. When no ears are left (the visitor's share is spent, or nothing
+above can listen), the client closes the microphone, explains once in
+character, and opens the text box; later taps just open the box. If the day
+was already spent when the page loaded, `GET /api/wisp/config` says
+`"resting": true` (site total only, from D1), plus `"backupEars": true` when
+the server can still listen, so the first tap picks ears that work. When the Worker can't be reached at all
 (network, bot check), the browser's own notes (`fallback.ts`) answer.
 
 **What a day buys.** The prompt is about 6,000 tokens, so a turn costs about 60
 neurons (75 charged up front). Whisper adds about 0.8 a second of speech. A
 studio-voiced reply of 150 characters adds about 410. With the defaults (studio
-voice on, 3,500 share) that is about 95 conversational turns a day, the first
-eight with the studio voice; with the studio voice off, about 150. The CMS shows this estimate live under Daily limits. Everything else
+voice off) that is about 150 answers a day before the backup brains take over;
+with the studio voice on and a 3,500 share, about 95, the first eight in the
+studio voice. Device-heard turns spend no listening at all. The CMS shows this estimate live under Daily limits. Everything else
 stays well inside Free: two D1 rows read and four written per turn, and two
 Worker requests per turn plus one bot check per half hour.
 
@@ -255,17 +308,22 @@ Wisp answers only from its offline notes.
 3. `bunx wrangler secret put TURNSTILE_SECRET_KEY` and paste the secret key.
 4. `bunx wrangler d1 migrations apply DB --remote` for `0005_wisp_usage.sql`, then deploy.
 
+**Backup brains (once).** Free keys from aistudio.google.com and
+console.groq.com, then `bunx wrangler secret put GOOGLE_AI_API_KEY` and
+`bunx wrangler secret put GROQ_API_KEY`. Either can be left out.
+
 **Local development.** `.dev.vars` sets `ENVIRONMENT="development"` and
 Turnstile's documented test keys (always pass, invisible); see
-`.dev.vars.example`. Calls from `vite dev` spend the same daily allowance as
-production: Cloudflare's 10,000 neurons are per account, and local D1 does not
-see production's usage. Model experiments (other models, voices, latency
+`.dev.vars.example`. `vite dev` uses no real AI unless `WISP_DEV_AI="1"`, because
+calls from it spend the same daily allowance as production: Cloudflare's 10,000
+neurons are per account, and local D1 does not see production's usage. Model experiments (other models, voices, latency
 tests) can exhaust the day for the live site; run them sparingly and check
 usage with the GraphQL `aiInferenceAdaptiveGroups` dataset. The docs say the
 allocation resets at 00:00 UTC; on 2026-12-03 it was still refusing at 06:00
 UTC after a spent day, so don't rely on the exact hour.
 
-- Bindings: `AI`, `DB`, `WISP_LIMITER`, `WISP_PASS_LIMITER`; secret `TURNSTILE_SECRET_KEY`.
+- Bindings: `AI`, `DB`, `WISP_LIMITER`, `WISP_PASS_LIMITER`; secrets `TURNSTILE_SECRET_KEY`,
+  and optionally `GOOGLE_AI_API_KEY`, `GROQ_API_KEY`.
 - Models and neuron prices live in `src/server/wisp/config.server.ts`. Re-check
   prices at developers.cloudflare.com/workers-ai/platform/pricing when changing
   a model, and update `NEURON_RATES` and the CMS estimate constants together.
@@ -285,6 +343,9 @@ UTC after a spent day, so don't rely on the exact hour.
 | Sounds           | Unit tests (`sound-gate.test.ts`), browser                         | Cues spaced; reactions quiet while speaking, cooled down, and capped; pitch follows mood.                                                                                                                                                                                                                                                                          |
 | Bot check        | Unit tests, plus the real siteverify endpoint with test keys       | Token traded for a pass; wrong hostname, action, or IP refused; forged and expired passes get 401.                                                                                                                                                                                                                                                                 |
 | Allocation guard | Live in `vite dev`                                                 | Workers AI answered 4006; the day was marked spent and the next turn never reached the AI.                                                                                                                                                                                                                                                                         |
+| Backup brains    | Unit tests with a fake fetch (`wisp.test.ts`)                      | 4006 mid-turn → AI Studio, then Groq on its refusal, in order, with Gemma's system prompt folded in and Groq's reasoning settings; a spent day skips Workers AI and listens with Groq's Whisper; every refusal → notes; CMS off → no calls; the visitor's share still holds.                                                                                       |
+| Device ears      | Unit tests (`moonshine.test.ts`); Chromium with a fake microphone  | Decoding and name fixes; on a spent day the ears downloaded and loaded in about a second, heard "Hi, Wisp. What is the best project Sohel has built?", and only the words were sent.                                                                                                                                                                               |
+| Browser ears     | Chromium with a fake microphone                                    | Chosen on a spent day without device ears; the note names the browser's speech service. Real recognition needs Chrome's service (not in headless Chromium).                                                                                                                                                                                                        |
 
 Not yet verified, and needed before calling voice done:
 

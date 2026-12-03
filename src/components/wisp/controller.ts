@@ -6,10 +6,10 @@ import {
 	RETURNING_INTRO_LINES,
 	TYPING_INTRO_LINES,
 } from "../../lib/wisp/persona";
-import type { WispContext } from "../../lib/wisp/protocol";
+import type { WispAction, WispContext } from "../../lib/wisp/protocol";
 import type { WispClientSettings } from "../../lib/wisp/settings";
 import type { Point } from "../../lib/wisp/spatial";
-import { WispDirector } from "./director";
+import type { DirectorHooks, WispDirector } from "./director";
 import type * as Haptics from "./haptics";
 import type { Haptic } from "./haptics";
 import { WispLife, type LifeElements } from "./life";
@@ -30,6 +30,8 @@ const OFFERS_LOAD_MS = 6000;
 const TRICKS_LOAD_MS = 5000;
 const IDLE_CLOSE_MS = 22_000;
 /** Look-to-talk: how long the pointer rests on Wisp, and the pause before trying again. */
+/** The director chunk: before the hello's sparkles (the intro waits about 2 s). */
+const DIRECTOR_LOAD_MS = 800;
 const LOOK_DWELL_MS = 1000;
 const LOOK_RETRY_MS = 15_000;
 
@@ -84,9 +86,62 @@ function pageTargets(): string[] {
 	return [...names].slice(0, 40);
 }
 
+/**
+ * The director (page actions, spotlight, sparkles, confetti) is its own chunk,
+ * fetched a moment after Wisp appears or at its first job. Calls made before
+ * it arrives wait for it; a cancel drops them.
+ */
+class LazyDirector {
+	#hooks: DirectorHooks;
+	#real: WispDirector | undefined;
+	#load: Promise<WispDirector | null> | undefined;
+	#generation = 0;
+
+	constructor(hooks: DirectorHooks) {
+		this.#hooks = hooks;
+	}
+
+	load(): Promise<WispDirector | null> {
+		this.#load ??= import("./director").then(
+			({ WispDirector }) => (this.#real = new WispDirector(this.#hooks)),
+			() => {
+				this.#load = undefined;
+				return null;
+			},
+		);
+		return this.#load;
+	}
+
+	#with(job: (director: WispDirector) => void) {
+		if (this.#real) return job(this.#real);
+		const generation = this.#generation;
+		void this.load().then((director) => {
+			if (director && generation === this.#generation) job(director);
+		});
+	}
+
+	run(actions: readonly WispAction[]) {
+		if (actions.length) this.#with((director) => director.run(actions));
+	}
+
+	sparkle() {
+		this.#with((director) => director.sparkle());
+	}
+
+	cancel() {
+		this.#generation++;
+		this.#real?.cancel();
+	}
+
+	dispose() {
+		this.#generation++;
+		this.#real?.dispose();
+	}
+}
+
 export class WispController {
 	readonly session: WispSession;
-	readonly director: WispDirector;
+	readonly director: LazyDirector;
 	#settings: WispClientSettings;
 	#path: string;
 	#navigate: (href: string) => Promise<void> = async () => {};
@@ -118,7 +173,7 @@ export class WispController {
 	constructor(settings: WispClientSettings, path: string) {
 		this.#settings = settings;
 		this.#path = path;
-		this.director = new WispDirector({
+		this.director = new LazyDirector({
 			life: () => this.#life,
 			origin: () => this.#el?.button ?? null,
 			path: () => this.#path,
@@ -238,6 +293,7 @@ export class WispController {
 		this.#scheduleIntro();
 		const offersTimer = window.setTimeout(() => this.#loadOffers(), OFFERS_LOAD_MS);
 		const tricksTimer = window.setTimeout(() => this.#loadTricks(), TRICKS_LOAD_MS);
+		const directorTimer = window.setTimeout(() => void this.director.load(), DIRECTOR_LOAD_MS);
 		if (matchMedia("(pointer: coarse)").matches) this.#loadHaptics();
 		const button = elements.button;
 		button.addEventListener("pointerenter", this.#onLookStart);
@@ -254,6 +310,7 @@ export class WispController {
 			window.clearTimeout(this.#introTimer);
 			window.clearTimeout(offersTimer);
 			window.clearTimeout(tricksTimer);
+			window.clearTimeout(directorTimer);
 			button.removeEventListener("pointerenter", this.#onLookStart);
 			button.removeEventListener("pointerleave", this.#onLookEnd);
 			button.removeEventListener("pointerdown", this.#onPress);
@@ -459,8 +516,8 @@ export class WispController {
 			writeStored("wisp:intro", "1", "session");
 			writeStored("wisp:met", "1");
 			this.#offers.lastAt = performance.now() / 1000;
-			// No talking today (the allowance is spent, or no microphone): don't invite speech.
-			const typingOnly = !!this.#settings.resting || !this.session.getSnapshot().canUseMic;
+			// No talking today (no ears can listen, or no microphone): don't invite speech.
+			const typingOnly = !this.session.canListen();
 			const lines = introLines.length
 				? introLines
 				: returning
@@ -525,13 +582,10 @@ export class WispController {
 	 * reader resting on Wisp to read its label must not open a microphone.
 	 */
 	#canLook(): boolean {
-		const { features, resting } = this.#settings;
 		return (
-			features.voiceInput &&
-			features.lookToTalk &&
-			!resting &&
+			this.#settings.features.lookToTalk &&
 			this.#micGranted &&
-			this.session.getSnapshot().canUseMic &&
+			this.session.canListenByLook() &&
 			readStored("wisp:voice") === "1"
 		);
 	}

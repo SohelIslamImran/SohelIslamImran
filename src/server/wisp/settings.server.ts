@@ -2,8 +2,9 @@ import { DEFAULT_WISP_CLIENT_SETTINGS, clientWispSettings } from "../../lib/wisp
 import { getWispPublication } from "../cms-storage.server";
 import { isCmsHostname } from "../../lib/cms-host";
 import { siteResting, utcDay } from "./budget.server";
+import { backupEars } from "./brains.server";
 import { budgetFor } from "./config.server";
-import type { WispEnvironment } from "./guard.server";
+import { devWithoutAi, type WispEnvironment } from "./guard.server";
 
 /**
  * `GET /api/wisp/config`: the settings the browser needs (appearance, motion,
@@ -31,11 +32,17 @@ export async function handleWispConfig(
 	}
 	try {
 		const { wisp } = await getWispPublication(env);
-		const resting = env.DB
-			? await siteResting(env.DB, utcDay(now), budgetFor(wisp)).catch(() => false)
-			: false;
+		const devNoAi = devWithoutAi(env);
+		const resting =
+			devNoAi ||
+			(env.DB ? await siteResting(env.DB, utcDay(now), budgetFor(wisp)).catch(() => false) : false);
+		const spareEars = resting && !devNoAi && !!backupEars(env, wisp);
 		return Response.json(
-			{ ...clientWispSettings(wisp), ...(resting && { resting: true }) },
+			{
+				...clientWispSettings(wisp),
+				...(resting && { resting: true }),
+				...(spareEars && { backupEars: true }),
+			},
 			{
 				headers: { "Cache-Control": "public, max-age=60" },
 			},

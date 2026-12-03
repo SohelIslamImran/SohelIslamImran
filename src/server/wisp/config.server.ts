@@ -9,6 +9,43 @@ export const WISP_MODELS = {
 	speech: "@cf/deepgram/aura-2-en",
 } as const;
 
+/**
+ * Free backup brains, used in this order only once Workers AI is spent (and
+ * the CMS allows it). Both speak the OpenAI chat format. A brain whose key
+ * (a Worker secret) is missing is skipped.
+ *
+ * - Gemma on Google AI Studio: the same model as `chat`, on Google's free tier.
+ * - Groq: gpt-oss-120b on its free tier. A reasoning model, so it gets room to
+ *   think before it answers, and its reasoning is not streamed.
+ */
+export const WISP_BACKUP_BRAINS = [
+	{
+		name: "ai-studio",
+		key: "GOOGLE_AI_API_KEY",
+		url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+		model: "gemma-4-26b-a4b-it",
+		noSystemRole: true,
+		tokenFactor: 1,
+		extra: {},
+	},
+	{
+		name: "groq",
+		key: "GROQ_API_KEY",
+		url: "https://api.groq.com/openai/v1/chat/completions",
+		model: "openai/gpt-oss-120b",
+		noSystemRole: false,
+		tokenFactor: 4,
+		extra: { reasoning_effort: "low", include_reasoning: false },
+	},
+] as const;
+
+/** Groq's free Whisper: backup ears for devices that can't listen on their own. */
+export const WISP_BACKUP_EARS = {
+	key: "GROQ_API_KEY",
+	url: "https://api.groq.com/openai/v1/audio/transcriptions",
+	model: "whisper-large-v3-turbo",
+} as const;
+
 export const WISP_GENERATION = {
 	maxTokens: 220,
 	temperature: 0.8,

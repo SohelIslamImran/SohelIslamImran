@@ -11,19 +11,28 @@ visitors, on their next page load (within a minute). Nothing is redeployed.
 "Who reads it" says where the value goes: **Browser** values are served by
 `GET /api/wisp/config` and are public; **Worker** values are private and never
 leave the server. The config response may also carry `"resting": true`, a live
-status (today's site-wide AI allowance is spent), not a setting.
+status (today's site-wide AI allowance is spent), not a setting, and
+`"backupEars": true` when the server can still listen on such a day.
 
 ### Availability
 
-| Path                         | Label               | Default | Who reads it    | Effect                                                                                              |
-| ---------------------------- | ------------------- | ------- | --------------- | --------------------------------------------------------------------------------------------------- |
-| `wisp.enabled`               | Show Wisp           | on      | Browser, Worker | Off: Wisp does not load, and the turn API answers 403.                                              |
-| `wisp.features.voiceInput`   | Voice conversation  | on      | Browser, Worker | Off: no microphone; visitors type. Spoken turns get 400.                                            |
-| `wisp.features.lookToTalk`   | Look to talk        | on      | Browser         | Resting the mouse on Wisp for a second opens its ears, for visitors who tapped to talk before.      |
-| `wisp.features.studioVoice`  | Studio voice        | on      | Worker          | On: real words in the Aura voice while its share lasts. Off: only the free voice (studio budget 0). |
-| `wisp.features.actions`      | Page actions        | on      | Worker          | Off: no opening pages or lighting up parts of them.                                                 |
-| `wisp.features.themeControl` | Theme control       | on      | Worker          | Off: no theme or accent switching.                                                                  |
-| `wisp.hiddenOn`              | Hide on these pages | none    | Browser         | Path prefixes (up to 20). `/resume` hides `/resume` and `/resume/…`.                                |
+| Path                         | Label               | Default | Who reads it    | Effect                                                                                                                                        |
+| ---------------------------- | ------------------- | ------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wisp.enabled`               | Show Wisp           | on      | Browser, Worker | Off: Wisp does not load, and the turn API answers 403.                                                                                        |
+| `wisp.features.voiceInput`   | Voice conversation  | on      | Browser, Worker | Off: no microphone; visitors type. Spoken turns get 400.                                                                                      |
+| `wisp.features.lookToTalk`   | Look to talk        | on      | Browser         | Resting the mouse on Wisp for a second opens its ears, for visitors who tapped to talk before.                                                |
+| `wisp.features.studioVoice`  | Studio voice        | off     | Worker          | On: real words in the Aura voice while its share lasts (each reply costs about nine typed ones). Off: only the free voices (studio budget 0). |
+| `wisp.features.actions`      | Page actions        | on      | Worker          | Off: no opening pages or lighting up parts of them.                                                                                           |
+| `wisp.features.themeControl` | Theme control       | on      | Worker          | Off: no theme or accent switching.                                                                                                            |
+| `wisp.hiddenOn`              | Hide on these pages | none    | Browser         | Path prefixes (up to 20). `/resume` hides `/resume` and `/resume/…`.                                                                          |
+
+### Listening and backups
+
+| Path                         | Label                      | Default | Who reads it | Effect                                                                                                                                                   |
+| ---------------------------- | -------------------------- | ------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wisp.features.deviceEars`   | Listen on the device       | on      | Browser      | Capable devices fetch Moonshine (~21 MB, once, after the first tap that opens the microphone) and turn speech into words themselves. Off: never fetched. |
+| `wisp.features.browserEars`  | Browser speech recognition | on      | Browser      | On a day nothing else can listen, the browser's own recognition does (its maker's service may hear the audio; Wisp says so). Off: typing instead.        |
+| `wisp.features.backupBrains` | Backup brains              | on      | Worker       | Once Workers AI is spent: Gemma on Google AI Studio, then Groq, answer (and Groq's Whisper listens). Each needs its key as a Worker secret. Off: notes.  |
 
 ### Personality and knowledge
 

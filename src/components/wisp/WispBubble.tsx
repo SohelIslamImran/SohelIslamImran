@@ -2,6 +2,14 @@ import { useEffect, useRef, type Ref } from "react";
 import { LISTEN_FIRST } from "../../lib/wisp/persona";
 import type { WispSnapshot } from "./session";
 
+/** Who hears the visitor, said plainly before the first word. */
+const EARS_NOTES: Record<WispSnapshot["heardBy"], string> = {
+	server: "Only what you say to me is sent, to be transcribed, and it is never stored.",
+	device: "Your device turns your words into text itself; only the text is sent, never stored.",
+	browser:
+		"Your browser turns your words into text, and may use its maker's speech service to do it. Only the text reaches me, never stored.",
+};
+
 interface BubbleProps {
 	ref: Ref<HTMLDivElement>;
 	snapshot: WispSnapshot;
@@ -81,8 +89,7 @@ export function WispBubble({ ref, snapshot, draft, onDraftChange, onAsk }: Bubbl
 
 			{listening && caption === LISTEN_FIRST ? (
 				<p className="wisp-bubble__note">
-					Only what you say to me is sent, to be transcribed, and it is never stored. Tap me to stop
-					listening.
+					{EARS_NOTES[snapshot.heardBy]} Tap me to stop listening.
 				</p>
 			) : null}
 

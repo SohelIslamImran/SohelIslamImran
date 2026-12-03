@@ -117,6 +117,7 @@ export function WispEditor() {
 	return (
 		<>
 			<AvailabilityGroup />
+			<FreeFallbacksGroup />
 			<PersonalityGroup />
 			<KnowledgeGroup />
 			<VoiceGroup />
@@ -125,6 +126,36 @@ export function WispEditor() {
 			<ProactiveMomentsGroup />
 			<DailyLimitsGroup />
 		</>
+	);
+}
+
+function FreeFallbacksGroup() {
+	return (
+		<EditorGroup
+			title="Listening and backups"
+			description="Free ways for Wisp to hear and answer, so the daily Workers AI allowance lasts longer and Wisp keeps talking after it runs out."
+		>
+			<div className="cms-field-pair">
+				<SwitchField
+					path="wisp.features.deviceEars"
+					optional={false}
+					label="Listen on the device"
+					description="Capable devices download a small speech model (about 28 MB, once, after the visitor's first tap) and hear the visitor themselves. Nothing they say leaves the device until it is text."
+				/>
+				<SwitchField
+					path="wisp.features.browserEars"
+					optional={false}
+					label="Browser speech recognition"
+					description="When no other ears are available, browsers that offer it (Chrome, Edge, Safari) turn speech into text. Those browsers may send the audio to their maker's speech service; Wisp says so before listening."
+				/>
+				<SwitchField
+					path="wisp.features.backupBrains"
+					optional={false}
+					label="Backup brains"
+					description="Once the day's Workers AI allowance is spent, free Gemma on Google AI Studio, then Groq, answer instead (each needs its key as a Worker secret). Off, or without keys: Wisp answers from its prepared notes."
+				/>
+			</div>
+		</EditorGroup>
 	);
 }
 
@@ -157,7 +188,7 @@ function AvailabilityGroup() {
 					path="wisp.features.studioVoice"
 					optional={false}
 					label="Studio voice"
-					description="Real words in the Aura voice while its daily share lasts. Off: Wisp only uses its free voice (below, under Voice)."
+					description="Real words in the Aura voice while its daily share lasts. Each spoken reply costs about nine typed ones, so it is off by default. Off: Wisp only uses its free voice (below, under Voice)."
 				/>
 				<SwitchField
 					path="wisp.features.actions"
@@ -500,7 +531,7 @@ function CapacityEstimate() {
 		useDraftValue<number | undefined>("wisp.limits.dailyNeurons") ?? D.limits.dailyNeurons;
 	const studio =
 		useDraftValue<number | undefined>("wisp.limits.studioNeurons") ?? D.limits.studioNeurons;
-	const studioOn = useDraftValue<boolean | undefined>("wisp.features.studioVoice") ?? true;
+	const studioOn = useDraftValue<boolean | undefined>("wisp.features.studioVoice") ?? false;
 	const cappedDaily = Math.min(Math.max(daily, R.dailyNeurons.min), R.dailyNeurons.max);
 	const studioShare = studioOn ? Math.min(Math.max(studio, 0), cappedDaily) : 0;
 	// Studio replies come out of the same daily total: each costs its answer plus its voice.
@@ -521,7 +552,8 @@ function CapacityEstimate() {
 				? `, the first ${studioReplies.toLocaleString("en")} or so in the studio voice`
 				: ", all in the free voice"}
 			. Replies spoken by the on-device voice cost no voice allowance, so more of them are voiced.
-			After the limit, Wisp still chats with prepared answers at no cost.
+			After the limit, the backup brains answer if they are set up, then prepared answers, all at no
+			cost.
 		</p>
 	);
 }

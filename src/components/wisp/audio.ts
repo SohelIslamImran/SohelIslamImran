@@ -1,6 +1,7 @@
 import { SPEECH_SAMPLE_RATE, type WispMood } from "../../lib/wisp/protocol";
 import type { WispVoiceCharacter } from "../../lib/wisp/settings";
-import { WispSounds, type SoundKind } from "./sounds";
+import type * as Sounds from "./sounds";
+import type { SoundKind } from "./sounds";
 import { VoiceChain } from "./voice-chain";
 
 /**
@@ -23,6 +24,20 @@ const REFILL_BUFFER_S = 0.06;
 
 export type ChirpKind = SoundKind;
 
+let soundsModule: Promise<typeof Sounds | null> | undefined;
+
+/**
+ * The sound palette is its own chunk: only a visitor who taps Wisp hears it.
+ * Fetched when the pointer reaches Wisp, so it is usually here by the tap.
+ */
+export function prefetchSounds(): Promise<typeof Sounds | null> {
+	soundsModule ??= import("./sounds").catch(() => {
+		soundsModule = undefined;
+		return null;
+	});
+	return soundsModule;
+}
+
 type AudioContextConstructor = typeof AudioContext;
 
 export function audioSupported(): boolean {
@@ -43,7 +58,10 @@ export function micSupported(): boolean {
 export class WispAudio {
 	readonly ctx: AudioContext;
 	#voiceIn: GainNode;
-	readonly sounds: WispSounds;
+	sounds: Sounds.WispSounds | undefined;
+	/** Resolves once the sound palette is loaded (or failed to load). */
+	readonly soundsReady: Promise<unknown>;
+	#volume = 50;
 	#voice: VoiceChain;
 	/** Studio-voice playback rate: pitch and formants rise together, like a smaller vocal tract. */
 	voiceRate = VOICE_RATE;
@@ -86,13 +104,23 @@ export class WispAudio {
 		this.#voice = new VoiceChain(ctx, master, "natural");
 		this.#voiceIn = this.#voice.input;
 
-		this.sounds = new WispSounds(ctx, master);
+		this.soundsReady = prefetchSounds().then((sounds) => {
+			if (!sounds || this.#disposed) return;
+			this.sounds = new sounds.WispSounds(ctx, master);
+			this.sounds.setVolume(this.#volume);
+		});
 		void ctx.resume().catch(() => {});
 
 		// iOS: playing a media element inside the gesture moves the page into the
 		// "playback" audio session, so Web Audio is heard even with the ring switch off.
 		const unlock = new Audio("/wisp-silence.mp3");
 		void unlock.play().catch(() => {});
+	}
+
+	/** Sound effects volume, 0–100 (from the CMS). */
+	setVolume(percent: number) {
+		this.#volume = percent;
+		this.sounds?.setVolume(percent);
 	}
 
 	/** The studio voice's character and playback rate (from the CMS). */
@@ -281,7 +309,7 @@ export class WispAudio {
 
 	/** Wisp's non-verbal voice (see sounds.ts). Returns whether it played. */
 	chirp(kind: ChirpKind, options?: { mood?: WispMood; speaking?: boolean }): boolean {
-		return this.sounds.play(kind, options);
+		return this.sounds?.play(kind, options) ?? false;
 	}
 
 	dispose() {
