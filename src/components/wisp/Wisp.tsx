@@ -10,6 +10,9 @@ import {
 
 const WispCompanion = lazy(() => import("./WispCompanion"));
 
+/** After `load`, so Wisp never competes with the page for first paint or input. */
+const SETTLE_MS = 400;
+
 const HIDDEN: WispClientSettings = { ...DEFAULT_WISP_CLIENT_SETTINGS, enabled: false };
 
 /** Wisp is optional: if it ever throws, it quietly leaves instead of taking the page down. */
@@ -44,8 +47,8 @@ async function loadSettings(): Promise<WispClientSettings> {
 }
 
 /**
- * The settings Wisp runs with, loaded once per page after it has settled: 1.2 s
- * after the `load` event (not hydration, so a slow image can't use up the
+ * The settings Wisp runs with, loaded once per page after it has settled: a
+ * beat after the `load` event (not hydration, so a slow image can't use up the
  * wait), then when the browser is idle. A tiny external store: React only
  * subscribes, so the wait starts after hydration and survives remounts.
  */
@@ -63,10 +66,10 @@ const settingsStore = (() => {
 		const whenIdle = () => {
 			const go = () => void loadSettings().then(publish);
 			if (typeof window.requestIdleCallback === "function") {
-				window.requestIdleCallback(go, { timeout: 3000 });
-			} else window.setTimeout(go, 600);
+				window.requestIdleCallback(go, { timeout: 1500 });
+			} else window.setTimeout(go, 300);
 		};
-		const afterLoad = () => window.setTimeout(whenIdle, 1200);
+		const afterLoad = () => window.setTimeout(whenIdle, SETTLE_MS);
 		if (document.readyState === "complete") afterLoad();
 		else window.addEventListener("load", afterLoad, { once: true });
 	};

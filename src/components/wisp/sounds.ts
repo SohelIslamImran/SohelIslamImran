@@ -205,6 +205,18 @@ function recipe(kind: Exclude<SoundKind, "purr">): Recipe {
 				breath: [{ at: 0, dur: 0.05, freq: 2200, gain: 0.3 }],
 				tone: 4600,
 			};
+		// Expression blips: barely there, one short glide shaped like the new face.
+		case "brighten":
+			return { notes: [{ at: 0, from: 900, to: 1500, dur: 0.09, gain: 0.45 }], tone: 3600 };
+		case "wonder":
+			return {
+				notes: [{ at: 0, from: 820, peak: 1180, to: 1020, dur: 0.16, vibrato: 0.02, gain: 0.4 }],
+				tone: 3000,
+			};
+		case "droop":
+			return { notes: [{ at: 0, from: 760, to: 520, dur: 0.16, gain: 0.38 }], tone: 2200 };
+		case "eep":
+			return { notes: [{ at: 0, from: 1600, to: 2300, dur: 0.05, gain: 0.4 }], tone: 5000 };
 	}
 }
 

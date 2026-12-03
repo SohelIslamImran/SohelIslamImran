@@ -11,7 +11,17 @@ import {
 	type WispPassConfig,
 	type WispPassGrant,
 } from "../../lib/wisp/protocol";
-import { preloadTurnstile, turnstileToken } from "./turnstile";
+
+let turnstileModule: Promise<typeof import("./turnstile") | null> | undefined;
+
+/** The Turnstile loader, fetched once when a visitor is about to talk (or null offline). */
+function loadTurnstile() {
+	turnstileModule ??= import("./turnstile").catch(() => {
+		turnstileModule = undefined;
+		return null;
+	});
+	return turnstileModule;
+}
 
 export interface TurnBody {
 	text?: string;
@@ -57,7 +67,8 @@ export class TurnClient {
 	/** Warm up before the first turn: fetch the config, Turnstile, and a pass. */
 	prepare() {
 		void this.#loadConfig().then((config) => {
-			if (config?.siteKey) preloadTurnstile();
+			// The Turnstile loader is its own small chunk: only visitors about to talk need it.
+			if (config?.siteKey) void loadTurnstile().then((turnstile) => turnstile?.preloadTurnstile());
 		});
 	}
 
@@ -77,7 +88,9 @@ export class TurnClient {
 		let token: string | undefined;
 		if (config.siteKey) {
 			try {
-				token = await turnstileToken(config.siteKey);
+				const turnstile = await loadTurnstile();
+				if (!turnstile) return undefined;
+				token = await turnstile.turnstileToken(config.siteKey);
 			} catch {
 				return undefined;
 			}

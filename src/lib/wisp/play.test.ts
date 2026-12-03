@@ -1,9 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import {
+	ChaseTracker,
 	CircleTracker,
 	PLAY_RULES,
 	PlayPlanner,
 	boredom,
+	dodgeSpot,
 	followSpot,
 	peekSpot,
 	type PlayContext,
@@ -150,5 +152,50 @@ describe("CircleTracker", () => {
 		let fired = false;
 		for (let i = 0; i < 60; i++) fired ||= tracker.feed(-300 + i * 10, 120, i * 0.02);
 		expect(fired).toBe(false);
+	});
+});
+
+describe("ChaseTracker", () => {
+	it("starts tag after three quick runs at Wisp within a few seconds", () => {
+		const chase = new ChaseTracker(150);
+		expect(chase.feed(200, 1500, 0)).toBe(false);
+		expect(chase.feed(200, 1500, 1)).toBe(false);
+		expect(chase.feed(200, 1500, 2)).toBe(true);
+		// And starts counting afresh.
+		expect(chase.feed(200, 1500, 3)).toBe(false);
+	});
+
+	it("ignores slow or distant pointers, one run counted once, and old runs", () => {
+		const chase = new ChaseTracker(150);
+		expect(chase.feed(200, 600, 0)).toBe(false);
+		expect(chase.feed(400, 1500, 0)).toBe(false);
+		chase.feed(200, 1500, 0);
+		chase.feed(200, 1500, 0.2); // the same run
+		chase.feed(200, 1500, 1);
+		expect(chase.feed(200, 1500, 8)).toBe(false); // the first two were too long ago
+	});
+
+	it("forgets runs that ended on Wisp: the visitor was reaching for it", () => {
+		const chase = new ChaseTracker(150);
+		chase.feed(200, 1500, 0);
+		chase.feed(200, 1500, 1);
+		chase.reset();
+		expect(chase.feed(200, 1500, 2)).toBe(false);
+	});
+});
+
+describe("dodgeSpot", () => {
+	it("slips straight away from the pointer, staying on screen", () => {
+		const spot = dodgeSpot(bounds, { x: 600, y: 400 }, { x: 500, y: 400 });
+		expect(spot.x).toBeGreaterThan(600);
+		expect(spot.y).toBeCloseTo(400);
+	});
+
+	it("slides along the edge when cornered instead of into the pointer", () => {
+		const here = { x: 1230, y: 400 };
+		const pointer = { x: 1130, y: 400 };
+		const spot = dodgeSpot(bounds, here, pointer);
+		expect(spot.x).toBeLessThanOrEqual(bounds.viewport.w - bounds.insets.right);
+		expect(Math.hypot(spot.x - pointer.x, spot.y - pointer.y)).toBeGreaterThan(bounds.size);
 	});
 });

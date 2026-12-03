@@ -30,7 +30,9 @@ instead of quietly breaking it.
    knowledge, and never says "I can't help with that".
 2. **No sound and no microphone without a tap.** The first tap on Wisp is the
    opt-in to sound; the browser's permission prompt is the opt-in to the
-   microphone. Proactive moments are silent bubbles.
+   microphone. Look to talk (a mouse resting on Wisp opens its ears) only
+   works for a visitor who already tapped to talk on an earlier visit and
+   whose browser still allows both. Proactive moments are silent bubbles.
 3. **Never logs what visitors say.** No transcripts, questions, replies, or audio
    in logs, analytics, or storage.
 4. **$0 a month.** Every AI call goes through the bot check, the rate limits, and

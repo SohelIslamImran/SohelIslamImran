@@ -219,3 +219,72 @@ export class CircleTracker {
 		this.#since = now;
 	}
 }
+
+/**
+ * Notices a visitor chasing Wisp with the mouse: several quick runs at it
+ * within a few seconds. Then Wisp plays tag. Feed it every pointer move with
+ * the distance to Wisp and how fast the pointer is closing in.
+ */
+export class ChaseTracker {
+	#runs = 0;
+	#first = -Infinity;
+	#last = -Infinity;
+
+	constructor(
+		readonly size: number,
+		readonly runs = 3,
+		readonly seconds = 6,
+	) {}
+
+	feed(distance: number, closingSpeed: number, now: number): boolean {
+		if (distance > this.size * 1.8 || closingSpeed < 1100 || now - this.#last < 0.5) return false;
+		this.#last = now;
+		if (now - this.#first > this.seconds) {
+			this.#first = now;
+			this.#runs = 0;
+		}
+		this.#runs++;
+		if (this.#runs < this.runs) return false;
+		this.reset();
+		return true;
+	}
+
+	/** The pointer reached Wisp: those runs were a visitor reaching for it, not a chase. */
+	reset() {
+		this.#runs = 0;
+		this.#first = -Infinity;
+	}
+}
+
+/**
+ * Where to slip to when the pointer reaches for Wisp in a game of tag: a
+ * body and a half straight away from it, kept on screen. Cornered, Wisp
+ * slides along the edge instead, whichever way leaves more room.
+ */
+export function dodgeSpot(bounds: Bounds, here: Point, pointer: Point): Point {
+	const { viewport, insets, size } = bounds;
+	const r = size * BODY;
+	const box = {
+		left: insets.left + r,
+		right: viewport.w - insets.right - r,
+		top: insets.top + r,
+		bottom: viewport.h - insets.bottom - r,
+	};
+	const inside = (p: Point) => ({
+		x: clamp(p.x, box.left, box.right),
+		y: clamp(p.y, box.top, box.bottom),
+	});
+	let dx = here.x - pointer.x;
+	let dy = here.y - pointer.y;
+	const length = Math.hypot(dx, dy) || 1;
+	dx /= length;
+	dy /= length;
+	const reach = size * 1.5;
+	const away = inside({ x: here.x + dx * reach, y: here.y + dy * reach });
+	if (Math.hypot(away.x - pointer.x, away.y - pointer.y) >= size) return away;
+	// Cornered: slide sideways, perpendicular to the pointer.
+	const left = inside({ x: here.x - dy * reach * 1.4, y: here.y + dx * reach * 1.4 });
+	const right = inside({ x: here.x + dy * reach * 1.4, y: here.y - dx * reach * 1.4 });
+	const gap = (p: Point) => Math.hypot(p.x - pointer.x, p.y - pointer.y);
+	return gap(left) >= gap(right) ? left : right;
+}

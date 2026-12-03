@@ -148,6 +148,12 @@ function AvailabilityGroup() {
 					description="Visitors can talk hands-free after allowing the microphone. Off: they type."
 				/>
 				<SwitchField
+					path="wisp.features.lookToTalk"
+					optional={false}
+					label="Look to talk"
+					description="For visitors who tapped Wisp on an earlier visit and allowed the microphone: resting the mouse on Wisp for a second opens its ears, no tap needed. Browsers that want a tap first get a silent hint instead."
+				/>
+				<SwitchField
 					path="wisp.features.studioVoice"
 					optional={false}
 					label="Studio voice"
@@ -313,7 +319,13 @@ function LookAndMotionGroup() {
 					path="wisp.motion.playful"
 					optional={false}
 					label="Play with visitors"
-					description="Now and then Wisp trails the mouse pointer, peeks from an edge, or waves when ignored. Never while the visitor reads. Needs Roam."
+					description="Now and then Wisp trails the mouse pointer, peeks from an edge, or waves when ignored, and it plays tag when chased. Never while the visitor reads. Needs Roam."
+				/>
+				<SwitchField
+					path="wisp.motion.haptics"
+					optional={false}
+					label="Haptics"
+					description="A light buzz on phones that support it when Wisp is tapped, grabbed, tossed, or starts listening."
 				/>
 			</div>
 		</EditorGroup>
@@ -359,6 +371,12 @@ function SoundsGroup() {
 					optional={false}
 					label="Mood sounds"
 					description="A soft sigh when bored, an “ooh” when curious, a chirrup when the visitor comes back, and little sounds for its games."
+				/>
+				<SwitchField
+					path="wisp.sounds.expressions"
+					optional={false}
+					label="Expression sounds"
+					description="A tiny blip each time Wisp's face changes: rising when it brightens, falling when it droops."
 				/>
 			</div>
 			<SoundBoard />
@@ -415,6 +433,12 @@ function ProactiveMomentsGroup() {
 					placeholder={String(D.proactive.maxOffers)}
 				/>
 			</div>
+			<SwitchField
+				path="wisp.proactive.tricks"
+				optional={false}
+				label="Page tricks"
+				description="Offers to explain text the visitor selects, answers about whatever Wisp is dropped on, cheers at the end of a long page, and keeps a few small surprises."
+			/>
 		</EditorGroup>
 	);
 }
@@ -518,6 +542,10 @@ const PREVIEW_SOUNDS: { kind: SoundKind; label: string }[] = [
 	{ kind: "yay", label: "Yay" },
 	{ kind: "dizzy", label: "Dizzy" },
 	{ kind: "peekaboo", label: "Peekaboo" },
+	{ kind: "brighten", label: "Brighten" },
+	{ kind: "wonder", label: "Wonder" },
+	{ kind: "droop", label: "Droop" },
+	{ kind: "eep", label: "Eep" },
 	{ kind: "hello", label: "Hello" },
 	{ kind: "happy", label: "Happy" },
 	{ kind: "oops", label: "Oops" },

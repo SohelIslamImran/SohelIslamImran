@@ -77,7 +77,16 @@ Signature gestures:
   bounce when the page stops;
 - a startle when a mouse pointer rushes at it (never a finger: a touch
   "arrives" in one jump and would push Wisp out from under the tap);
-- a loop around whatever it is showing, with a sparkle trail.
+- a loop around whatever it is showing, with a sparkle trail;
+- **eyes that follow the mouse:** while the pointer moves, Wisp watches it,
+  wherever it is on the page (the eyes slide toward it, the body leans a
+  little). When the pointer rests, Wisp glances around on its own again, and a
+  pointer that starts moving after a rest wins its eyes back at once. Thinking,
+  showing something, and being carried keep their own gaze.
+
+Every change of face makes a quiet blip once sound is on (CMS
+`sounds.expressions`): brightening faces rise, wondering ones lilt, drooping
+ones fall, startled ones squeak. See the sound table below.
 
 ## Moods from the visitor
 
@@ -95,6 +104,7 @@ Each reaction has a cause, a cooldown, and stays small.
 | scrolls a new section into view                  | curious glance at its heading                            |
 | flings the page                                  | eyes wide for a moment (silent)                          |
 | leaves it alone                                  | bored face, sighs (`sigh`), doodles, then yawns and naps |
+| switches between light and dark                  | surprised or pleased, with a glint (`ooh`)               |
 
 ## Play
 
@@ -112,20 +122,52 @@ with cooldowns between games and a cap per visit on the attention-seeking ones.
 - **Beckon:** two hops and a wiggle facing the visitor, only for someone who
   hasn't tapped it yet, after a quiet spell. Twice a visit at most, silent.
 
-The CMS switch `motion.playful` turns off follow, peek, and beckon; `roam` off
-keeps Wisp in its corner with only in-place play.
+- **Tag:** run the mouse at Wisp three times within a few seconds and it
+  starts a game: it slips away from the pointer each time it gets close
+  (quicker springs, a giggle every few dodges), for up to 8 s. Land the
+  pointer on it and it is caught: a laugh, a hop, and `yay` or `giggle`. If
+  the visitor stops chasing, the game just ends. Mouse only.
+
+The CMS switch `motion.playful` turns off follow, peek, beckon, and tag; `roam`
+off keeps Wisp in its corner with only in-place play.
+
+### Page tricks
+
+Small ways Wisp plays along with the page (`src/lib/wisp/tricks.ts`, wired in
+`src/components/wisp/tricks.ts`, a chunk loaded about 5 s after Wisp appears).
+The CMS switch `proactive.tricks` turns them all off. All of them are silent
+until the visitor has tapped Wisp, and none of them run while a conversation is
+open.
+
+- **Select text and pause:** Wisp looks at the selection and offers, in a
+  thought bubble, to explain it ("Want me to explain this bit?"). Tapping the
+  thought asks about the quoted text. At most three a visit, 20 s apart;
+  ignores stray double-clicks, select-all, and text fields.
+- **Drop Wisp on something:** while Wisp is carried, the heading, card, or
+  section under it gets a dashed outline; a gentle drop there makes it sniff
+  the spot and ask "Tell me about “…”" out loud.
+- **Type "wisp"** anywhere outside a text field: a loop-the-loop and a
+  sparkle.
+- **Reach the end of a long page:** a proud little cheer, once per page.
+- **Copy the email or open a mail link:** confetti, once a visit.
 
 ## Interaction model
 
 There are no menus. Wisp itself is the only control.
 
-1. **Discover.** Wisp appears a moment after the page settles and finds a perch
-   in empty space. On a first visit, after the CMS delay (4.5 s by default), it
-   hops and says hello in a silent thought bubble, with a pop of sparkles.
-   Returning visitors sometimes get a shorter hello. Never with sound.
-2. **Notice.** Hovering makes it turn, brighten, and glint. Stroking it makes it
-   giggle; keep stroking and it purrs. It can be dragged and tossed. A long
-   press hides it in a small edge tab that remembers the choice.
+1. **Discover.** Wisp appears about a second after the page loads and finds a
+   perch in empty space. After the CMS delay (2 s by default) it hops and says
+   hello in a silent thought bubble, with a pop of sparkles; the hello says how
+   to talk to it ("Tap me and say…"). Returning visitors sometimes get a
+   shorter hello. Never with sound: browsers refuse sound before a tap, and
+   Wisp would not want it anyway.
+2. **Notice.** Hovering makes it turn, brighten, and glint (with a chirp, coo,
+   or boop once sound is on). Stroking it makes it giggle; keep stroking and it
+   purrs. It can be dragged and tossed. A long press hides it in a small edge
+   tab that remembers the choice. On phones, taps, grabs, tosses, landings,
+   strokes, and the microphone opening each give a short vibration (CMS
+   `motion.haptics`; Android has it, iOS Safari only a best-effort tick, desktops
+   none).
 3. **Offer, silently.** A few times per visit (three by default), when the
    visitor pauses over a section, Wisp shows a one-line thought. Tapping it
    asks that question for them, out loud.
@@ -133,7 +175,17 @@ There are no menus. Wisp itself is the only control.
    hello, the browser asks for the microphone, and a short note explains that
    only what the visitor says to Wisp is sent, transcribed, and never stored.
    From then on it is a phone call: the visitor talks, Wisp answers, then
-   listens again.
+   listens again. Nothing else to press: just start talking.
+
+   **Look to talk.** A visitor who has tapped Wisp to talk on an earlier visit
+   (and whose browser still allows the microphone) can rest the mouse on Wisp
+   for about a second instead of tapping: its ears open and it listens. The
+   hello tells returning visitors so. It needs a mouse (keyboard focus never
+   opens the microphone: a screen reader resting on Wisp must not), the CMS
+   switch `features.lookToTalk`, and the browser's permission to play sound;
+   when the browser still wants a tap first, Wisp says "Tap me once and just
+   talk" silently instead.
+
 5. **Interrupt.** Tap while listening: rest the microphone and offer the text
    box (on phones it is the only way to type; it is not focused unasked, so
    the keyboard stays down until the visitor taps it). Tap while talking or
@@ -202,7 +254,7 @@ by ±10%.
 | `happy`         | a celebration                                                         | laugh, spin, confetti           |
 | `oops`          | rate limited or offline                                               | sad mood                        |
 | `sad`           | the day's allowance or the visitor's share is spent                   | sleepy mood                     |
-| `yawn`          | the microphone rests after 25 s of silence; waking from a nap         | sleepy lids, stretch            |
+| `yawn`          | the microphone rests after 40 s of silence; waking from a nap         | sleepy lids, stretch            |
 | `chirp` / `coo` | the pointer arrives (not on touch, not while dragging)                | squash kick and glint           |
 | `giggle`        | a stroke                                                              | laugh, squint, big squash       |
 | `purr`          | a second stroke within 4 s                                            | happy, gentle squash            |
@@ -216,6 +268,14 @@ by ±10%.
 | `yay`           | the pointer rests on the email or contact button                      | excited hop                     |
 | `dizzy`         | the mouse circles Wisp                                                | spin, wobble, laugh             |
 | `peekaboo`      | popping out from an edge                                              | happy squash, glint             |
+| `ooh`           | the theme switches between light and dark                             | surprised or pleased, glint     |
+| `giggle`/`whee` | a game of tag starts; a loop-the-loop ("wisp" typed)                  | dodge, spin                     |
+| `yay`/`giggle`  | caught at tag                                                         | laugh, hop                      |
+| `ooh`/`chirp`   | dropped on something it will ask about                                | curious, glint                  |
+| `brighten`      | the face turns happy, proud, laughing, or excited                     | the new face                    |
+| `wonder`        | the face turns curious or thinking                                    | the new face                    |
+| `droop`         | the face turns sad, sleepy, or bored                                  | the new face                    |
+| `eep`           | the face turns surprised or shy                                       | the new face                    |
 
 ### Sound rules
 
@@ -227,16 +287,19 @@ These are enforced in code (`SoundGate` in `src/lib/wisp/sound-gate.ts` and
 2. **Never over the voice.** Reactions (everything below `yawn` in the table) are
    skipped while Wisp speaks. Conversation cues still play, because the visitor
    caused them.
-3. **Seasoning, not noise.** Each reaction has a cooldown (chirp and coo 6 s,
+3. **Seasoning, not noise.** Each reaction has a cooldown (chirp and coo 2.5 s,
    gasp 4 s, purr 2.4 s, yawn 20 s, mood sounds 6–90 s: sigh 90 s, chirrup
    30 s…), reactions share a budget of 8 per 30 s, and no two sounds play
-   within 90 ms.
-4. **Variety.** Hover chooses between chirp and coo; landings between oof and
+   within 90 ms. Expression blips (`brighten`, `wonder`, `droop`, `eep`) are
+   the quietest: one shared 1.4 s gap, outside the reaction budget, and
+   skipped within 0.6 s of any other sound, because the reaction that changed
+   the face already said enough.
+4. **Variety.** Hover chooses between chirp, coo, and boop; landings between oof and
    boop; giggles have three to five notes. Never add a sound that plays
    identically every time.
 5. **Quiet.** The master level is low (at most 0.2 gain at 100%) and the owner
-   sets the volume (45% by default), or switches hover, petting, or mood
-   sounds, or all sounds, off in the CMS.
+   sets the volume (45% by default), or switches hover, petting, mood, or
+   expression sounds, or all sounds, off in the CMS.
 6. **New sounds** go in the palette as a recipe, get a cooldown if they are
    reactions, a row in the table above, and a button in the CMS preview if the
    owner might want to hear them.

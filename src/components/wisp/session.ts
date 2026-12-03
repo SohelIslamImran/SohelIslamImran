@@ -12,9 +12,13 @@ import {
 	type WispVoice,
 } from "../../lib/wisp/protocol";
 import { DEFAULT_WISP_CLIENT_SETTINGS, type WispClientSettings } from "../../lib/wisp/settings";
-import { MOOD_REACTIONS, REACTION_SOUNDS, type LifeReaction } from "../../lib/wisp/sound-gate";
-import { FRAME_MS, VoiceActivityDetector, frameDb } from "../../lib/wisp/vad";
-import { encodeWav, toBase64 } from "../../lib/wisp/wav";
+import {
+	FACE_SOUNDS,
+	MOOD_REACTIONS,
+	REACTION_SOUNDS,
+	type FaceName,
+	type LifeReaction,
+} from "../../lib/wisp/sound-gate";
 import {
 	WispAudio,
 	audioSupported as audioSupportedHere,
@@ -22,6 +26,7 @@ import {
 	type ChirpKind,
 } from "./audio";
 import { DeviceVoice, deviceVoiceSupported } from "./device-voice";
+import type * as Ears from "./ears";
 import type { LocalVoice } from "./local-voice";
 import { voiceRateFor } from "./voice-chain";
 import { TurnClient, type TurnBody, type TurnOutcome } from "./link";
@@ -121,7 +126,7 @@ interface Reply {
 const PREROLL_FRAMES = 20; // 400 ms before the detector was sure, so first words aren't lost
 const KEEP_SILENCE_MS = 200; // trailing silence kept on an utterance
 const DEAF_AFTER_SPEECH_MS = 280; // the room's echo of Wisp's last word
-const LISTEN_TIMEOUT_MS = 25_000;
+const LISTEN_TIMEOUT_MS = 40_000;
 const AUDIO_GRACE_MS = 4_000;
 const THINKING_HMM_MS = 1_400; // a reply this slow to start gets a "hmm", so the wait feels like thought
 /** Assumed output level of the browser voice, which the page cannot measure. */
@@ -146,7 +151,10 @@ export class WispSession {
 	/** The browser's offline notes: fetched with the first question, used only if a turn fails. */
 	#fallback: Promise<typeof Fallback | null> | undefined;
 	#client = new TurnClient();
-	#vad = new VoiceActivityDetector();
+	/** The voice detector and encoder: loaded when Wisp is about to listen (`ears.ts`). */
+	#ears: typeof Ears | undefined;
+	#earsLoad: Promise<typeof Ears | null> | undefined;
+	#vad: InstanceType<typeof Ears.VoiceActivityDetector> | undefined;
 	#reply: Reply | undefined;
 	#replyIds = 0;
 	#history: WispHistoryItem[] = [];
@@ -248,13 +256,65 @@ export class WispSession {
 		if (reaction === "hover" && !sounds.hover) return false;
 		if ((reaction === "pet" || reaction === "purr") && !sounds.petting) return false;
 		if (MOOD_REACTIONS.has(reaction) && !sounds.moods) return false;
-		const options: readonly ChirpKind[] = REACTION_SOUNDS[reaction];
-		return this.chirp(pick(options));
+		// Try each sound in a random order, so one cooling down doesn't silence the reaction.
+		const options = [...(REACTION_SOUNDS[reaction] as readonly ChirpKind[])];
+		while (options.length) {
+			const [kind] = options.splice(Math.floor(Math.random() * options.length), 1);
+			if (this.chirp(kind!)) return true;
+		}
+		return false;
+	}
+
+	/** Wisp's face just changed: a tiny blip shaped like the new one. */
+	express(face: FaceName): boolean {
+		if (!this.#settings.sounds.expressions) return false;
+		const kind = FACE_SOUNDS[face];
+		return !!kind && this.chirp(kind);
+	}
+
+	/**
+	 * Look-to-talk: the visitor rested on Wisp, and the controller has checked
+	 * they opted in with a tap on an earlier visit. Opens the microphone only if
+	 * the browser lets sound start without a tap right now; otherwise returns
+	 * false so Wisp can invite a tap instead.
+	 */
+	async listenByLook(): Promise<boolean> {
+		const { phase, canUseMic } = this.#snapshot;
+		if (this.#offline || !canUseMic || phase !== "closed" || !audioSupportedHere()) return false;
+		if (!this.#audio) {
+			this.#audio = this.#createAudio();
+			this.#applySound();
+		}
+		// Without permission to play, Chrome leaves resume() pending rather than failing it.
+		await Promise.race([
+			this.#audio.resume().catch(() => {}),
+			new Promise((resolve) => setTimeout(resolve, 400)),
+		]);
+		if (this.#audio.ctx.state !== "running" || this.#snapshot.phase !== "closed") return false;
+		await this.talk();
+		return true;
 	}
 
 	/** The visitor looks about to talk to Wisp: warm up the bot check so the first turn is quick. */
 	prepare() {
 		this.#client.prepare();
+		if (this.#settings.features.voiceInput && this.#snapshot.canUseMic) void this.#loadEars();
+	}
+
+	#loadEars(): Promise<typeof Ears | null> {
+		this.#earsLoad ??= import("./ears").then(
+			(ears) => {
+				this.#ears = ears;
+				this.#vad = new ears.VoiceActivityDetector();
+				return ears;
+			},
+			() => {
+				// Offline or a new deploy: try again next time.
+				this.#earsLoad = undefined;
+				return null;
+			},
+		);
+		return this.#earsLoad;
 	}
 
 	// ── Visitor actions ────────────────────────────────────────────────────
@@ -283,10 +343,18 @@ export class WispSession {
 			return;
 		}
 		this.#set({ phase: "waking", typing: false, visitorLine: "", mood: "curious" });
+		const ears = this.#loadEars();
 		try {
 			await audio.startMic();
 		} catch {
 			this.#say(MOMENTS.micDenied, { phase: "idle", typing: true, canUseMic: false, mood: "sad" });
+			return;
+		}
+		if (!(await ears)) {
+			this.#audio?.stopMic();
+			if (this.#snapshot.phase === "waking") {
+				this.#say(MOMENTS.offline, { phase: "idle", typing: true, mood: "sad" });
+			}
 			return;
 		}
 		// Closed (or switched to typing) while the permission prompt was open: never keep the mic.
@@ -454,7 +522,7 @@ export class WispSession {
 	// ── Listening ──────────────────────────────────────────────────────────
 
 	#startListening(withChirp: boolean) {
-		if (!this.#audio?.micActive) return;
+		if (!this.#audio?.micActive || !this.#vad) return;
 		this.#listening = true;
 		this.#vad.reset();
 		this.#preroll = [];
@@ -495,7 +563,10 @@ export class WispSession {
 	}
 
 	#onFrame(frame: Float32Array) {
-		const db = frameDb(frame);
+		const ears = this.#ears;
+		const vad = this.#vad;
+		if (!ears || !vad) return;
+		const db = ears.frameDb(frame);
 		this.#inputDb += (db - this.#inputDb) * 0.35;
 		if (!this.#listening) return;
 		this.#preroll.push(frame);
@@ -507,7 +578,7 @@ export class WispSession {
 				: this.#device?.speaking
 					? DEVICE_VOICE_DB
 					: -120;
-			if (this.#vad.process(frame, playbackDb, true)?.type === "barge-in") {
+			if (vad.process(frame, playbackDb, true)?.type === "barge-in") {
 				// The visitor is talking over Wisp: stop at once and let them be heard,
 				// starting from a moment before the detector was sure.
 				this.#bargedIn = true;
@@ -520,7 +591,7 @@ export class WispSession {
 		}
 
 		this.#utterance?.push(frame);
-		const event = this.#vad.process(frame, -120, false);
+		const event = vad.process(frame, -120, false);
 		if (!event) return;
 		switch (event.type) {
 			case "start":
@@ -577,12 +648,14 @@ export class WispSession {
 	/** The utterance so far as base64 WAV, without most of its trailing silence. */
 	#takeAudio(silentMs: number, final: boolean): string | undefined {
 		const frames = this.#utterance;
+		const ears = this.#ears;
 		if (final) this.#utterance = undefined;
-		if (!frames?.length) return undefined;
+		if (!frames?.length || !ears) return undefined;
+		const { FRAME_MS } = ears;
 		const trim = Math.max(0, Math.floor((silentMs - KEEP_SILENCE_MS) / FRAME_MS));
 		const maxFrames = Math.floor((WISP_LIMITS.audioSeconds * 1000) / FRAME_MS) - 1;
 		const kept = frames.slice(Math.max(0, frames.length - trim - maxFrames), frames.length - trim);
-		return kept.length ? toBase64(encodeWav(kept)) : undefined;
+		return kept.length ? ears.toBase64(ears.encodeWav(kept)) : undefined;
 	}
 
 	// ── Turns ──────────────────────────────────────────────────────────────

@@ -2,6 +2,10 @@ import { describe, expect, it } from "bun:test";
 import {
 	AMBIENT_BUDGET,
 	CUE_SOUNDS,
+	EXPRESSION_GAP_MS,
+	EXPRESSION_QUIET_MS,
+	EXPRESSION_SOUNDS,
+	FACE_SOUNDS,
 	MIN_GAP_MS,
 	MOOD_REACTIONS,
 	REACTION_SOUNDS,
@@ -27,8 +31,8 @@ describe("SoundGate", () => {
 	it("does not repeat a reaction within its cooldown", () => {
 		const gate = new SoundGate();
 		expect(gate.allow("chirp", 0, false)).toBe(true);
-		expect(gate.allow("chirp", 3_000, false)).toBe(false);
-		expect(gate.allow("chirp", 6_000, false)).toBe(true);
+		expect(gate.allow("chirp", 2_000, false)).toBe(false);
+		expect(gate.allow("chirp", 2_500, false)).toBe(true);
 	});
 
 	it("caps reactions per half minute so play never turns into noise", () => {
@@ -39,6 +43,31 @@ describe("SoundGate", () => {
 		}
 		expect(played).toBe(AMBIENT_BUDGET.count);
 		expect(gate.allow("boop", AMBIENT_BUDGET.windowMs + 1_000, false)).toBe(true);
+	});
+
+	it("voices a change of face quietly, without crowding other sounds", () => {
+		const gate = new SoundGate();
+		expect(gate.allow("brighten", 0, true)).toBe(false);
+		expect(gate.allow("brighten", 0, false)).toBe(true);
+		expect(gate.allow("droop", EXPRESSION_GAP_MS - 1, false)).toBe(false);
+		expect(gate.allow("droop", EXPRESSION_GAP_MS, false)).toBe(true);
+		// A reaction just played: its sound already says what the new face says.
+		const quiet = new SoundGate();
+		expect(quiet.allow("giggle", 0, false)).toBe(true);
+		expect(quiet.allow("brighten", EXPRESSION_QUIET_MS - 1, false)).toBe(false);
+		expect(quiet.allow("brighten", EXPRESSION_QUIET_MS, false)).toBe(true);
+		// Blips never use up the reaction budget.
+		const busy = new SoundGate();
+		for (let t = 0; t < 20 * EXPRESSION_GAP_MS; t += EXPRESSION_GAP_MS)
+			busy.allow("wonder", t, false);
+		expect(busy.allow("boop", 20 * EXPRESSION_GAP_MS + EXPRESSION_QUIET_MS, false)).toBe(true);
+	});
+
+	it("gives every face but rest a blip from the expression family", () => {
+		expect(FACE_SOUNDS.neutral).toBeUndefined();
+		for (const kind of Object.values(FACE_SOUNDS)) expect(EXPRESSION_SOUNDS.has(kind)).toBe(true);
+		expect(FACE_SOUNDS.happy).toBe("brighten");
+		expect(FACE_SOUNDS.bored).toBe("droop");
 	});
 
 	it("follows the mood with pitch", () => {

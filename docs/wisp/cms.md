@@ -19,6 +19,7 @@ status (today's site-wide AI allowance is spent), not a setting.
 | ---------------------------- | ------------------- | ------- | --------------- | --------------------------------------------------------------------------------------------------- |
 | `wisp.enabled`               | Show Wisp           | on      | Browser, Worker | Off: Wisp does not load, and the turn API answers 403.                                              |
 | `wisp.features.voiceInput`   | Voice conversation  | on      | Browser, Worker | Off: no microphone; visitors type. Spoken turns get 400.                                            |
+| `wisp.features.lookToTalk`   | Look to talk        | on      | Browser         | Resting the mouse on Wisp for a second opens its ears, for visitors who tapped to talk before.      |
 | `wisp.features.studioVoice`  | Studio voice        | on      | Worker          | On: real words in the Aura voice while its share lasts. Off: only the free voice (studio budget 0). |
 | `wisp.features.actions`      | Page actions        | on      | Worker          | Off: no opening pages or lighting up parts of them.                                                 |
 | `wisp.features.themeControl` | Theme control       | on      | Worker          | Off: no theme or accent switching.                                                                  |
@@ -50,30 +51,33 @@ status (today's site-wide AI allowance is spent), not a setting.
 | `wisp.motion.energy`       | Energy                            | lively   | Browser      | calm / lively / bouncy: how often it hops and spins and how far it drifts.                                                                                                  |
 | `wisp.motion.roam`         | Roam the page                     | on       | Browser      | Off: stays in its corner, no reading perches.                                                                                                                               |
 | `wisp.motion.celebrations` | Celebrations                      | on       | Browser      | Off: no sparkles, confetti, or trails.                                                                                                                                      |
-| `wisp.motion.playful`      | Play with visitors                | on       | Browser      | Off: no pointer following, peeking, or waving for attention. Needs Roam. Meanders, doodles, sighs, and reactions to the visitor stay.                                       |
+| `wisp.motion.playful`      | Play with visitors                | on       | Browser      | Off: no pointer following, peeking, waving for attention, or tag. Needs Roam. Meanders, doodles, sighs, and reactions to the visitor stay.                                  |
+| `wisp.motion.haptics`      | Haptics                           | on       | Browser      | A short vibration on phones when Wisp is tapped, grabbed, tossed, lands, is stroked, or starts listening.                                                                   |
 
 ### Sounds
 
-| Path                  | Label          | Default | Who reads it | Effect                                                                 |
-| --------------------- | -------------- | ------- | ------------ | ---------------------------------------------------------------------- |
-| `wisp.sounds.enabled` | Sound effects  | on      | Browser      | Off: Wisp only speaks.                                                 |
-| `wisp.sounds.volume`  | Volume         | 45      | Browser      | 0–100 on a gentle curve.                                               |
-| `wisp.sounds.hover`   | Hover chirps   | on      | Browser      | Chirp or coo when the pointer arrives.                                 |
-| `wisp.sounds.petting` | Petting sounds | on      | Browser      | Giggles and purrs.                                                     |
-| `wisp.sounds.moods`   | Mood sounds    | on      | Browser      | Sigh, ooh, chirrup, yay, dizzy, peekaboo (Wisp's own moods and games). |
+| Path                      | Label             | Default | Who reads it | Effect                                                                 |
+| ------------------------- | ----------------- | ------- | ------------ | ---------------------------------------------------------------------- |
+| `wisp.sounds.enabled`     | Sound effects     | on      | Browser      | Off: Wisp only speaks.                                                 |
+| `wisp.sounds.volume`      | Volume            | 45      | Browser      | 0–100 on a gentle curve.                                               |
+| `wisp.sounds.hover`       | Hover chirps      | on      | Browser      | Chirp, coo, or boop when the pointer arrives.                          |
+| `wisp.sounds.petting`     | Petting sounds    | on      | Browser      | Giggles and purrs.                                                     |
+| `wisp.sounds.moods`       | Mood sounds       | on      | Browser      | Sigh, ooh, chirrup, yay, dizzy, peekaboo (Wisp's own moods and games). |
+| `wisp.sounds.expressions` | Expression sounds | on      | Browser      | A quiet blip when its face changes: brighten, wonder, droop, eep.      |
 
 The **Preview** row plays each sound at the draft volume, so the owner hears
 what visitors will before publishing.
 
 ### Proactive moments
 
-| Path                        | Label              | Default  | Who reads it | Effect                                                  |
-| --------------------------- | ------------------ | -------- | ------------ | ------------------------------------------------------- |
-| `wisp.proactive.intro`      | First-visit hello  | on       | Browser      | The silent hello on a first visit.                      |
-| `wisp.proactive.introDelay` | Hello delay        | 4.5 s    | Browser      | 2–30 s after the page settles.                          |
-| `wisp.proactive.introLines` | Hello lines        | built-in | Browser      | Up to 6 × 160 characters; replaces the built-in hellos. |
-| `wisp.proactive.offers`     | Section thoughts   | on       | Browser      | Silent one-line thoughts about the section in view.     |
-| `wisp.proactive.maxOffers`  | Thoughts per visit | 3        | Browser      | 0–6.                                                    |
+| Path                        | Label              | Default  | Who reads it | Effect                                                                             |
+| --------------------------- | ------------------ | -------- | ------------ | ---------------------------------------------------------------------------------- |
+| `wisp.proactive.intro`      | First-visit hello  | on       | Browser      | The silent hello on a first visit.                                                 |
+| `wisp.proactive.introDelay` | Hello delay        | 2 s      | Browser      | 1–30 s after Wisp appears.                                                         |
+| `wisp.proactive.introLines` | Hello lines        | built-in | Browser      | Up to 6 × 160 characters; replaces the built-in hellos.                            |
+| `wisp.proactive.offers`     | Section thoughts   | on       | Browser      | Silent one-line thoughts about the section in view.                                |
+| `wisp.proactive.maxOffers`  | Thoughts per visit | 3        | Browser      | 0–6.                                                                               |
+| `wisp.proactive.tricks`     | Page tricks        | on       | Browser      | Selection offers, drop-to-ask, the secret word, end-of-page cheer, email confetti. |
 
 ### Daily limits
 

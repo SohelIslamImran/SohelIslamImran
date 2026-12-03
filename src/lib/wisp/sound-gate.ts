@@ -10,6 +10,9 @@ import type { WispMood } from "./protocol";
  *   - `ambient` sounds are reactions to touch and play (hover, petting, toss).
  *     They have per-kind cooldowns, a shared budget per half minute, and are
  *     skipped while Wisp is speaking so they never talk over it.
+ *   - `expression` blips voice a change of face. They are the quietest, share
+ *     one short cooldown, stay out of the ambient budget, and give way to any
+ *     sound that just played (the reaction that changed the face says enough).
  *
  * Nothing plays before the visitor opts in to sound (their first tap on Wisp);
  * that rule lives in the session, which owns the audio context.
@@ -42,7 +45,12 @@ export type SoundKind =
 	| "chirrup"
 	| "yay"
 	| "dizzy"
-	| "peekaboo";
+	| "peekaboo"
+	// Expression blips: the face changed.
+	| "brighten"
+	| "wonder"
+	| "droop"
+	| "eep";
 
 export const CUE_SOUNDS: ReadonlySet<SoundKind> = new Set([
 	"hello",
@@ -57,8 +65,9 @@ export const CUE_SOUNDS: ReadonlySet<SoundKind> = new Set([
 
 /** Milliseconds before the same ambient sound may play again. */
 export const SOUND_COOLDOWN_MS: Partial<Record<SoundKind, number>> = {
-	chirp: 6_000,
-	coo: 6_000,
+	// Hover sounds alternate, so a visitor who comes back after a breath is greeted again.
+	chirp: 2_500,
+	coo: 2_500,
 	boop: 700,
 	squeak: 1_500,
 	giggle: 1_600,
@@ -76,6 +85,16 @@ export const SOUND_COOLDOWN_MS: Partial<Record<SoundKind, number>> = {
 	peekaboo: 20_000,
 };
 
+export const EXPRESSION_SOUNDS: ReadonlySet<SoundKind> = new Set([
+	"brighten",
+	"wonder",
+	"droop",
+	"eep",
+]);
+/** Expression blips share this gap, and wait this long after any other sound. */
+export const EXPRESSION_GAP_MS = 1_400;
+export const EXPRESSION_QUIET_MS = 600;
+
 export const AMBIENT_BUDGET = { count: 8, windowMs: 30_000 } as const;
 /** No two sounds closer than this (they would blur into one). */
 export const MIN_GAP_MS = 90;
@@ -84,8 +103,15 @@ export class SoundGate {
 	#last = new Map<SoundKind, number>();
 	#lastAny = -Infinity;
 	#ambient: number[] = [];
+	#lastExpression = -Infinity;
 
 	allow(kind: SoundKind, now: number, speaking: boolean): boolean {
+		if (EXPRESSION_SOUNDS.has(kind)) {
+			if (speaking || now - this.#lastAny < EXPRESSION_QUIET_MS) return false;
+			if (now - this.#lastExpression < EXPRESSION_GAP_MS) return false;
+			this.#lastExpression = this.#lastAny = now;
+			return true;
+		}
 		if (now - this.#lastAny < MIN_GAP_MS) return false;
 		const cue = CUE_SOUNDS.has(kind);
 		if (!cue) {
@@ -123,7 +149,7 @@ export function pitchForMood(mood: WispMood | undefined): number {
 
 /** Life-engine reactions and the sounds that voice them (a choice keeps repeats fresh). */
 export const REACTION_SOUNDS = {
-	hover: ["chirp", "coo"],
+	hover: ["chirp", "coo", "boop"],
 	pet: ["giggle"],
 	purr: ["purr"],
 	grab: ["squeak"],
@@ -140,6 +166,12 @@ export const REACTION_SOUNDS = {
 	excited: ["yay"],
 	dizzy: ["dizzy"],
 	peek: ["peekaboo"],
+	theme: ["ooh"],
+	// Games and tricks the visitor starts.
+	tag: ["giggle", "whee"],
+	caught: ["yay", "giggle"],
+	sniff: ["ooh", "chirp"],
+	trick: ["whee"],
 } as const satisfies Record<string, readonly SoundKind[]>;
 
 export type LifeReaction = keyof typeof REACTION_SOUNDS;
@@ -152,4 +184,26 @@ export const MOOD_REACTIONS: ReadonlySet<LifeReaction> = new Set([
 	"excited",
 	"dizzy",
 	"peek",
+	"theme",
 ]);
+
+/** Wisp's faces: the moods it can be given, plus the two it finds by itself. */
+export type FaceName = WispMood | "bored" | "excited";
+
+/**
+ * The blip each new face makes: brightening faces rise, wondering ones lilt,
+ * drooping ones fall, startled ones squeak. A return to rest is silent.
+ */
+export const FACE_SOUNDS: Partial<Record<FaceName, SoundKind>> = {
+	happy: "brighten",
+	proud: "brighten",
+	laugh: "brighten",
+	excited: "brighten",
+	curious: "wonder",
+	thinking: "wonder",
+	surprised: "eep",
+	shy: "eep",
+	sad: "droop",
+	sleepy: "droop",
+	bored: "droop",
+};

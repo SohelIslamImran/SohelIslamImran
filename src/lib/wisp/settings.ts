@@ -99,6 +99,11 @@ export interface WispSettings {
 	features: {
 		/** Hands-free microphone conversation. Off: visitors type. */
 		voiceInput: boolean;
+		/**
+		 * Resting the mouse on Wisp for a moment opens its ears, for visitors who
+		 * tapped it on an earlier visit and allowed the microphone.
+		 */
+		lookToTalk: boolean;
 		/** Aura-2 studio voice (real words). Off: the fallback only (`voice.fallback`). */
 		studioVoice: boolean;
 		/** Opening pages and lighting up parts of them. */
@@ -146,8 +151,10 @@ export interface WispSettings {
 		roam: boolean;
 		/** Confetti and sparkle bursts. */
 		celebrations: boolean;
-		/** Games with the visitor: trails the pointer, peeks from an edge, waves when ignored. */
+		/** Games with the visitor: trails the pointer, peeks from an edge, waves when ignored, tag. */
 		playful: boolean;
+		/** A light tap of vibration on phones when Wisp is touched, tossed, or starts listening. */
+		haptics: boolean;
 	};
 	sounds: {
 		enabled: boolean;
@@ -159,6 +166,8 @@ export interface WispSettings {
 		petting: boolean;
 		/** Wisp voicing its own moods and games: a sigh, an "ooh", a welcome-back chirrup. */
 		moods: boolean;
+		/** A tiny blip each time its expression changes, shaped like the new face. */
+		expressions: boolean;
 	};
 	proactive: {
 		/** A silent hello on a first visit. */
@@ -171,6 +180,11 @@ export interface WispSettings {
 		offers: boolean;
 		/** Thoughts per visit. */
 		maxOffers: number;
+		/**
+		 * Page tricks: offers to explain selected text, answers about whatever it is
+		 * dropped on, and small surprises.
+		 */
+		tricks: boolean;
 	};
 	/** Private: daily Workers AI spending. Clamped to the free allocation. */
 	limits: {
@@ -183,7 +197,7 @@ export interface WispSettings {
 /** What the browser receives from `GET /api/wisp/config`. */
 export interface WispClientSettings {
 	enabled: boolean;
-	features: Pick<WispSettings["features"], "voiceInput">;
+	features: Pick<WispSettings["features"], "voiceInput" | "lookToTalk">;
 	hiddenOn: string[];
 	voice: Pick<WispSettings["voice"], "pitch" | "character" | "fallback" | "local" | "localSpeaker">;
 	appearance: WispSettings["appearance"];
@@ -201,7 +215,7 @@ export interface WispClientSettings {
 export const WISP_SETTING_RANGES = {
 	pitch: { min: 1, max: 1.25 },
 	volume: { min: 0, max: 100 },
-	introDelay: { min: 2, max: 30 },
+	introDelay: { min: 1, max: 30 },
 	maxOffers: { min: 0, max: 6 },
 	/** Workers Free includes 10,000 neurons a day; keep a margin for estimation error. */
 	dailyNeurons: { min: 500, max: 9_500 },
@@ -226,7 +240,13 @@ export const WISP_TEXT_LIMITS = {
 
 export const DEFAULT_WISP_SETTINGS: WispSettings = {
 	enabled: true,
-	features: { voiceInput: true, studioVoice: true, actions: true, themeControl: true },
+	features: {
+		voiceInput: true,
+		lookToTalk: true,
+		studioVoice: true,
+		actions: true,
+		themeControl: true,
+	},
 	hiddenOn: [],
 	personality: { tone: "playful", replyLength: "balanced", guidance: "" },
 	knowledge: { facts: [], answers: [], avoid: [] },
@@ -239,9 +259,23 @@ export const DEFAULT_WISP_SETTINGS: WispSettings = {
 		pitch: 1.12,
 	},
 	appearance: { color: "accent", size: "medium" },
-	motion: { energy: "lively", roam: true, celebrations: true, playful: true },
-	sounds: { enabled: true, volume: 45, hover: true, petting: true, moods: true },
-	proactive: { intro: true, introDelay: 4.5, introLines: [], offers: true, maxOffers: 3 },
+	motion: { energy: "lively", roam: true, celebrations: true, playful: true, haptics: true },
+	sounds: {
+		enabled: true,
+		volume: 45,
+		hover: true,
+		petting: true,
+		moods: true,
+		expressions: true,
+	},
+	proactive: {
+		intro: true,
+		introDelay: 2,
+		introLines: [],
+		offers: true,
+		maxOffers: 3,
+		tricks: true,
+	},
 	limits: { dailyNeurons: 9_000, studioNeurons: 3_500, visitorTurns: 30 },
 };
 
@@ -430,6 +464,12 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 				"wisp.features.studioVoice",
 				issues,
 			),
+			lookToTalk: bool(
+				features.lookToTalk,
+				d.features.lookToTalk,
+				"wisp.features.lookToTalk",
+				issues,
+			),
 			actions: bool(features.actions, d.features.actions, "wisp.features.actions", issues),
 			themeControl: bool(
 				features.themeControl,
@@ -507,6 +547,7 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 				issues,
 			),
 			playful: bool(motion.playful, d.motion.playful, "wisp.motion.playful", issues),
+			haptics: bool(motion.haptics, d.motion.haptics, "wisp.motion.haptics", issues),
 		},
 		sounds: {
 			enabled: bool(sounds.enabled, d.sounds.enabled, "wisp.sounds.enabled", issues),
@@ -514,6 +555,12 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 			hover: bool(sounds.hover, d.sounds.hover, "wisp.sounds.hover", issues),
 			petting: bool(sounds.petting, d.sounds.petting, "wisp.sounds.petting", issues),
 			moods: bool(sounds.moods, d.sounds.moods, "wisp.sounds.moods", issues),
+			expressions: bool(
+				sounds.expressions,
+				d.sounds.expressions,
+				"wisp.sounds.expressions",
+				issues,
+			),
 		},
 		proactive: {
 			intro: bool(proactive.intro, d.proactive.intro, "wisp.proactive.intro", issues),
@@ -532,6 +579,7 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 				issues,
 			).filter((line) => line.trim()),
 			offers: bool(proactive.offers, d.proactive.offers, "wisp.proactive.offers", issues),
+			tricks: bool(proactive.tricks, d.proactive.tricks, "wisp.proactive.tricks", issues),
 			maxOffers: Math.round(
 				number(
 					proactive.maxOffers,
@@ -571,7 +619,10 @@ export function publicWispSettings(settings: WispSettings): WispSettings {
 export function clientWispSettings(settings: WispSettings): WispClientSettings {
 	return {
 		enabled: settings.enabled,
-		features: { voiceInput: settings.features.voiceInput },
+		features: {
+			voiceInput: settings.features.voiceInput,
+			lookToTalk: settings.features.lookToTalk,
+		},
 		hiddenOn: settings.hiddenOn,
 		voice: {
 			pitch: settings.voice.pitch,

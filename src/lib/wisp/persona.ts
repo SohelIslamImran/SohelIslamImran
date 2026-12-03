@@ -27,6 +27,12 @@ export const RETURNING_INTRO_LINES = [
 	"Hi again! I'm right here if you want to chat.",
 ];
 
+/** Returning visitors who can look-to-talk: no tap needed any more. */
+export const LOOK_INTRO_LINES = [
+	"Hi again! Rest your cursor on me and just talk. I'm listening.",
+	"You're back! Hover over me for a second and ask me anything.",
+];
+
 /** Shown when the microphone opens. The first one explains what to do. */
 export const LISTEN_FIRST = "I'm all ears! Ask me anything about Sohel, or say “show me his work”.";
 export const LISTEN_AGAIN = ["I'm listening.", "Go on, I'm listening!", "Yes? I'm all ears."];
@@ -34,6 +40,8 @@ export const LISTEN_AGAIN = ["I'm listening.", "Go on, I'm listening!", "Yes? I'
 /** Lines for moments around the conversation. */
 export const MOMENTS = {
 	sleepyMic: "I'll rest my ears now. Tap me whenever you want to chat!",
+	/** Look-to-talk couldn't open the microphone without a tap in this browser. */
+	tapToTalk: "Tap me once and just talk. I'll listen!",
 	/** The visitor tapped to stop listening: offer the text box as the other way in. */
 	restedMic: "Ears resting. Tap me to talk again, or type to me here.",
 	micDenied: "I can't hear you without the microphone, but you can type to me right here!",

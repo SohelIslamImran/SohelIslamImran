@@ -42,6 +42,12 @@ describe("Wisp settings", () => {
 		// Play and mood sounds are on unless the owner switches them off.
 		expect(settings.motion.playful).toBe(true);
 		expect(settings.sounds.moods).toBe(true);
+		// So are expression sounds, haptics, look-to-talk, and page tricks; the hello comes quickly.
+		expect(settings.sounds.expressions).toBe(true);
+		expect(settings.motion.haptics).toBe(true);
+		expect(settings.features.lookToTalk).toBe(true);
+		expect(settings.proactive.tricks).toBe(true);
+		expect(settings.proactive.introDelay).toBe(2);
 	});
 
 	it("reads the play and mood-sound switches, and gives them to the browser", () => {
@@ -51,6 +57,20 @@ describe("Wisp settings", () => {
 		const client = clientWispSettings(settings);
 		expect(client.motion.playful).toBe(false);
 		expect(client.sounds.moods).toBe(false);
+	});
+
+	it("reads the feel switches and gives the browser only what it renders with", () => {
+		const settings = readWispSettings({
+			features: { lookToTalk: false },
+			motion: { haptics: false },
+			sounds: { expressions: false },
+			proactive: { tricks: false },
+		});
+		const client = clientWispSettings(settings);
+		expect(client.features).toEqual({ voiceInput: true, lookToTalk: false });
+		expect(client.motion.haptics).toBe(false);
+		expect(client.sounds.expressions).toBe(false);
+		expect(client.proactive.tricks).toBe(false);
 	});
 
 	it("clamps every number and reports what was out of range", () => {

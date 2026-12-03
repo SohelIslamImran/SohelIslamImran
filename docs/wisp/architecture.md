@@ -18,7 +18,8 @@ src/lib/wisp/            pure, tested logic shared by client and server
   wav.ts                 16 kHz PCM16 WAV encoding for one utterance
   spatial.ts             perch scoring
   motion.ts              springs, noise, blink/saccade scheduling
-  play.ts                when Wisp plays (meander, doodle, sigh, follow, peek, beckon), where to be, circle detection
+  play.ts                when Wisp plays (meander, doodle, sigh, follow, peek, beckon, tag), where to be, circle and chase detection
+  tricks.ts              page-trick rules and lines: selection thought, drop question, secret word, page end
   persona.ts             authored lines: intro, listening, moments
   offers.ts              silent section offers (own chunk, fetched 6 s after Wisp appears when offers are on)
   local-voice-policy.ts  which devices fetch the on-device voice; manifest reader
@@ -28,7 +29,10 @@ src/components/wisp/     browser only, lazy-loaded after the page is idle
   controller.ts          WispController: owns session, director, life; page wiring, intro, offers, thoughts
   session.ts             the conversation: phases, turns, playback, fallbacks, sound opt-in
   link.ts                HTTP turn client and the pass from the bot check
-  turnstile.ts           lazy Turnstile loader (invisible widget)
+  turnstile.ts           Turnstile loader (invisible widget; own chunk, fetched when the pointer reaches Wisp or on the first pass)
+  ears.ts                the voice detector and WAV encoder (own chunk, prefetched when the pointer reaches Wisp, awaited on the first listen)
+  haptics.ts             short vibrations on phones (Vibration API; iOS switch tick, best effort)
+  tricks.ts              page-trick wiring: selection, drop target outline, secret word, page end, email (own chunk, 5 s after Wisp appears)
   audio.ts               one AudioContext: mic worklet capture, studio PCM scheduler
   sounds.ts              the synthesised sound palette
   voice-chain.ts         studio-voice shaping (creature / natural), shared with the CMS preview
@@ -58,17 +62,20 @@ src/components/cms/sections/wisp-preview-audio.ts   CMS voice sample and sound b
 ## Loading
 
 `Wisp.tsx` is mounted in the root layout. After the page is idle
-(`requestIdleCallback`, 3 s timeout) it fetches `/api/wisp/config`. Only if
+(`requestIdleCallback`, 1.5 s timeout) it fetches `/api/wisp/config`. Only if
 Wisp is enabled and the current path is not hidden does it import the
-`WispCompanion` chunk (about 93 kB, 34 kB gzipped, plus 10 kB of CSS). The
-on-device voice, offline notes, and section offers are separate small chunks
-fetched only when needed. A
+`WispCompanion` chunk (about 35 kB gzipped, plus 10 kB of CSS). The
+on-device voice, offline notes, section offers, page tricks, the voice
+detector, and the Turnstile loader are separate small chunks fetched only when
+needed. A
 disabled or hidden Wisp costs one small cached request and nothing else. If
 the settings can't be read (the request fails, or the Worker can't read the
 published content), Wisp stays hidden, so the owner's off switch always holds.
 Wisp never loads on the CMS host.
 
-The loader waits for the `load` event plus 1.2 s before asking for idle time,
+The loader waits for the `load` event plus 0.4 s before asking for idle time
+(Wisp is usually on screen about a second after `load` on a desktop, and its
+hello follows 2 s later),
 and the only Wisp code in the entry bundle is that loader (about 1 kB); the
 settings reader ships with the content validator anyway. Page scrolls Wisp
 starts (to show something) are its own eased glide, scaled by distance
@@ -116,7 +123,7 @@ getWispPublication(env)  (memoised per published revision)   toPublicPortfolioCo
   ├─ turn.server: enabled, features, tone, length, guidance,     strips guidance, knowledge,
   │  knowledge, speaker, limits                                  limits (SSR-safe)
   └─ settings.server → GET /api/wisp/config (public, max-age=60)
-        enabled, features.voiceInput, hiddenOn, voice.pitch,
+        enabled, features.voiceInput/lookToTalk, hiddenOn, voice.pitch,
         appearance, motion, sounds, proactive
               │
               ▼

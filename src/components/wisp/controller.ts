@@ -1,10 +1,20 @@
 import type * as Offers from "../../lib/wisp/offers";
-import { INTRO_LINES, RETURNING_INTRO_LINES, TYPING_INTRO_LINES } from "../../lib/wisp/persona";
+import {
+	INTRO_LINES,
+	LOOK_INTRO_LINES,
+	MOMENTS,
+	RETURNING_INTRO_LINES,
+	TYPING_INTRO_LINES,
+} from "../../lib/wisp/persona";
 import type { WispContext } from "../../lib/wisp/protocol";
 import type { WispClientSettings } from "../../lib/wisp/settings";
+import type { LifeReaction } from "../../lib/wisp/sound-gate";
+import type { Point } from "../../lib/wisp/spatial";
 import { WispDirector } from "./director";
+import { buzz, disposeHaptics, type Haptic } from "./haptics";
 import { WispLife, type LifeElements } from "./life";
-import { WispSession } from "./session";
+import { WispSession, type WispPhase } from "./session";
+import type * as Tricks from "./tricks";
 
 /**
  * Everything the companion does that isn't rendering: it owns the session,
@@ -16,7 +26,24 @@ import { WispSession } from "./session";
 const OFFER_GAP_S = 45;
 /** Offer lines load lazily, a little before Wisp's first calm moment (at 9 s) can ask for one. */
 const OFFERS_LOAD_MS = 6000;
+/** Page tricks load a little after Wisp settles in. */
+const TRICKS_LOAD_MS = 5000;
 const IDLE_CLOSE_MS = 22_000;
+/** Look-to-talk: how long the pointer rests on Wisp, and the pause before trying again. */
+const LOOK_DWELL_MS = 1000;
+const LOOK_RETRY_MS = 15_000;
+
+/** The reactions a finger can feel. */
+const HAPTICS: Partial<Record<LifeReaction, Haptic>> = {
+	grab: "grab",
+	throw: "toss",
+	land: "land",
+	pet: "pet",
+	purr: "pet",
+	celebrate: "cheer",
+	caught: "cheer",
+	sniff: "tap",
+};
 const TARGET_NAME = /^[a-z0-9:-]{1,80}$/i;
 
 export interface Thought {
@@ -88,6 +115,13 @@ export class WispController {
 	#thoughtListeners = new Set<() => void>();
 	#thoughtTimer = 0;
 	#thoughtScrolls = 0;
+	#tricks: typeof Tricks | null = null;
+	#stopTricks: (() => void) | undefined;
+	#micGranted = false;
+	#phase: WispPhase = "closed";
+	#lookTimer = 0;
+	#lookTried = -Infinity;
+	#tapHinted = false;
 
 	constructor(settings: WispClientSettings, path: string) {
 		this.#settings = settings;
@@ -184,14 +218,25 @@ export class WispController {
 				mood: () => this.session.getSnapshot().mood,
 				outputLevel: () => this.session.outputLevel,
 				inputLevel: () => this.session.inputLevel,
-				onReact: (reaction) => this.session.react(reaction),
+				onReact: (reaction) => {
+					this.session.react(reaction);
+					const haptic = HAPTICS[reaction];
+					if (haptic) this.#buzz(haptic);
+				},
+				onFace: (face) => this.session.express(face),
 				onLongPress: () => this.hide(),
 				onOfferMoment: (section) => this.#offer(section),
+				onCarry: (point) => this.#onCarry(point),
+				onDrop: (point) => this.#onDrop(point),
 			},
 			this.#settings,
 		);
 		this.#life = life;
 		elements.root.dataset.ready = "true";
+		// Development aid (stripped from production): the session, for sound and phase checks.
+		if (import.meta.env.DEV) {
+			(window as unknown as { __wispSession?: WispSession }).__wispSession = this.session;
+		}
 
 		const unsubscribe = this.session.subscribe(this.#onSnapshot);
 		window.addEventListener("scroll", this.#onScroll, { passive: true });
@@ -201,6 +246,11 @@ export class WispController {
 		const stopPermission = this.#watchMicrophone();
 		const introTimer = this.#scheduleIntro();
 		const offersTimer = window.setTimeout(() => this.#loadOffers(), OFFERS_LOAD_MS);
+		const tricksTimer = window.setTimeout(() => this.#loadTricks(), TRICKS_LOAD_MS);
+		const button = elements.button;
+		button.addEventListener("pointerenter", this.#onLookStart);
+		button.addEventListener("pointerleave", this.#onLookEnd);
+		button.addEventListener("pointerdown", this.#onLookEnd);
 
 		return () => {
 			unsubscribe();
@@ -211,6 +261,13 @@ export class WispController {
 			stopPermission();
 			window.clearTimeout(introTimer);
 			window.clearTimeout(offersTimer);
+			window.clearTimeout(tricksTimer);
+			button.removeEventListener("pointerenter", this.#onLookStart);
+			button.removeEventListener("pointerleave", this.#onLookEnd);
+			button.removeEventListener("pointerdown", this.#onLookEnd);
+			this.#onLookEnd();
+			this.#stopTricks?.();
+			this.#stopTricks = undefined;
 			window.clearTimeout(this.#idleTimer);
 			window.clearTimeout(this.#pageTimer);
 			window.clearTimeout(this.#thoughtTimer);
@@ -222,6 +279,7 @@ export class WispController {
 	dispose() {
 		this.session.dispose();
 		this.director.dispose();
+		disposeHaptics();
 	}
 
 	// ── Visitor actions ────────────────────────────────────────────────────
@@ -229,6 +287,8 @@ export class WispController {
 	/** A tap on Wisp: talk, interrupt, or rest the microphone, depending on the moment. */
 	tap() {
 		if (this.#life?.consumeClickSuppression()) return;
+		this.#onLookEnd();
+		this.#buzz("tap", true);
 		this.#setThought(null);
 		const phase = this.session.getSnapshot().phase;
 		if (phase === "speaking" || phase === "thinking") {
@@ -307,6 +367,14 @@ export class WispController {
 
 	#onSnapshot = () => {
 		const { phase, typing, captionId } = this.session.getSnapshot();
+		if (phase !== this.#phase) {
+			// The ears opened: remember the opt-in (it unlocks look-to-talk on later visits).
+			if (phase === "listening" && this.#phase !== "hearing") {
+				writeStored("wisp:voice", "1");
+				this.#buzz("listen");
+			}
+			this.#phase = phase;
+		}
 		// "Bye!" hides Wisp once it has finished saying goodbye.
 		const busy = phase === "thinking" || phase === "speaking";
 		if (this.#wasBusy && !busy && this.#hideAfterReply) {
@@ -365,8 +433,12 @@ export class WispController {
 			.then((result) => {
 				if (stopped) return;
 				status = result;
-				this.session.setMicPermission(result.state);
-				result.onchange = () => this.session.setMicPermission(result.state);
+				const read = () => {
+					this.#micGranted = result.state === "granted";
+					this.session.setMicPermission(result.state);
+				};
+				read();
+				result.onchange = read;
 			})
 			.catch(() => {});
 		return () => {
@@ -391,7 +463,9 @@ export class WispController {
 			const lines = introLines.length
 				? introLines
 				: returning
-					? RETURNING_INTRO_LINES
+					? this.#canLook()
+						? LOOK_INTRO_LINES
+						: RETURNING_INTRO_LINES
 					: typingOnly
 						? TYPING_INTRO_LINES
 						: INTRO_LINES;
@@ -399,6 +473,107 @@ export class WispController {
 			this.#life?.greet();
 			this.director.sparkle();
 		}, introDelay * 1000);
+	}
+
+	#buzz(kind: Haptic, inTap = false) {
+		if (this.#settings.motion.haptics && this.#life?.touch) buzz(kind, inTap);
+	}
+
+	#owns(node: Node): boolean {
+		const element = node instanceof Element ? node : node.parentElement;
+		return (
+			!!this.#el?.root.contains(node) ||
+			!!this.#el?.bubble()?.contains(node) ||
+			!!element?.closest(".wisp-thought")
+		);
+	}
+
+	// ── Look-to-talk ───────────────────────────────────────────────────────
+
+	/**
+	 * Whether resting on Wisp may open its ears: the CMS allows it, the browser
+	 * already granted the microphone, and this visitor opted in with a tap on an
+	 * earlier visit (the ears opened then). Keyboard focus never counts: a screen
+	 * reader resting on Wisp to read its label must not open a microphone.
+	 */
+	#canLook(): boolean {
+		const { features, resting } = this.#settings;
+		return (
+			features.voiceInput &&
+			features.lookToTalk &&
+			!resting &&
+			this.#micGranted &&
+			this.session.getSnapshot().canUseMic &&
+			readStored("wisp:voice") === "1"
+		);
+	}
+
+	#onLookStart = (event: PointerEvent) => {
+		if (event.pointerType !== "mouse" || this.session.getSnapshot().phase !== "closed") return;
+		if (!this.#canLook() || performance.now() - this.#lookTried < LOOK_RETRY_MS) return;
+		window.clearTimeout(this.#lookTimer);
+		this.#life?.anticipate(true);
+		this.#lookTimer = window.setTimeout(() => {
+			this.#life?.anticipate(false);
+			this.#lookTried = performance.now();
+			this.#setThought(null);
+			void this.session.listenByLook().then((listening) => {
+				if (listening || this.#tapHinted || this.session.getSnapshot().phase !== "closed") return;
+				// The browser wants a tap before sound: say so, once.
+				this.#tapHinted = true;
+				this.#setThought({ line: MOMENTS.tapToTalk });
+			});
+		}, LOOK_DWELL_MS);
+	};
+
+	#onLookEnd = () => {
+		window.clearTimeout(this.#lookTimer);
+		this.#life?.anticipate(false);
+	};
+
+	// ── Tricks ─────────────────────────────────────────────────────────────
+
+	#loadTricks() {
+		if (!this.#settings.proactive.tricks || this.#tricks) return;
+		import("./tricks").then(
+			(tricks) => {
+				if (!this.#life || this.#tricks) return;
+				this.#tricks = tricks;
+				this.#stopTricks = tricks.startTricks({
+					life: () => this.#life,
+					closed: () => this.session.getSnapshot().phase === "closed",
+					owns: (node) => this.#owns(node),
+					think: (thought) => this.#setThought(thought),
+					celebrate: () => this.director.run([{ kind: "celebrate" }]),
+					sparkle: () => this.director.sparkle(),
+				});
+			},
+			// Offline or a new deploy: no tricks this visit.
+			() => {},
+		);
+	}
+
+	/** Carried over the page: outline what a drop would ask about. */
+	#onCarry(point: Point | null) {
+		const tricks = this.#tricks;
+		if (!tricks) return;
+		tricks.markDrop(
+			point ? (tricks.dropTarget(point, (node) => this.#owns(node))?.element ?? null) : null,
+		);
+	}
+
+	/** Set down on something: ask about it (the drop is a touch on Wisp, so it may answer aloud). */
+	#onDrop(point: Point): boolean {
+		const tricks = this.#tricks;
+		if (!tricks) return false;
+		tricks.markDrop(null);
+		const target = tricks.dropTarget(point, (node) => this.#owns(node));
+		if (!target) return false;
+		this.#setThought(null);
+		writeStored("wisp:met", "1");
+		this.director.cancel();
+		void this.session.ask(target.question, { voice: true });
+		return true;
 	}
 
 	#loadOffers() {
