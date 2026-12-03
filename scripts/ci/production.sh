@@ -24,6 +24,15 @@ until curl --fail --silent "$PREVIEW_URL" > /dev/null; do
   sleep 0.1
 done
 status=0
-bun run test:pwa || status=1
-bun run perf "$@" || status=1
+if [[ "${1:-}" == "--smoke" ]]; then
+  # Each check owns its browser and contexts. Only the preview is shared.
+  bun run test:pwa &
+  pwa=$!
+  bun run perf "$@" || status=1
+  wait "$pwa" || status=1
+else
+  # Keep the browser idle during performance measurements.
+  bun run test:pwa || status=1
+  bun run perf "$@" || status=1
+fi
 exit "$status"
