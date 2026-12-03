@@ -48,7 +48,12 @@ export default defineConfig({
 		react(),
 		reactCompiler(),
 		renderer === "redact" && redact({ environments: ["client"] }),
-		cloudflare({ viteEnvironment: { name: "ssr" } }),
+		cloudflare({
+			viteEnvironment: { name: "ssr" },
+			// Workers AI (Wisp) only runs remotely and needs a Cloudflare login. CI has none, so its
+			// previews run fully local; Wisp then answers from its notes.
+			remoteBindings: !process.env.CI,
+		}),
 		tailwindcss(),
 	],
 	resolve: {
