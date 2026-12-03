@@ -46,12 +46,13 @@ import { TurnClient, type TurnBody, type TurnOutcome } from "./link";
  * that request is cancelled, and if they have finished, the reply is already
  * on its way.
  *
- * Ears: once a capable device has fetched them (after the first tap that opens
- * the microphone), the on-device ears (`local-ears.ts`) turn each utterance
- * into words, and only the words are sent. Otherwise the server listens
- * (Workers AI, or its backup ears once that is spent). On a day neither can,
- * the browser's own speech recognition listens where it exists
- * (`browser-ears.ts`), and Wisp says whose service hears the visitor.
+ * Ears: the server listens first (Whisper large-v3 on Workers AI, or its backup
+ * ears once that is spent): it hears accents and names best. On a day it
+ * can't, a capable device fetches its own ears (`local-ears.ts`), turns each
+ * utterance into words itself, and only the words are sent; an utterance the
+ * server turned away is heard again there. Without those, the browser's own
+ * speech recognition listens where it exists (`browser-ears.ts`). Wisp always
+ * says whose service hears the visitor.
  *
  * While Wisp talks, nothing is sent unless the detector hears the visitor
  * clearly over Wisp's own voice (barge-in), so Wisp never answers itself.
@@ -129,13 +130,15 @@ interface Reply {
 	abort: AbortController;
 	/** What the visitor typed (for the offline notes if the AI can't answer). */
 	question?: string;
+	/** What the visitor said, kept so the device can hear it if the server can't today. */
+	frames?: Float32Array[];
 	/** A thoughtful "hmm" if the first sentence is slow to arrive. */
 	hmm?: ReturnType<typeof setTimeout>;
 	/** The on-device voice fell behind real time during this reply. */
 	slowLocal?: boolean;
 }
 
-const PREROLL_FRAMES = 20; // 400 ms before the detector was sure, so first words aren't lost
+const PREROLL_FRAMES = 30; // 600 ms before the detector was sure, so first words aren't lost
 const KEEP_SILENCE_MS = 200; // trailing silence kept on an utterance
 const DEAF_AFTER_SPEECH_MS = 280; // the room's echo of Wisp's last word
 const LISTEN_TIMEOUT_MS = 40_000;
@@ -509,8 +512,8 @@ export class WispSession {
 			this.#audio?.stopMic();
 			return;
 		}
-		// The device's own ears download in the background; until they're ready, the server listens.
-		void this.#loadLocalEars();
+		// On a day the server can't listen, the device's own ears download in the background.
+		if (!this.#serverListens()) void this.#loadLocalEars();
 		this.#startListening(true);
 	}
 
@@ -679,7 +682,7 @@ export class WispSession {
 		this.#vad.reset();
 		this.#preroll = [];
 		this.#utterance = undefined;
-		const heardBy = this.#localEars?.ready || !this.#serverListens() ? "device" : "server";
+		const heardBy = this.#serverListens() ? "server" : "device";
 		this.#announceListening(withChirp, heardBy);
 	}
 
@@ -764,7 +767,11 @@ export class WispSession {
 				: this.#device?.speaking
 					? DEVICE_VOICE_DB
 					: -120;
-			if (vad.process(frame, playbackDb, true)?.type === "barge-in") {
+			const event = vad.process(frame, playbackDb, true);
+			// Maybe someone talking over Wisp: it lowers its voice while the detector makes sure.
+			if (event?.type === "duck" || event?.type === "unduck") {
+				this.#audio?.duck(event.type === "duck");
+			} else if (event?.type === "barge-in") {
 				// The visitor is talking over Wisp: stop at once and let them be heard,
 				// starting from a moment before the detector was sure.
 				this.#bargedIn = true;
@@ -789,9 +796,9 @@ export class WispSession {
 				// device hears on its own (it only needs the finished utterance).
 				const active = this.#reply;
 				if (active && active.committed && !active.finished) return;
-				if (this.#localEars?.ready || !this.#serverListens()) return;
+				if (!this.#serverListens()) return;
 				const frames = this.#takeFrames(event.silentMs, false);
-				if (frames) this.#startTurn({ audio: this.#wav(frames) }, false);
+				if (frames) this.#startTurn({ audio: this.#wav(frames) }, false, undefined, frames);
 				return;
 			}
 			case "resume": {
@@ -851,10 +858,10 @@ export class WispSession {
 		return ears.toBase64(ears.encodeWav(frames));
 	}
 
-	/** A finished utterance: words from the device's own ears when it has them, else audio for the server. */
+	/** A finished utterance: audio for the server's ears, or words from the device's own on a day it can't. */
 	#sendUtterance(frames: Float32Array[]) {
-		if (this.#localEars?.ready) void this.#hearOnDevice(frames);
-		else if (this.#serverListens()) this.#startTurn({ audio: this.#wav(frames) }, true);
+		if (this.#serverListens())
+			this.#startTurn({ audio: this.#wav(frames) }, true, undefined, frames);
 		// On a day only the device can listen, its ears may still be on their way.
 		else if (this.#micCanHear()) void this.#hearOnDevice(frames);
 		else this.#noEars();
@@ -910,7 +917,12 @@ export class WispSession {
 
 	// ── Turns ──────────────────────────────────────────────────────────────
 
-	#startTurn(input: { text?: string; audio?: string }, committed: boolean, question?: string) {
+	#startTurn(
+		input: { text?: string; audio?: string },
+		committed: boolean,
+		question?: string,
+		frames?: Float32Array[],
+	) {
 		this.#dropReply();
 		// The browser's ears never listen while Wisp answers: they would hear Wisp.
 		this.#browserEars?.stop();
@@ -926,6 +938,7 @@ export class WispSession {
 			held: [],
 			abort: new AbortController(),
 			question,
+			frames,
 		};
 		this.#reply = reply;
 		// A typed question is already the last history item: don't send it twice.
@@ -1048,7 +1061,7 @@ export class WispSession {
 	}
 
 	#onError(reply: Reply, code: WispErrorCode) {
-		const question = reply.question;
+		const { question, frames } = reply;
 		this.#dropReply();
 		if (code === "no_speech") {
 			// Breath, a cough, or Wisp's own echo: keep listening quietly.
@@ -1071,8 +1084,13 @@ export class WispSession {
 			return;
 		}
 		if (code === "budget" || code === "visitor_limit") {
-			// A spoken turn on a day without AI: rest the microphone and switch to typing.
 			this.#goOffline(code);
+			// The server can't listen any more today: the device hears what was just said.
+			if (frames && this.#listening && !this.#serverListens()) {
+				void this.#hearOnDevice(frames);
+				return;
+			}
+			// A spoken turn on a day without AI: rest the microphone and switch to typing.
 			if (question) {
 				this.#answerOffline(question);
 				return;
@@ -1100,10 +1118,16 @@ export class WispSession {
 	/** The day's allowance is spent: no more listening today, typed questions get notes. */
 	#goOffline(reason: "budget" | "visitor_limit") {
 		this.#offline = reason;
-		const stillHears =
-			reason === "budget" &&
-			(this.#snapshot.heardBy === "browser" || !!this.#localEars?.ready || this.#serverListens());
-		if (stillHears) return;
+		if (reason === "budget") {
+			if (this.#serverListens() || this.#snapshot.heardBy === "browser") return;
+			if (this.#listening && this.#micCanHear()) {
+				// Mid-conversation: the device's own ears take over (fetched now if need be).
+				void this.#loadLocalEars();
+				this.#set({ heardBy: "device" });
+				return;
+			}
+			if (this.#localEars?.ready) return;
+		}
 		if (this.#listening) {
 			// The microphone closes under the visitor: say why once this answer is over.
 			this.#stopListening();

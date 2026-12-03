@@ -105,9 +105,10 @@ export interface WispSettings {
 		 */
 		lookToTalk: boolean;
 		/**
-		 * Listening on the visitor's own device (Moonshine, open source, ~28 MB
-		 * once after the first tap): speech becomes text there, so audio never
-		 * leaves the device and costs no AI. Off: Whisper on the server.
+		 * Listening on the visitor's own device on days the server can't
+		 * (Moonshine Base, open source, ~47 MB once): speech becomes text there,
+		 * so audio never leaves the device and costs no AI. Otherwise Whisper on
+		 * the server listens, which hears accents better. Off: never fetched.
 		 */
 		deviceEars: boolean;
 		/**

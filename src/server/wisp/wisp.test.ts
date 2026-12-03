@@ -877,6 +877,10 @@ describe("POST /api/wisp/turn", () => {
 		expect(ears.auth).toBe("Bearer groq-test-key");
 		expect((ears.body as FormData).get("model")).toBe(WISP_BACKUP_EARS.model);
 		expect((ears.body as FormData).get("file")).toBeInstanceOf(Blob);
+		// The full large-v3, told how the site's names are spelled.
+		expect(WISP_BACKUP_EARS.model).toBe("whisper-large-v3");
+		expect((ears.body as FormData).get("prompt")).toContain("Sohel");
+		expect((ears.body as FormData).get("temperature")).toBe("0");
 		// The turn counts toward the visitor's share; the free backups cost no neurons.
 		const site = fakeDb(env).site()!;
 		expect(site.turns).toBe(1);

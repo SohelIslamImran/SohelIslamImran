@@ -28,11 +28,11 @@ status (today's site-wide AI allowance is spent), not a setting, and
 
 ### Listening and backups
 
-| Path                         | Label                      | Default | Who reads it | Effect                                                                                                                                                   |
-| ---------------------------- | -------------------------- | ------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `wisp.features.deviceEars`   | Listen on the device       | on      | Browser      | Capable devices fetch Moonshine (~21 MB, once, after the first tap that opens the microphone) and turn speech into words themselves. Off: never fetched. |
-| `wisp.features.browserEars`  | Browser speech recognition | on      | Browser      | On a day nothing else can listen, the browser's own recognition does (its maker's service may hear the audio; Wisp says so). Off: typing instead.        |
-| `wisp.features.backupBrains` | Backup brains              | on      | Worker       | Once Workers AI is spent: Gemma on Google AI Studio, then Groq, answer (and Groq's Whisper listens). Each needs its key as a Worker secret. Off: notes.  |
+| Path                         | Label                      | Default | Who reads it | Effect                                                                                                                                                                                                                                           |
+| ---------------------------- | -------------------------- | ------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `wisp.features.deviceEars`   | Listen on the device       | on      | Browser      | On a day the server can't listen, capable devices fetch Moonshine Base (~47 MB, once, when the microphone opens) and turn speech into words themselves. Other days the server's Whisper listens first (better with accents). Off: never fetched. |
+| `wisp.features.browserEars`  | Browser speech recognition | on      | Browser      | On a day nothing else can listen, the browser's own recognition does (its maker's service may hear the audio; Wisp says so). Off: typing instead.                                                                                                |
+| `wisp.features.backupBrains` | Backup brains              | on      | Worker       | Once Workers AI is spent: Gemma on Google AI Studio, then Groq, answer (and Groq's Whisper large-v3 listens). Each needs its key as a Worker secret. Off: notes.                                                                                 |
 
 ### Personality and knowledge
 

@@ -1,8 +1,8 @@
 import type * as Ort from "onnxruntime-web";
-import { MOONSHINE, detokenize, maxTokensFor } from "../../lib/wisp/moonshine";
+import { MOONSHINE, detokenize, maxTokensFor, type MoonshineShape } from "../../lib/wisp/moonshine";
 
 /**
- * Moonshine Tiny in a worker: an encoder over the utterance, then greedy
+ * Moonshine in a worker: an encoder over the utterance, then greedy
  * decoding with the merged decoder and its key/value cache. Model files come
  * from Cache Storage (filled by `local-ears.ts`), the runtime from Wisp's own
  * copy of ONNX Runtime Web, so nothing here reaches the network. Audio and
@@ -14,6 +14,7 @@ export type EarsRequest =
 			type: "load";
 			ortBase: string;
 			cacheName: string;
+			model: MoonshineShape;
 			urls: { encoder: string; decoder: string; vocab: string };
 	  }
 	| { type: "hear"; id: number; samples: Float32Array };
@@ -32,6 +33,7 @@ let ort: typeof Ort | undefined;
 let encoder: Ort.InferenceSession | undefined;
 let decoder: Ort.InferenceSession | undefined;
 let vocab: string[] = [];
+let shape: MoonshineShape | undefined;
 /** One utterance at a time: ONNX sessions don't run concurrently. */
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -55,13 +57,15 @@ async function load(request: Extract<EarsRequest, { type: "load" }>) {
 	encoder = await runtime.InferenceSession.create(encoderBytes, options);
 	decoder = await runtime.InferenceSession.create(decoderBytes, options);
 	vocab = JSON.parse(new TextDecoder().decode(vocabBytes)) as string[];
+	shape = request.model;
 	ort = runtime;
 }
 
 async function hear(samples: Float32Array): Promise<string | null> {
-	if (!ort || !encoder || !decoder) return null;
+	if (!ort || !encoder || !decoder || !shape) return null;
 	const { Tensor } = ort;
-	const { layers, heads, headDim, bos, eos } = MOONSHINE;
+	const { layers, heads, headDim } = shape;
+	const { bos, eos } = MOONSHINE;
 	const encoded = await encoder.run({
 		input_values: new Tensor("float32", samples, [1, samples.length]),
 	});

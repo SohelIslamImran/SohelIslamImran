@@ -39,11 +39,15 @@ export const WISP_BACKUP_BRAINS = [
 	},
 ] as const;
 
-/** Groq's free Whisper: backup ears for devices that can't listen on their own. */
+/**
+ * Groq's free Whisper: the backup ears once Workers AI is spent. The full
+ * large-v3 (10.3% word errors on Groq's benchmark, against turbo's 12%): it
+ * hears accents better, with the same free limits and little extra latency.
+ */
 export const WISP_BACKUP_EARS = {
 	key: "GROQ_API_KEY",
 	url: "https://api.groq.com/openai/v1/audio/transcriptions",
-	model: "whisper-large-v3-turbo",
+	model: "whisper-large-v3",
 } as const;
 
 export const WISP_GENERATION = {

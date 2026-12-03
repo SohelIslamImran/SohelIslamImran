@@ -14,7 +14,7 @@ src/lib/wisp/            pure, tested logic shared by client and server
   markup.ts              sentence splitting, mood and action cues, echo and noise filters
   fallback.ts            browser offline notes when the server can't be reached (own chunk, fetched with the first question)
   palette.ts             mood colours derived from the site accent
-  vad.ts                 voice detector: turn start, eager pause, end, barge-in
+  vad.ts                 voice detector: pitch check, near/far voices, turn start, eager pause, end, duck and barge-in
   wav.ts                 16 kHz PCM16 WAV encoding for one utterance
   spatial.ts             perch scoring
   motion.ts              springs, noise, blink/saccade scheduling
@@ -40,8 +40,8 @@ src/components/wisp/     browser only, lazy-loaded after the page is idle (excep
   voice-chain.ts         studio-voice shaping (creature / natural), shared with the CMS preview
   device-voice.ts        the browser's speech synthesis (default fallback voice)
   local-voice.ts         on-device voice: background download, cache, Pocket TTS worker, speed test
-  local-ears.ts          on-device ears: background download, cache, Moonshine worker (own chunk, after the first listen)
-  local-ears.worker.ts   Moonshine Tiny on ONNX Runtime Web: encoder, then greedy decoding
+  local-ears.ts          on-device ears: background download, cache, Moonshine worker (own chunk, on a day the server can't listen)
+  local-ears.worker.ts   Moonshine Base on ONNX Runtime Web: encoder, then greedy decoding
   asset-cache.ts         shared by both: device traits, low-priority part downloads into Cache Storage
   browser-ears.ts        the browser's speech recognition, the last-resort ears (own chunk)
   director.ts            actions: navigate, spotlight + orbit, theme/accent, confetti
@@ -160,36 +160,42 @@ behave the same. Escape, barge-in, or a new turn stops it at once.
 
 ### The on-device ears
 
-The same script also prepares Moonshine Tiny (Useful Sensors, MIT; ONNX export
-`onnx-community/moonshine-tiny-ONNX`, pinned revision and SHA-256) under its
-own folder and `ears.json`: the quantised encoder and merged decoder, and the
-tokenizer reduced to its token list (`vocab.json`), 21 MB gzipped. Either part
-can fail without the other.
+The same script also prepares Moonshine Base (Useful Sensors, MIT; ONNX export
+`onnx-community/moonshine-base-ONNX`, pinned revision and SHA-256) under its
+own folder and `ears.json`: the quantised encoder and merged decoder, the
+tokenizer reduced to its token list (`vocab.json`), and the decoder's shape
+(layers, heads, head size), 47 MB gzipped. Either part can fail without the
+other. Base replaced Tiny (21 MB) because Tiny misheard accented English:
+on the same Indian-English question Base got "Dhaka", "Cloudflare", and
+"Expo and React Native" right where Tiny heard "club where" and "exponent".
 
-After the first tap that opens the microphone, `local-ears.ts` checks the
-device (`moonshine.ts`: secure context, no Save-Data, a 4G-class connection,
-2 GB of memory where the browser says, ~80 MB of free storage), fetches the
-parts at low priority into Cache Storage (`wisp-ears-<version>`), and starts
-`local-ears.worker.ts`, which loads ONNX Runtime Web from Wisp's own copy.
-From then on each finished utterance is transcribed on the device (about
-0.3 s for four seconds of speech on a laptop), Sohel's and Wisp's names are
-put right (`fixNames`), noise and Wisp's own echo are dropped, and only the
-words are sent, as a typed turn would be. Eager turns are skipped (the device
-only needs the finished utterance). A device that takes longer than 1.5× the
-speech is remembered for 30 days and goes back to the server's ears.
+When the microphone opens on a day the server can't listen, `local-ears.ts`
+checks the device (`moonshine.ts`: secure context, no Save-Data, a 4G-class
+connection, 4 GB of memory where the browser says, ~160 MB of free storage),
+fetches the parts at low priority into Cache Storage (`wisp-ears-<version>`),
+and starts `local-ears.worker.ts`, which loads ONNX Runtime Web from Wisp's
+own copy. From then on each finished utterance is transcribed on the device
+(about 0.45 s for five seconds of speech on a laptop), Sohel's, Wisp's, and
+the tools' names are put right (`fixNames`), noise and Wisp's own echo are
+dropped, and only the words are sent, as a typed turn would be. Eager turns
+are skipped (the device only needs the finished utterance). A device that
+takes longer than 1.5× the speech is remembered for 30 days and is not used.
 
-Which ears hear an utterance:
+Which ears hear an utterance (accuracy first, then privacy):
 
-1. The device's own, once ready.
-2. Otherwise the server: Whisper on Workers AI, or, once the day's allowance is
-   spent, Groq's free Whisper (`backupEars` in the config response says so).
-3. On a day neither can, the device's ears if they are on their way (Wisp waits
-   for them) or were loaded on an earlier visit.
-4. Otherwise the browser's speech recognition (`browser-ears.ts`, Chrome, Edge,
+1. The server: Whisper large-v3 turbo on Workers AI, or, once the day's
+   allowance is spent, Groq's free Whisper large-v3 (`backupEars` in the config
+   response says so). Both get the site's names as a spelling hint. Whisper
+   hears accents and names far better than any model small enough to download.
+2. On a day the server can't, the device's own: ready, on their way (Wisp
+   waits for them), or loaded on an earlier visit. When the allowance runs out
+   mid-conversation, the utterance the server turned away is heard again on the
+   device, and its ears download then.
+3. Otherwise the browser's speech recognition (`browser-ears.ts`, Chrome, Edge,
    Safari): one utterance at a time, restarted after each reply, never while
    Wisp talks; no barge-in. Its note says the browser's maker may hear the
    audio.
-5. Otherwise typing.
+4. Otherwise typing.
 
 ## Settings flow
 
@@ -222,11 +228,15 @@ speech recognition; it was quicker by a few hundred milliseconds, but it cost
 about 15 times more per voiced turn, and long-lived sockets are a poor fit for
 the Free plan.
 
-1. **Listening happens in the browser.** An AudioWorklet feeds 20 ms frames to an
-   energy detector with an adaptive noise floor (`vad.ts`). Only the utterance
-   itself, from 400 ms before the detector was sure to 200 ms after the last
-   word, is used: transcribed on the device when it has its own ears (only the
-   words are sent), otherwise sent as a 16 kHz WAV, at most 15 s.
+1. **Listening happens in the browser.** An AudioWorklet feeds 20 ms frames to
+   the voice detector (`vad.ts`): an adaptive noise floor, then a pitch check,
+   because a voice is periodic and knocks, keys, rustling, fans, and traffic
+   are not. Once the visitor has spoken it also knows how loud they are at the
+   microphone, so a voice 15 dB quieter (someone across the room, a TV) doesn't
+   open a turn, and a whole turn 11 dB quieter is discarded. Only the utterance
+   itself, from up to 600 ms before the detector was sure to 200 ms after the
+   last word, is used: sent as a 16 kHz WAV, at most 15 s, or, on a day the
+   server can't listen, transcribed on the device (only the words are sent).
 2. **Eager turns.** After 320 ms of silence the utterance is sent at once and its
    reply is held. If the visitor carries on talking, that request is cancelled;
    when the full pause (760 ms, 1.1 s after a short burst) confirms the turn,
@@ -272,9 +282,21 @@ audio session, so Wisp is heard with the ring switch off.
 
 While Wisp speaks (and for 280 ms after) nothing is sent. The detector learns
 how loud Wisp's own voice arrives at the microphone and needs the visitor
-clearly louder than that to barge in; then playback stops and the 400 ms before
-the detector was sure starts the next utterance. The server also drops a
+clearly louder than that, pitched like a voice, and no more than 8 dB below
+their usual level. Noise never interrupts Wisp, and neither does someone
+talking nearby. The first moment of such speech (6 frames) ducks Wisp's voice
+to 30%, as a person pauses when someone starts to speak; 15 frames of it within
+0.6 s stop playback (about half a second after the visitor starts), and the
+600 ms before the detector was sure starts the next utterance. If the speech
+goes away instead, Wisp's voice comes back up. The server also drops a
 transcript that matches what Wisp just said.
+
+Measured on recorded clips (Indian, British, and American English voices, and
+brown, pink, and white noise with clicks): no noise frame counted as voice
+(68–92% of speech frames did); rumble and clicks at full volume never opened a
+turn or interrupted Wisp, where the previous energy-only detector opened a turn
+at 0.1 s and interrupted at 0.3 s; the visitor still interrupts about 0.5 s
+into speaking.
 
 ## Grounding and actions
 
@@ -384,7 +406,7 @@ UTC after a spent day, so don't rely on the exact hour.
 | Bot check        | Unit tests, plus the real siteverify endpoint with test keys       | Token traded for a pass; wrong hostname, action, or IP refused; forged and expired passes get 401.                                                                                                                                                                                                                                                                 |
 | Allocation guard | Live in `vite dev`                                                 | Workers AI answered 4006; the day was marked spent and the next turn never reached the AI.                                                                                                                                                                                                                                                                         |
 | Backup brains    | Unit tests with a fake fetch (`wisp.test.ts`)                      | 4006 mid-turn → AI Studio, then Groq on its refusal, in order, with Gemma's system prompt folded in and Groq's reasoning settings; a spent day skips Workers AI and listens with Groq's Whisper; every refusal → notes; CMS off → no calls; the visitor's share still holds.                                                                                       |
-| Device ears      | Unit tests (`moonshine.test.ts`); Chromium with a fake microphone  | Decoding and name fixes; on a spent day the ears downloaded and loaded in about a second, heard "Hi, Wisp. What is the best project Sohel has built?", and only the words were sent.                                                                                                                                                                               |
+| Device ears      | Unit tests (`moonshine.test.ts`); Chromium with a fake microphone  | Decoding and name fixes; on a spent day Moonshine Base downloaded (47 MB) and heard an Indian-English voice word for word: "I am from Dhaka, and I wanted to ask about the TanStack and Cloudflare work Sohel did for his clients." Only the words were sent.                                                                                                      |
 | Browser ears     | Chromium with a fake microphone                                    | Chosen on a spent day without device ears; the note names the browser's speech service. Real recognition needs Chrome's service (not in headless Chromium).                                                                                                                                                                                                        |
 
 Not yet verified, and needed before calling voice done:

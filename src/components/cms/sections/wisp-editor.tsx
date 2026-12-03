@@ -140,7 +140,7 @@ function FreeFallbacksGroup() {
 					path="wisp.features.deviceEars"
 					optional={false}
 					label="Listen on the device"
-					description="Capable devices download a small speech model (about 28 MB, once, after the visitor's first tap) and hear the visitor themselves. Nothing they say leaves the device until it is text."
+					description="On days the server can't listen, capable devices download a speech model (about 47 MB, once, when the microphone opens) and hear the visitor themselves. Nothing they say leaves the device until it is text. Other days the server's Whisper listens: it hears accents better."
 				/>
 				<SwitchField
 					path="wisp.features.browserEars"

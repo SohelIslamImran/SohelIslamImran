@@ -3,14 +3,14 @@ import { ASSET_ROOT, deviceTraits, dropOldCaches, fillCache } from "./asset-cach
 import type { EarsReply, EarsRequest } from "./local-ears.worker";
 
 /**
- * Wisp's on-device ears: Moonshine Tiny (Useful Sensors, MIT) in a worker, so
- * a capable visitor's device turns their speech into words itself. Only the
- * words go to Wisp's server; the audio never leaves the device. It also costs
- * no AI allowance, so Wisp can listen on days the allowance is spent.
+ * Wisp's on-device ears: Moonshine Base (Useful Sensors, MIT) in a worker, so
+ * a capable visitor's device turns their speech into words itself on a day the
+ * server can't listen. Only the words go to Wisp's server; the audio never
+ * leaves the device, and it costs no AI allowance.
  *
- * Fetched once, after the visitor's first tap that opens the microphone (and
- * only when the CMS allows it and the device can take it): ~21 MB of gzipped
- * parts, unpacked into Cache Storage. Later visits load from disk.
+ * Fetched once, when the microphone opens on such a day (and only when the
+ * CMS allows it and the device can take it): ~49 MB of gzipped parts,
+ * unpacked into Cache Storage. Later visits load from disk.
  */
 
 export type LocalEarsState =
@@ -138,6 +138,7 @@ export class LocalEars {
 			type: "load",
 			ortBase: `${location.origin}${ASSET_ROOT}/${manifest.ort}/`,
 			cacheName,
+			model: manifest.model,
 			urls,
 		};
 		worker.postMessage(request);

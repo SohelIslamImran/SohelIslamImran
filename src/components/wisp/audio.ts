@@ -21,6 +21,8 @@ export const VOICE_RATE = 1.12;
 /** Audio buffered before a sentence starts, so network jitter doesn't cause gaps. */
 const START_BUFFER_S = 0.12;
 const REFILL_BUFFER_S = 0.06;
+/** Wisp's voice while the visitor may be starting to talk over it: lower, not stopped. */
+const DUCKED_GAIN = 0.3;
 
 export type ChirpKind = SoundKind;
 
@@ -58,6 +60,8 @@ export function micSupported(): boolean {
 export class WispAudio {
 	readonly ctx: AudioContext;
 	#voiceIn: GainNode;
+	/** Lowers Wisp's voice (only its voice) while someone may be talking over it. */
+	#duck: GainNode;
 	sounds: Sounds.WispSounds | undefined;
 	/** Resolves once the sound palette is loaded (or failed to load). */
 	readonly soundsReady: Promise<unknown>;
@@ -101,7 +105,9 @@ export class WispAudio {
 		this.#samples = new Float32Array(this.#analyser.fftSize);
 		master.connect(this.#analyser).connect(ctx.destination);
 
-		this.#voice = new VoiceChain(ctx, master, "natural");
+		this.#duck = ctx.createGain();
+		this.#duck.connect(master);
+		this.#voice = new VoiceChain(ctx, this.#duck, "natural");
 		this.#voiceIn = this.#voice.input;
 
 		this.soundsReady = prefetchSounds().then((sounds) => {
@@ -218,8 +224,22 @@ export class WispAudio {
 		source.onended = () => {
 			source.disconnect();
 			if (!this.#sources.delete(source)) return;
-			if (!this.#sources.size) this.onIdle?.();
+			if (!this.#sources.size) {
+				this.duck(false);
+				this.onIdle?.();
+			}
 		};
+	}
+
+	/**
+	 * Someone may be starting to talk over Wisp: its voice drops quickly, as a
+	 * person pauses when someone speaks, and comes back gently if it was nothing.
+	 */
+	duck(on: boolean) {
+		const gain = this.#duck.gain;
+		const now = this.ctx.currentTime;
+		gain.cancelScheduledValues(now);
+		gain.setTargetAtTime(on ? DUCKED_GAIN : 1, now, on ? 0.04 : 0.12);
 	}
 
 	/** Seconds of speech still queued to play. */
@@ -249,6 +269,8 @@ export class WispAudio {
 		this.#started.clear();
 		this.#carry.clear();
 		this.#nextTime = 0;
+		this.#duck.gain.cancelScheduledValues(this.ctx.currentTime);
+		this.#duck.gain.setValueAtTime(1, this.ctx.currentTime);
 	}
 
 	get micActive(): boolean {

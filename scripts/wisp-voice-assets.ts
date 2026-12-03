@@ -1,6 +1,6 @@
 /**
  * Prepares Wisp's on-device voice (Pocket TTS by Kyutai, CC BY 4.0) and ears
- * (Moonshine Tiny by Useful Sensors, MIT) as static assets:
+ * (Moonshine Base by Useful Sensors, MIT) as static assets:
  * `bun run wisp:voice [folder]`, by default `public/wisp-voice/`.
  * `dev` runs it into `public/`; the deploy commands run it into the built
  * `dist/client/wisp-voice/` after `vite build`, so the build itself stays
@@ -60,19 +60,21 @@ const VOICES_SHA = "044364b05514d99f72c63830b0675951137c36f836e1e71bb2546e59b8c6
 const VOICES = ["alba", "azelma", "cosette", "eponine", "fantine"] as const;
 const ORT_FILES = ["ort.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"];
 
-const EARS_REPO = "onnx-community/moonshine-tiny-ONNX";
-const EARS_REVISION = "a6da1241cd305dcd64eab1edbd615f2bb9aabb95";
-const EARS_LAYOUT = 1;
+const EARS_REPO = "onnx-community/moonshine-base-ONNX";
+const EARS_REVISION = "b1e9b6aae3c3c7298f10c3798393fdf38e8fbbad";
+const EARS_LAYOUT = 2;
 const EARS_VERSION = `moonshine-${EARS_REVISION.slice(0, 7)}-${EARS_LAYOUT}`;
+/** The decoder's shape (the model's `config.json`), for its key/value cache. */
+const EARS_MODEL = { layers: 8, heads: 8, headDim: 52 };
 /** Hugging Face path → published name, with its SHA-256. */
 const EARS_FILES = {
 	"onnx/encoder_model_quantized.onnx": [
 		"encoder.onnx",
-		"c6fc4b7bc5af75c0591fd157a1f3829b533d18e9769a888fd95a62e470dd4f4a",
+		"1dd9ab0a7f987113d30affcba5a068d11c8f90fa0223caa3e491ade431ad9751",
 	],
 	"onnx/decoder_model_merged_quantized.onnx": [
 		"decoder.onnx",
-		"eed87831c3a6103534aae7d47a5d485025c659a1323901513961c39fe8a1a367",
+		"cc9f3cd6698a369c6008b41aa60aa3fb3322e7f03c9bdf19d8e6b7200afca4f3",
 	],
 } as const;
 const EARS_TOKENIZER = "tokenizer.json";
@@ -263,7 +265,10 @@ async function prepareEars() {
 	files["vocab.json"] = writeAsset(outDir, "vocab.json", vocabulary(tokenizer));
 	const ort = copyOrt();
 	dropStale("moonshine-", EARS_VERSION);
-	writeFileSync(join(outRoot, "ears.json"), JSON.stringify({ version: EARS_VERSION, ort, files }));
+	writeFileSync(
+		join(outRoot, "ears.json"),
+		JSON.stringify({ version: EARS_VERSION, ort, model: EARS_MODEL, files }),
+	);
 	console.log(`wisp-voice: prepared ${EARS_VERSION} (${sizeOf(outDir, Object.values(files))})`);
 }
 
@@ -276,8 +281,8 @@ function writeAttribution() {
 			"(https://creativecommons.org/licenses/by/4.0/). Voices were split into one file each and",
 			"the files were gzip-compressed and divided into parts; the model weights are unchanged.",
 			"",
-			"Wisp's on-device ears use Moonshine Tiny by Useful Sensors",
-			`(https://huggingface.co/UsefulSensors/moonshine-tiny), ONNX export ${EARS_REPO}@${EARS_REVISION},`,
+			"Wisp's on-device ears use Moonshine Base by Useful Sensors",
+			`(https://huggingface.co/UsefulSensors/moonshine-base), ONNX export ${EARS_REPO}@${EARS_REVISION},`,
 			"MIT License. The tokenizer was reduced to its list of tokens; the weights are unchanged.",
 			"",
 			`ONNX Runtime Web ${ORT_VERSION} (MIT License, Microsoft).`,

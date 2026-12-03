@@ -30,6 +30,20 @@ describe("Moonshine ears", () => {
 			"Wisp, who is Sohel Islam Imran?",
 		);
 		expect(fixNames("Thai Whisper: what does he do?")).toBe("Hi, Wisp, what does he do?");
+		// What Moonshine Base heard from Indian and British English voices.
+		expect(fixNames("Hi whisk, what is the best project so hell has built?")).toBe(
+			"Hi, Wisp, what is the best project Sohel has built?",
+		);
+		expect(fixNames("Hi Wiz, what has Sawhole built with the 10-stack and CloudFla?")).toBe(
+			"Hi, Wisp, what has Sohel built with the TanStack and Cloudflare?",
+		);
+		expect(fixNames("I wanted to ask about the Tanstek work")).toBe(
+			"I wanted to ask about the TanStack work",
+		);
+		// "So he'll", "the wiz", and "ten tech jobs" are left alone.
+		expect(fixNames("So he'll build it? The wiz kid had ten tech jobs.")).toBe(
+			"So he'll build it? The wiz kid had ten tech jobs.",
+		);
 		// Ordinary words stay as they are.
 		expect(fixNames("Can you whisper the answer?")).toBe("Can you whisper the answer?");
 	});
@@ -41,20 +55,28 @@ describe("Moonshine ears", () => {
 		expect(localEarsAllowed({ ...ok, saveData: true })).toBe(false);
 		expect(localEarsAllowed({ ...ok, effectiveType: "3g" })).toBe(false);
 		expect(localEarsAllowed({ ...ok, deviceMemory: 1 })).toBe(false);
-		// Phones with a little memory are fine: the ears are small.
-		expect(localEarsAllowed({ ...ok, deviceMemory: 2, cores: 2 })).toBe(true);
+		// The ears need a few hundred MB while they run.
+		expect(localEarsAllowed({ ...ok, deviceMemory: 2 })).toBe(false);
+		expect(localEarsAllowed({ ...ok, deviceMemory: 4, cores: 4 })).toBe(true);
 		expect(localEarsAllowed({ ...ok, freeStorage: LOCAL_EARS_STORAGE_BYTES - 1 })).toBe(false);
 	});
 
 	it("reads the ears manifest, refusing anything unexpected", () => {
 		const file = { size: 10, parts: ["encoder.onnx.gz.0"] };
 		const manifest = {
-			version: "moonshine-a6da124-1",
+			version: "moonshine-b1e9b6a-2",
 			ort: "ort-1.20.0",
+			model: { layers: 8, heads: 8, headDim: 52 },
 			files: { "encoder.onnx": file, "decoder.onnx": file, "vocab.json": file },
 		};
 		expect(readLocalEarsManifest(manifest)?.files["vocab.json"]).toEqual(file);
+		expect(readLocalEarsManifest(manifest)?.model).toEqual({ layers: 8, heads: 8, headDim: 52 });
 		expect(readLocalEarsManifest({ ...manifest, version: "../x" })).toBeNull();
+		// An older manifest without the decoder's shape: no ears, rather than a wrong decoder.
+		expect(readLocalEarsManifest({ ...manifest, model: undefined })).toBeNull();
+		expect(
+			readLocalEarsManifest({ ...manifest, model: { layers: 8, heads: 8, headDim: 1e6 } }),
+		).toBeNull();
 		expect(
 			readLocalEarsManifest({ ...manifest, files: { "encoder.onnx": file, "decoder.onnx": file } }),
 		).toBeNull();
