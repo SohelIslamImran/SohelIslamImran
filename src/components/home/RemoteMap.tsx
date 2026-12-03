@@ -1,4 +1,3 @@
-import "./remote-map.css";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
 	prefersReducedMotion,

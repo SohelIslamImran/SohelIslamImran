@@ -16,7 +16,7 @@ import {
 	useState,
 } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import { RollingNumber } from "../../motion/RollingNumber";
 import { Button } from "../../ui/button";
 import { Kbd } from "../../ui/portfolio";
@@ -168,11 +168,11 @@ function PipelineStatus({
 			}}
 		>
 			<PopoverTrigger
-				className="cms-status-pill cms-chrome-control cms-press"
+				className="cms-status-pill cms-chrome-control cms-press min-h-[30px] w-[116px] flex-none rounded-(--cms-radius-toolbar) border border-(--status-line) bg-(--status-fill) px-2 text-[12px] font-[570] whitespace-nowrap text-(--status-ink) transition-[border-color] duration-(--cms-dur-fast) max-lg:min-h-11 max-sm:w-[112px] pointer-coarse:min-h-11 pointer-fine:hover:border-[color-mix(in_srgb,var(--status-ink)_26%,transparent)] aria-expanded:border-[color-mix(in_srgb,var(--status-ink)_27%,transparent)] aria-expanded:bg-[color-mix(in_srgb,var(--status-ink)_6%,var(--status-fill))]"
 				data-stage={stage}
 				aria-label={label}
 			>
-				<span className="cms-status-content" aria-hidden="true">
+				<span className="flex items-center justify-center gap-[5px]" aria-hidden="true">
 					<StatusMark phase={phase} />
 					<span key={phase === "saved" ? "Saved" : label} className="cms-status-copy">
 						{phase === "saved" ? "Saved" : label}
@@ -185,7 +185,7 @@ function PipelineStatus({
 				finalFocus={() => !reviewingGate.current && !jumping.current}
 				className="cms-release-positioner w-auto rounded-none border-0 bg-transparent p-0 shadow-none ring-0 data-[ending-style]:animate-none data-[starting-style]:animate-none"
 			>
-				<div className="cms-release-popover cms-overlay cms-glass grid w-[min(292px,calc(100vw-24px))] gap-2.5 p-3">
+				<div className="cms-release-popover cms-overlay cms-glass grid w-[min(292px,calc(100vw-24px))] gap-2.5 rounded-(--cms-radius-panel) border border-(--cms-glass-rim) p-3">
 					<PopoverHeader className="flex flex-row items-center gap-2.5">
 						<span
 							data-stage={stage}
@@ -246,7 +246,7 @@ function PipelineStatus({
 										<button
 											type="button"
 											onClick={() => jumpToIssue(issue.path)}
-											className="cms-press cms-chrome-control grid min-h-11 w-full gap-0.5 rounded-[10px] border border-transparent px-2.5 py-2 text-left transition-colors duration-150 hover:border-line hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]"
+											className="cms-press cms-chrome-control grid min-h-11 w-full gap-0.5 rounded-[10px] border border-transparent px-2.5 py-2 text-left transition-colors duration-150 hover:border-line hover:bg-ink/5"
 										>
 											<div className="flex items-center justify-between gap-2">
 												<span className="text-[12.5px] font-medium text-foreground">
@@ -300,18 +300,21 @@ export function PipelineBar({
 }) {
 	const { stage, phase, label } = usePipelineStage(publishFailed, saveFeedback);
 	const draftRevision = useDraftSelector((state) => state.draftRevision);
-	const announcedSave = useRef<number | null>(null);
-	if (stage === "ahead" && phase === "saved") announcedSave.current = draftRevision;
-	else if (stage !== "ahead") announcedSave.current = null;
-	// The live region speaks once per settled outcome: progress (Unsaved,
-	// Saving…, Publishing…) stays in the visible pill, and each completed save
-	// names its revision so a second save in a row is still announced.
-	const settledAnnouncement = useRef("");
-	if (stage !== "dirty" && stage !== "saving") {
-		settledAnnouncement.current =
-			announcedSave.current === draftRevision
+	const [lastAnnouncement, setLastAnnouncement] = useState({
+		revision: null as number | null,
+		text: "",
+	});
+	const announcedRevision =
+		stage === "ahead" ? (phase === "saved" ? draftRevision : lastAnnouncement.revision) : null;
+	// The live region stays quiet during saves and announces distinct saved revisions.
+	const announcement =
+		stage === "dirty" || stage === "saving"
+			? lastAnnouncement.text
+			: announcedRevision === draftRevision
 				? `Draft saved as revision ${draftRevision}. ${label}`
 				: label;
+	if (announcedRevision !== lastAnnouncement.revision || announcement !== lastAnnouncement.text) {
+		setLastAnnouncement({ revision: announcedRevision, text: announcement });
 	}
 	const publishedRevision = useDraftSelector((state) => state.publishedRevision);
 	const draftUpdatedAt = useDraftSelector((state) => state.draftUpdatedAt);
@@ -332,7 +335,7 @@ export function PipelineBar({
 			data-scrolled={scrolled || undefined}
 			className="cms-topbar @container/cms-toolbar sticky z-(--z-sticky)"
 		>
-			<div className="cms-topbar-inner mx-auto flex min-h-14 items-center justify-between gap-1 sm:gap-2">
+			<div className="mx-auto flex min-h-14 max-w-(--cms-content-max) items-center justify-between gap-1 sm:gap-2">
 				<button
 					type="button"
 					onClick={onOpenDrawer}
@@ -375,7 +378,7 @@ export function PipelineBar({
 						</span>
 					</Link>
 					<span role="status" className="sr-only">
-						{settledAnnouncement.current}
+						{announcement}
 					</span>
 				</div>
 
@@ -549,10 +552,10 @@ export function MobileActionBar({
 	return (
 		<AnimatePresence initial={false}>
 			{visible ? (
-				<motion.div
+				<m.div
 					ref={bar}
 					data-slot="cms-mobile-action-bar"
-					className="cms-overlay cms-glass fixed inset-x-[var(--cms-chrome-inset)] bottom-[max(var(--cms-chrome-inset),env(safe-area-inset-bottom))] z-(--z-dock) flex items-center gap-2 rounded-[20px] p-2 lg:hidden"
+					className="cms-overlay cms-glass fixed inset-x-(--cms-chrome-inset) bottom-[max(var(--cms-chrome-inset),env(safe-area-inset-bottom))] z-(--z-dock) flex items-center gap-2 rounded-[20px] p-2 lg:hidden"
 					initial={{ y: reduce ? 0 : 20, opacity: 0 }}
 					animate={{ y: 0, opacity: 1 }}
 					exit={{ y: reduce ? 0 : 20, opacity: 0, pointerEvents: "none" }}
@@ -579,7 +582,7 @@ export function MobileActionBar({
 					) : (
 						<PipelineActions onRequestPublish={onRequestPublish} saveFeedback={saveFeedback} />
 					)}
-				</motion.div>
+				</m.div>
 			) : null}
 		</AnimatePresence>
 	);

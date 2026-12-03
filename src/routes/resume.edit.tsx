@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/resume/edit")({
+	preload: false,
 	loader: () => {
 		throw redirect({ href: "https://cms.sohelislamimran.com/", statusCode: 308 });
 	},

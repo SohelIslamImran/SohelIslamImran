@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+	useEffect,
+	useEffectEvent,
+	useId,
+	useRef,
+	useState,
+	type FormEvent,
+	type KeyboardEvent,
+} from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { usePrefersReducedMotion } from "@/components/motion";
 import { cn } from "@/lib/utils";
@@ -60,7 +68,9 @@ export function MiniTerminal({ facts, className }: { facts: TerminalFacts; class
 	const inputRef = useRef<HTMLInputElement>(null);
 	const onScreen = useOnScreen(rootRef, "0px");
 	const reduceMotion = usePrefersReducedMotion();
-	const [lines, setLines] = useState<Line[]>([line("muted", "Type help to see what I answer.")]);
+	const [lines, setLines] = useState<Line[]>([
+		{ id: 0, kind: "muted", text: "Type help to see what I answer." },
+	]);
 	const [value, setValue] = useState("");
 	const [typing, setTyping] = useState(false);
 	const history = useRef<string[]>([]);
@@ -162,7 +172,7 @@ export function MiniTerminal({ facts, className }: { facts: TerminalFacts; class
 				return;
 			case "time":
 			case "date": {
-				let text = "";
+				let text: string;
 				try {
 					text = new Intl.DateTimeFormat("en-GB", {
 						timeZone: facts.timeZone,
@@ -201,6 +211,8 @@ export function MiniTerminal({ facts, className }: { facts: TerminalFacts; class
 		}
 	};
 
+	const executeIntro = useEffectEvent(execute);
+
 	// Type `whoami` once, the first time the terminal is seen.
 	useEffect(() => {
 		if (!onScreen || introDone.current || reduceMotion) return;
@@ -217,14 +229,13 @@ export function MiniTerminal({ facts, className }: { facts: TerminalFacts; class
 			await wait(260, abort.signal);
 			setValue("");
 			setTyping(false);
-			execute(word);
+			executeIntro(word);
 		})().catch((error) => {
 			setTyping(false);
 			setValue("");
 			if (!isAbort(error)) throw error;
 		});
 		return () => abort.abort();
-		// `execute` reads the latest facts; the intro runs once.
 	}, [onScreen, reduceMotion]);
 
 	const onSubmit = (event: FormEvent) => {
@@ -262,9 +273,9 @@ export function MiniTerminal({ facts, className }: { facts: TerminalFacts; class
 	return (
 		<div ref={rootRef} className={cn("terminal flex min-h-0 min-w-0 flex-col", className)}>
 			<div className="flex items-center gap-1.5 border-b border-line px-4 py-3" aria-hidden="true">
-				<span className="size-2.5 rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_16%,transparent)]" />
-				<span className="size-2.5 rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_16%,transparent)]" />
-				<span className="size-2.5 rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_16%,transparent)]" />
+				<span className="size-2.5 rounded-full bg-ink/16" />
+				<span className="size-2.5 rounded-full bg-ink/16" />
+				<span className="size-2.5 rounded-full bg-ink/16" />
 				<span className="mono-label ml-auto text-muted-foreground">~/sohel — zsh</span>
 			</div>
 			{/*
@@ -277,38 +288,7 @@ export function MiniTerminal({ facts, className }: { facts: TerminalFacts; class
 				onClick={() => inputRef.current?.focus({ preventScroll: true })}
 				className="h-[244px] min-w-0 overflow-y-auto overscroll-contain px-4 pt-3 pb-2 font-mono text-[12.5px] leading-[1.6]"
 			>
-				<div role="log" aria-live="polite" aria-label="Terminal output" className="min-w-0">
-					{lines.map((item) =>
-						item.kind === "cmd" ? (
-							<p key={item.id} className="m-0 text-foreground [overflow-wrap:anywhere]">
-								<span aria-hidden="true" className="text-primary-text">
-									❯{" "}
-								</span>
-								<span className="sr-only">Command: </span>
-								{item.text}
-							</p>
-						) : item.kind === "ghost" ? (
-							<div key={item.id}>
-								<pre aria-hidden="true" className="m-0 my-1 font-mono text-primary-text">
-									{item.text}
-								</pre>
-								<span className="sr-only">A small ASCII ghost drifts by.</span>
-							</div>
-						) : (
-							<p
-								key={item.id}
-								className={cn(
-									"m-0 [overflow-wrap:anywhere] whitespace-pre-wrap",
-									item.kind === "out" && "text-ink-soft",
-									item.kind === "muted" && "text-muted-foreground",
-									item.kind === "error" && "text-destructive",
-								)}
-							>
-								{item.text}
-							</p>
-						),
-					)}
-				</div>
+				<TerminalOutput lines={lines} />
 				<form
 					onSubmit={onSubmit}
 					className="-mx-1.5 mt-1.5 flex items-center gap-2 rounded-md px-1.5 font-mono text-[12.5px] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring focus-within:outline-solid"
@@ -330,7 +310,7 @@ export function MiniTerminal({ facts, className }: { facts: TerminalFacts; class
 						spellCheck={false}
 						enterKeyHint="send"
 						placeholder={typing ? "" : "help"}
-						className="terminal-input min-h-7 min-w-0 flex-1 bg-transparent text-[16px] text-foreground caret-[var(--theme-accent-line)] outline-hidden placeholder:text-muted-foreground/70 sm:text-[12.5px]"
+						className="terminal-input min-h-7 min-w-0 flex-1 bg-transparent text-[16px] text-foreground caret-primary-line outline-hidden placeholder:text-muted-foreground/70 sm:text-[12.5px]"
 					/>
 				</form>
 			</div>
@@ -342,13 +322,50 @@ export function MiniTerminal({ facts, className }: { facts: TerminalFacts; class
 						onClick={() => {
 							if (!typing) execute(command);
 						}}
-						className="pressable min-h-11 rounded-full px-3.5 font-mono text-[12px] text-muted-foreground transition-[background-color,color,scale] duration-200 pointer-fine:hover:bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)] pointer-fine:hover:text-foreground"
+						className="pressable min-h-11 rounded-full px-3.5 font-mono text-[12px] text-muted-foreground transition-[background-color,color,scale] duration-200 pointer-fine:hover:bg-ink/6 pointer-fine:hover:text-foreground"
 					>
 						<span className="sr-only">Run </span>
 						{command}
 					</button>
 				))}
 			</div>
+		</div>
+	);
+}
+
+function TerminalOutput({ lines }: { lines: readonly Line[] }) {
+	return (
+		<div role="log" aria-live="polite" aria-label="Terminal output" className="min-w-0">
+			{lines.map((item) =>
+				item.kind === "cmd" ? (
+					<p key={item.id} className="m-0 text-foreground wrap-anywhere">
+						<span aria-hidden="true" className="text-primary-text">
+							❯{" "}
+						</span>
+						<span className="sr-only">Command: </span>
+						{item.text}
+					</p>
+				) : item.kind === "ghost" ? (
+					<div key={item.id}>
+						<pre aria-hidden="true" className="m-0 my-1 font-mono text-primary-text">
+							{item.text}
+						</pre>
+						<span className="sr-only">A small ASCII ghost drifts by.</span>
+					</div>
+				) : (
+					<p
+						key={item.id}
+						className={cn(
+							"m-0 wrap-anywhere whitespace-pre-wrap",
+							item.kind === "out" && "text-ink-soft",
+							item.kind === "muted" && "text-muted-foreground",
+							item.kind === "error" && "text-destructive",
+						)}
+					>
+						{item.text}
+					</p>
+				),
+			)}
 		</div>
 	);
 }

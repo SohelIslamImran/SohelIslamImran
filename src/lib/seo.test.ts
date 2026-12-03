@@ -1,11 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { INITIAL_PORTFOLIO_CONTENT } from "../content/initial";
 import { PERSON_ID, externalProfileUrls, ogLocale, pageHead, twitterHandle } from "./seo";
 
 type Meta =
-	| { title: string }
-	| { name: string; content: string }
-	| { property: string; content: string };
+	{ title: string } | { name: string; content: string } | { property: string; content: string };
 
 function metaOf(head: ReturnType<typeof pageHead>) {
 	return head.meta as Meta[];
@@ -17,8 +15,7 @@ function jsonLdOf(head: ReturnType<typeof pageHead>) {
 
 function property(head: ReturnType<typeof pageHead>, key: string) {
 	return metaOf(head).find((tag) => "property" in tag && tag.property === key) as
-		| { content: string }
-		| undefined;
+		{ content: string } | undefined;
 }
 
 describe("pageHead", () => {

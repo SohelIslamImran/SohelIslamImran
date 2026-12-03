@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "bun:test";
 import { Beacon } from "./Beacon";
 
 type Location = { href: string; pathname: string };
@@ -28,6 +28,8 @@ let page: EventTarget & { visibilityState: string; referrer: string };
 const location = { origin: site, hostname: "public.example", href: site, search: "" };
 const browser = Object.assign(new EventTarget(), {
 	location,
+	setTimeout: (callback: () => void, delay: number) => setTimeout(callback, delay),
+	clearTimeout: (timer: ReturnType<typeof setTimeout>) => clearTimeout(timer),
 	setInterval: (callback: () => void, delay: number) => setInterval(callback, delay),
 	clearInterval: (timer: ReturnType<typeof setInterval>) => clearInterval(timer),
 });
@@ -58,7 +60,10 @@ async function sentEvents() {
 }
 
 beforeEach(() => {
-	vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
+	vi.spyOn(Math, "random").mockReturnValue(0.5);
+	vi.useFakeTimers({
+		toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout", "performance"],
+	});
 	sent.mockClear();
 	page = Object.assign(new EventTarget(), { visibilityState: "visible", referrer: "" });
 	Object.assign(location, { href: site, search: "" });
@@ -83,6 +88,7 @@ afterEach(() => {
 	cleanup?.();
 	vi.unstubAllGlobals();
 	vi.useRealTimers();
+	vi.restoreAllMocks();
 });
 
 it("dedupes the canonical path while honoring query-only opt-out and opt-in", async () => {

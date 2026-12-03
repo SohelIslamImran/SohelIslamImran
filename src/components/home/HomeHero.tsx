@@ -1,3 +1,4 @@
+import "@/styles/home.css";
 import { useRef, type CSSProperties } from "react";
 import type { HeroContent, IdentityContent } from "../../types/content";
 import { Magnetic } from "@/components/motion";
@@ -5,7 +6,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { MonoLabel, StatusDot } from "@/components/ui/portfolio";
 import { cn } from "@/lib/utils";
 import { PortfolioImage } from "../PortfolioImage";
-import "./hero/hero-css.css";
 import { groupShortWords, splitHeadline } from "./hero/headline";
 import { useHeroScroll } from "./hero/useHeroScroll";
 import { SmartLink } from "./links";

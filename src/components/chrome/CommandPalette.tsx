@@ -1,7 +1,5 @@
 import {
-	createContext,
 	useCallback,
-	useContext,
 	useEffect,
 	useId,
 	useLayoutEffect,
@@ -18,11 +16,11 @@ import {
 	applyThemeMode,
 	themeModeLabels,
 	themeModes,
-	ThemeModeIcon,
 	useAppearance,
 	type AccentId,
 	type ThemeMode,
-} from "../AccentSwitcher";
+} from "../appearance";
+import { ThemeModeIcon } from "../ThemeModeIcon";
 import { useCopyToClipboard } from "../motion/CopyButton";
 import { Kbd } from "../ui/portfolio";
 import { cn } from "@/lib/utils";
@@ -39,7 +37,7 @@ import {
 } from "./terminal";
 import { terminalContextFromContent, withCurrentClock } from "./terminal-context";
 import { TerminalLineText } from "./TerminalLineText";
-import { toggleXray, XrayEasterEgg } from "./xray";
+import { toggleXray } from "./xray";
 import {
 	CheckIcon,
 	CopyIcon,
@@ -108,89 +106,7 @@ interface PaletteItem {
 	/** The "Run in the terminal" row. */
 	command?: boolean;
 	/** `origin` is the option element, used for the appearance reveal. */
-	run: (origin?: Element | null) => void;
-}
-
-interface CommandPaletteContextValue {
-	open: () => void;
-	close: () => void;
-	toggle: () => void;
-	isOpen: boolean;
-}
-
-const CommandPaletteContext = createContext<CommandPaletteContextValue | null>(null);
-
-/** Open the palette from anywhere (null outside the provider, e.g. isolated tests). */
-export function useCommandPalette(): CommandPaletteContextValue | null {
-	return useContext(CommandPaletteContext);
-}
-
-function isEditableTarget(target: EventTarget | null): boolean {
-	if (!(target instanceof HTMLElement)) return false;
-	if (target.isContentEditable) return true;
-	const tag = target.tagName;
-	if (tag === "TEXTAREA" || tag === "SELECT") return true;
-	if (tag !== "INPUT") return false;
-	const type = (target as HTMLInputElement).type;
-	return !["button", "checkbox", "radio", "range", "reset", "submit", "color", "file"].includes(
-		type,
-	);
-}
-
-/**
- * Owns palette state and the global shortcuts: ⌘K / Ctrl+K toggles anywhere,
- * "/" opens when focus is not in a text field.
- */
-export function CommandPaletteProvider({ children }: { children: ReactNode }) {
-	const [isOpen, setIsOpen] = useState(false);
-	const returnFocusRef = useRef<HTMLElement | null>(null);
-
-	const open = useCallback(() => {
-		const active = document.activeElement;
-		returnFocusRef.current =
-			active instanceof HTMLElement && active !== document.body ? active : null;
-		setIsOpen(true);
-	}, []);
-	const close = useCallback(() => setIsOpen(false), []);
-	const toggle = useCallback(() => {
-		if (isOpen) setIsOpen(false);
-		else open();
-	}, [isOpen, open]);
-
-	useEffect(() => {
-		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.defaultPrevented || event.isComposing) return;
-			const key = event.key.toLowerCase();
-			if (key === "k" && (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey) {
-				event.preventDefault();
-				toggle();
-				return;
-			}
-			if (
-				event.key === "/" &&
-				!isOpen &&
-				!event.metaKey &&
-				!event.ctrlKey &&
-				!event.altKey &&
-				!isEditableTarget(event.target)
-			) {
-				event.preventDefault();
-				open();
-			}
-		};
-		window.addEventListener("keydown", onKeyDown);
-		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [isOpen, open, toggle]);
-
-	const value = useMemo(() => ({ open, close, toggle, isOpen }), [open, close, toggle, isOpen]);
-
-	return (
-		<CommandPaletteContext.Provider value={value}>
-			{children}
-			<CommandPalette open={isOpen} onOpenChange={setIsOpen} returnFocusRef={returnFocusRef} />
-			<XrayEasterEgg />
-		</CommandPaletteContext.Provider>
-	);
+	run?: (origin?: Element | null) => void;
 }
 
 function hostOf(href: string): string | undefined {
@@ -203,7 +119,7 @@ function hostOf(href: string): string | undefined {
 	}
 }
 
-function CommandPalette({
+export default function CommandPalette({
 	open,
 	onOpenChange,
 	returnFocusRef,
@@ -215,14 +131,17 @@ function CommandPalette({
 	const navigate = useNavigate();
 	const router = useRouter();
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
-	const [hasOpened, setHasOpened] = useState(false);
-	const { content, status } = usePublicContent(hasOpened);
+	const { content, status } = usePublicContent(true);
 	const appearance = useAppearance();
 	const { status: copyStatus, copy } = useCopyToClipboard();
-	const [query, setQuery] = useState("");
+	const [activeId, setActiveId] = useState<string | null>(null);
+	const [query, setQueryValue] = useState("");
+	const setQuery = useCallback((value: string) => {
+		setQueryValue(value);
+		setActiveId(null);
+	}, []);
 	const [mode, setMode] = useState<"search" | "terminal">("search");
 	const [log, setLog] = useState<TerminalEntry[]>([]);
-	const [activeId, setActiveId] = useState<string | null>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
 	const listRef = useRef<HTMLDivElement>(null);
 	const logRef = useRef<HTMLDivElement>(null);
@@ -236,7 +155,6 @@ function CommandPalette({
 
 	useEffect(() => {
 		if (!open) return;
-		setHasOpened(true);
 		movedFocusByNavigation.current = false;
 	}, [open]);
 
@@ -259,23 +177,26 @@ function CommandPalette({
 		[appearance.accent, appearance.theme, content],
 	);
 
-	const enterTerminal = useCallback((initial = "") => {
-		setMode("terminal");
-		setQuery(initial);
-		historyCursor.current = -1;
-		setLog((current) =>
-			current.length
-				? current
-				: [entry("muted", "Type help to see the commands. Esc goes back to search.")],
-		);
-		inputRef.current?.focus({ preventScroll: true });
-	}, []);
+	const enterTerminal = useCallback(
+		(initial = "") => {
+			setMode("terminal");
+			setQuery(initial);
+			historyCursor.current = -1;
+			setLog((current) =>
+				current.length
+					? current
+					: [entry("muted", "Type help to see the commands. Esc goes back to search.")],
+			);
+			inputRef.current?.focus({ preventScroll: true });
+		},
+		[setQuery],
+	);
 
 	const leaveTerminal = useCallback(() => {
 		setMode("search");
 		setQuery("");
 		inputRef.current?.focus({ preventScroll: true });
-	}, []);
+	}, [setQuery]);
 
 	const executeTerminal = (raw: string) => {
 		const input = normalizeTerminalInput(raw);
@@ -476,7 +397,7 @@ function CommandPalette({
 				icon: (
 					<span
 						aria-hidden="true"
-						className="m-[3px] size-3.5 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)]"
+						className="m-[3px] size-3.5 rounded-full inset-ring inset-ring-black/12"
 						style={{
 							background: appearance.resolvedTheme === "dark" ? option.darkColor : option.color,
 						}}
@@ -499,7 +420,6 @@ function CommandPalette({
 				keywords: "terminal shell cli command console prompt",
 				icon: <TerminalIcon />,
 				stayOpen: true,
-				run: () => enterTerminal(),
 			},
 		];
 		if (email) {
@@ -516,7 +436,7 @@ function CommandPalette({
 		}
 
 		return [...pages, ...projects, ...links, ...appearanceItems, ...actions];
-	}, [appearance, content, copy, copyStatus, email, enterTerminal, navigate, pathname, router]);
+	}, [appearance, content, copy, copyStatus, email, navigate, pathname, router]);
 
 	const commandName = terminal ? null : matchTerminalCommand(query);
 
@@ -552,7 +472,6 @@ function CommandPalette({
 						icon: <ReturnIcon />,
 						stayOpen: true,
 						command: true,
-						run: () => executeTerminal(query),
 					},
 				]
 			: [];
@@ -568,7 +487,6 @@ function CommandPalette({
 				items: results.filter((item) => item.group === group),
 			}))
 			.filter((section) => section.items.length > 0);
-		// executeTerminal is recreated each render; the query drives this list.
 	}, [commandName, query, results]);
 	const flat = useMemo(() => grouped.flatMap((section) => section.items), [grouped]);
 	// Changes whenever the rendered rows do (a new query, or remote results
@@ -586,7 +504,6 @@ function CommandPalette({
 	const activeItem = terminal ? undefined : flat[activeIndex];
 
 	useEffect(() => {
-		setActiveId(flat[0]?.id ?? null);
 		listRef.current?.scrollTo({ top: 0 });
 		// Reset to the best match whenever the query (not the item list) changes.
 	}, [query, mode]);
@@ -605,7 +522,9 @@ function CommandPalette({
 			return;
 		}
 		movedFocusByNavigation.current = Boolean(item.navigates);
-		item.run(origin ?? document.getElementById(`${optionPrefix}-${item.id}`));
+		if (item.id === "action-terminal") enterTerminal();
+		else if (item.id === "action-copy-email") void copy(email);
+		else item.run?.(origin ?? document.getElementById(`${optionPrefix}-${item.id}`));
 		if (!item.stayOpen) onOpenChange(false);
 	};
 
@@ -766,7 +685,7 @@ function CommandPalette({
 						return target?.isConnected ? target : true;
 					}}
 					className={cn(
-						"glass fixed z-(--z-palette) flex flex-col overflow-hidden bg-[color-mix(in_srgb,var(--theme-surface-solid)_86%,transparent)]! text-foreground outline-hidden",
+						"glass fixed z-(--z-palette) flex flex-col overflow-hidden bg-surface-solid/86! text-foreground outline-hidden",
 						// Open and close motion lives in tailwind.css ("Command palette motion").
 						// Mobile: bottom sheet.
 						"inset-x-0 bottom-0 max-h-[min(86dvh,680px)] rounded-t-[28px] pb-[env(safe-area-inset-bottom)]",
@@ -826,7 +745,7 @@ function CommandPalette({
 							className={cn(
 								"h-14 min-w-0 flex-1 border-0 bg-transparent text-[17px] text-foreground outline-hidden placeholder:text-muted-foreground",
 								terminal
-									? "font-mono text-[16px] caret-[var(--theme-accent-line)] md:text-[15px]"
+									? "font-mono text-[16px] caret-primary-line md:text-[15px]"
 									: "tracking-[-0.01em]",
 							)}
 						/>
@@ -857,10 +776,7 @@ function CommandPalette({
 							>
 								{log.map((line) =>
 									line.kind === "cmd" ? (
-										<p
-											key={line.id}
-											className="m-0 mt-2 text-foreground [overflow-wrap:anywhere] first:mt-0"
-										>
+										<p key={line.id} className="m-0 mt-2 text-foreground wrap-anywhere first:mt-0">
 											<span aria-hidden="true" className="text-primary-text">
 												❯{" "}
 											</span>
@@ -871,7 +787,7 @@ function CommandPalette({
 										<p
 											key={line.id}
 											className={cn(
-												"m-0 whitespace-pre-wrap [overflow-wrap:anywhere]",
+												"m-0 whitespace-pre-wrap wrap-anywhere",
 												line.kind === "out" && "text-ink-soft",
 												line.kind === "muted" && "text-muted-foreground",
 												line.kind === "error" && "text-destructive",
@@ -892,7 +808,7 @@ function CommandPalette({
 											executeTerminal(command);
 											inputRef.current?.focus({ preventScroll: true });
 										}}
-										className="pressable min-h-9 rounded-full border-0 bg-transparent px-3 font-mono text-[12px] text-muted-foreground outline-hidden transition-[background-color,color,scale] duration-200 focus-visible:outline-2 focus-visible:outline-ring pointer-fine:hover:bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)] pointer-fine:hover:text-foreground max-md:min-h-11"
+										className="pressable min-h-9 rounded-full border-0 bg-transparent px-3 font-mono text-[12px] text-muted-foreground outline-hidden transition-[background-color,color,scale] duration-200 focus-visible:outline-2 focus-visible:outline-ring pointer-fine:hover:bg-ink/6 pointer-fine:hover:text-foreground max-md:min-h-11"
 									>
 										<span className="sr-only">Run </span>
 										{command}
@@ -1040,7 +956,7 @@ function SelectionHighlight({ targetId, resetKey }: { targetId: string | null; r
 			ref={ref}
 			aria-hidden="true"
 			data-slot="palette-highlight"
-			className="pointer-events-none absolute inset-x-2 top-0 rounded-[14px] bg-[color-mix(in_srgb,var(--theme-ink)_7%,transparent)] opacity-0 transition-[translate,height,opacity] duration-200 ease-trace data-instant:transition-none motion-reduce:transition-none"
+			className="pointer-events-none absolute inset-x-2 top-0 rounded-[14px] bg-ink/7 opacity-0 transition-[translate,height,opacity] duration-200 ease-trace data-instant:transition-none motion-reduce:transition-none"
 		/>
 	);
 }
@@ -1086,9 +1002,7 @@ function PaletteSection({
 				<span
 					className={cn(
 						"grid size-8 shrink-0 place-items-center rounded-[10px] text-ink-soft transition-[background-color,color,box-shadow] duration-200 ease-trace",
-						active
-							? "bg-surface-raised text-primary-text shadow-raised"
-							: "bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]",
+						active ? "bg-surface-raised text-primary-text shadow-raised" : "bg-ink/5",
 					)}
 					aria-hidden="true"
 				>

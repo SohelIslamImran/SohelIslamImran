@@ -25,8 +25,7 @@ export function mediaTypeShortLabel(mimeType: string): string {
 }
 
 export type UploadFileCheck =
-	| { ok: true }
-	| { ok: false; reason: "empty" | "size" | "type"; message: string };
+	{ ok: true } | { ok: false; reason: "empty" | "size" | "type"; message: string };
 
 export function checkUploadFile(file: { size: number; type: string }): UploadFileCheck {
 	if (file.size <= 0) {

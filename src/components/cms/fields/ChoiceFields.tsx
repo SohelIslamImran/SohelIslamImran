@@ -3,7 +3,7 @@ import { Combobox } from "@base-ui/react/combobox";
 import { Checkbox } from "@base-ui/react/checkbox";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
-import { LayoutGroup, motion } from "motion/react";
+import { LayoutGroup, m } from "motion/react";
 import { Select } from "@base-ui/react/select";
 import { Switch } from "@base-ui/react/switch";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
@@ -12,9 +12,11 @@ import { REDUCED, SPRING_SNAPPY } from "../motion";
 import { useField } from "../draft/context";
 import {
 	FieldFrame,
+	InlineFieldFrame,
 	controlClass,
 	describedBy,
 	fieldId,
+	mediaCardClass,
 	useFieldIssueFeedback,
 } from "./FieldFrame";
 import { InputShell, identifierAttributes, inputClass } from "./InputShell";
@@ -65,43 +67,128 @@ export function SelectField<V extends string>({
 			onRevert={field.revert}
 			className={className}
 		>
-			<ChoiceSelect
-				id={fieldId(path)}
-				invalid={field.issues.length > 0}
-				descriptionId={describedBy(path, Boolean(description), field.issues)}
-				placeholder={placeholder}
+			<ChoiceSelect.Root
 				options={items}
 				value={current}
 				onChange={(next) => field.set(next === NONE ? undefined : (next as V))}
-			/>
+			>
+				<ChoiceSelect.FieldTrigger
+					id={fieldId(path)}
+					invalid={field.issues.length > 0}
+					descriptionId={describedBy(path, Boolean(description), field.issues)}
+					placeholder={placeholder}
+				/>
+			</ChoiceSelect.Root>
 		</FieldFrame>
 	);
 }
 
-export function ChoiceSelect({
-	id,
-	label,
-	descriptionId,
-	invalid,
-	disabled,
-	value,
-	options,
-	placeholder = "Choose…",
-	onChange,
-	trigger = "field",
-	triggerContent,
-}: {
+interface ChoiceTriggerProps {
 	id: string;
 	label?: string;
 	descriptionId?: string;
 	invalid?: boolean;
+	className?: string;
+	children: ReactNode;
+}
+
+function ChoiceSelectTrigger({
+	id,
+	label,
+	descriptionId,
+	invalid,
+	className,
+	children,
+}: ChoiceTriggerProps) {
+	return (
+		<Select.Trigger
+			id={id}
+			aria-label={label}
+			aria-invalid={invalid || undefined}
+			aria-describedby={descriptionId}
+			className={cn("cms-choice-trigger", className)}
+		>
+			{children}
+			<Select.Icon className="cms-control-icon">
+				<ChevronDownIcon className="size-3.5" />
+			</Select.Icon>
+		</Select.Trigger>
+	);
+}
+
+function ChoiceSelectFieldTrigger({
+	id,
+	label,
+	descriptionId,
+	invalid,
+	placeholder = "Choose…",
+}: Omit<ChoiceTriggerProps, "className" | "children"> & { placeholder?: string }) {
+	return (
+		<ChoiceSelectTrigger
+			id={id}
+			label={label}
+			descriptionId={descriptionId}
+			invalid={invalid}
+			className={controlClass}
+		>
+			<Select.Value placeholder={placeholder} className="min-w-0 truncate" />
+		</ChoiceSelectTrigger>
+	);
+}
+
+function ChoiceSelectMediaTrigger({
+	id,
+	label,
+	descriptionId,
+	invalid,
+	children,
+}: Omit<ChoiceTriggerProps, "className">) {
+	return (
+		<ChoiceSelectTrigger
+			id={id}
+			label={label}
+			descriptionId={descriptionId}
+			invalid={invalid}
+			className={cn("cms-control w-full", mediaCardClass)}
+		>
+			{children}
+		</ChoiceSelectTrigger>
+	);
+}
+
+function ChoiceSelectAddRowTrigger({
+	id,
+	label,
+	descriptionId,
+	invalid,
+	placeholder = "Add…",
+}: Omit<ChoiceTriggerProps, "className" | "children"> & { placeholder?: string }) {
+	return (
+		<ChoiceSelectTrigger
+			id={id}
+			label={label}
+			descriptionId={descriptionId}
+			invalid={invalid}
+			className="cms-stack-add"
+		>
+			<PlusIcon className="size-4 shrink-0" />
+			<Select.Value placeholder={placeholder} className="min-w-0 truncate" />
+		</ChoiceSelectTrigger>
+	);
+}
+
+function ChoiceSelectRoot({
+	disabled,
+	value,
+	options,
+	onChange,
+	children,
+}: {
 	disabled?: boolean;
 	value: string | null;
 	options: readonly ChoiceOption<string>[];
-	placeholder?: string;
 	onChange: (value: string) => void;
-	trigger?: "field" | "media" | "add-row";
-	triggerContent?: ReactNode;
+	children: ReactNode;
 }) {
 	const items = [...options];
 	const groupId = useId();
@@ -116,36 +203,16 @@ export function ChoiceSelect({
 				onChange(next);
 			}}
 		>
-			<Select.Trigger
-				id={id}
-				aria-label={label}
-				aria-invalid={invalid || undefined}
-				aria-describedby={descriptionId}
-				className={cn(
-					trigger === "add-row"
-						? "cms-stack-add"
-						: trigger === "media"
-							? "cms-control w-full"
-							: controlClass,
-					"cms-choice-trigger",
-					trigger === "media" && "cms-media-card",
-				)}
-			>
-				{trigger === "add-row" ? <PlusIcon className="size-4 shrink-0" /> : null}
-				{triggerContent ?? <Select.Value placeholder={placeholder} className="min-w-0 truncate" />}
-				<Select.Icon className="cms-control-icon">
-					<ChevronDownIcon className="size-3.5" />
-				</Select.Icon>
-			</Select.Trigger>
+			{children}
 			<Select.Portal>
 				<Select.Positioner
 					sideOffset={7}
 					alignItemWithTrigger={false}
-					className="isolate z-(--z-overlay) outline-none"
+					className="isolate z-(--z-overlay) outline-hidden"
 				>
 					<Select.Popup className="cms-field-popup">
 						<LayoutGroup id={groupId}>
-							<Select.List className="cms-popup-list">
+							<Select.List className="max-h-[min(19rem,var(--available-height))] overflow-auto overscroll-contain">
 								{items.length === 0 ? (
 									<p className="px-3 py-2 text-xs text-muted-foreground">No options</p>
 								) : null}
@@ -185,9 +252,18 @@ export function ChoiceSelect({
 	);
 }
 
+/** Compound select primitive with explicit trigger variants (field, media card, stack add-row). */
+export const ChoiceSelect = {
+	Root: ChoiceSelectRoot,
+	Trigger: ChoiceSelectTrigger,
+	FieldTrigger: ChoiceSelectFieldTrigger,
+	MediaTrigger: ChoiceSelectMediaTrigger,
+	AddRowTrigger: ChoiceSelectAddRowTrigger,
+};
+
 function ChoiceHighlight({ reduced }: { reduced: boolean | null }) {
 	return (
-		<motion.span
+		<m.span
 			aria-hidden="true"
 			className="cms-choice-highlight"
 			layoutId={reduced ? undefined : "highlight"}
@@ -308,7 +384,10 @@ export function SuggestionField({
 									{emptyMessage}
 								</Combobox.Empty>
 								<LayoutGroup id={groupId}>
-									<Combobox.List ref={scrollToCurrent} className="cms-popup-list relative">
+									<Combobox.List
+										ref={scrollToCurrent}
+										className="relative max-h-[min(19rem,var(--available-height))] overflow-auto overscroll-contain"
+									>
 										{(item: string) => {
 											const [before, match, after] = splitMatch(item, typed ? query : "");
 											return (
@@ -329,7 +408,11 @@ export function SuggestionField({
 													) : null}
 													<span className="col-start-2 min-w-0">
 														{before}
-														{match ? <mark className="cms-match">{match}</mark> : null}
+														{match ? (
+															<mark className="bg-transparent font-semibold text-inherit">
+																{match}
+															</mark>
+														) : null}
 														{after}
 														{item === value ? (
 															<span className="sr-only"> (current value)</span>
@@ -370,14 +453,13 @@ export function SwitchField({
 	const reduced = useLiveReducedMotion();
 	const [pressed, setPressed] = useState(false);
 	return (
-		<FieldFrame
+		<InlineFieldFrame
 			path={path}
 			label={label}
 			description={description}
 			issues={field.issues}
 			changed={field.changed}
 			onRevert={field.revert}
-			layout="inline"
 			className={className}
 		>
 			<Switch.Root
@@ -404,20 +486,20 @@ export function SwitchField({
 			>
 				<span className="cms-switch-track" aria-hidden="true">
 					<Switch.Thumb
-						className="cms-switch-thumb"
+						className="block size-5"
 						render={
-							<motion.span
+							<m.span
 								initial={false}
 								animate={{ x: checked ? 18 : 0 }}
 								transition={reduced ? { duration: 0 } : SPRING_SNAPPY}
 							>
 								<span className="cms-switch-thumb-inner" />
-							</motion.span>
+							</m.span>
 						}
 					/>
 				</span>
 			</Switch.Root>
-		</FieldFrame>
+		</InlineFieldFrame>
 	);
 }
 
@@ -427,14 +509,13 @@ export function CheckboxField({ path, label, description, optional = true }: Swi
 	const reduced = useLiveReducedMotion();
 	const id = fieldId(path);
 	return (
-		<FieldFrame
+		<InlineFieldFrame
 			path={path}
 			label={label}
 			description={description}
 			issues={field.issues}
 			changed={field.changed}
 			onRevert={field.revert}
-			layout="inline"
 		>
 			<Checkbox.Root
 				id={id}
@@ -447,13 +528,13 @@ export function CheckboxField({ path, label, description, optional = true }: Swi
 				className="cms-checkbox cms-press"
 			>
 				<span className="cms-checkbox-box" aria-hidden="true">
-					<Checkbox.Indicator keepMounted className="cms-checkbox-check">
+					<Checkbox.Indicator keepMounted className="grid place-items-center">
 						<svg
 							viewBox="0 0 20 20"
 							aria-hidden="true"
 							className="size-3.5 shrink-0 fill-none stroke-current stroke-[2.2] [stroke-linecap:round] [stroke-linejoin:round]"
 						>
-							<motion.path
+							<m.path
 								d="m4.75 10.25 3.5 3.5 7-7.5"
 								initial={false}
 								animate={
@@ -476,7 +557,7 @@ export function CheckboxField({ path, label, description, optional = true }: Swi
 					</Checkbox.Indicator>
 				</span>
 			</Checkbox.Root>
-		</FieldFrame>
+		</InlineFieldFrame>
 	);
 }
 

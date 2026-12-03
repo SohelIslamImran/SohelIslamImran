@@ -30,6 +30,22 @@ function hostname(href: string) {
 	}
 }
 
+function scheduleVitals(path: string | null, maySend: () => boolean) {
+	if (!path || !maySend() || Math.random() >= 0.1) return () => {};
+	let active = true;
+	const timer = window.setTimeout(() => {
+		void import("./vitals")
+			.then(({ observeVitals }) => {
+				if (active) observeVitals(path, maySend);
+			})
+			.catch(() => {});
+	}, 3_000);
+	return () => {
+		active = false;
+		window.clearTimeout(timer);
+	};
+}
+
 export function Beacon() {
 	const router = useRouter();
 	const current = useRef<View | null>(null);
@@ -170,8 +186,7 @@ export function Beacon() {
 				return;
 			}
 			const home = router.state.matches.find((match) => match.routeId === "/")?.loaderData as
-				| PortfolioContent
-				| undefined;
+				PortfolioContent | undefined;
 			const href = anchor.getAttribute("href")?.trim();
 			const matches = home?.profileLinks.filter((link) => link.href.trim() === href);
 			const profileId = matches?.length === 1 ? matches[0]?.id : undefined;
@@ -188,6 +203,10 @@ export function Beacon() {
 
 		const initial = router.state.resolvedLocation ?? router.state.location;
 		openView(initial.pathname, true);
+		const stopVitals = scheduleVitals(canonicalAnalyticsPath(initial.pathname), () => {
+			updateOptOut();
+			return !optedOut && navigator.doNotTrack !== "1";
+		});
 		const unsubscribe = router.subscribe("onResolved", ({ toLocation }) =>
 			openView(toLocation.pathname),
 		);
@@ -201,6 +220,7 @@ export function Beacon() {
 		return () => {
 			unsubscribe();
 			window.clearInterval(timer);
+			stopVitals();
 			document.removeEventListener("visibilitychange", onVisibility);
 			document.removeEventListener("click", onClick, true);
 			document.removeEventListener("auxclick", onClick, true);

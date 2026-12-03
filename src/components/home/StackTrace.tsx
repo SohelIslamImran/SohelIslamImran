@@ -14,7 +14,6 @@ import { cn } from "@/lib/utils";
 import { LayerMini } from "./hero/LayerMinis";
 import { initialRun, runReducer } from "./hero/request-run";
 import { useRunVisibility } from "./hero/use-run-visibility";
-import "./hero/stack-css.css";
 import { traceLineFor } from "./request-trace";
 import { STACK_LAYERS, type StackLayer } from "./stack-layers";
 

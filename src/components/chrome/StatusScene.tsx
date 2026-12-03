@@ -61,15 +61,28 @@ export function TraceStack({
 							style={{ "--i": index } as CSSProperties}
 						>
 							{index === 0 ? (
-								<span className="trace-stack__chrome">
-									<i />
-									<i />
-									<i />
+								<span className="absolute top-3 left-3.5 flex gap-[5px]">
+									<i className="size-[7px] rounded-full bg-ink/16" />
+									<i className="size-[7px] rounded-full bg-ink/16" />
+									<i className="size-[7px] rounded-full bg-ink/16" />
 								</span>
 							) : null}
-							<span className="trace-stack__label">
+							<span className="absolute bottom-2.5 left-3.5 flex items-baseline gap-2 font-mono text-[11px] tracking-[0.08em] text-ink-soft uppercase">
 								<span>{layer.label}</span>
-								{layer.note ? <span className="trace-stack__note">{layer.note}</span> : null}
+								{layer.note ? (
+									<span
+										className={cn(
+											"text-[9.5px]",
+											layer.tone === "accent"
+												? "text-primary-text"
+												: layer.tone === "error"
+													? "text-destructive"
+													: "text-muted-foreground",
+										)}
+									>
+										{layer.note}
+									</span>
+								) : null}
 							</span>
 							{reached && index !== lostAt ? (
 								<span
@@ -78,7 +91,7 @@ export function TraceStack({
 								/>
 							) : null}
 							{index === lostAt ? (
-								<span className="trace-stack__lost">
+								<span className="absolute top-1/2 left-1/2 size-0">
 									<span className="trace-stack__lost-line" />
 									<span className="trace-stack__lost-dot" />
 								</span>

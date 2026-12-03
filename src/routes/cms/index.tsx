@@ -10,13 +10,15 @@ import {
 	PageHeader,
 	Panel,
 	countLabel,
+	headerActionClass,
 	inlineLinkClass,
 	pageClass,
+	panelHeadingClass,
 	staggerStyle,
 	visitorDayDescription,
 } from "../../components/cms/analytics/Widgets";
 import { useDraftSelector } from "../../components/cms/draft/context";
-import { AuditEventSummary } from "../../components/cms/history/audit-events";
+import { CompactAuditEventSummary } from "../../components/cms/history/audit-events";
 import { diffPortfolioDocuments } from "../../components/cms/release/diff";
 import { SECTIONS } from "../../components/cms/sections/registry";
 import {
@@ -35,6 +37,7 @@ import type { AnalyticsCount } from "../../server/analytics.server";
 import type { AuditEventItem } from "../../server/cms-storage.server";
 
 export const Route = createFileRoute("/cms/")({
+	preloadStaleTime: 30_000,
 	loader: () => getAnalyticsOverview().catch(() => null),
 	pendingComponent: OverviewSkeleton,
 	component: CmsOverview,
@@ -70,7 +73,7 @@ function OverviewSkeleton() {
 function RecentActivityRow({ event }: { event: AuditEventItem }) {
 	return (
 		<li className="flex min-w-0 items-center justify-between gap-3 px-2 py-1.5">
-			<AuditEventSummary event={event} compact />
+			<CompactAuditEventSummary event={event} />
 			<RelativeTime
 				iso={event.createdAt}
 				className="shrink-0 text-right text-[12px] text-muted-foreground"
@@ -133,9 +136,7 @@ function DraftStatus() {
 				className="cms-panel cms-enter flex min-w-0 items-center gap-3 px-4 py-3 sm:px-5"
 			>
 				{icon}
-				<h2 className="m-0 min-w-0 flex-1 text-[16px] font-semibold tracking-[-0.01em] text-foreground">
-					Your live site is up to date
-				</h2>
+				<h2 className={cn(panelHeadingClass, "min-w-0 flex-1")}>Your live site is up to date</h2>
 				<Link to="/cms/history" className={inlineLinkClass}>
 					<HistoryIcon className="size-3.5" />
 					<span>History</span>
@@ -152,7 +153,7 @@ function DraftStatus() {
 			<div className="flex min-w-0 flex-wrap items-center gap-3">
 				<div className="flex min-w-[200px] flex-1 items-center gap-3">
 					{icon}
-					<h2 className="m-0 min-w-0 flex-1 text-[16px] font-semibold tracking-[-0.01em] text-foreground">
+					<h2 className={cn(panelHeadingClass, "min-w-0 flex-1")}>
 						{tone === "error"
 							? `Fix ${errors} ${errors === 1 ? "issue" : "issues"} before publishing`
 							: diff.totalChanges > 0
@@ -282,11 +283,7 @@ function CmsOverview() {
 				title="Overview"
 				description="Traffic, release readiness, and recent activity."
 				actions={
-					<Link
-						to="/cms/analytics"
-						search={{ range: "30d" }}
-						className="cms-header-action cms-press cms-page-focus"
-					>
+					<Link to="/cms/analytics" search={{ range: "30d" }} className={headerActionClass}>
 						<AnalyticsIcon className="size-3.5" />
 						<span>View analytics</span>
 					</Link>
@@ -376,7 +373,7 @@ function TrafficRanking({
 				<dl className="m-0 grid gap-1.5">
 					{rows.slice(0, 3).map((row) => (
 						<div key={row.value} className="flex min-w-0 items-baseline justify-between gap-3">
-							<dt className="text-[13px] text-foreground [overflow-wrap:anywhere]">
+							<dt className="text-[13px] text-foreground wrap-anywhere">
 								{row.label ?? row.value}
 							</dt>
 							<dd className="m-0 shrink-0 font-mono text-[12px] tabular-nums">

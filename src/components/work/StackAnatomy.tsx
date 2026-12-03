@@ -1,3 +1,5 @@
+import "./stack-anatomy.css";
+import { withListKeys } from "../list-keys";
 import { useId, useRef, useState, type CSSProperties } from "react";
 import type { ProjectContent } from "../../types/content";
 import { cn } from "../../lib/utils";
@@ -14,118 +16,6 @@ const ROW = 60;
  * case study does not depend on the home page's stylesheet being loaded.
  * Every glyph rests on a still pose; it only moves on the chosen plane.
  */
-const anatomyStyles = String.raw`
-[data-anatomy-stack] { --an-ease: cubic-bezier(0.22, 1, 0.36, 1); }
-[data-anatomy-stack] .anatomy-plane {
-	translate: -50% -50%;
-	transform: rotateX(56deg) rotateZ(-45deg);
-	transition: transform 520ms var(--an-ease), opacity 300ms ease, background-color 300ms ease, border-color 300ms ease, box-shadow 300ms ease;
-}
-[data-anatomy-stack] .anatomy-plane[data-active] {
-	transform: rotateX(56deg) rotateZ(-45deg) translateZ(26px) scale(1.08);
-}
-[data-anatomy-stack] .anatomy-glyph { display: block; width: 100%; height: 100%; overflow: visible; }
-[data-anatomy-stack] .anatomy-glow {
-	position: absolute; inset: -6% -12%; pointer-events: none;
-	background:
-		radial-gradient(40% 42% at 50% 50%, color-mix(in srgb, var(--theme-accent) 10%, transparent), transparent 75%),
-		radial-gradient(circle at 1px 1px, var(--theme-line-strong) 1px, transparent 1.3px) 0 0 / 16px 16px;
-	-webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent);
-	mask-image: radial-gradient(closest-side, #000 30%, transparent);
-	opacity: 0.55;
-}
-[data-anatomy-stack] .mi-press, [data-anatomy-stack] .mi-srv, [data-anatomy-stack] .mi-req, [data-anatomy-stack] .mi-res, [data-anatomy-stack] .mi-write-bg, [data-anatomy-stack] .mi-node { fill: var(--theme-accent-line); }
-[data-anatomy-stack] :is(.mi-press, .mi-srv, .mi-req, .mi-res, .mi-write-bg, .mi-node, .mi-cursor, .mi-ver-new) { opacity: 0; }
-[data-anatomy-stack] :is(.mi-check, .mi-pass) { opacity: 1; transform-box: fill-box; transform-origin: 50% 50%; }
-[data-anatomy-stack] .anatomy-plane:not([data-touched]) .anatomy-glyph { opacity: 0.7; }
-[data-anatomy-stack] .anatomy-plane:not([data-touched]) :is(.mi-check, .mi-pass) circle { fill: currentColor; }
-[data-anatomy-stack] .mi-write { fill: currentColor; opacity: 0.4; transform-box: fill-box; transform-origin: 0 50%; }
-[data-anatomy-stack] .mi-ver { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.02em; text-anchor: middle; fill: currentColor; }
-[data-anatomy-stack] .mi-cursor { transform: translate(64px, 84px); }
-@keyframes anatomy-excerpt-in {
-	from { opacity: 0; translate: 0 8px; }
-}
-@media (prefers-reduced-motion: no-preference) {
-	.anatomy-excerpt { animation: anatomy-excerpt-in 220ms var(--theme-ease); }
-	[data-anatomy-stack] .anatomy-pulse { animation: an-pulse 3.2s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
-	[data-anatomy-stack] [data-active] .mi-cursor { animation: an-mi-cursor 2.8s var(--an-ease) infinite; }
-	[data-anatomy-stack] [data-active] .mi-press { animation: an-mi-press 2.8s var(--an-ease) infinite; }
-	[data-anatomy-stack] [data-active] .mi-req { animation: an-mi-req 2.4s var(--an-ease) infinite; }
-	[data-anatomy-stack] [data-active] .mi-srv { animation: an-mi-srv 2.4s var(--an-ease) infinite; }
-	[data-anatomy-stack] [data-active] .mi-res { animation: an-mi-res 2.4s var(--an-ease) infinite; }
-	[data-anatomy-stack] [data-active] .mi-write { animation: an-mi-write 2.8s var(--an-ease) infinite; }
-	[data-anatomy-stack] [data-active] .mi-write-late { animation-delay: 0.25s; }
-	[data-anatomy-stack] [data-active] .mi-write-bg { animation: an-mi-flash 2.8s var(--an-ease) infinite; }
-	[data-anatomy-stack] [data-active] .mi-shackle { animation: an-mi-shackle 2.8s var(--an-ease) infinite; }
-	[data-anatomy-stack] [data-active] .mi-check { animation: an-mi-pop 2.8s var(--an-ease) infinite; }
-	[data-anatomy-stack] [data-active] .mi-node { animation: an-mi-node 1.8s var(--an-ease) infinite; }
-	[data-anatomy-stack] [data-active] .mi-pass { animation: an-mi-pop 2.8s var(--an-ease) infinite; }
-	[data-anatomy-stack] [data-active] .mi-ver-old { animation: an-mi-ver-old 2.8s var(--an-ease) infinite; }
-	[data-anatomy-stack] [data-active] .mi-ver-new { animation: an-mi-ver-new 2.8s var(--an-ease) infinite; }
-	[data-anatomy-stack][data-paused] :is(.anatomy-pulse, [class^="mi-"]) { animation-play-state: paused; }
-}
-@media (prefers-reduced-motion: reduce) {
-	[data-anatomy-stack] .anatomy-plane { transition: none; }
-}
-@keyframes an-pulse {
-	0% { translate: 0 0; opacity: 0; }
-	12% { opacity: 1; }
-	88% { opacity: 1; }
-	100% { translate: 0 var(--len, 0px); opacity: 0; }
-}
-@keyframes an-mi-cursor {
-	0% { transform: translate(64px, 84px); opacity: 0; }
-	15% { opacity: 1; }
-	42%, 62% { transform: translate(40px, 66px); opacity: 1; }
-	50% { transform: translate(40px, 66px) scale(0.86); }
-	88%, 100% { transform: translate(64px, 84px); opacity: 0; }
-}
-@keyframes an-mi-press { 0%, 46% { opacity: 0; } 54%, 76% { opacity: 1; } 92%, 100% { opacity: 0; } }
-@keyframes an-mi-req {
-	0%, 6% { transform: translateX(0); opacity: 0; }
-	12% { opacity: 1; }
-	40% { transform: translateX(28px); opacity: 1; }
-	46%, 100% { transform: translateX(28px); opacity: 0; }
-}
-@keyframes an-mi-srv { 0%, 38% { opacity: 0; } 46% { opacity: 0.35; } 62%, 100% { opacity: 0; } }
-@keyframes an-mi-res {
-	0%, 48% { transform: translateX(0); opacity: 0; }
-	54% { opacity: 1; }
-	82% { transform: translateX(-28px); opacity: 1; }
-	90%, 100% { transform: translateX(-28px); opacity: 0; }
-}
-@keyframes an-mi-write {
-	0%, 4% { transform: scaleX(1); opacity: 0.4; }
-	8% { transform: scaleX(0); opacity: 0.9; }
-	34% { transform: scaleX(1); opacity: 0.9; }
-	70%, 100% { transform: scaleX(1); opacity: 0.4; }
-}
-@keyframes an-mi-flash { 0%, 30% { opacity: 0; } 40% { opacity: 0.22; } 75%, 100% { opacity: 0; } }
-@keyframes an-mi-shackle {
-	0%, 6% { transform: translateY(0); }
-	16%, 30% { transform: translateY(-6px); }
-	40%, 100% { transform: translateY(0); }
-}
-@keyframes an-mi-pop {
-	0%, 6% { transform: scale(1); opacity: 1; }
-	14% { transform: scale(0.4); opacity: 0; }
-	30% { transform: scale(1.1); opacity: 1; }
-	38%, 100% { transform: scale(1); opacity: 1; }
-}
-@keyframes an-mi-node { 0% { opacity: 0; } 18% { opacity: 1; } 55%, 100% { opacity: 0; } }
-@keyframes an-mi-ver-old {
-	0%, 52% { transform: translateY(0); opacity: 1; }
-	60% { transform: translateY(-5px); opacity: 0; }
-	92% { transform: translateY(5px); opacity: 0; }
-	100% { transform: translateY(0); opacity: 1; }
-}
-@keyframes an-mi-ver-new {
-	0%, 52% { transform: translateY(5px); opacity: 0; }
-	60%, 86% { transform: translateY(0); opacity: 1; }
-	94%, 100% { transform: translateY(-5px); opacity: 0; }
-}
-`;
-
 function plural(count: number, word: string) {
 	return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
@@ -191,16 +81,13 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 
 	return (
 		<div data-slot="stack-anatomy" className="grid min-w-0 gap-8 md:gap-10">
-			<style href="trace-work-anatomy" precedence="default">
-				{anatomyStyles}
-			</style>
 			<div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start gap-2 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
 				{/* Exploded stack (decorative; the buttons beside it carry the meaning) */}
 				<div
 					ref={stackRef}
 					aria-hidden="true"
 					data-anatomy-stack=""
-					className="relative min-w-0 [perspective:1000px]"
+					className="relative min-w-0 perspective-[1000px]"
 					style={{ height: ROW * 6 }}
 				>
 					<span className="anatomy-glow" />
@@ -210,7 +97,7 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 							style={{ top: first * ROW + ROW / 2, height: (last - first) * ROW }}
 						>
 							<span
-								className="anatomy-pulse absolute -top-[3px] -left-[3px] size-[7px] rounded-full bg-primary shadow-[0_0_0_4px_var(--theme-accent-soft)]"
+								className="anatomy-pulse absolute -top-[3px] -left-[3px] size-[7px] rounded-full bg-primary ring-4 ring-primary-soft"
 								style={{ "--len": `${(last - first) * ROW}px` } as CSSProperties}
 							/>
 						</span>
@@ -230,7 +117,7 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 										"anatomy-plane absolute block size-[clamp(76px,13vw,112px)] rounded-[18%] border p-[14%]",
 										layer.touched
 											? "border-[color-mix(in_srgb,var(--theme-accent-line)_55%,var(--theme-line-strong))] bg-[color-mix(in_srgb,var(--theme-accent)_8%,var(--theme-surface-solid))] text-primary-text shadow-[0_18px_30px_-18px_var(--theme-shadow-strong)]"
-											: "border-dashed border-line-strong bg-[color-mix(in_srgb,var(--theme-surface-solid)_70%,transparent)] text-[color-mix(in_srgb,var(--theme-muted)_55%,transparent)]",
+											: "border-dashed border-line-strong bg-surface-solid/70 text-muted-foreground/55",
 										isActive &&
 											"border-primary-line bg-[color-mix(in_srgb,var(--theme-accent)_20%,var(--theme-surface-solid))] shadow-[0_26px_40px_-18px_var(--theme-shadow-strong)]",
 										activeLayer && !isActive && "opacity-40",
@@ -269,9 +156,9 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 									onPointerLeave={() => setPreview(null)}
 									onBlur={() => setPreview(null)}
 									className={cn(
-										"pressable group/layer flex h-full w-full min-w-0 items-center gap-3 rounded-inner-sm px-2.5 text-left sm:px-3",
+										"pressable group/layer flex size-full min-w-0 items-center gap-3 rounded-inner-sm px-2.5 text-left sm:px-3",
 										"transition-[background-color,color,scale] duration-200 ease-trace",
-										"pointer-fine:hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]",
+										"pointer-fine:hover:bg-ink/5",
 										isSelected && "bg-primary-soft pointer-fine:hover:bg-primary-soft",
 									)}
 								>
@@ -310,7 +197,7 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 				<p
 					id={captionId}
 					aria-live="polite"
-					className="m-0 min-h-[3.1em] max-w-prose rounded-inner border border-line bg-[color-mix(in_srgb,var(--theme-ink)_2.5%,transparent)] px-4 py-3 text-small text-ink-soft"
+					className="m-0 min-h-[3.1em] max-w-prose rounded-inner border border-line bg-ink/2.5 px-4 py-3 text-small text-ink-soft"
 				>
 					{caption}
 				</p>
@@ -372,13 +259,13 @@ export function HighlightList({
 	if (highlights.length === 0) return null;
 	return (
 		<ol aria-label="Highlights" className="m-0 grid min-w-0 list-none gap-3 p-0">
-			{highlights.map((highlight, index) => {
+			{withListKeys(highlights, (highlight) => highlight).map(({ item: highlight, key }, index) => {
 				const layers = anatomy?.highlightLayers[index] ?? [];
 				const lit = !!active && layers.includes(active);
 				const dim = !!active && !lit;
 				return (
 					<li
-						key={index}
+						key={key}
 						id={prefix ? `${prefix}-highlight-${index}` : undefined}
 						tabIndex={prefix ? -1 : undefined}
 						className={cn(

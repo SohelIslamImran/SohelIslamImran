@@ -1,4 +1,5 @@
 import {
+	FieldPair,
 	HrefField,
 	DateField,
 	LinksField,
@@ -8,6 +9,7 @@ import {
 	StringListField,
 	TextAreaField,
 	TextField,
+	WrappingLineField,
 	fieldId,
 } from "../fields";
 import { useDraftValue } from "../draft/context";
@@ -23,7 +25,7 @@ export function SiteEditor() {
 				title="Search and sharing"
 				description="Shown in search results and link previews."
 			>
-				<TextAreaField singleLine path="site.title" label="Site title" maxLength={160} required />
+				<WrappingLineField path="site.title" label="Site title" maxLength={160} required />
 				<TextAreaField
 					path="site.description"
 					label="Meta description"
@@ -38,7 +40,7 @@ export function SiteEditor() {
 				/>
 			</EditorGroup>
 			<EditorGroup title="Document">
-				<div className="cms-field-pair">
+				<FieldPair>
 					<TextField
 						path="site.locale"
 						label="Locale"
@@ -56,7 +58,7 @@ export function SiteEditor() {
 						placeholder="ink"
 						required
 					/>
-				</div>
+				</FieldPair>
 			</EditorGroup>
 		</>
 	);
@@ -68,7 +70,7 @@ export function IdentityEditor() {
 	return (
 		<>
 			<EditorGroup title="Profile">
-				<div className="cms-field-pair">
+				<FieldPair>
 					<TextField
 						path="identity.name"
 						label="Name"
@@ -84,19 +86,14 @@ export function IdentityEditor() {
 						spellCheck={false}
 						required
 					/>
-				</div>
-				<TextAreaField singleLine path="identity.role" label="Role" maxLength={240} />
-				<TextAreaField
-					singleLine
-					path="identity.availability"
-					label="Availability"
-					maxLength={240}
-				/>
+				</FieldPair>
+				<WrappingLineField path="identity.role" label="Role" maxLength={240} />
+				<WrappingLineField path="identity.availability" label="Availability" maxLength={240} />
 				<MediaField path="identity.avatar" label="Portrait" />
 			</EditorGroup>
 			<EditorGroup title="Contact details">
 				<TextField path="identity.email" label="Email" type="email" maxLength={320} required />
-				<div className="cms-field-pair">
+				<FieldPair>
 					<TextField path="identity.location" label="Résumé location" maxLength={160} />
 					<SuggestionField
 						path="identity.timezone"
@@ -105,7 +102,7 @@ export function IdentityEditor() {
 						emptyMessage="No matching time zone."
 						description="Use an IANA time zone ID, such as Asia/Dhaka."
 					/>
-				</div>
+				</FieldPair>
 			</EditorGroup>
 		</>
 	);
@@ -115,8 +112,8 @@ export function HeroEditor() {
 	return (
 		<>
 			<EditorGroup title="Opening copy">
-				<TextAreaField singleLine path="hero.eyebrow" label="Line above headline" maxLength={160} />
-				<TextAreaField singleLine path="hero.title" label="Headline" maxLength={240} required />
+				<WrappingLineField path="hero.eyebrow" label="Line above headline" maxLength={160} />
+				<WrappingLineField path="hero.title" label="Headline" maxLength={240} required />
 				<TextAreaField path="hero.intro" label="Introduction" maxLength={1_200} />
 			</EditorGroup>
 			<EditorGroup
@@ -136,7 +133,7 @@ export function AboutEditor() {
 	return (
 		<>
 			<EditorGroup title="About copy">
-				<TextAreaField singleLine path="about.title" label="Heading" maxLength={240} />
+				<WrappingLineField path="about.title" label="Heading" maxLength={240} />
 				<StringListField
 					path="about.paragraphs"
 					label="Paragraphs"
@@ -158,7 +155,7 @@ export function ContactEditor() {
 	return (
 		<>
 			<EditorGroup title="Contact copy">
-				<TextAreaField singleLine path="contact.title" label="Heading" maxLength={240} />
+				<WrappingLineField path="contact.title" label="Heading" maxLength={240} />
 				<TextAreaField path="contact.intro" label="Introduction" maxLength={1_200} />
 				<TextField path="contact.email" label="Email" type="email" maxLength={320} required />
 				<TextField path="contact.responseTime" label="Response time" maxLength={160} optional />
@@ -185,13 +182,8 @@ function ChapterFields({ path }: { path: string }) {
 	const id = useDraftValue<string>(`${path}.id`);
 	return (
 		<>
-			<TextAreaField
-				singleLine
-				path={`${path}.eyebrow`}
-				label="Line above heading"
-				maxLength={160}
-			/>
-			<TextAreaField singleLine path={`${path}.title`} label="Heading" maxLength={240} required />
+			<WrappingLineField path={`${path}.eyebrow`} label="Line above heading" maxLength={160} />
+			<WrappingLineField path={`${path}.title`} label="Heading" maxLength={240} required />
 			<StringListField
 				path={`${path}.paragraphs`}
 				label="Paragraphs"
@@ -217,8 +209,8 @@ export function StoryEditor() {
 	return (
 		<>
 			<EditorGroup title="Opening copy">
-				<TextAreaField singleLine path="story.eyebrow" label="Line above heading" maxLength={160} />
-				<TextAreaField singleLine path="story.title" label="Heading" maxLength={240} required />
+				<WrappingLineField path="story.eyebrow" label="Line above heading" maxLength={160} />
+				<WrappingLineField path="story.title" label="Heading" maxLength={240} required />
 				<TextAreaField path="story.intro" label="Introduction" maxLength={1_200} />
 				<TextAreaField path="story.quote" label="Quote" maxLength={800} />
 			</EditorGroup>

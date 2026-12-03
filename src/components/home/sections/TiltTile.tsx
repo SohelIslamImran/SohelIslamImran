@@ -67,7 +67,7 @@ export function TiltTile({
 				onPointerMove={onPointerMove}
 				onPointerLeave={onPointerLeave}
 				className={cn(
-					"depth-tile min-w-0 rounded-tile border border-line bg-surface-solid shadow-raised",
+					"depth-tile min-w-0 rounded-tile border border-line bg-surface-solid shadow-raised data-[tilting]:shadow-surface",
 					className,
 				)}
 			>

@@ -1,4 +1,4 @@
-/* CMS pages styles. Owned by the pages workstream; see docs/cms/DESIGN.md. */
+/* CMS pages styles: animations, masks, multi-state segmented/header controls, and a11y overrides. */
 
 @layer components {
 	/* Unified focus ring for custom page controls. */
@@ -8,7 +8,7 @@
 		box-shadow: var(--cms-ring);
 	}
 
-	/* Header action links (Analytics, Infrastructure, section editors): always show a label with a hairline border and 44px phone height. */
+	/* Header action links (Analytics, Infrastructure, section editors): hairline glass button, 44px on phones/touch. */
 	.cms-header-action {
 		display: inline-flex;
 		min-height: 36px;
@@ -40,7 +40,6 @@
 	@media (max-width: 639px) {
 		.cms-header-action {
 			min-height: 44px;
-			padding-inline: 0.75rem;
 		}
 	}
 
@@ -50,37 +49,6 @@
 			background: var(--theme-surface-raised);
 			color: var(--theme-ink);
 		}
-	}
-
-	/* Keep header filters centered without letting the track padding grow the title row. */
-	.cms-page-header-actions > .cms-seg-track {
-		margin-block: -2px;
-	}
-
-	@media (pointer: coarse) {
-		.cms-header-action {
-			min-height: 44px;
-		}
-		.cms-page-header-actions > .cms-seg-track {
-			margin-block: -4px;
-		}
-	}
-
-	/* Gentle <= 1 Hz live visitor pulse (0.42 Hz, scale + opacity only). */
-	@keyframes cms-live-pulse {
-		0% {
-			scale: 1;
-			opacity: 0.55;
-		}
-		65%,
-		100% {
-			scale: 2.35;
-			opacity: 0;
-		}
-	}
-
-	.cms-live-ring {
-		animation: cms-live-pulse 2.4s var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) infinite;
 	}
 
 	/* Segmented control track and sliding elevated pill (never hue alone). */
@@ -110,6 +78,106 @@
 		.cms-seg-track-fill {
 			width: 100%;
 		}
+	}
+
+	.cms-seg-item {
+		position: relative;
+		z-index: 0;
+		display: inline-flex;
+		min-height: 32px;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		border-radius: 999px;
+		padding: 0 12px;
+		font-size: 12.5px;
+		font-weight: 500;
+		letter-spacing: -0.005em;
+		color: var(--color-ink-muted);
+		text-decoration: none;
+		white-space: nowrap;
+		cursor: pointer;
+		user-select: none;
+		transition:
+			color var(--cms-dur-fast, 160ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+			scale var(--cms-dur-press, 100ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+	}
+
+	.cms-seg-item[data-active="true"],
+	.cms-seg-item[aria-current="page"],
+	.cms-seg-item[aria-pressed="true"],
+	.cms-seg-item[aria-selected="true"] {
+		color: var(--theme-ink);
+		font-weight: 600;
+	}
+
+	.cms-seg-item:active:not(:disabled) {
+		scale: 0.97;
+	}
+
+	.cms-seg-item[data-compact="true"] {
+		min-height: 28px;
+		padding-inline: 10px;
+		font-size: 12px;
+	}
+
+	.cms-seg-item:focus-visible {
+		outline: 2px solid transparent;
+		box-shadow: var(--cms-ring);
+	}
+
+	.cms-seg-pill {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		border-radius: 999px;
+		border: 1px solid var(--theme-line-strong);
+		background: var(--theme-surface-solid);
+		box-shadow:
+			0 1px 2px var(--theme-shadow-soft),
+			0 4px 12px -4px var(--theme-shadow),
+			inset 0 1px var(--theme-highlight);
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.cms-seg-item:hover {
+			color: var(--theme-ink);
+		}
+	}
+
+	@media (max-width: 639px) {
+		.cms-seg-item {
+			padding: 0 9.5px;
+		}
+	}
+
+	@media (pointer: coarse) {
+		.cms-header-action {
+			min-height: 44px;
+		}
+		.cms-seg-item,
+		.cms-seg-item[data-compact="true"] {
+			min-width: 44px;
+			min-height: 44px;
+			padding-inline: 14px;
+		}
+	}
+
+	/* Gentle <= 1 Hz live visitor pulse (0.42 Hz, scale + opacity only). */
+	@keyframes cms-live-pulse {
+		0% {
+			scale: 1;
+			opacity: 0.55;
+		}
+		65%,
+		100% {
+			scale: 2.35;
+			opacity: 0;
+		}
+	}
+
+	.cms-live-ring {
+		animation: cms-live-pulse 2.4s var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) infinite;
 	}
 
 	.cms-signal-title {
@@ -178,78 +246,7 @@
 		);
 	}
 
-	.cms-seg-item {
-		position: relative;
-		z-index: 0;
-		display: inline-flex;
-		min-height: 32px;
-		align-items: center;
-		justify-content: center;
-		gap: 6px;
-		border-radius: 999px;
-		padding: 0 12px;
-		font-size: 12.5px;
-		font-weight: 500;
-		letter-spacing: -0.005em;
-		color: color-mix(in srgb, var(--theme-muted) 78%, var(--theme-ink));
-		text-decoration: none;
-		white-space: nowrap;
-		cursor: pointer;
-		user-select: none;
-		transition:
-			color var(--cms-dur-fast, 160ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-			scale var(--cms-dur-press, 100ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
-	}
-
-	.cms-seg-item[data-active="true"],
-	.cms-seg-item[aria-current="page"],
-	.cms-seg-item[aria-pressed="true"],
-	.cms-seg-item[aria-selected="true"] {
-		color: var(--theme-ink);
-		font-weight: 600;
-	}
-
-	.cms-seg-item:active:not(:disabled) {
-		scale: 0.97;
-	}
-
-	/* Compact variant (chart Chart/Table toggle). The coarse-pointer rule below still wins. */
-	.cms-seg-item[data-compact="true"] {
-		min-height: 28px;
-		padding-inline: 10px;
-		font-size: 12px;
-	}
-
-	.cms-seg-badge {
-		font-family: var(--font-mono);
-		font-size: 10.5px;
-		font-variant-numeric: tabular-nums;
-		color: color-mix(in srgb, var(--theme-muted) 78%, var(--theme-ink));
-	}
-
-	.cms-seg-badge[data-active="true"] {
-		color: var(--theme-accent-text, var(--theme-accent));
-	}
-
-	.cms-seg-item:focus-visible {
-		outline: 2px solid transparent;
-		box-shadow: var(--cms-ring);
-	}
-
-	.cms-seg-pill {
-		position: absolute;
-		inset: 0;
-		z-index: -1;
-		border-radius: 999px;
-		border: 1px solid var(--theme-line-strong);
-		background: var(--theme-surface-solid);
-		box-shadow:
-			0 1px 2px var(--theme-shadow-soft),
-			0 4px 12px -4px var(--theme-shadow),
-			inset 0 1px var(--theme-highlight);
-	}
-
-	/* Pointer-fine hover polish for interactive cards and surfaces. */
+	/* Pointer-fine hover polish for interactive cards. */
 	.cms-jump-card {
 		transition:
 			border-color var(--cms-dur-fast, 160ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
@@ -264,21 +261,7 @@
 		scale: 0.985;
 	}
 
-	.cms-media-thumb {
-		transition: scale var(--cms-dur-slow, 380ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
-	}
-
-	.cms-row-hover {
-		transition:
-			background-color var(--cms-dur-fast, 160ms)
-				var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-			border-color var(--cms-dur-fast, 160ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
-	}
-
 	@media (hover: hover) and (pointer: fine) {
-		.cms-seg-item:hover {
-			color: var(--theme-ink);
-		}
 		.cms-jump-card:hover {
 			border-color: var(--cms-glass-glint);
 			background-color: color-mix(in srgb, var(--cms-glass-base) 76%, transparent);
@@ -287,30 +270,6 @@
 				0 2px 6px var(--theme-shadow-soft),
 				0 10px 24px -12px var(--theme-shadow),
 				inset 0 1px var(--theme-highlight);
-		}
-		/* Only the published thumbnail is a link, so only it reacts to hover. */
-		a:hover > .cms-media-thumb {
-			scale: 1.03;
-		}
-		.cms-row-hover:hover,
-		.cms-ranked-row[data-linked="true"]:hover {
-			background: color-mix(in srgb, var(--theme-ink) 3%, transparent);
-		}
-	}
-
-	@media (max-width: 639px) {
-		.cms-seg-item {
-			padding: 0 9.5px;
-		}
-	}
-
-	/* Coarse pointers: ensure 44px minimum touch targets. */
-	@media (pointer: coarse) {
-		.cms-seg-item,
-		.cms-seg-item[data-compact="true"] {
-			min-width: 44px;
-			min-height: 44px;
-			padding-inline: 14px;
 		}
 	}
 
@@ -335,7 +294,7 @@
 			var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
 	}
 
-	/* Smooth collapsible reveal (transform + opacity only; content unmounts when closed so hidden controls stay out of Tab order). */
+	/* Smooth collapsible reveal (transform + opacity only). */
 	@keyframes cms-collapse-reveal {
 		from {
 			opacity: 0;
@@ -348,56 +307,19 @@
 			var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
 	}
 
-	/* Chart callout: glass chrome in the readout band above the plot. */
-	.cms-chart-tooltip {
-		position: absolute;
-		top: 4px;
-		pointer-events: none;
-		z-index: 10;
-		border-radius: 12px;
-		border: 1px solid var(--cms-glass-rim);
-	}
-
-	/* Ranked list: a 4px data bar under each row (transform-only). */
-	.cms-ranked-row {
-		transition: background-color var(--cms-dur-fast, 160ms)
-			var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
-	}
-
-	.cms-ranked-row[data-active="true"] {
-		background: color-mix(in srgb, var(--theme-ink) 4%, transparent);
-	}
-
-	.cms-bar-track {
-		display: block;
-		height: 4px;
-		overflow: hidden;
-		border-radius: 999px;
-		background: color-mix(in srgb, var(--theme-ink) 6%, transparent);
-	}
-
+	/* Ranked list bar grow-in via @starting-style. */
 	.cms-bar-fill {
-		display: block;
-		height: 100%;
-		border-radius: inherit;
-		background: color-mix(in srgb, var(--theme-accent) 70%, transparent);
 		transform: scaleX(var(--cms-bar, 1));
-		transform-origin: left center;
 		transition:
 			transform var(--cms-dur-slow, 380ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
 			background-color var(--cms-dur-fast, 160ms)
 				var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 	}
 
-	/* Bars grow in once from zero when a list first renders. */
 	@starting-style {
 		.cms-bar-fill {
 			transform: scaleX(0);
 		}
-	}
-
-	.cms-ranked-row[data-active="true"] .cms-bar-fill {
-		background: var(--theme-accent);
 	}
 
 	/* Country map dots scale from their own centre when highlighted. */
@@ -407,24 +329,6 @@
 		transition:
 			scale var(--cms-dur-base, 240ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
 			opacity var(--cms-dur-fast, 160ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
-	}
-
-	/* Media upload dropzone. */
-	.cms-dropzone {
-		border: 1.5px dashed var(--theme-line-strong);
-		border-radius: 12px;
-		background: color-mix(in srgb, var(--theme-ink) 2%, transparent);
-		transition:
-			border-color var(--cms-dur-fast, 160ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-			background-color var(--cms-dur-fast, 160ms)
-				var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-			scale var(--cms-dur-fast, 160ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
-	}
-
-	.cms-dropzone[data-dragging="true"] {
-		border-color: var(--theme-accent-line);
-		background: color-mix(in srgb, var(--theme-accent) 10%, var(--theme-surface-solid));
-		scale: 1.005;
 	}
 
 	/* One-shot publish confirmation highlight sweep. */
@@ -494,12 +398,10 @@
 		.cms-chart-series {
 			clip-path: none;
 		}
-		.cms-jump-card,
 		.cms-header-action,
-		.cms-media-thumb,
-		.cms-map-dot,
 		.cms-seg-item,
-		.cms-dropzone,
+		.cms-jump-card,
+		.cms-map-dot,
 		.cms-bar-fill {
 			transition:
 				color 120ms linear,
@@ -511,11 +413,9 @@
 		.cms-jump-card:hover {
 			translate: 0 0;
 		}
-		a:hover > .cms-media-thumb,
-		.cms-jump-card:active,
 		.cms-header-action:active:not(:disabled),
 		.cms-seg-item:active:not(:disabled),
-		.cms-dropzone[data-dragging="true"] {
+		.cms-jump-card:active {
 			scale: 1;
 		}
 	}

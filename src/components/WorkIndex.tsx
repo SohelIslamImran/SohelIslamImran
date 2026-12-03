@@ -1,5 +1,5 @@
-import { forwardRef, useLayoutEffect, useRef, useState } from "react";
-import { AnimatePresence, LayoutGroup, motion, useIsPresent, useReducedMotion } from "motion/react";
+import { useLayoutEffect, useRef, useState, type Ref } from "react";
+import { AnimatePresence, LayoutGroup, m, useIsPresent, useReducedMotion } from "motion/react";
 import type { ProjectCategory, ProjectContent } from "../types/content";
 import { cn } from "../lib/utils";
 import { FilterStrip } from "./FilterStrip";
@@ -30,21 +30,27 @@ function countLabel(count: number) {
 	return `${String(count).padStart(2, "0")} ${count === 1 ? "project" : "projects"}`;
 }
 
-const WorkSection = forwardRef<
-	HTMLElement,
-	{
-		category: ProjectCategory;
-		index: string;
-		layout: "feature" | "lab";
-		items: ProjectContent[];
-		group: WorkGroup;
-		reduceMotion: boolean;
-	}
->(function WorkSection({ category, index, layout, items, group, reduceMotion }, ref) {
+function WorkSection({
+	category,
+	index,
+	layout,
+	items,
+	group,
+	reduceMotion,
+	ref,
+}: {
+	category: ProjectCategory;
+	index: string;
+	layout: "feature" | "lab";
+	items: ProjectContent[];
+	group: WorkGroup;
+	reduceMotion: boolean;
+	ref?: Ref<HTMLElement>;
+}) {
 	const isPresent = useIsPresent();
 	const titleId = `work-${category}`;
 	return (
-		<motion.section
+		<m.section
 			ref={ref}
 			layout="position"
 			aria-labelledby={titleId}
@@ -103,38 +109,44 @@ const WorkSection = forwardRef<
 					})}
 				</Stagger>
 			)}
-		</motion.section>
+		</m.section>
 	);
-});
+}
 
-const EmptyWork = forwardRef<HTMLDivElement, { reduceMotion: boolean; showAll?: () => void }>(
-	function EmptyWork({ reduceMotion, showAll }, ref) {
-		const isPresent = useIsPresent();
-		return (
-			<motion.div
-				ref={ref}
-				layout="position"
-				inert={!isPresent}
-				aria-hidden={!isPresent || undefined}
-				transition={reduceMotion ? { duration: 0 } : undefined}
-				initial={{ opacity: 0 }}
-				animate={{ opacity: 1 }}
-				exit={{ opacity: 0 }}
+function EmptyWork({
+	reduceMotion,
+	showAll,
+	ref,
+}: {
+	reduceMotion: boolean;
+	showAll?: () => void;
+	ref?: Ref<HTMLDivElement>;
+}) {
+	const isPresent = useIsPresent();
+	return (
+		<m.div
+			ref={ref}
+			layout="position"
+			inert={!isPresent}
+			aria-hidden={!isPresent || undefined}
+			transition={reduceMotion ? { duration: 0 } : undefined}
+			initial={{ opacity: 0 }}
+			animate={{ opacity: 1 }}
+			exit={{ opacity: 0 }}
+		>
+			<EmptyState
+				title="No projects in this view yet."
+				description="Try another group to see more of my work."
 			>
-				<EmptyState
-					title="No projects in this view yet."
-					description="Try another group to see more of my work."
-				>
-					{showAll ? (
-						<Button type="button" size="lg" onClick={showAll}>
-							Show all work
-						</Button>
-					) : null}
-				</EmptyState>
-			</motion.div>
-		);
-	},
-);
+				{showAll ? (
+					<Button type="button" size="lg" onClick={showAll}>
+						Show all work
+					</Button>
+				) : null}
+			</EmptyState>
+		</m.div>
+	);
+}
 
 /**
  * The /work index: a URL-backed group filter over products, open source, and
@@ -228,7 +240,7 @@ export function WorkIndex({
 			<p className="sr-only" role="status" aria-live="polite">
 				Showing {total} {total === 1 ? "project" : "projects"} in {workGroupLabels[group]}.
 			</p>
-			<motion.div
+			<m.div
 				id="work-results"
 				className="min-w-0"
 				initial={false}
@@ -260,7 +272,7 @@ export function WorkIndex({
 						</AnimatePresence>
 					</LayoutGroup>
 				</div>
-			</motion.div>
+			</m.div>
 		</div>
 	);
 }

@@ -1,9 +1,27 @@
 import { Reorder, useDragControls, useIsPresent, type HTMLMotionProps } from "motion/react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+	createContext,
+	use,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	type PointerEvent,
+	type ReactNode,
+} from "react";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
 import { cn } from "../../../lib/utils";
 import { REDUCED, SPRING_MOMENTUM, SPRING_MOVE } from "../motion";
 import { moveAnnouncement, reorderOffset } from "./row-list";
+
+interface SortableRowContextValue {
+	reorderable: boolean;
+	label: string;
+	startDrag: (event: PointerEvent<HTMLButtonElement>) => void;
+}
+
+const SortableRowContext = createContext<SortableRowContextValue | null>(null);
 
 /**
  * Tracks a row that actually changed position (by drag, Alt+Arrow, or menu)
@@ -55,7 +73,7 @@ export function useReorderFeedback() {
 	return { settledKey, announcement, markMoved, startDrag, endDrag };
 }
 
-export function SortableRow({
+function SortableRowRoot({
 	value,
 	reorderable,
 	label,
@@ -74,27 +92,22 @@ export function SortableRow({
 	onDragStart?: () => void;
 	onDragEnd?: () => void;
 	reorderable: boolean;
-	children: (handle: ReactNode) => ReactNode;
+	children: ReactNode;
 }) {
 	const controls = useDragControls();
 	const reduced = useLiveReducedMotion();
 	const present = useIsPresent();
 	const [dragging, setDragging] = useState(false);
-	const handle = reorderable ? (
-		<button
-			type="button"
-			data-row-handle=""
-			className="cms-drag-handle"
-			aria-label={`Reorder ${label}`}
-			aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-			title="Drag to reorder, or use Alt and the arrow keys"
-			onPointerDown={(event) => {
-				if (event.button === 0) controls.start(event, { distanceThreshold: 2 });
-			}}
-		>
-			<span aria-hidden="true" />
-		</button>
-	) : null;
+	const startDrag = useCallback(
+		(event: PointerEvent<HTMLButtonElement>) => {
+			if (event.button === 0) controls.start(event, { distanceThreshold: 2 });
+		},
+		[controls],
+	);
+	const context = useMemo(
+		() => ({ reorderable, label, startDrag }),
+		[reorderable, label, startDrag],
+	);
 
 	return (
 		<Reorder.Item
@@ -140,7 +153,42 @@ export function SortableRow({
 			data-settled={settled || undefined}
 			className={cn("cms-sortable-row", className)}
 		>
-			{children(handle)}
+			<SortableRowContext value={context}>{children}</SortableRowContext>
 		</Reorder.Item>
 	);
 }
+
+/** Drag handle composed inside a `SortableRow`; renders nothing when the row cannot reorder. */
+export function SortableRowHandle({ className }: { className?: string }) {
+	const row = use(SortableRowContext);
+	if (!row?.reorderable) return null;
+	return (
+		<button
+			type="button"
+			data-row-handle=""
+			className={cn("cms-drag-handle", className)}
+			aria-label={`Reorder ${row.label}`}
+			aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+			title="Drag to reorder, or use Alt and the arrow keys"
+			onPointerDown={row.startDrag}
+		>
+			<span aria-hidden="true" />
+		</button>
+	);
+}
+
+/** Optional positioned container for `SortableRowHandle`; omitted when the row cannot reorder. */
+export function SortableRowHandleSlot({ className }: { className?: string }) {
+	const row = use(SortableRowContext);
+	if (!row?.reorderable) return null;
+	return (
+		<div className={className}>
+			<SortableRowHandle />
+		</div>
+	);
+}
+
+export const SortableRow = Object.assign(SortableRowRoot, {
+	Handle: SortableRowHandle,
+	HandleSlot: SortableRowHandleSlot,
+});

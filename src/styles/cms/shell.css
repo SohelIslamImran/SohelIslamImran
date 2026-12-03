@@ -90,10 +90,6 @@
 		--cms-fade-end: transparent 100%;
 	}
 
-	.cms-rail-footer {
-		background: color-mix(in srgb, var(--theme-ink) 2%, transparent);
-	}
-
 	.cms-rail-heading {
 		height: 20px;
 		margin: 12px 0 0;
@@ -189,10 +185,6 @@
 		box-shadow:
 			inset 0 1px var(--theme-highlight),
 			0 1px 3px var(--theme-shadow-soft);
-	}
-
-	.cms-rail-hover-highlight {
-		background: color-mix(in srgb, var(--theme-ink) 6%, transparent);
 	}
 
 	.cms-rail-link[aria-current="page"] .cms-rail-icon {
@@ -435,16 +427,6 @@
 		margin-inline: auto;
 	}
 
-	.cms-content-frame,
-	.cms-topbar-inner {
-		max-width: var(--cms-content-max);
-	}
-
-	.cms-session-banner {
-		border: 1px solid color-mix(in srgb, var(--theme-destructive) 30%, var(--theme-line));
-		background: color-mix(in srgb, var(--theme-destructive) 8%, var(--theme-surface-solid));
-	}
-
 	.cms-session-strip {
 		animation: cms-session-in var(--cms-dur-base) var(--cms-ease-out) backwards;
 	}
@@ -465,20 +447,6 @@
 		--status-fill: color-mix(in srgb, var(--theme-ink) 6%, var(--theme-paper));
 		--status-ink: var(--theme-ink);
 		--status-line: var(--theme-line);
-		flex: none;
-		/* Fixed per breakpoint and sized to the longest label ("Publishing…",
-		   "Draft ahead"), so label changes never move the revision labels. */
-		inline-size: 116px;
-		min-height: 30px;
-		padding-inline: 8px;
-		border: 1px solid var(--status-line);
-		border-radius: var(--cms-radius-toolbar);
-		background: var(--status-fill);
-		transition: border-color var(--cms-dur-fast);
-		color: var(--status-ink);
-		font-size: 12px;
-		font-weight: 570;
-		white-space: nowrap;
 	}
 
 	.cms-status-pill[data-stage="synced"] {
@@ -499,23 +467,8 @@
 		--status-line: color-mix(in srgb, var(--theme-destructive) 20%, transparent);
 	}
 
-	.cms-status-content {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 5px;
-	}
-
 	.cms-status-copy {
 		animation: cms-count-in var(--cms-dur-fast) var(--cms-ease-out) both;
-	}
-
-	.cms-status-mark {
-		position: relative;
-		display: grid;
-		flex: none;
-		width: 14px;
-		height: 14px;
 	}
 
 	.cms-status-arc {
@@ -527,17 +480,6 @@
 		to {
 			rotate: 1turn;
 		}
-	}
-
-	@media (hover: hover) and (pointer: fine) {
-		.cms-status-pill:hover {
-			border-color: color-mix(in srgb, var(--status-ink) 26%, transparent);
-		}
-	}
-
-	.cms-status-pill[aria-expanded="true"] {
-		border-color: color-mix(in srgb, var(--status-ink) 27%, transparent);
-		background: color-mix(in srgb, var(--status-ink) 6%, var(--status-fill));
 	}
 
 	/* Keep the wrapper free of opacity and filters so the glass can sample
@@ -562,20 +504,6 @@
 
 	.cms-release-popover {
 		transition: opacity 160ms var(--ease-trace);
-		border: 1px solid var(--cms-glass-rim);
-		border-radius: var(--cms-radius-panel);
-	}
-
-	@media (max-width: 639px) {
-		.cms-status-pill {
-			inline-size: 112px;
-		}
-	}
-
-	@media (pointer: coarse), (max-width: 1023px) {
-		.cms-status-pill {
-			min-height: 44px;
-		}
 	}
 
 	.cms-action[data-complete="true"] svg {
@@ -584,21 +512,6 @@
 
 	[data-slot="cms-mobile-action-bar"] .cms-action {
 		flex: 1;
-	}
-
-	.cms-backdrop {
-		background: rgb(0 0 0 / 0.32);
-	}
-	.dark .cms-backdrop {
-		background: rgb(0 0 0 / 0.56);
-	}
-
-	.cms-command-scrim {
-		background: rgb(0 0 0 / 0.2);
-	}
-
-	.dark .cms-command-scrim {
-		background: rgb(0 0 0 / 0.42);
 	}
 
 	.cms-modal,
@@ -662,20 +575,6 @@
 	.cms-drawer-scrim[data-starting-style],
 	.cms-drawer-scrim[data-ending-style] {
 		opacity: 0;
-	}
-
-	.cms-access {
-		background:
-			radial-gradient(
-				ellipse at 50% 24%,
-				color-mix(in srgb, var(--theme-accent) 8%, transparent),
-				transparent 60%
-			),
-			var(--theme-paper);
-	}
-
-	.cms-access-panel {
-		box-shadow: var(--shadow-glass);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

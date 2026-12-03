@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getPublishedContent } from "../server/content";
 import { pageHead } from "../lib/seo";
 import { EMPTY_PORTFOLIO_CONTENT } from "../types/content";
 import { mediaById } from "../lib/media";
@@ -8,7 +7,7 @@ import { NotesEmpty } from "../components/pages/notes/NotesEmpty";
 import { NotesList } from "../components/pages/notes/NotesList";
 
 export const Route = createFileRoute("/field-notes")({
-	loader: getPublishedContent,
+	loader: ({ context }) => context.publishedContent.read(),
 	head: ({ loaderData }) => {
 		const c = loaderData ?? EMPTY_PORTFOLIO_CONTENT;
 		const travel = c.travel ?? EMPTY_PORTFOLIO_CONTENT.travel;

@@ -1,6 +1,5 @@
 import { useMemo, type CSSProperties } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { getPublishedContent } from "../server/content";
 import { PERSON_ID, pageHead } from "../lib/seo";
 import { mediaHref } from "../lib/media";
 import { EMPTY_PORTFOLIO_CONTENT } from "../types/content";
@@ -35,7 +34,7 @@ function formatUpdatedDate(value: string) {
 }
 
 export const Route = createFileRoute("/resume")({
-	loader: getPublishedContent,
+	loader: ({ context }) => context.publishedContent.read(),
 	head: ({ loaderData }) => {
 		const c = loaderData ?? EMPTY_PORTFOLIO_CONTENT;
 		const name = c.identity.name.trim() || "Sohel Islam Imran";
@@ -194,7 +193,7 @@ function Resume() {
 					data-slot="resume-header"
 					className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 gap-y-5 max-sm:grid-cols-1"
 				>
-					<div className="min-w-0 [overflow-wrap:anywhere]">
+					<div className="min-w-0 wrap-anywhere">
 						<p data-slot="eyebrow" className="mono-label m-0 text-primary-text">
 							{employer ? `${role} · ${employer}` : role}
 						</p>

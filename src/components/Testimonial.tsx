@@ -58,7 +58,7 @@ export function Testimonial({
 		<figure
 			data-slot={variant === "plain" ? "testimonial" : undefined}
 			className={cn(
-				"m-0 flex h-full min-w-0 max-w-full flex-col print:[break-inside:avoid] print:[page-break-inside:avoid]",
+				"m-0 flex h-full min-w-0 max-w-full flex-col print:break-inside-avoid",
 				variant === "plain" && className,
 			)}
 		>
@@ -69,21 +69,19 @@ export function Testimonial({
 			>
 				“
 			</span>
-			<blockquote className="m-0 mt-4 min-w-0 max-w-[30ch] text-[clamp(1.375rem,2.4vw,1.875rem)] leading-[1.18] font-[600] tracking-[-0.025em] text-balance text-foreground [overflow-wrap:anywhere]">
+			<blockquote className="m-0 mt-4 min-w-0 max-w-[30ch] text-[clamp(1.375rem,2.4vw,1.875rem)] leading-[1.18] font-semibold tracking-[-0.025em] text-balance text-foreground wrap-anywhere">
 				{quote}
 			</blockquote>
 			<figcaption className="mt-auto flex min-w-0 max-w-full flex-wrap items-center gap-x-3.5 gap-y-2 pt-7 text-[14px] text-muted-foreground">
 				<span
 					aria-hidden="true"
-					className="grid size-10 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)] text-[13px] font-semibold tracking-[0.02em] text-ink-soft print:hidden"
+					className="grid size-10 shrink-0 place-items-center rounded-full bg-ink/6 text-[13px] font-semibold tracking-[0.02em] text-ink-soft print:hidden"
 				>
 					{initials || "“"}
 				</span>
 				<span className="grid min-w-0 flex-1 basis-40 gap-0.5">
-					<span className="min-w-0 font-semibold text-foreground [overflow-wrap:anywhere]">
-						{author}
-					</span>
-					<span className="min-w-0 [overflow-wrap:anywhere]">
+					<span className="min-w-0 font-semibold text-foreground wrap-anywhere">{author}</span>
+					<span className="min-w-0 wrap-anywhere">
 						{role}
 						{date ? ` · ${date}` : null}
 					</span>
@@ -96,7 +94,7 @@ export function Testimonial({
 						target={external ? "_blank" : undefined}
 						rel={external ? "noopener noreferrer" : undefined}
 					>
-						<span className="min-w-0 [overflow-wrap:anywhere]">{linkLabel}</span>
+						<span className="min-w-0 wrap-anywhere">{linkLabel}</span>
 						<span className="shrink-0" aria-hidden="true">
 							{LINK_ARROWS[kind]}
 						</span>
@@ -112,7 +110,7 @@ export function Testimonial({
 		<Surface
 			data-slot="testimonial"
 			className={cn(
-				"grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-0 p-[clamp(22px,3vw,32px)] print:[break-inside:avoid] print:[page-break-inside:avoid]",
+				"grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-0 p-[clamp(22px,3vw,32px)] print:break-inside-avoid",
 				className,
 			)}
 		>
@@ -160,7 +158,7 @@ function FeatureQuote({
 			>
 				“
 			</span>
-			<blockquote className="m-0 mt-0 min-w-0 max-w-[18ch] text-[clamp(2.5rem,6.6vw,5.75rem)] leading-[1] font-[620] tracking-[-0.045em] text-balance text-foreground [overflow-wrap:anywhere]">
+			<blockquote className="m-0 mt-0 min-w-0 max-w-[18ch] text-[clamp(2.5rem,6.6vw,5.75rem)] leading-none font-[620] tracking-[-0.045em] text-balance text-foreground wrap-anywhere">
 				{quote}
 			</blockquote>
 			<figcaption className="mt-[clamp(32px,5vw,56px)] flex min-w-0 max-w-full flex-wrap items-center gap-x-4 gap-y-3 border-t border-line pt-6 text-[15px] text-muted-foreground">
@@ -171,10 +169,8 @@ function FeatureQuote({
 					{initials || "“"}
 				</span>
 				<span className="grid min-w-0 flex-1 basis-48 gap-0.5">
-					<span className="min-w-0 font-semibold text-foreground [overflow-wrap:anywhere]">
-						{author}
-					</span>
-					<span className="min-w-0 [overflow-wrap:anywhere]">
+					<span className="min-w-0 font-semibold text-foreground wrap-anywhere">{author}</span>
+					<span className="min-w-0 wrap-anywhere">
 						{role}
 						{date ? ` · ${date}` : null}
 					</span>
@@ -187,7 +183,7 @@ function FeatureQuote({
 						target={link.external ? "_blank" : undefined}
 						rel={link.external ? "noopener noreferrer" : undefined}
 					>
-						<span className="min-w-0 [overflow-wrap:anywhere]">{link.label}</span>
+						<span className="min-w-0 wrap-anywhere">{link.label}</span>
 						<span className="shrink-0" aria-hidden="true">
 							{LINK_ARROWS[link.kind]}
 						</span>

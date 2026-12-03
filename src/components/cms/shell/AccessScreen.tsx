@@ -1,15 +1,7 @@
+import "@/styles/cms-entry.css";
 import { Link } from "@tanstack/react-router";
-// The CMS route imports this screen in both its normal and error paths.
-// Keep the shared CMS styles available to the whole route when splitting code.
-import "../../../styles/cms.css";
-import "../../../styles/cms/motion.css";
-import "../../../styles/cms/shell.css";
-import "../../../styles/cms/fields.css";
-import "../../../styles/cms/pages.css";
-import "../../../styles/cms/library.css";
-import "../../../styles/cms/review.css";
 import { cn } from "../../../lib/utils";
-import { useSystemThemeSync } from "../../AccentSwitcher";
+import { useSystemThemeSync } from "../../appearance";
 import { buttonVariants } from "../../ui/button";
 import { ExternalArrowIcon, LockIcon } from "./cms-icons";
 
@@ -46,9 +38,9 @@ export function AccessScreen({ code }: { code: AccessCode }) {
 			id="main-content"
 			tabIndex={-1}
 			data-slot="cms-access"
-			className="cms-root cms-access grid min-h-svh place-items-center px-4 py-10"
+			className="cms-root grid min-h-svh place-items-center bg-paper bg-[radial-gradient(ellipse_at_50%_24%,color-mix(in_srgb,var(--theme-accent)_8%,transparent),transparent_60%)] px-4 py-10"
 		>
-			<div className="cms-panel cms-access-panel grid w-full max-w-[420px] justify-items-start gap-5 p-[clamp(24px,5vw,36px)]">
+			<div className="cms-panel grid w-full max-w-[420px] justify-items-start gap-5 p-[clamp(24px,5vw,36px)] shadow-glass">
 				<span className="grid size-12 place-items-center rounded-[14px] border border-primary-line bg-primary-soft text-primary-text">
 					<LockIcon className="size-6" />
 				</span>

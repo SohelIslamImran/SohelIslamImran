@@ -1,0 +1,30 @@
+name: Portfolio performance profile
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  profile:
+    name: Measure portfolio performance
+    runs-on: ${{ vars.PORTFOLIO_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          filter: blob:none
+      - uses: ./.github/actions/bootstrap
+        with:
+          browser: "true"
+      - run: bash scripts/ci/production.sh
+        env:
+          PREVIEW_URL: http://127.0.0.1:4173
+          PERF_TRACE: cold-entry.zip
+          PORTFOLIO_COMPILER_CACHE: .ci/react-compiler
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cold-entry
+          path: cold-entry.zip
+          if-no-files-found: ignore

@@ -1,9 +1,13 @@
 import { useRouter } from "@tanstack/react-router";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import {
+	createContext,
+	use,
 	useEffect,
+	useMemo,
 	useRef,
+	useState,
 	type CSSProperties,
 	type ReactNode,
 	type Ref,
@@ -15,7 +19,18 @@ import { REDUCED, SPRING_MOVE, SPRING_SNAPPY } from "../motion";
 import { AlertTriangleIcon, CheckCircleIcon } from "../shell/cms-icons";
 
 export const controlClass =
-	"cms-press cms-page-focus inline-flex min-h-9 items-center justify-center gap-1.5 rounded-(--cms-radius-control) border border-line bg-surface-solid px-3.5 text-[13px] font-medium text-foreground no-underline shadow-[0_1px_2px_var(--theme-shadow-soft)] hover:border-[color-mix(in_srgb,var(--theme-ink)_28%,transparent)] hover:bg-surface-raised pointer-coarse:min-h-11";
+	"cms-press cms-page-focus inline-flex min-h-9 items-center justify-center gap-1.5 rounded-(--cms-radius-control) border border-line bg-surface-solid px-3.5 text-[13px] font-medium text-foreground no-underline shadow-control hover:border-ink/28 hover:bg-surface-raised pointer-coarse:min-h-11";
+
+/** Header action link (Analytics, Infrastructure, section editors): hairline glass button, 44px on phones/touch. */
+export const headerActionClass = "cms-press cms-page-focus cms-header-action";
+
+export const segTrackClass = "cms-seg-track";
+
+export const segTrackFillClass = "cms-seg-track-fill";
+
+export const segItemClass = "cms-seg-item";
+
+export const segPillClass = "cms-seg-pill";
 
 export const visitorDayDescription =
 	"Each visitor counts once per UTC day and can count again on another day.";
@@ -45,23 +60,19 @@ export function TickingNumber({
 	className?: string;
 }) {
 	const reduced = useLiveReducedMotion();
-	const prevRef = useRef<number | null | undefined>(undefined);
-	const directionRef = useRef<1 | -1>(1);
-
-	if (prevRef.current !== undefined && prevRef.current !== value) {
-		if (typeof value === "number" && typeof prevRef.current === "number") {
-			directionRef.current = value >= prevRef.current ? 1 : -1;
-		} else {
-			directionRef.current = 1;
-		}
+	const [previous, setPrevious] = useState({ value, direction: 1 });
+	if (previous.value !== value) {
+		setPrevious({
+			value,
+			direction:
+				typeof value === "number" && typeof previous.value === "number" && value < previous.value
+					? -1
+					: 1,
+		});
 	}
 
-	useEffect(() => {
-		prevRef.current = value;
-	}, [value]);
-
 	const display = value === null ? "—" : `${format(value)}${suffix ? ` ${suffix}` : ""}`;
-	const dir = directionRef.current;
+	const dir = previous.direction;
 
 	return (
 		<span
@@ -69,7 +80,7 @@ export function TickingNumber({
 		>
 			<span className="sr-only">{display}</span>
 			<AnimatePresence mode="popLayout" initial={false}>
-				<motion.span
+				<m.span
 					key={display}
 					aria-hidden="true"
 					initial={reduced ? { opacity: 0 } : { opacity: 0, y: dir * 8 }}
@@ -79,7 +90,7 @@ export function TickingNumber({
 					className="inline-block"
 				>
 					{display}
-				</motion.span>
+				</m.span>
 			</AnimatePresence>
 		</span>
 	);
@@ -130,79 +141,183 @@ function useOverflowFade(ref: RefObject<HTMLElement | null>, contentKey: string)
 	}, [ref, contentKey]);
 }
 
-/**
- * Apple-style segmented control with a sliding `layoutId` pill indicator.
- * State is communicated through surface elevation, border, weight, and an
- * optional subtle active dot — never hue alone.
- */
-export function SegmentedControl<T extends string>({
-	options,
+interface SegmentedContextValue {
+	value: string;
+	onChange: (next: string) => void;
+	layoutId: string;
+	density: "default" | "compact";
+	reduced: boolean;
+}
+
+const SegmentedContext = createContext<SegmentedContextValue | null>(null);
+
+function SegmentedRoot<T extends string>({
 	value,
 	onChange,
 	layoutId,
 	ariaLabel,
-	compact = false,
+	density = "default",
+	contentKey,
+	className,
+	children,
+}: {
+	value: T;
+	onChange: (next: T) => void;
+	layoutId: string;
+	ariaLabel: string;
+	density?: "default" | "compact";
+	contentKey?: string;
+	className?: string;
+	children: ReactNode;
+}) {
+	const reduced = useLiveReducedMotion();
+	const trackRef = useRef<HTMLDivElement>(null);
+	useOverflowFade(trackRef, contentKey ?? value);
+	const context = useMemo<SegmentedContextValue>(
+		() => ({
+			value,
+			onChange: (next) => onChange(next as T),
+			layoutId,
+			density,
+			reduced,
+		}),
+		[value, onChange, layoutId, density, reduced],
+	);
+	return (
+		<SegmentedContext value={context}>
+			<div
+				ref={trackRef}
+				role="group"
+				aria-label={ariaLabel}
+				className={cn(segTrackClass, className)}
+			>
+				{children}
+			</div>
+		</SegmentedContext>
+	);
+}
+
+function SegmentedItem({
+	value,
+	children,
 	className,
 }: {
+	value: string;
+	children: ReactNode;
+	className?: string;
+}) {
+	const ctx = use(SegmentedContext);
+	if (!ctx) throw new Error("SegmentedControl.Item must render inside SegmentedControl.Root");
+	const active = ctx.value === value;
+	return (
+		<button
+			type="button"
+			aria-pressed={active}
+			data-active={active ? "true" : "false"}
+			data-compact={ctx.density === "compact" ? "true" : undefined}
+			onClick={() => ctx.onChange(value)}
+			className={cn(segItemClass, "shrink-0", className)}
+		>
+			{active ? (
+				<m.span
+					layoutId={ctx.reduced ? undefined : ctx.layoutId}
+					initial={ctx.reduced ? { opacity: 0 } : false}
+					animate={{ opacity: 1 }}
+					aria-hidden="true"
+					transition={ctx.reduced ? REDUCED : SPRING_MOVE}
+					className={segPillClass}
+				/>
+			) : null}
+			{children}
+		</button>
+	);
+}
+
+function SegmentedOptionContent<T extends string>({
+	option,
+	active,
+}: {
+	option: SegmentedOption<T>;
+	active: boolean;
+}) {
+	return (
+		<>
+			{option.icon ? <span className="shrink-0">{option.icon}</span> : null}
+			{option.shortLabel ? (
+				<>
+					<span className="sm:hidden">{option.shortLabel}</span>
+					<span className="hidden sm:inline">{option.label}</span>
+				</>
+			) : (
+				<span>{option.label}</span>
+			)}
+			{option.badge !== undefined ? (
+				<span
+					className="font-mono text-[10.5px] text-ink-muted tabular-nums data-[active=true]:text-primary-text"
+					data-active={active ? "true" : "false"}
+				>
+					{option.badge}
+				</span>
+			) : null}
+		</>
+	);
+}
+
+interface SegmentedControlProps<T extends string> {
 	options: readonly SegmentedOption<T>[];
 	value: T;
 	onChange: (next: T) => void;
 	layoutId: string;
 	ariaLabel: string;
-	compact?: boolean;
 	className?: string;
-}) {
-	const reduced = useLiveReducedMotion();
-	const trackRef = useRef<HTMLDivElement>(null);
-	useOverflowFade(trackRef, `${options.map((option) => option.value).join(",")}|${value}`);
+}
+
+function SegmentedControlBase<T extends string>({
+	options,
+	value,
+	onChange,
+	layoutId,
+	ariaLabel,
+	density,
+	className,
+}: SegmentedControlProps<T> & { density: "default" | "compact" }) {
+	const contentKey = `${options.map((option) => option.value).join(",")}|${value}`;
 	return (
-		<div
-			ref={trackRef}
-			role="group"
-			aria-label={ariaLabel}
-			className={cn("cms-seg-track", className)}
+		<SegmentedRoot
+			value={value}
+			onChange={onChange}
+			layoutId={layoutId}
+			ariaLabel={ariaLabel}
+			density={density}
+			contentKey={contentKey}
+			className={className}
 		>
-			{options.map((option) => {
-				const active = option.value === value;
-				return (
-					<button
-						key={option.value}
-						type="button"
-						aria-pressed={active}
-						data-active={active ? "true" : "false"}
-						data-compact={compact ? "true" : undefined}
-						onClick={() => onChange(option.value)}
-						className="cms-seg-item shrink-0"
-					>
-						{active ? (
-							<motion.span
-								layoutId={reduced ? undefined : layoutId}
-								initial={reduced ? { opacity: 0 } : false}
-								animate={{ opacity: 1 }}
-								aria-hidden="true"
-								transition={reduced ? REDUCED : SPRING_MOVE}
-								className="cms-seg-pill"
-							/>
-						) : null}
-						{option.icon ? <span className="shrink-0">{option.icon}</span> : null}
-						{option.shortLabel ? (
-							<>
-								<span className="sm:hidden">{option.shortLabel}</span>
-								<span className="hidden sm:inline">{option.label}</span>
-							</>
-						) : (
-							<span>{option.label}</span>
-						)}
-						{option.badge !== undefined ? (
-							<span className="cms-seg-badge" data-active={active ? "true" : "false"}>
-								{option.badge}
-							</span>
-						) : null}
-					</button>
-				);
-			})}
-		</div>
+			{options.map((option) => (
+				<SegmentedItem key={option.value} value={option.value}>
+					<SegmentedOptionContent option={option} active={option.value === value} />
+				</SegmentedItem>
+			))}
+		</SegmentedRoot>
 	);
+}
+
+/**
+ * Apple-style segmented control with a sliding `layoutId` pill indicator.
+ * Compose directly with `SegmentedControl.Root` + `SegmentedControl.Item` or
+ * pass `options` for standard option arrays.
+ */
+function SegmentedControlDefault<T extends string>(props: SegmentedControlProps<T>) {
+	return <SegmentedControlBase {...props} density="default" />;
+}
+
+export const SegmentedControl = Object.assign(SegmentedControlDefault, {
+	Root: SegmentedRoot,
+	Item: SegmentedItem,
+});
+
+/** Compact segmented control variant for card headers (e.g. Chart / Table toggles). */
+export function CompactSegmentedControl<T extends string>(props: SegmentedControlProps<T>) {
+	return <SegmentedControlBase {...props} density="compact" />;
 }
 
 /** Every CMS page uses the same container width so rail navigation never shifts the header. */
@@ -229,7 +344,7 @@ export function PageHeader({
 				</p>
 			) : null}
 			{actions ? (
-				<div className="cms-page-header-actions flex min-w-0 max-w-full flex-wrap items-center gap-1.5 sm:col-start-2 sm:row-start-1 sm:flex-nowrap sm:justify-self-end">
+				<div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 sm:col-start-2 sm:row-start-1 sm:flex-nowrap sm:justify-self-end [&>.cms-seg-track]:-my-0.5 pointer-coarse:[&>.cms-seg-track]:-my-1">
 					{actions}
 				</div>
 			) : null}
@@ -265,7 +380,7 @@ export function EmptyState({
 				{icon}
 			</span>
 			<div className="grid gap-1">
-				<p className="m-0 text-[16px] font-semibold tracking-[-0.01em] text-foreground">{title}</p>
+				<p className={panelHeadingClass}>{title}</p>
 				<p className="m-0 max-w-[44ch] text-[13.5px] leading-relaxed text-muted-foreground">
 					{description}
 				</p>
@@ -341,9 +456,7 @@ export function Panel({
 		>
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex min-w-0 items-center gap-2">
-					<h2 className="m-0 text-[16px] font-semibold tracking-[-0.01em] text-foreground">
-						{title}
-					</h2>
+					<h2 className={panelHeadingClass}>{title}</h2>
 					{badge}
 				</div>
 				{action ? <div className="shrink-0">{action}</div> : null}
@@ -386,10 +499,10 @@ export function RankedList({
 						data-linked={onHoverValue ? "true" : undefined}
 						onMouseEnter={onHoverValue ? () => onHoverValue(row.value) : undefined}
 						onMouseLeave={onHoverValue ? () => onHoverValue(null) : undefined}
-						className="cms-ranked-row grid min-w-0 gap-1.5 rounded-[10px] px-2.5 pt-2 pb-2.5"
+						className="group/row grid min-w-0 gap-1.5 rounded-[10px] px-2.5 pt-2 pb-2.5 transition-colors duration-(--cms-dur-fast) ease-(--cms-ease-out) data-[active=true]:bg-ink/4 pointer-fine:data-[linked=true]:hover:bg-ink/3"
 					>
 						<div className="flex min-w-0 items-baseline justify-between gap-3">
-							<span className="min-w-0 text-[13.5px] font-medium text-foreground [overflow-wrap:anywhere]">
+							<span className="min-w-0 text-[13.5px] font-medium text-foreground wrap-anywhere">
 								{row.label ?? row.value}
 							</span>
 							<span className="flex shrink-0 items-baseline gap-2 font-mono text-[12px] tabular-nums">
@@ -401,8 +514,11 @@ export function RankedList({
 								) : null}
 							</span>
 						</div>
-						<span aria-hidden="true" className="cms-bar-track">
-							<span className="cms-bar-fill" style={{ "--cms-bar": ratio } as CSSProperties} />
+						<span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-ink/6">
+							<span
+								className="cms-bar-fill block h-full origin-left rounded-[inherit] bg-primary/70 group-data-[active=true]/row:bg-primary"
+								style={{ "--cms-bar": ratio } as CSSProperties}
+							/>
 						</span>
 					</li>
 				);
@@ -448,6 +564,9 @@ export function QuietNote({
 		</div>
 	);
 }
+
+/** Standard CMS panel heading typography. */
+export const panelHeadingClass = "m-0 text-[16px] font-semibold tracking-[-0.01em] text-foreground";
 
 /** Inline text link styled for quiet notes; 44px tall on coarse pointers. */
 export const inlineLinkClass =
@@ -501,14 +620,10 @@ const utcMonthDayYear = new Intl.DateTimeFormat("en", {
 	year: "numeric",
 	timeZone: "UTC",
 });
-const utcHour = new Intl.DateTimeFormat("en", {
-	month: "short",
-	day: "numeric",
-	hour: "2-digit",
-	minute: "2-digit",
-	hourCycle: "h23",
-	timeZone: "UTC",
-});
+function formatUtcHour(value: number) {
+	const date = new Date(value);
+	return `${utcMonthDay.format(date)}, ${date.toISOString().slice(11, 16)}`;
+}
 
 /** Human-readable UTC window spanned by the series ("Nov 16 – Nov 22, 2026 UTC"). */
 export function formatUtcWindow(series: readonly TrafficPoint[], hourly: boolean): string | null {
@@ -518,7 +633,7 @@ export function formatUtcWindow(series: readonly TrafficPoint[], hourly: boolean
 	if (Number.isNaN(first) || Number.isNaN(last)) return null;
 	if (hourly) {
 		// Each hourly point is the start of its 1-hour bucket; add one bucket for the window end.
-		return `${utcHour.format(first)} – ${utcHour.format(last + HOUR_MS)} UTC`;
+		return `${formatUtcHour(first)} – ${formatUtcHour(last + HOUR_MS)} UTC`;
 	}
 	if (first === last) return `${utcMonthDayYear.format(first)} UTC`;
 	const sameYear = new Date(first).getUTCFullYear() === new Date(last).getUTCFullYear();
@@ -603,7 +718,7 @@ export function PageNotice({
 			tabIndex={-1}
 			role="status"
 			className={cn(
-				"cms-enter flex items-center justify-between gap-3 rounded-[12px] border py-1.5 pr-1.5 pl-4 text-[13px] outline-none",
+				"cms-enter flex items-center justify-between gap-3 rounded-[12px] border py-1.5 pr-1.5 pl-4 text-[13px] outline-hidden",
 				tone === "ok"
 					? "border-success/35 bg-success/10 text-success"
 					: "border-destructive/35 bg-destructive/10 text-destructive",
@@ -620,7 +735,7 @@ export function PageNotice({
 			<button
 				type="button"
 				onClick={onDismiss}
-				className="cms-press cms-page-focus inline-flex min-h-9 shrink-0 items-center rounded-full px-3 text-[12.5px] font-medium hover:bg-[color-mix(in_srgb,currentColor_10%,transparent)] pointer-coarse:min-h-11"
+				className="cms-press cms-page-focus inline-flex min-h-9 shrink-0 items-center rounded-full px-3 text-[12.5px] font-medium hover:bg-current/10 pointer-coarse:min-h-11"
 			>
 				Dismiss
 			</button>

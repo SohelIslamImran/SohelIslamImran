@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { cmsHostRewrite, isCmsHostname, toInternalCmsPath, toPublicCmsPath } from "./cms-host";
 
 describe("cms host rewrite", () => {

@@ -28,7 +28,13 @@ function assertContentSize(content: unknown): void {
 	}
 }
 
-export const getPublishedContent = createServerFn({ method: "GET" }).handler(() => readPublished());
+export const getPublishedContent = createServerFn({ method: "GET" }).handler(() => {
+	// Browser route loaders share this snapshot in memory. Refreshes must reach D1.
+	if (getRequest().headers.get("x-tsr-serverfn") === "true") {
+		setResponseHeader("Cache-Control", "no-store");
+	}
+	return readPublished();
+});
 
 export type CmsSnapshotResult =
 	| {

@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
-import { AnimatePresence, LayoutGroup, motion, useIsPresent } from "motion/react";
+import { AnimatePresence, LayoutGroup, m, useIsPresent } from "motion/react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { usePrefersReducedMotion } from "../components/motion/hooks";
 import { CopyButton } from "../components/motion/CopyButton";
 import { LinkIcon } from "../components/LinkIcon";
 import { LinksFilter, linkKindLabels, linkKinds, type LinkKind } from "../components/LinksFilter";
-import { getPublishedContent } from "../server/content";
 import { pageHead } from "../lib/seo";
 import { linksSearchSchema } from "../lib/search";
 import { EMPTY_PORTFOLIO_CONTENT, type ProfileLinkContent } from "../types/content";
@@ -24,7 +23,7 @@ import {
 
 export const Route = createFileRoute("/links")({
 	validateSearch: linksSearchSchema,
-	loader: getPublishedContent,
+	loader: ({ context }) => context.publishedContent.read(),
 	head: ({ loaderData }) => {
 		const c = loaderData ?? EMPTY_PORTFOLIO_CONTENT;
 		const name = c.identity.name.trim() || "Sohel Islam Imran";
@@ -67,7 +66,7 @@ function LinkListItem({
 	const delay = Math.min(index * 0.025, 0.12);
 
 	return (
-		<motion.li
+		<m.li
 			ref={ref}
 			className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)]"
 			layout="position"
@@ -82,7 +81,10 @@ function LinkListItem({
 			inert={!isPresent}
 			aria-hidden={!isPresent || undefined}
 		>
-			<article data-slot="link-row" className="group">
+			<article
+				data-slot="link-row"
+				className="link-row-motion group relative grid min-h-[72px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 rounded-[20px] border border-line bg-surface-solid py-3 pr-2 pl-3 has-[[data-slot=link-item]:active]:scale-[0.985] has-[[data-slot=link-item]:focus-visible]:outline-2 has-[[data-slot=link-item]:focus-visible]:outline-offset-[3px] has-[[data-slot=link-item]:focus-visible]:outline-ring pointer-fine:hover:-translate-y-px pointer-fine:hover:border-line-strong pointer-fine:hover:shadow-raised motion-reduce:transition-none"
+			>
 				<LinkIcon platform={platform} />
 				<div className="min-w-0">
 					<h3 className="m-0 flex min-w-0 items-baseline gap-2 text-[16px] font-semibold leading-snug tracking-[-0.01em]">
@@ -95,7 +97,7 @@ function LinkListItem({
 							rel={opensNewTab ? "noopener noreferrer" : undefined}
 							tabIndex={isPresent ? undefined : -1}
 							aria-describedby={description ? `${link.id}-description` : undefined}
-							className="min-w-0 truncate rounded-[inherit] after:absolute after:inset-0 after:z-[1] after:rounded-[inherit] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+							className="min-w-0 truncate rounded-[inherit] after:absolute after:inset-0 after:z-1 after:rounded-[inherit] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 						>
 							{title}
 							{opensNewTab ? <span className="sr-only">, opens in a new tab</span> : null}
@@ -120,7 +122,7 @@ function LinkListItem({
 						</p>
 					) : null}
 				</div>
-				<div className="relative z-[2] flex items-center gap-0.5">
+				<div className="relative z-2 flex items-center gap-0.5">
 					{value ? (
 						<CopyButton
 							value={value}
@@ -136,13 +138,13 @@ function LinkListItem({
 					<span
 						aria-hidden="true"
 						data-row-arrow=""
-						className="grid w-6 place-items-center text-lg text-primary-text"
+						className="grid w-6 place-items-center text-lg text-primary-text transition-[translate] duration-[220ms] ease-route pointer-fine:group-hover:translate-x-0.5 pointer-fine:group-hover:-translate-y-0.5 motion-reduce:transition-none"
 					>
 						{destinationArrows[destination]}
 					</span>
 				</div>
 			</article>
-		</motion.li>
+		</m.li>
 	);
 }
 
@@ -155,7 +157,7 @@ function CopyToast({ toast }: { toast: { id: number; text: string } | null }) {
 		>
 			<AnimatePresence>
 				{toast ? (
-					<motion.div
+					<m.div
 						key={toast.id}
 						initial={{ opacity: 0, y: 12, scale: 0.96 }}
 						animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -170,7 +172,7 @@ function CopyToast({ toast }: { toast: { id: number; text: string } | null }) {
 						<span className="min-w-0 truncate font-mono text-[12px] text-muted-foreground">
 							{displayValue(toast.text)}
 						</span>
-					</motion.div>
+					</m.div>
 				) : null}
 			</AnimatePresence>
 		</div>
@@ -243,7 +245,10 @@ function Links() {
 						id="link-results"
 						className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)]"
 					>
-						<div data-slot="links-filter-bar">
+						<div
+							data-slot="links-filter-bar"
+							className="sticky top-[calc(var(--dock-space-top)+10px)] z-(--z-sticky)"
+						>
 							<LinksFilter
 								counts={counts}
 								value={kind}
@@ -267,7 +272,7 @@ function Links() {
 						</div>
 
 						<LayoutGroup id="links-results">
-							<motion.div
+							<m.div
 								className="overflow-visible"
 								animate={{ height: reducedMotion ? "auto" : (listHeight ?? "auto") }}
 								transition={{ height: spring }}
@@ -288,7 +293,7 @@ function Links() {
 											/>
 										))}
 										{links.length === 0 ? (
-											<motion.li
+											<m.li
 												key="empty"
 												initial={{ opacity: 0 }}
 												animate={{ opacity: 1 }}
@@ -311,7 +316,7 @@ function Links() {
 													<Link
 														className={cn(
 															buttonVariants({ variant: "outline", size: "lg" }),
-															"min-w-0 max-w-full whitespace-normal text-left [overflow-wrap:anywhere]",
+															"min-w-0 max-w-full whitespace-normal text-left wrap-anywhere",
 														)}
 														to={kind === "all" ? "/" : "/links"}
 														search={kind === "all" ? undefined : { kind: "all" }}
@@ -321,11 +326,11 @@ function Links() {
 														<span aria-hidden="true">→</span>
 													</Link>
 												</EmptyState>
-											</motion.li>
+											</m.li>
 										) : null}
 									</AnimatePresence>
 								</ul>
-							</motion.div>
+							</m.div>
 						</LayoutGroup>
 					</section>
 				</div>

@@ -15,16 +15,11 @@ import {
 } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { useNavigate } from "@tanstack/react-router";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { cloudflareLinks } from "../../../lib/cloudflare-dashboard";
 import { cn } from "../../../lib/utils";
-import {
-	applyThemeMode,
-	themeModeLabels,
-	themeModes,
-	ThemeModeIcon,
-	useAppearance,
-} from "../../AccentSwitcher";
+import { applyThemeMode, themeModeLabels, themeModes, useAppearance } from "../../appearance";
+import { ThemeModeIcon } from "../../ThemeModeIcon";
 import { Kbd } from "../../ui/portfolio";
 import { useDraftSelector, useDraftStore, usePublicOrigin } from "../draft/context";
 import { SECTIONS } from "../sections/registry";
@@ -168,9 +163,8 @@ function CommandBarOpen({
 	const draft = useDraftSelector((state) => state.draft);
 	const dirty = useDraftSelector((state) => state.dirty);
 	const ahead = useDraftSelector((state) => state.ahead);
-	const issueCount = useDraftSelector((state) => state.issues.all.length);
 	const { canSave, canPublish } = useDraftSelector(draftActionAvailability);
-	const appearance = useAppearance();
+	const { theme, transitioning } = useAppearance();
 	const publicOrigin = usePublicOrigin();
 	const [desktop, setDesktop] = useState(false);
 	useLayoutEffect(() => {
@@ -479,12 +473,12 @@ function CommandBarOpen({
 			keywords: `theme appearance ${mode} dark light system`,
 			icon: <ThemeModeIcon mode={mode} />,
 			badge:
-				appearance.theme === mode ? (
+				theme === mode ? (
 					<span className="font-mono text-[11px] text-primary-text">✓</span>
 				) : undefined,
 			stayOpen: true,
 			run: (origin) => {
-				if (!appearance.transitioning) void applyThemeMode(mode, origin);
+				if (!transitioning) void applyThemeMode(mode, origin);
 			},
 		}));
 
@@ -498,14 +492,13 @@ function CommandBarOpen({
 		];
 	}, [
 		ahead,
-		appearance.theme,
-		appearance.transitioning,
+		theme,
+		transitioning,
 		canPublish,
 		canSave,
 		desktop,
 		dirty,
 		draft,
-		issueCount,
 		navigate,
 		onRequestPublish,
 		onToggleRail,
@@ -604,7 +597,7 @@ function CommandBarOpen({
 
 	return (
 		<>
-			<Dialog.Backdrop className="cms-backdrop cms-command-scrim fixed inset-0 z-(--z-palette)" />
+			<Dialog.Backdrop className="cms-backdrop fixed inset-0 z-(--z-palette) bg-black/20 dark:bg-black/42" />
 			<Dialog.Popup
 				ref={popupRef}
 				data-slot="cms-command-bar"
@@ -683,7 +676,7 @@ function CommandBarOpen({
 						tabIndex={-1}
 						className="cms-scroll-fade relative isolate min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-2"
 					>
-						<motion.span
+						<m.span
 							aria-hidden="true"
 							className="cms-command-highlight pointer-events-none absolute inset-x-2 top-0 -z-10 rounded-(--cms-radius-control)"
 							style={highlightStyle}
@@ -740,7 +733,7 @@ function CommandBarOpen({
 												<span className="flex min-w-0 items-center gap-2.5">
 													<span
 														className={cn(
-															"grid size-8 shrink-0 place-items-center rounded-[9px] bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]",
+															"grid size-8 shrink-0 place-items-center rounded-[9px] bg-ink/5",
 															isActive ? "text-primary-text" : "text-muted-foreground",
 														)}
 													>

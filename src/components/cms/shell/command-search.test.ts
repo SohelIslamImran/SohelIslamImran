@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { cloudflareLinks } from "../../../lib/cloudflare-dashboard";
 import { SECTIONS } from "../sections/registry";
 import { pageKeywords, searchCommands } from "./command-search";
@@ -36,6 +36,6 @@ describe("CMS command search", () => {
 		["changes", "page-release"],
 		["versions", "page-history"],
 	])("ranks the expected page first for %s", (query, expected) => {
-		expect(searchCommands(entries, query)[0]?.id).toBe(expected);
+		expect<string | undefined>(searchCommands(entries, query)[0]?.id).toBe(expected);
 	});
 });

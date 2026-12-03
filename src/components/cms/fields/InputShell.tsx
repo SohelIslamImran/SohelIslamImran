@@ -83,8 +83,15 @@ export function InputShell({
 			) : null}
 			{children}
 			{trailing || pending ? (
-				<span className="cms-input-trailing">
-					{pending ? <span className="cms-spinner" aria-hidden="true" /> : trailing}
+				<span className="cms-input-trailing col-start-3 inline-flex items-center gap-0.5 pe-1.5">
+					{pending ? (
+						<span
+							className="mx-[7px] size-3.5 rounded-full border-[1.5px] border-(--cms-field-edge) border-t-primary [animation:cms-field-spin_800ms_linear_infinite] motion-reduce:animate-none motion-reduce:opacity-60"
+							aria-hidden="true"
+						/>
+					) : (
+						trailing
+					)}
 				</span>
 			) : null}
 		</div>
@@ -92,8 +99,7 @@ export function InputShell({
 }
 
 type InputActionProps = { label: string; children: ReactNode } & (
-	| { href: string }
-	| ({ href?: never } & ComponentPropsWithoutRef<"button">)
+	{ href: string } | ({ href?: never } & ComponentPropsWithoutRef<"button">)
 );
 
 export function InputAction({ label, children, ...props }: InputActionProps) {

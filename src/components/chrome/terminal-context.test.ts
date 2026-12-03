@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import type { PortfolioContent } from "../../types/content";
 import { runTerminalCommand } from "./terminal";
 import { terminalContextFromContent } from "./terminal-context";

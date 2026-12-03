@@ -160,7 +160,7 @@ export function ExperienceSection({
 								<ol
 									data-slot="resume-roles"
 									data-multi={group.roles.length > 1 || undefined}
-									className="m-0 grid list-none gap-6 p-0 print:gap-[2.2mm]"
+									className="m-0 grid list-none gap-6 p-0 data-[multi]:relative data-[multi]:pl-[22px] print:gap-[2.2mm]"
 								>
 									{group.roles.map((role) => (
 										<Role key={role.id} role={role} />
@@ -233,7 +233,7 @@ function ProjectLinks({ project, className }: { project: ProjectContent; classNa
 function CompanyProduct({ project }: { project: ProjectContent }) {
 	const summary = project.summary.trim();
 	return (
-		<div data-slot="resume-product" className="-mt-1.5 mb-4 min-w-0 [overflow-wrap:anywhere]">
+		<div data-slot="resume-product" className="-mt-1.5 mb-4 min-w-0 wrap-anywhere">
 			{summary ? (
 				<p className="m-0 text-small leading-relaxed text-ink-soft">
 					<Marked text={summary} />
@@ -255,7 +255,7 @@ function Project({ project }: { project: ProjectContent }) {
 			data-slot="resume-side-entry"
 			data-skill-state={state}
 			data-era={era}
-			className="min-w-0 rounded-inner [overflow-wrap:anywhere]"
+			className="min-w-0 rounded-inner wrap-anywhere"
 		>
 			<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
 				<h3 className="m-0 text-[17px] font-semibold leading-snug tracking-[-0.015em]">
@@ -393,7 +393,7 @@ export function CoursesSection({
 			</SectionTitle>
 			<ul className="m-0 grid list-none gap-3 p-0 print:gap-[1.4mm]">
 				{credentials.map((credential) => (
-					<li key={credential.id} className="min-w-0 [overflow-wrap:anywhere]">
+					<li key={credential.id} className="min-w-0 wrap-anywhere">
 						<p className="m-0 text-small font-semibold leading-snug text-foreground">
 							{credential.title}
 						</p>

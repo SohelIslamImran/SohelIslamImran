@@ -6,13 +6,15 @@ import { TraceLine } from "../motion/TraceLine";
 import { Kbd, MonoLabel, StatusDot } from "../ui/portfolio";
 import { buttonVariants } from "../ui/button";
 import { cn } from "@/lib/utils";
-import { useCommandPalette } from "./CommandPalette";
+import { useCommandPalette } from "./CommandPaletteProvider";
 import { ArrowRightIcon } from "./icons";
 import { useRoutePublicContent } from "./public-content";
 import { TraceStack } from "./StatusScene";
 
 const footerLinkClassName =
 	"inline-flex min-h-11 items-center text-[15px] text-ink-soft no-underline transition-colors duration-200 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9";
+const wordmarkTypeClass =
+	"block text-[clamp(2rem,12.8cqi,14rem)] leading-[0.9] font-[640] tracking-[-0.055em] whitespace-nowrap";
 
 /** The layers the site's hero names, front to back. UI copy, not facts. */
 const END_LAYERS = [
@@ -193,22 +195,27 @@ export function SiteFooter() {
 						<MonoLabel className="mb-3 block">Site</MonoLabel>
 						<ul className="m-0 grid list-none p-0">
 							<li>
-								<Link to="/" className={footerLinkClassName}>
+								<Link preload={false} to="/" className={footerLinkClassName}>
 									Home
 								</Link>
 							</li>
 							<li>
-								<Link to="/work" search={{ group: "all" }} className={footerLinkClassName}>
+								<Link
+									preload={false}
+									to="/work"
+									search={{ group: "all" }}
+									className={footerLinkClassName}
+								>
 									Work
 								</Link>
 							</li>
 							<li>
-								<Link to="/story" className={footerLinkClassName}>
+								<Link preload={false} to="/story" className={footerLinkClassName}>
 									Story
 								</Link>
 							</li>
 							<li>
-								<Link to="/resume" className={footerLinkClassName}>
+								<Link preload={false} to="/resume" className={footerLinkClassName}>
 									Résumé
 								</Link>
 							</li>
@@ -218,12 +225,17 @@ export function SiteFooter() {
 						<MonoLabel className="mb-3 block">More</MonoLabel>
 						<ul className="m-0 grid list-none p-0">
 							<li>
-								<Link to="/links" search={{ kind: "all" }} className={footerLinkClassName}>
+								<Link
+									preload={false}
+									to="/links"
+									search={{ kind: "all" }}
+									className={footerLinkClassName}
+								>
 									Links
 								</Link>
 							</li>
 							<li>
-								<Link to="/field-notes" className={footerLinkClassName}>
+								<Link preload={false} to="/field-notes" className={footerLinkClassName}>
 									Field notes
 								</Link>
 							</li>
@@ -268,17 +280,25 @@ export function SiteFooter() {
 					ref={wordmarkRef}
 					aria-hidden="true"
 					data-slot="footer-wordmark"
-					className="pointer-events-none relative m-0 mt-[clamp(56px,9vw,120px)] [container-type:inline-size] select-none"
+					className="relative m-0 mt-[clamp(56px,9vw,120px)] @container select-none"
 				>
-					<span className="footer-wordmark__back absolute inset-0 block text-[clamp(2rem,12.8cqi,14rem)] leading-[0.9] font-[640] tracking-[-0.055em] whitespace-nowrap">
+					<span className={cn("footer-wordmark__back absolute inset-0", wordmarkTypeClass)}>
 						{name}
 					</span>
-					<span className="footer-wordmark__front relative block bg-[linear-gradient(180deg,var(--theme-ink)_10%,var(--theme-paper)_92%)] bg-clip-text text-[clamp(2rem,12.8cqi,14rem)] leading-[0.9] font-[640] tracking-[-0.055em] whitespace-nowrap text-transparent">
+					<span
+						className={cn(
+							"footer-wordmark__front relative bg-linear-to-b/srgb from-ink from-10% to-paper to-92% bg-clip-text text-transparent",
+							wordmarkTypeClass,
+						)}
+					>
 						{name}
 					</span>
 					<span
 						aria-hidden="true"
-						className="footer-wordmark__light pointer-events-none absolute inset-0 block text-[clamp(2rem,12.8cqi,14rem)] leading-[0.9] font-[640] tracking-[-0.055em] whitespace-nowrap"
+						className={cn(
+							"footer-wordmark__light pointer-events-none absolute inset-0",
+							wordmarkTypeClass,
+						)}
 					>
 						{name}
 					</span>

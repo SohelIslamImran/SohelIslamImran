@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { removeItem } from "../draft/paths";
 import { hrefKind, splitMatch, tagBackspace, toSingleLine } from "./field-logic";
 import {
@@ -89,7 +89,7 @@ it.each([
 	["   ", "empty"],
 	["example.com", "path"],
 ])("classifies %j as %s", (href, kind) => {
-	expect(hrefKind(href)).toBe(kind);
+	expect<string>(hrefKind(href)).toBe(kind);
 });
 
 it.each([
@@ -99,5 +99,5 @@ it.each([
 	["Europe/London", "don", ["Europe/Lon", "don", ""]],
 	["banana", "ana", ["b", "ana", "na"]],
 ])("splits %j on %j", (item, query, parts) => {
-	expect(splitMatch(item, query)).toEqual(parts);
+	expect<string[]>(splitMatch(item, query)).toEqual(parts);
 });

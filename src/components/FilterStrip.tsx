@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type KeyboardEvent } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { m, useReducedMotion } from "motion/react";
 import { cn } from "../lib/utils";
 import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 import { useScrollEdges } from "./useScrollEdges";
@@ -90,9 +90,10 @@ export function FilterStrip<T extends string>({
 		if (nextIndex === index) return;
 		event.preventDefault();
 		event.stopPropagation();
-		stripRef.current
-			?.querySelectorAll<HTMLButtonElement>('[data-slot="toggle-group-item"]')
-			[nextIndex]?.focus({ preventScroll: true });
+		const controls = stripRef.current?.querySelectorAll<HTMLButtonElement>(
+			'[data-slot="toggle-group-item"]',
+		);
+		controls?.[nextIndex]?.focus({ preventScroll: true });
 		onChange(options[nextIndex]);
 	};
 
@@ -116,16 +117,16 @@ export function FilterStrip<T extends string>({
 					) : null}
 				</p>
 			</div>
-			<div className="relative w-full max-w-full overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)] p-1 shadow-[inset_0_0_0_1px_var(--theme-line)]">
+			<div className="relative w-full max-w-full overflow-hidden rounded-full bg-ink/5 p-1 inset-ring inset-ring-line">
 				<div
 					aria-hidden="true"
 					data-visible={edges.canScrollLeft || undefined}
-					className="pointer-events-none absolute inset-y-1 left-1 z-[2] w-8 rounded-l-full bg-[linear-gradient(to_right,color-mix(in_srgb,var(--theme-ink)_5%,var(--theme-paper))_30%,transparent)] opacity-0 transition-opacity duration-200 data-[visible]:opacity-100"
+					className="pointer-events-none absolute inset-y-1 left-1 z-2 w-8 rounded-l-full bg-[linear-gradient(to_right,color-mix(in_srgb,var(--theme-ink)_5%,var(--theme-paper))_30%,transparent)] opacity-0 transition-opacity duration-200 data-[visible]:opacity-100"
 				/>
 				<div
 					aria-hidden="true"
 					data-visible={edges.canScrollRight || undefined}
-					className="pointer-events-none absolute inset-y-1 right-1 z-[2] w-8 rounded-r-full bg-[linear-gradient(to_left,color-mix(in_srgb,var(--theme-ink)_5%,var(--theme-paper))_30%,transparent)] opacity-0 transition-opacity duration-200 data-[visible]:opacity-100"
+					className="pointer-events-none absolute inset-y-1 right-1 z-2 w-8 rounded-r-full bg-[linear-gradient(to_left,color-mix(in_srgb,var(--theme-ink)_5%,var(--theme-paper))_30%,transparent)] opacity-0 transition-opacity duration-200 data-[visible]:opacity-100"
 				/>
 				<ToggleGroup
 					value={[value]}
@@ -138,7 +139,7 @@ export function FilterStrip<T extends string>({
 					aria-describedby={hintId}
 					aria-labelledby={labelId}
 					ref={stripRef}
-					className="flex w-full min-w-0 max-w-full flex-nowrap gap-0.5 overflow-x-auto overscroll-x-contain rounded-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+					className="flex w-full min-w-0 max-w-full flex-nowrap gap-0.5 overflow-x-auto overscroll-x-contain rounded-full no-scrollbar"
 					spacing={0}
 				>
 					{options.map((option) => {
@@ -160,7 +161,7 @@ export function FilterStrip<T extends string>({
 								onKeyDown={(event) => moveFocus(event, options.indexOf(option))}
 							>
 								{selected ? (
-									<motion.span
+									<m.span
 										aria-hidden="true"
 										layoutId={indicatorId}
 										className="pointer-events-none absolute inset-0 z-0 rounded-full bg-surface-solid shadow-[0_1px_2px_var(--theme-shadow-soft),0_4px_14px_var(--theme-shadow),inset_0_0_0_1px_var(--theme-line)] dark:bg-[color-mix(in_srgb,var(--theme-ink)_14%,var(--theme-surface-solid))]"
@@ -171,7 +172,7 @@ export function FilterStrip<T extends string>({
 										}
 									/>
 								) : null}
-								<span className="relative z-[1]">{labels[option]}</span>
+								<span className="relative z-1">{labels[option]}</span>
 							</ToggleGroupItem>
 						);
 					})}

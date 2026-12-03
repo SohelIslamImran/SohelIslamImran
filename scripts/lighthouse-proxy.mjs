@@ -14,6 +14,10 @@ createServer((incoming, outgoing) => {
 			headers: { ...incoming.headers, "accept-encoding": "identity" },
 		},
 		(response) => {
+			if (outgoing.destroyed) {
+				response.destroy();
+				return;
+			}
 			const headers = { ...response.headers };
 			const compress =
 				incoming.method === "GET" &&
@@ -37,7 +41,11 @@ createServer((incoming, outgoing) => {
 			}
 		},
 	);
+	outgoing.on("close", () => {
+		if (!outgoing.writableFinished) upstream.destroy();
+	});
 	upstream.on("error", () => {
+		if (outgoing.destroyed) return;
 		if (!outgoing.headersSent) outgoing.writeHead(502);
 		outgoing.end();
 	});

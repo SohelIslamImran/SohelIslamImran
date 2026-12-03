@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { INITIAL_PORTFOLIO_CONTENT } from "../../../content/initial";
 import type { RevisionDetail, RevisionKind } from "../../../server/cms-storage.server";
 import { cacheRevision, defaultRevision, readCachedRevision } from "./history-select";

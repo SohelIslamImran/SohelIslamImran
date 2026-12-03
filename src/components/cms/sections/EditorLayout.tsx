@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "../../../lib/utils";
+import { headerActionClass } from "../analytics/Widgets";
 import { ExternalArrowIcon } from "../shell/cms-icons";
 
 export function EditorLayout({
@@ -30,12 +31,7 @@ export function EditorLayout({
 					<div className="flex items-center gap-1.5">
 						{issues}
 						{liveUrl ? (
-							<a
-								href={liveUrl}
-								target="_blank"
-								rel="noreferrer"
-								className="cms-header-action cms-press cms-page-focus"
-							>
+							<a href={liveUrl} target="_blank" rel="noreferrer" className={headerActionClass}>
 								<span aria-hidden="true" className="sm:hidden">
 									Live
 								</span>

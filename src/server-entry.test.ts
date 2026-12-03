@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 
 const startFetch = vi.fn(async (request: Request) => new Response(new URL(request.url).pathname));
 
@@ -65,4 +65,38 @@ describe("CMS host routing", () => {
 		expect(response.status).toBe(200);
 		expect(await response.text()).toBe("/work");
 	});
+});
+
+describe("public document caching", () => {
+	const documentHeaders = { "Content-Type": "text/html; charset=utf-8" };
+
+	it("bounds public edge freshness and requires browser revalidation", async () => {
+		startFetch.mockResolvedValueOnce(
+			new Response("<main>Work</main>", { headers: documentHeaders }),
+		);
+		const response = await worker.fetch(new Request("https://sohelislamimran.com/work"), env);
+		expect(response.headers.get("Cache-Control")).toBe(
+			"public, max-age=0, s-maxage=30, must-revalidate",
+		);
+	});
+
+	it.each([
+		["/work", { Cookie: "session=value" }, documentHeaders],
+		["/work", { Authorization: "Bearer example" }, documentHeaders],
+		["/work", {}, { ...documentHeaders, "Set-Cookie": "session=value" }],
+		["/work", {}, { ...documentHeaders, "Cache-Control": "private, no-store" }],
+		["/unlisted", {}, documentHeaders],
+	] as const)(
+		"does not opt %s into shared caching",
+		async (path, requestHeaders, responseHeaders) => {
+			startFetch.mockResolvedValueOnce(
+				new Response("<main>View</main>", { headers: responseHeaders }),
+			);
+			const response = await worker.fetch(
+				new Request(`https://sohelislamimran.com${path}`, { headers: requestHeaders }),
+				env,
+			);
+			expect(response.headers.get("Cache-Control") ?? "").not.toContain("public");
+		},
+	);
 });

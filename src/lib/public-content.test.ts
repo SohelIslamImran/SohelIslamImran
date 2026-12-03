@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { INITIAL_PORTFOLIO_CONTENT } from "../content/initial";
 import { toPublicPortfolioContent } from "../server/cms-storage.server";
 

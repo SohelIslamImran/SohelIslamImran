@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { resolveCommittedRouteKey } from "./route-focus";
 
 const match = (id: string) => ({ id });
