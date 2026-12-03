@@ -288,13 +288,6 @@
 			background-color 220ms var(--ease-trace),
 			scale 220ms var(--ease-trace);
 	}
-	.hw[data-intro] .hw-control {
-		transition:
-			border-color 220ms var(--ease-trace),
-			background-color 220ms var(--ease-trace),
-			scale 220ms var(--ease-trace),
-			opacity 420ms var(--ease-trace) 260ms;
-	}
 	.hw-control-icon {
 		transition:
 			rotate 360ms var(--ease-spring),

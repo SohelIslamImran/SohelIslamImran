@@ -92,9 +92,7 @@ export function LinksFilter({
 						<span className="relative z-1 inline-flex items-center gap-2 whitespace-nowrap">
 							{kind === "all" ? "All" : linkKindLabels[kind]}
 							{counts ? (
-								<span className="font-mono text-[11px] tabular-nums opacity-75">
-									{counts[kind]}
-								</span>
+								<span className="font-mono text-[11px] tabular-nums">{counts[kind]}</span>
 							) : null}
 						</span>
 					</ToggleGroupItem>

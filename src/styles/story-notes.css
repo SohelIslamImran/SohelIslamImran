@@ -151,11 +151,9 @@
 	}
 	@keyframes sd-plane-forward {
 		from {
-			opacity: 0.3;
 			transform: translateZ(-150px);
 		}
 		to {
-			opacity: 1;
 			transform: none;
 		}
 	}

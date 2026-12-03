@@ -102,6 +102,23 @@ Read the relevant sections when working on the topics linked from [AGENTS.md](..
   Keep the measured replay available on demand. Run the unthrottled browser
   smoke and PWA checks in regular CI.
 
+- Compare cold Lighthouse navigations on the base and proposed production builds
+  after changes to public rendering, styles, assets, or hydration. Keep the
+  content, Chromium and Lighthouse versions, compression, and throttling the
+  same. Audit affected routes from `/sitemap.xml` on mobile and desktop. Audit
+  the full sitemap after changes to shared CSS, fonts, navigation, or hydration.
+  Aim for 100 in every category. Save the reports and compare LCP, CLS, and total
+  blocking time even when scores match. Repeat variable runs and record the
+  observed range. See [Lighthouse setup](DEVELOPMENT.md#lighthouse).
+- Keep first-view text and layout in SSR. Reserve space for media and
+  client-rendered controls. Preload first-view fonts when late loading shifts
+  layout. Keep CMS styles out of the public startup bundle. Cache fingerprinted
+  build assets immutably and keep CSP and production origin checks enabled.
+- When deferring code, check the first interaction and focus restoration. In the
+  browser, check responsive layout, reduced motion, accessible names, and text
+  contrast through animations and across themes. Inspect the console for
+  hydration, CSP, and resource errors.
+
 ## CI reliability
 
 - Keep the full test suite as a merge gate. Diff selection is only early

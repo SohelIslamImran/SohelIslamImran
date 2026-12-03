@@ -402,7 +402,7 @@
 @property --theme-success {
 	syntax: "<color>";
 	inherits: true;
-	initial-value: #1a7a43;
+	initial-value: #18733e;
 }
 @property --theme-destructive {
 	syntax: "<color>";
@@ -469,7 +469,7 @@
 	--theme-shadow-soft: #0000000a;
 	--theme-shadow-strong: #0000001a;
 	--theme-signal: #b4361e;
-	--theme-success: #1a7a43;
+	--theme-success: #18733e;
 	--theme-destructive: #c4211a;
 	--theme-destructive-foreground: #ffffff;
 

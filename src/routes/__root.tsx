@@ -1,3 +1,5 @@
+import geistLatin from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+import geistMonoLatin from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
 	HeadContent,
@@ -65,7 +67,16 @@ export const Route = createRootRouteWithContext<{
 			{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
 			{ rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
 			...(!matches.some((match) => match.routeId.startsWith("/cms"))
-				? [{ rel: "manifest", href: "/site.webmanifest" }]
+				? [
+						{ rel: "manifest", href: "/site.webmanifest" },
+						...[geistLatin, geistMonoLatin].map((href) => ({
+							rel: "preload",
+							as: "font",
+							type: "font/woff2",
+							href,
+							crossOrigin: "anonymous" as const,
+						})),
+					]
 				: []),
 			{
 				rel: "alternate",

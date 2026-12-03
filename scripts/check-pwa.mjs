@@ -87,7 +87,7 @@ try {
 	await page.keyboard.press("Escape");
 	await expect(appearanceDialog).toBeHidden();
 	await expect(appearance).toBeFocused();
-	const search = page.getByRole("button", { name: "Search", exact: true });
+	const search = page.getByRole("button", { name: /^Search(?: |$)/u });
 	await search.press("Enter");
 	await expect(page.getByPlaceholder("Find a page, project, or action…")).toBeVisible();
 	await page.keyboard.press("Escape");

@@ -323,7 +323,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 								if (pointerFine && event.pointerType === "mouse") setHovered(support.id);
 							}}
 							onPointerLeave={() => setHovered(null)}
-							className="hw-control group/control min-h-16 min-w-0 cursor-pointer rounded-inner border border-line bg-ink/2 px-3.5 py-3 text-left text-foreground pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-ink/4 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-signal/45 aria-pressed:bg-signal/7 data-[pending]:opacity-40"
+							className="hw-control group/control min-h-16 min-w-0 cursor-pointer rounded-inner border border-line bg-ink/2 px-3.5 py-3 text-left text-foreground pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-ink/4 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-signal/45 aria-pressed:bg-signal/7 data-[pending]:border-dashed"
 						>
 							<span className="flex min-w-0 items-center justify-between gap-2">
 								<span className="truncate text-[15px] font-semibold tracking-tight">

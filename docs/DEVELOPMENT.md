@@ -173,6 +173,29 @@ on a Workers Cache binding or a global purge. The service worker keeps a standal
 Run `bun run test:pwa` against the production preview to check installation,
 keyboard navigation from the hydrated snapshot, offline fallback, and recovery.
 
+### Lighthouse
+
+Run these commands from the repository root to serve the built Worker with the
+published seed data and Brotli delivery. The loopback origin keeps analytics
+local and an empty owner email keeps the preview signed out of the CMS.
+
+```sh
+bun run db:migrate
+bun run build
+bunx wrangler dev --config dist/server/wrangler.json \
+  --persist-to "$PWD/.wrangler/state" --ip 127.0.0.1 --port 4173 \
+  --infer-origin-from-routes=false --var ENVIRONMENT:development --var OWNER_EMAIL:
+```
+
+Start `node scripts/lighthouse-proxy.mjs` in a second terminal. With Chrome or
+Chromium installed, repeat these commands for each affected sitemap route and
+each revision. Give each report its own output path.
+
+```sh
+bunx lighthouse@13.6.0 http://127.0.0.1:4174/ --output=html --output-path=./home-mobile.html
+bunx lighthouse@13.6.0 http://127.0.0.1:4174/ --preset=desktop --output=html --output-path=./home-desktop.html
+```
+
 ### CI execution
 
 The workflow checks types, lint, and formatting in one job while the test,

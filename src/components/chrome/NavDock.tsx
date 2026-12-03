@@ -215,7 +215,7 @@ export function NavDock() {
 				</span>
 				<Link
 					to="/"
-					aria-label="Home"
+					aria-label={isDesktop ? "SI Home" : "Home"}
 					aria-current={current === "home" ? "page" : undefined}
 					className={cn(
 						linkClassName("home"),
@@ -289,7 +289,7 @@ export function NavDock() {
 					aria-haspopup="dialog"
 					aria-expanded={palette?.isOpen ?? false}
 					aria-keyshortcuts="Meta+K Control+K /"
-					aria-label="Search"
+					aria-label={isDesktop ? `Search ${shortcut}` : "Search"}
 					onClick={() => palette?.open()}
 					className={cn(
 						"pressable relative flex min-h-11 min-w-0 shrink-0 items-center justify-center rounded-full whitespace-nowrap border-0 bg-transparent text-ink-soft outline-hidden hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",

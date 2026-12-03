@@ -134,7 +134,7 @@ try {
 			const startupRequests = new Set(files);
 			if (trace) await context.tracing.stop({ path: process.env.PERF_TRACE });
 			const input = page.getByPlaceholder("Find a page, project, or action…");
-			const search = page.getByRole("button", { name: "Search", exact: true });
+			const search = page.getByRole("button", { name: /^Search(?: |$)/u });
 			if (baseline) {
 				const deadline = Date.now() + 10_000;
 				while (!(await input.isVisible()) && Date.now() < deadline) {
