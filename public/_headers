@@ -1,0 +1,5 @@
+# Wisp on-device voice: versioned paths, so they never change once published.
+/wisp-voice/pocket-*
+  Cache-Control: public, max-age=31536000, immutable
+/wisp-voice/ort-*
+  Cache-Control: public, max-age=31536000, immutable

@@ -73,5 +73,8 @@ describe("CMS host routing", () => {
 		const csp = response.headers.get("Content-Security-Policy") ?? "";
 		expect(csp).toMatch(/script-src [^;]*https:\/\/challenges\.cloudflare\.com/);
 		expect(csp).toContain("frame-src https://challenges.cloudflare.com");
+		// Wisp's on-device voice compiles ONNX Runtime's WebAssembly (served from this origin).
+		expect(csp).toMatch(/script-src [^;]*'wasm-unsafe-eval'/);
+		expect(csp).toMatch(/connect-src 'self'[^;]*;/);
 	});
 });

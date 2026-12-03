@@ -154,6 +154,8 @@ const LABELS: Record<string, string> = {
 	"wisp.knowledge.answers[].question": "Question",
 	"wisp.knowledge.answers[].answer": "Answer",
 	"wisp.knowledge.avoid": "Topics to steer away from",
+	"wisp.voice.local": "On-device voice",
+	"wisp.voice.localSpeaker": "On-device speaker",
 	"wisp.voice.character": "Character",
 	"wisp.voice.fallback": "When the studio voice can't speak",
 	"wisp.voice.speaker": "Speaker",

@@ -34,6 +34,9 @@ describe("Wisp settings", () => {
 		expect(settings.features.studioVoice).toBe(true);
 		expect(settings.voice.character).toBe("creature");
 		expect(settings.voice.fallback).toBe("browser");
+		// The on-device voice is on by default, speaking as Alba.
+		expect(settings.voice.local).toBe("pocket");
+		expect(settings.voice.localSpeaker).toBe("alba");
 		expect(settings.sounds.hover).toBe(false);
 		expect(settings.sounds.petting).toBe(true);
 	});
@@ -126,12 +129,25 @@ describe("Wisp settings", () => {
 		expect(open.limits).toEqual(DEFAULT_WISP_SETTINGS.limits);
 
 		const client = clientWispSettings(settings);
+		// The browser needs the on-device voice choice to fetch the right files.
+		expect(client.voice).toMatchObject({ local: "pocket", localSpeaker: "alba" });
 		const json = JSON.stringify(client);
 		expect(json).not.toContain("secret plan");
 		expect(json).not.toContain("private fact");
 		expect(Object.keys(client)).not.toContain("limits");
 		expect(Object.keys(client)).not.toContain("knowledge");
 		expect(Object.keys(client)).not.toContain("personality");
+	});
+
+	it("reads the on-device voice and rejects unknown voices", () => {
+		const issues: ValidationIssue[] = [];
+		const off = readWispSettings({ voice: { local: "off", localSpeaker: "cosette" } });
+		expect(off.voice).toMatchObject({ local: "off", localSpeaker: "cosette" });
+		const bad = readWispSettings({ voice: { local: "kokoro", localSpeaker: "javert" } }, issues);
+		expect(bad.voice).toMatchObject({ local: "pocket", localSpeaker: "alba" });
+		expect(issues.map((issue) => issue.path)).toEqual(
+			expect.arrayContaining(["wisp.voice.local", "wisp.voice.localSpeaker"]),
+		);
 	});
 
 	it("hides Wisp on a path and everything under it", () => {

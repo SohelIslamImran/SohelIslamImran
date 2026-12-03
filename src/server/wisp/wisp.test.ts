@@ -617,6 +617,23 @@ describe("POST /api/wisp/turn", () => {
 		expect(fakeDb(env).site()!.studio_chars).toBeGreaterThan(40);
 	});
 
+	it("sends words only, and spends no studio allowance, to a device with its own voice", async () => {
+		const ai = fakeAi();
+		const env = wispEnv(ai);
+		const d = deps();
+		const { events, speech } = await readTurn(
+			await handleWispTurn(turnRequest({ ...textTurn(true), local: true }), env, d),
+		);
+		await d.settle();
+		expect(events.filter((e) => e.type === "say").map((s) => s.voice)).toEqual([
+			"device",
+			"device",
+		]);
+		expect(speech.size).toBe(0);
+		expect(ai.run.mock.calls.some(([model]) => model === WISP_MODELS.speech)).toBe(false);
+		expect(fakeDb(env).site()!.studio_chars).toBe(0);
+	});
+
 	it("hands sentences to the device voice once the studio share is spent", async () => {
 		const ai = fakeAi();
 		const env = wispEnv(ai);

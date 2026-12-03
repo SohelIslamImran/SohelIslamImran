@@ -16,11 +16,14 @@ import { accentOptions } from "../../AccentSwitcher";
 import type { SoundKind } from "../../../lib/wisp/sound-gate";
 import {
 	DEFAULT_WISP_SETTINGS,
+	WISP_POCKET_VOICES,
 	WISP_SETTING_RANGES,
 	WISP_SPEAKERS,
 	WISP_TEXT_LIMITS,
 	type WispColor,
 	type WispEnergy,
+	type WispLocalVoice,
+	type WispPocketVoice,
 	type WispPreparedAnswer,
 	type WispReplyLength,
 	type WispSize,
@@ -60,6 +63,16 @@ const VOICE_CHARACTERS: ChoiceOption<WispVoiceCharacter>[] = [
 	{ value: "creature", label: "Tiny creature", hint: "Higher and smaller, a soft chorus" },
 	{ value: "natural", label: "Natural", hint: "The voice, slightly raised" },
 ];
+
+const LOCAL_VOICES: ChoiceOption<WispLocalVoice>[] = [
+	{ value: "pocket", label: "Pocket TTS", hint: "Natural; ~80 MB once, after a tap" },
+	{ value: "off", label: "Off", hint: "Studio voice, then the fallback" },
+];
+
+const POCKET_VOICES: ChoiceOption<WispPocketVoice>[] = WISP_POCKET_VOICES.map((voice) => ({
+	value: voice,
+	label: `${voice[0]!.toUpperCase()}${voice.slice(1)}${voice === D.voice.localSpeaker ? " (default)" : ""}`,
+}));
 
 const VOICE_FALLBACKS: ChoiceOption<WispVoiceFallback>[] = [
 	{ value: "browser", label: "Browser voice", hint: "Real words; differs by device" },
@@ -206,8 +219,22 @@ export function WispEditor() {
 
 			<EditorGroup
 				title="Voice"
-				description="The studio voice speaks Wisp's replies in real words while its daily share lasts. Character changes how it sounds, never what it says."
+				description="Wisp always speaks real words. On capable devices it uses the on-device voice, which costs nothing; elsewhere the studio voice speaks while its daily share lasts. Character changes how every voice sounds, never what it says."
 			>
+				<div className="cms-field-pair">
+					<SegmentedField path="wisp.voice.local" label="On-device voice" options={LOCAL_VOICES} />
+					<SelectField
+						path="wisp.voice.localSpeaker"
+						label="On-device speaker"
+						options={POCKET_VOICES}
+					/>
+				</div>
+				<LocalVoicePreview />
+				<p className="m-0 text-[12px] text-muted-foreground">
+					Runs in the visitor's browser: fetched in the background after their first tap, only on a
+					fast connection and a device that can speak in real time, then cached. Voice: Pocket TTS
+					by Kyutai, CC BY 4.0.
+				</p>
 				<div className="cms-field-pair">
 					<SegmentedField
 						path="wisp.voice.character"
@@ -220,7 +247,10 @@ export function WispEditor() {
 						options={VOICE_FALLBACKS}
 					/>
 				</div>
-				<VoicePreview />
+				<VoicePreview
+					sample={STUDIO_SAMPLE}
+					note="A recorded reply in Luna's voice, with this character and pitch. No neurons used."
+				/>
 				<div className="cms-field-pair">
 					<SelectField path="wisp.voice.speaker" label="Speaker" options={SPEAKERS} />
 					<NumberField
@@ -420,7 +450,8 @@ function CapacityEstimate() {
 			{studioReplies > 0
 				? `, the first ${studioReplies.toLocaleString("en")} or so in the studio voice`
 				: ", all in the free voice"}
-			. After the limit, Wisp still chats with prepared answers at no cost.
+			. Replies spoken by the on-device voice cost no voice allowance, so more of them are voiced.
+			After the limit, Wisp still chats with prepared answers at no cost.
 		</p>
 	);
 }
@@ -441,10 +472,25 @@ const PREVIEW_SOUNDS: { kind: SoundKind; label: string }[] = [
 ];
 
 /** A real reply in the Luna voice, played through the chosen character (no neurons). */
-const VOICE_SAMPLE = "/wisp-voice-sample.mp3";
+const STUDIO_SAMPLE = "/wisp-voice-sample.mp3";
+
+/** The draft on-device speaker, recorded, through the draft character and pitch. */
+function LocalVoicePreview() {
+	const local = useDraftValue<WispLocalVoice | undefined>("wisp.voice.local") ?? D.voice.local;
+	const speaker =
+		useDraftValue<WispPocketVoice | undefined>("wisp.voice.localSpeaker") ?? D.voice.localSpeaker;
+	if (local === "off") return null;
+	return (
+		<VoicePreview
+			key={speaker}
+			sample={`/wisp-voices/pocket-${speaker}.mp3`}
+			note="A recording of this speaker, with the character and pitch below. Nothing large is downloaded."
+		/>
+	);
+}
 
 /** Plays a recorded reply through the draft character and pitch, as visitors will hear it. */
-function VoicePreview() {
+function VoicePreview({ sample: sampleUrl, note }: { sample: string; note: string }) {
 	const character =
 		useDraftValue<WispVoiceCharacter | undefined>("wisp.voice.character") ?? D.voice.character;
 	const pitch = useDraftValue<number | undefined>("wisp.voice.pitch") ?? D.voice.pitch;
@@ -477,7 +523,7 @@ function VoicePreview() {
 				const ctx = new AudioContext({ latencyHint: "interactive" });
 				const [{ VoiceChain, voiceRateFor }, bytes] = await Promise.all([
 					import("../../wisp/voice-chain"),
-					fetch(VOICE_SAMPLE).then((response) => {
+					fetch(sampleUrl).then((response) => {
 						if (!response.ok) throw new Error("sample unavailable");
 						return response.arrayBuffer();
 					}),
@@ -523,9 +569,7 @@ function VoicePreview() {
 				{state === "playing" ? "Stop" : "Hear this voice"}
 			</Button>
 			<p className="m-0 text-[12px] text-muted-foreground" aria-live="polite">
-				{state === "failed"
-					? "The sample couldn't play in this browser."
-					: "A recorded reply in Luna's voice, with this character and pitch. No neurons used."}
+				{state === "failed" ? "The sample couldn't play in this browser." : note}
 			</p>
 		</div>
 	);

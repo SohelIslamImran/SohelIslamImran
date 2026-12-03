@@ -1,4 +1,5 @@
 import { fallbackAnswer } from "../../lib/wisp/fallback";
+import { toSpeechText } from "../../lib/wisp/markup";
 import { LISTEN_AGAIN, LISTEN_FIRST, MOMENTS } from "../../lib/wisp/persona";
 import {
 	WISP_LIMITS,
@@ -21,6 +22,7 @@ import {
 	type ChirpKind,
 } from "./audio";
 import { DeviceVoice, deviceVoiceSupported } from "./device-voice";
+import { LocalVoice } from "./local-voice";
 import { voiceRateFor } from "./voice-chain";
 import { TurnClient, type TurnBody, type TurnOutcome } from "./link";
 
@@ -39,8 +41,10 @@ import { TurnClient, type TurnBody, type TurnOutcome } from "./link";
  * While Wisp talks, nothing is sent unless the detector hears the visitor
  * clearly over Wisp's own voice (barge-in), so Wisp never answers itself.
  *
- * Voices: `studio` speech streams from the server while the day's studio
- * share lasts; then the browser's own free voice reads the words; without
+ * Voices: once a capable device has fetched it (in the background, after the
+ * first tap), the on-device voice (`local-voice.ts`) speaks everything at no
+ * AI cost. Otherwise `studio` speech streams from the server while the day's
+ * studio share lasts; then the browser's own free voice reads the words; without
  * sound, captions are paced by reading time. When the day's AI allowance is
  * spent, the server answers typed questions from Wisp's notes (no AI); when
  * the server can't be reached at all, the browser's offline notes answer.
@@ -82,7 +86,7 @@ export interface SessionHooks {
 	onHeard?: () => void;
 }
 
-type SentenceMode = "studio" | "device" | "caption";
+type SentenceMode = "studio" | "local" | "device" | "caption";
 
 interface SentenceState {
 	text: string;
@@ -110,6 +114,8 @@ interface Reply {
 	question?: string;
 	/** A thoughtful "hmm" if the first sentence is slow to arrive. */
 	hmm?: ReturnType<typeof setTimeout>;
+	/** The on-device voice fell behind real time during this reply. */
+	slowLocal?: boolean;
 }
 
 const PREROLL_FRAMES = 20; // 400 ms before the detector was sure, so first words aren't lost
@@ -134,6 +140,8 @@ export class WispSession {
 	#audio: WispAudio | undefined;
 	/** The browser's own voice, for when the studio voice can't speak (CMS `voice.fallback`). */
 	#device: DeviceVoice | undefined;
+	/** The on-device voice (Pocket TTS), fetched after the first tap when the CMS allows it. */
+	#local: LocalVoice | undefined;
 	#client = new TurnClient();
 	#vad = new VoiceActivityDetector();
 	#reply: Reply | undefined;
@@ -360,6 +368,8 @@ export class WispSession {
 	dispose() {
 		this.close();
 		this.#device?.stop();
+		this.#local?.dispose();
+		this.#local = undefined;
 		this.#audio?.dispose();
 		this.#audio = undefined;
 		this.#listeners.clear();
@@ -379,6 +389,7 @@ export class WispSession {
 			this.#device = new DeviceVoice();
 			this.#device.prime();
 		}
+		this.#ensureLocal();
 		const first = !this.#snapshot.voiceOn;
 		if (first) this.#set({ voiceOn: true });
 		// The tap that turns sound on is answered with a hello: Wisp heard the visitor arrive.
@@ -386,6 +397,24 @@ export class WispSession {
 			?.resume()
 			.then(() => first && this.chirp("hello"))
 			.catch(() => {});
+	}
+
+	/**
+	 * After the first tap: fetch the on-device voice in the background, when
+	 * the CMS allows it and the device can run it. Until it's ready (and on
+	 * devices that can't), the studio and browser voices speak.
+	 */
+	#ensureLocal() {
+		if (this.#local || !this.#audio || this.#settings.voice.local !== "pocket") return;
+		const local = new LocalVoice(this.#settings.voice.localSpeaker);
+		this.#local = local;
+		// Just after the hello chirp; downloads run at low priority, the work in a worker.
+		setTimeout(() => void local.prepare(), 400);
+	}
+
+	/** Whether the on-device voice can speak right now. */
+	#localReady(): boolean {
+		return !!this.#local?.ready && !!this.#audio && this.#snapshot.voiceOn;
 	}
 
 	#createAudio(): WispAudio {
@@ -566,6 +595,7 @@ export class WispSession {
 			history: history.slice(-WISP_LIMITS.historyItems),
 			context: this.#hooks.context(),
 			voice: this.#snapshot.voiceOn && (!!this.#audio || !!this.#device),
+			local: this.#localReady(),
 		};
 		const deliver = (run: () => void) => {
 			if (this.#reply !== reply || reply.finished) return;
@@ -631,6 +661,7 @@ export class WispSession {
 					sentence.timer = setTimeout(() => this.#degrade(sentence), AUDIO_GRACE_MS);
 				}
 				reply.sentences.set(event.index, sentence);
+				if (sentence.mode === "local") this.#speakLocal(reply, event.index, sentence);
 				this.#pump();
 				return;
 			}
@@ -658,6 +689,7 @@ export class WispSession {
 
 	#modeFor(voice: WispVoice): SentenceMode {
 		if (voice === "studio" && this.#audio) return "studio";
+		if (voice !== "none" && this.#localReady()) return "local";
 		if (voice !== "none" && this.#canUseDeviceVoice()) return "device";
 		return "caption";
 	}
@@ -667,10 +699,10 @@ export class WispSession {
 		return !!this.#device && this.#snapshot.voiceOn && this.#settings.voice.fallback === "browser";
 	}
 
-	/** Studio audio failed for a sentence: read it with the free voice (or show it). */
+	/** Studio or on-device audio failed for a sentence: read it with the free voice (or show it). */
 	#degrade(sentence: SentenceState) {
 		clearTimeout(sentence.timer);
-		if (sentence.mode !== "studio" || sentence.gotAudio) return;
+		if ((sentence.mode !== "studio" && sentence.mode !== "local") || sentence.gotAudio) return;
 		sentence.mode = this.#canUseDeviceVoice() ? "device" : "caption";
 		this.#pump();
 	}
@@ -756,15 +788,17 @@ export class WispSession {
 			held: [],
 			abort: new AbortController(),
 		};
+		this.#reply = reply;
 		lines.forEach((line, index) => {
-			reply.sentences.set(index, {
+			const sentence: SentenceState = {
 				...line,
 				mode: this.#modeFor("device"),
 				shown: false,
 				gotAudio: false,
-			});
+			};
+			reply.sentences.set(index, sentence);
+			if (sentence.mode === "local") this.#speakLocal(reply, index, sentence);
 		});
-		this.#reply = reply;
 		this.#set({ phase: "thinking", visitorLine: question, mood: "thinking" });
 		this.#pump();
 	}
@@ -786,9 +820,53 @@ export class WispSession {
 		if (this.#device?.speaking || this.#pumpTimer) return true;
 		for (let i = reply.next; i < index; i++) {
 			const earlier = reply.sentences.get(i);
-			if (earlier && !earlier.shown && earlier.mode !== "studio") return true;
+			if (earlier && !earlier.shown && earlier.mode !== "studio" && earlier.mode !== "local") {
+				return true;
+			}
 		}
 		return false;
+	}
+
+	/**
+	 * Has the on-device voice make one sentence. Sentences are made in order,
+	 * each streaming into the same audio queue as studio speech, so the audio
+	 * clock shows them as they start. If nothing comes out (or it would talk
+	 * over another voice), the sentence falls back like a failed studio one.
+	 */
+	#speakLocal(reply: Reply, index: number, sentence: SentenceState) {
+		const local = this.#local;
+		const audio = this.#audio;
+		if (!local || !audio) {
+			this.#degrade(sentence);
+			return;
+		}
+		const current = () => this.#reply === reply && !reply.finished && sentence.mode === "local";
+		void local
+			.speak(
+				toSpeechText(sentence.text),
+				(samples, sampleRate) => {
+					if (!current()) return;
+					if (!sentence.gotAudio) {
+						if (this.#studioBlocked(reply, index)) {
+							this.#degrade(sentence);
+							return;
+						}
+						sentence.gotAudio = true;
+						clearTimeout(sentence.timer);
+					}
+					audio.pushSamples(reply.id, index, samples, sampleRate);
+				},
+				() => {
+					// Its turn to be made: give it the same grace as studio audio.
+					if (current() && !sentence.gotAudio) {
+						sentence.timer = setTimeout(() => this.#degrade(sentence), AUDIO_GRACE_MS);
+					}
+				},
+			)
+			.then(({ ok, behind }) => {
+				if (behind) reply.slowLocal = true;
+				if (current() && !ok) this.#degrade(sentence);
+			});
 	}
 
 	/**
@@ -810,7 +888,7 @@ export class WispSession {
 			this.#pump();
 			return;
 		}
-		if (next.mode === "studio") return; // its audio will show it
+		if (next.mode === "studio" || next.mode === "local") return; // its audio will show it
 		if (this.#audio?.speaking) return; // wait for the sentence before it to finish
 		const index = reply.next;
 		if (next.mode === "device" && this.#device) {
@@ -859,6 +937,8 @@ export class WispSession {
 
 	#finishReply(reply: Reply) {
 		reply.finished = true;
+		// It fell behind real time: this device keeps its other voices from now on.
+		if (reply.slowLocal) this.#local?.markSlow();
 		this.#runTrailing(reply, Number.POSITIVE_INFINITY);
 		if (reply.said.length) {
 			this.#remember({
@@ -891,6 +971,7 @@ export class WispSession {
 			this.#audio?.stop();
 			this.#device?.stop();
 		}
+		this.#local?.stop();
 		for (const sentence of reply.sentences.values()) clearTimeout(sentence.timer);
 		if (!reply.finished && reply.said.length) {
 			this.#remember({

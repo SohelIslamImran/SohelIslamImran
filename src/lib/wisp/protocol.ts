@@ -237,6 +237,11 @@ export const wispTurnRequest = z
 		context: wispContext,
 		/** The visitor turned sound on (they talked to Wisp or tapped it). */
 		voice: z.boolean(),
+		/**
+		 * The visitor's device speaks with its own on-device voice: send words
+		 * only (`device`), no studio audio, and reserve no studio allowance.
+		 */
+		local: z.boolean().optional(),
 	})
 	.refine((body) => (body.text === undefined) !== (body.audio === undefined), {
 		message: "Send text or audio",

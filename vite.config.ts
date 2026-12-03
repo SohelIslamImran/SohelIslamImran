@@ -22,4 +22,8 @@ export default defineConfig({
 	resolve: {
 		tsconfigPaths: true,
 	},
+	// Pocket TTS starts its own module worker (`new URL("./worker.js", import.meta.url)`);
+	// pre-bundling would move the module and break that URL in development.
+	optimizeDeps: { exclude: ["pocket-tts-js"] },
+	worker: { format: "es" },
 });

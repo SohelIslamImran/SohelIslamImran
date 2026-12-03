@@ -19,6 +19,7 @@ src/lib/wisp/            pure, tested logic shared by client and server
   spatial.ts             perch scoring
   motion.ts              springs, noise, blink/saccade scheduling
   persona.ts             authored lines: intro, offers, listening, moments
+  local-voice-policy.ts  which devices fetch the on-device voice; manifest reader
 src/components/wisp/     browser only, lazy-loaded after the page is idle
   Wisp.tsx               idle-time loader: fetches /api/wisp/config, honours enabled/hiddenOn
   WispCompanion.tsx      composition: tap behaviour, intro, offers, context, hide tab
@@ -29,6 +30,7 @@ src/components/wisp/     browser only, lazy-loaded after the page is idle
   sounds.ts              the synthesised sound palette
   voice-chain.ts         studio-voice shaping (creature / natural), shared with the CMS preview
   device-voice.ts        the browser's speech synthesis (default fallback voice)
+  local-voice.ts         on-device voice: background download, cache, Pocket TTS worker, speed test
   director.ts            actions: navigate, spotlight + orbit, theme/accent, confetti
   life.ts                life engine: physics, drives, gaze, expressions, reactions
   renderer.ts            WebGL2 liquid-glass shader (CSS fallback)
@@ -65,6 +67,34 @@ settings reader ships with the content validator anyway. Page scrolls Wisp
 starts (to show something) are its own eased glide, scaled by distance
 (0.38–1.1 s), and stop the moment the visitor wheels, touches, taps, or presses
 a key.
+
+### The on-device voice
+
+`scripts/wisp-voice-assets.ts` (run by `dev` and `build`) downloads the pinned
+Pocket TTS int8 files from Hugging Face once, checks their SHA-256, splits the
+built-in voices into one file each, gzips everything, cuts it into parts below
+Cloudflare's 25 MiB static-asset limit, and writes them with a manifest to
+`public/wisp-voice/` (generated, not committed). It also copies the pinned ONNX
+Runtime web files there, so nothing loads from a third party at runtime. If the
+download fails the build continues without the on-device voice.
+
+In the browser, nothing happens before the visitor taps Wisp. Then
+`local-voice.ts` checks the device (`local-voice-policy.ts`: secure context,
+no Save-Data, a 4G-class connection, at least 4 cores and 4 GB where the
+browser says, ~200 MB of free storage, not marked too slow), fetches the
+manifest and the parts at low priority (~79 MB gzipped: 73 MB of models plus
+one ~6 MB voice), decompresses them, checks their sizes, and stores them in
+Cache Storage under the URLs Pocket's worker asks for. Pocket then loads from
+that cache in its own worker. The first time, a warm-up sentence and a measured
+one check that the device speaks faster than real time (1.15×); a slower device
+is remembered for 30 days and its files are deleted. A device that falls behind
+real time twice in a row while talking is switched off the same way.
+
+When it is ready, turns are sent with `local: true`: the Worker answers with
+words only (`device` sentences) and reserves no studio allowance. Each sentence
+is made in order in the worker and streamed into `WispAudio.pushSamples`, the
+same queue as studio audio, so the character, mouth, captions, and barge-in all
+behave the same. Escape, barge-in, or a new turn stops it at once.
 
 ## Settings flow
 

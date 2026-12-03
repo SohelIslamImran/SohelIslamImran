@@ -91,7 +91,8 @@ Implementation rules, performance budgets, and the regression checklist. Read
 | Hidden tab                | No frames, no timers that do work                      | `visibilitychange` cancels the animation frame.                                                                    |
 | Config request            | 1 per page load, cached 60 s                           | `Cache-Control: public, max-age=60`.                                                                               |
 | Time to first spoken word | < 1.5 s after the visitor stops talking (studio voice) | Eager turns, streamed sentences, parallel Aura-2 requests.                                                         |
-| Workers AI per turn       | ≈ 60 neurons text, + ≈ 410 per studio reply            | 6,000-token prompt, capped reply tokens.                                                                           |
+| Workers AI per turn       | ≈ 60 neurons text, + ≈ 410 per studio reply            | 6,000-token prompt, capped reply tokens. 0 for the voice when the on-device voice speaks.                          |
+| On-device voice           | Nothing before the first tap; ~79 MB once, then cached | Eligible devices only (`local-voice-policy.ts`), low-priority fetches, a worker for inference, a speed test.       |
 | D1 per turn               | 2 reads, 4 writes                                      | One usage read, a batched settle.                                                                                  |
 
 ## Testing
@@ -104,6 +105,7 @@ Implementation rules, performance budgets, and the regression checklist. Read
 | CMS editor                                                    | `src/components/cms/sections/editors.test.ts` |
 | Markup, fallback, VAD, WAV, palette, perches                  | `src/lib/wisp/*.test.ts`                      |
 | Notes (answers without AI)                                    | `src/server/wisp/notes.test.ts`               |
+| On-device voice eligibility and manifest                      | `src/lib/wisp/local-voice-policy.test.ts`     |
 
 Run the project validation (`bun run typecheck`, `bun run check`,
 `bun run test`, `bun run build`) and then the checklist below in the in-app
@@ -128,6 +130,11 @@ settings.
 - [ ] When Wisp scrolls the page to show something, the glide starts and lands
       gently, and wheel, touch, a tap, or a key stops it at once.
 - [ ] With `wisp.enabled` off (or the config unreadable), no Wisp chunk loads.
+- [ ] Nothing under `/wisp-voice/` loads before the first tap. After it, on a
+      capable device, the voice downloads once, turns go out with `local: true`,
+      and replies are spoken on the device; a revisit downloads nothing.
+- [ ] With `wisp.voice.local` off, on Save-Data, or after a "too slow" verdict,
+      nothing under `/wisp-voice/` loads and the studio voice speaks.
 
 **Sound**
 

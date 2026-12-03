@@ -147,7 +147,21 @@ export class WispAudio {
 		const buffer = this.ctx.createBuffer(1, count, SPEECH_SAMPLE_RATE);
 		const channel = buffer.getChannelData(0);
 		for (let i = 0; i < count; i++) channel[i] = view.getInt16(i * 2, true) / 32768;
+		this.#schedule(turn, key, index, buffer);
+	}
 
+	/**
+	 * Schedules one chunk of float speech (the on-device voice) exactly like a
+	 * studio chunk: same queue, character, playback rate, and analyser.
+	 */
+	pushSamples(turn: number, index: number, samples: Float32Array, sampleRate: number) {
+		if (this.#disposed || !samples.length) return;
+		const buffer = this.ctx.createBuffer(1, samples.length, sampleRate);
+		buffer.getChannelData(0).set(samples);
+		this.#schedule(turn, `${turn}:${index}`, index, buffer);
+	}
+
+	#schedule(turn: number, key: string, index: number, buffer: AudioBuffer) {
 		const source = this.ctx.createBufferSource();
 		source.buffer = buffer;
 		source.playbackRate.value = this.voiceRate;

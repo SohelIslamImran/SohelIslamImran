@@ -118,6 +118,13 @@ Wisp speaks in real, understandable words. A voice that says no words
 (babble) and robot effects (ring modulation, combs, beeps) were tried and
 rejected: visitors hear sound effects, not a sentence.
 
+- **On-device voice (default):** Pocket TTS by Kyutai (CC BY 4.0), speaker
+  "Alba" (the CMS offers five), running in the visitor's browser
+  (`local-voice.ts`). It is fetched once, in the background, after the first
+  tap, and only on a device and connection that can take it; then it speaks
+  every reply at no AI cost, streaming the first sound in about 0.3 s. It goes
+  through the same character and pitch as the studio voice. Kokoro (larger,
+  326 MB) and Kitten TTS (smaller, less natural) were tested and not chosen.
 - **Studio voice:** Aura-2 "luna" (the CMS can choose another Aura-2 voice),
   shaped in the browser by `voice-chain.ts`. Two characters, both from the same
   real words:
@@ -128,7 +135,7 @@ rejected: visitors hear sound effects, not a sentence.
     formants rise together, like a smaller vocal tract.
     Playback never exceeds 1.3×. It speaks while its daily share lasts.
 - **When the studio voice can't speak** (share spent, studio voice off, or one
-  sentence's audio fails), the CMS chooses: the **browser voice** (default;
+  sentence's audio fails), and the on-device voice isn't ready, the CMS chooses: the **browser voice** (default;
   real words, but it differs by device and can't be shaped) or **captions
   only** (silent).
 - **Captions** always, paced by reading time when sound is off.

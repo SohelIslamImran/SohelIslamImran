@@ -19,6 +19,8 @@ export interface TurnBody {
 	history: WispHistoryItem[];
 	context: WispContext;
 	voice: boolean;
+	/** This device speaks with its own on-device voice (words only, please). */
+	local?: boolean;
 }
 
 export interface TurnHandlers {

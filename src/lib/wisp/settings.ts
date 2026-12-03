@@ -53,6 +53,19 @@ export const WISP_VOICE_FALLBACKS = ["browser", "captions"] as const;
 export type WispVoiceFallback = (typeof WISP_VOICE_FALLBACKS)[number];
 
 /**
+ * The on-device voice: Pocket TTS (Kyutai, CC BY 4.0) running in the visitor's
+ * browser. It downloads once (~80 MB) in the background after the first tap,
+ * on devices that can run it, and then speaks without the AI allowance.
+ * `off`: the studio voice and the fallback only.
+ */
+export const WISP_LOCAL_VOICES = ["pocket", "off"] as const;
+export type WispLocalVoice = (typeof WISP_LOCAL_VOICES)[number];
+
+/** Pocket TTS voices offered in the CMS. Keep in sync with scripts/wisp-voice-assets.ts. */
+export const WISP_POCKET_VOICES = ["alba", "azelma", "cosette", "eponine", "fantine"] as const;
+export type WispPocketVoice = (typeof WISP_POCKET_VOICES)[number];
+
+/**
  * The site's accents (same ids as `ACCENTS` in protocol.ts and the accent
  * switcher; a test keeps them equal). Listed here so content types stay free
  * of the protocol module and its dependencies.
@@ -111,7 +124,11 @@ export interface WispSettings {
 		avoid: string[];
 	};
 	voice: {
-		/** How the studio voice sounds. */
+		/** The on-device voice, preferred when the visitor's device has it ready. */
+		local: WispLocalVoice;
+		/** Which Pocket TTS voice speaks on the device. */
+		localSpeaker: WispPocketVoice;
+		/** How every voice sounds (studio and on-device). */
 		character: WispVoiceCharacter;
 		/** What speaks when the studio voice can't. */
 		fallback: WispVoiceFallback;
@@ -164,7 +181,7 @@ export interface WispClientSettings {
 	enabled: boolean;
 	features: Pick<WispSettings["features"], "voiceInput">;
 	hiddenOn: string[];
-	voice: Pick<WispSettings["voice"], "pitch" | "character" | "fallback">;
+	voice: Pick<WispSettings["voice"], "pitch" | "character" | "fallback" | "local" | "localSpeaker">;
 	appearance: WispSettings["appearance"];
 	motion: WispSettings["motion"];
 	sounds: WispSettings["sounds"];
@@ -209,7 +226,14 @@ export const DEFAULT_WISP_SETTINGS: WispSettings = {
 	hiddenOn: [],
 	personality: { tone: "playful", replyLength: "balanced", guidance: "" },
 	knowledge: { facts: [], answers: [], avoid: [] },
-	voice: { character: "creature", fallback: "browser", speaker: "luna", pitch: 1.12 },
+	voice: {
+		local: "pocket",
+		localSpeaker: "alba",
+		character: "creature",
+		fallback: "browser",
+		speaker: "luna",
+		pitch: 1.12,
+	},
 	appearance: { color: "accent", size: "medium" },
 	motion: { energy: "lively", roam: true, celebrations: true },
 	sounds: { enabled: true, volume: 45, hover: true, petting: true },
@@ -434,6 +458,14 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 			avoid: texts(knowledge.avoid, L.avoids, L.avoid, "wisp.knowledge.avoid", issues),
 		},
 		voice: {
+			local: choice(voice.local, WISP_LOCAL_VOICES, d.voice.local, "wisp.voice.local", issues),
+			localSpeaker: choice(
+				voice.localSpeaker,
+				WISP_POCKET_VOICES,
+				d.voice.localSpeaker,
+				"wisp.voice.localSpeaker",
+				issues,
+			),
 			character: choice(
 				voice.character,
 				WISP_VOICE_CHARACTERS,
@@ -539,6 +571,8 @@ export function clientWispSettings(settings: WispSettings): WispClientSettings {
 			pitch: settings.voice.pitch,
 			character: settings.voice.character,
 			fallback: settings.voice.fallback,
+			local: settings.voice.local,
+			localSpeaker: settings.voice.localSpeaker,
 		},
 		appearance: settings.appearance,
 		motion: settings.motion,

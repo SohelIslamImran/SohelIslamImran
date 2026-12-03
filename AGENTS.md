@@ -75,6 +75,10 @@ for settings.
   `src/lib/wisp/settings.ts` (default, range, audience), the CMS editor, the
   field labels, tests, and `docs/wisp/cms.md`. Missing values must mean the
   default; booleans that default to on use `SwitchField optional={false}`.
+- The on-device voice (Pocket TTS, CC BY 4.0) is generated into
+  `public/wisp-voice/` by `scripts/wisp-voice-assets.ts`: never commit it, keep
+  its files pinned by revision and checksum, and fetch nothing of it before the
+  visitor's first tap. Keep the Kyutai credit in the CMS and `ATTRIBUTION.txt`.
 - Keep Wisp lazy and light: it loads after the page is idle, pauses when the tab
   is hidden, honours `prefers-reduced-motion`, and stays within the budgets in
   `docs/wisp/guidelines.md`.

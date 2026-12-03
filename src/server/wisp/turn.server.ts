@@ -310,7 +310,9 @@ export async function handleWispTurn(
 	const visitor = await dailyVisitorKey(request, day);
 	let plan: TurnPlan;
 	try {
-		plan = await planFor(env, day, visitor, body.voice, budgetFor(settings));
+		// A device with its own voice gets words only: no studio audio, no studio allowance.
+		const wantsStudio = body.voice && !body.local;
+		plan = await planFor(env, day, visitor, wantsStudio, budgetFor(settings));
 	} catch {
 		// Cannot see the budget: refuse rather than spend blind.
 		return jsonError(503, "unavailable");
