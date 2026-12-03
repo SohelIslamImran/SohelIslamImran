@@ -146,6 +146,8 @@ export interface WispSettings {
 		roam: boolean;
 		/** Confetti and sparkle bursts. */
 		celebrations: boolean;
+		/** Games with the visitor: trails the pointer, peeks from an edge, waves when ignored. */
+		playful: boolean;
 	};
 	sounds: {
 		enabled: boolean;
@@ -155,6 +157,8 @@ export interface WispSettings {
 		hover: boolean;
 		/** Giggles and purrs when stroked. */
 		petting: boolean;
+		/** Wisp voicing its own moods and games: a sigh, an "ooh", a welcome-back chirrup. */
+		moods: boolean;
 	};
 	proactive: {
 		/** A silent hello on a first visit. */
@@ -235,8 +239,8 @@ export const DEFAULT_WISP_SETTINGS: WispSettings = {
 		pitch: 1.12,
 	},
 	appearance: { color: "accent", size: "medium" },
-	motion: { energy: "lively", roam: true, celebrations: true },
-	sounds: { enabled: true, volume: 45, hover: true, petting: true },
+	motion: { energy: "lively", roam: true, celebrations: true, playful: true },
+	sounds: { enabled: true, volume: 45, hover: true, petting: true, moods: true },
 	proactive: { intro: true, introDelay: 4.5, introLines: [], offers: true, maxOffers: 3 },
 	limits: { dailyNeurons: 9_000, studioNeurons: 3_500, visitorTurns: 30 },
 };
@@ -502,12 +506,14 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 				"wisp.motion.celebrations",
 				issues,
 			),
+			playful: bool(motion.playful, d.motion.playful, "wisp.motion.playful", issues),
 		},
 		sounds: {
 			enabled: bool(sounds.enabled, d.sounds.enabled, "wisp.sounds.enabled", issues),
 			volume: number(sounds.volume, R.volume, d.sounds.volume, "wisp.sounds.volume", issues),
 			hover: bool(sounds.hover, d.sounds.hover, "wisp.sounds.hover", issues),
 			petting: bool(sounds.petting, d.sounds.petting, "wisp.sounds.petting", issues),
+			moods: bool(sounds.moods, d.sounds.moods, "wisp.sounds.moods", issues),
 		},
 		proactive: {
 			intro: bool(proactive.intro, d.proactive.intro, "wisp.proactive.intro", issues),

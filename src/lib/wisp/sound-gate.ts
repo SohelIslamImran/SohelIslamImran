@@ -35,7 +35,14 @@ export type SoundKind =
 	| "purr"
 	| "whee"
 	| "oof"
-	| "gasp";
+	| "gasp"
+	// Moods and play: Wisp's own feelings, after the visitor has opted in to sound.
+	| "sigh"
+	| "ooh"
+	| "chirrup"
+	| "yay"
+	| "dizzy"
+	| "peekaboo";
 
 export const CUE_SOUNDS: ReadonlySet<SoundKind> = new Set([
 	"hello",
@@ -60,6 +67,13 @@ export const SOUND_COOLDOWN_MS: Partial<Record<SoundKind, number>> = {
 	oof: 900,
 	gasp: 4_000,
 	yawn: 20_000,
+	// Mood sounds come from Wisp, not a touch, so they are rarer still.
+	sigh: 90_000,
+	ooh: 12_000,
+	chirrup: 30_000,
+	yay: 15_000,
+	dizzy: 6_000,
+	peekaboo: 20_000,
 };
 
 export const AMBIENT_BUDGET = { count: 8, windowMs: 30_000 } as const;
@@ -119,6 +133,23 @@ export const REACTION_SOUNDS = {
 	wake: ["yawn"],
 	greet: ["hello"],
 	celebrate: ["happy"],
+	// Moods and play (switchable with `wisp.sounds.moods`).
+	sigh: ["sigh"],
+	linger: ["ooh"],
+	welcome: ["chirrup"],
+	excited: ["yay"],
+	dizzy: ["dizzy"],
+	peek: ["peekaboo"],
 } as const satisfies Record<string, readonly SoundKind[]>;
 
 export type LifeReaction = keyof typeof REACTION_SOUNDS;
+
+/** Reactions that voice Wisp's own mood or play rather than a touch. */
+export const MOOD_REACTIONS: ReadonlySet<LifeReaction> = new Set([
+	"sigh",
+	"linger",
+	"welcome",
+	"excited",
+	"dizzy",
+	"peek",
+]);

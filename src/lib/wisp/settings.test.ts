@@ -39,6 +39,18 @@ describe("Wisp settings", () => {
 		expect(settings.voice.localSpeaker).toBe("alba");
 		expect(settings.sounds.hover).toBe(false);
 		expect(settings.sounds.petting).toBe(true);
+		// Play and mood sounds are on unless the owner switches them off.
+		expect(settings.motion.playful).toBe(true);
+		expect(settings.sounds.moods).toBe(true);
+	});
+
+	it("reads the play and mood-sound switches, and gives them to the browser", () => {
+		const settings = readWispSettings({ motion: { playful: false }, sounds: { moods: false } });
+		expect(settings.motion.playful).toBe(false);
+		expect(settings.sounds.moods).toBe(false);
+		const client = clientWispSettings(settings);
+		expect(client.motion.playful).toBe(false);
+		expect(client.sounds.moods).toBe(false);
 	});
 
 	it("clamps every number and reports what was out of range", () => {

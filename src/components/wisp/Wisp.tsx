@@ -1,5 +1,5 @@
 import { useRouterState } from "@tanstack/react-router";
-import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from "react";
+import { Component, Suspense, lazy, useSyncExternalStore, type ReactNode } from "react";
 import {
 	DEFAULT_WISP_CLIENT_SETTINGS,
 	clientWispSettings,
@@ -44,46 +44,56 @@ async function loadSettings(): Promise<WispClientSettings> {
 }
 
 /**
+ * The settings Wisp runs with, loaded once per page after it has settled: 1.2 s
+ * after the `load` event (not hydration, so a slow image can't use up the
+ * wait), then when the browser is idle. A tiny external store: React only
+ * subscribes, so the wait starts after hydration and survives remounts.
+ */
+const settingsStore = (() => {
+	let settings: WispClientSettings | null = null;
+	let started = false;
+	const listeners = new Set<() => void>();
+	const publish = (loaded: WispClientSettings) => {
+		settings = loaded;
+		for (const listener of listeners) listener();
+	};
+	const start = () => {
+		if (started) return;
+		started = true;
+		const whenIdle = () => {
+			const go = () => void loadSettings().then(publish);
+			if (typeof window.requestIdleCallback === "function") {
+				window.requestIdleCallback(go, { timeout: 3000 });
+			} else window.setTimeout(go, 600);
+		};
+		const afterLoad = () => window.setTimeout(whenIdle, 1200);
+		if (document.readyState === "complete") afterLoad();
+		else window.addEventListener("load", afterLoad, { once: true });
+	};
+	return {
+		subscribe(listener: () => void) {
+			listeners.add(listener);
+			start();
+			return () => listeners.delete(listener);
+		},
+		get: () => settings,
+		server: () => null,
+	};
+})();
+
+/**
  * Loads Wisp after the page has settled, so the companion never competes with
  * the portfolio for first paint, hydration, or input responsiveness. Nothing
  * renders on the server. Its settings come from the CMS: switched off (or on a
  * page it is kept away from), Wisp's code is never even downloaded.
  */
 export function Wisp() {
-	const [settings, setSettings] = useState<WispClientSettings | null>(null);
+	const settings = useSyncExternalStore(
+		settingsStore.subscribe,
+		settingsStore.get,
+		settingsStore.server,
+	);
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
-
-	useEffect(() => {
-		let cancelled = false;
-		let idle = 0;
-		const start = () => {
-			if (cancelled) return;
-			const go = () => {
-				if (cancelled) return;
-				void loadSettings().then((loaded) => !cancelled && setSettings(loaded));
-			};
-			if (typeof window.requestIdleCallback === "function") {
-				idle = window.requestIdleCallback(go, { timeout: 3000 });
-			} else {
-				idle = setTimeout(go, 600) as unknown as number;
-			}
-		};
-		// 1.2 s after the page has fully loaded (not after hydration: a slow image
-		// would otherwise use up the wait), then whenever the browser is idle.
-		let timer = 0;
-		const afterLoad = () => {
-			timer = window.setTimeout(start, 1200);
-		};
-		if (document.readyState === "complete") afterLoad();
-		else window.addEventListener("load", afterLoad, { once: true });
-		return () => {
-			cancelled = true;
-			window.clearTimeout(timer);
-			window.removeEventListener("load", afterLoad);
-			if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
-			clearTimeout(idle);
-		};
-	}, []);
 
 	if (!settings || !settings.enabled || isHiddenOn(pathname, settings.hiddenOn)) return null;
 	return (

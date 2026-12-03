@@ -9,7 +9,7 @@ Implementation rules, performance budgets, and the regression checklist. Read
    alive, less kind, or more intrusive is a regression.
 2. **Procedural, not scripted.** Motion comes from springs and drives, sounds
    from jittered synthesis, words from the model. Avoid loops, keyframes,
-   recordings, and canned replies, except the authored lines in `persona.ts`.
+   recordings, and canned replies, except the authored lines in `persona.ts` and `offers.ts`.
 3. **Every visible reaction has a cause.** Wisp reacts to the visitor, the page,
    or its own drives. Sounds fire from the same hook as the expression they
    voice (`LifeHooks.onReact` → `session.react`), never on a separate timer.
@@ -61,7 +61,10 @@ Implementation rules, performance budgets, and the regression checklist. Read
   longhand properties (see Animation in `AGENTS.md`).
 - Check the CMS switches when adding effects: `motion.celebrations` gates
   sparkle, confetti, and trails through `DirectorHooks.effects`; `motion.roam`
-  keeps Wisp in its corner.
+  keeps Wisp in its corner; `motion.playful` gates follow, peek, and beckon.
+- New plays go in `lib/wisp/play.ts` with a cooldown (and a per-visit cap if
+  they ask for attention), a test, and a row in [character.md](character.md#play).
+  Plays never start while the visitor reads or talks, and follow only a mouse.
 
 ### Accessibility
 
@@ -83,17 +86,17 @@ Implementation rules, performance budgets, and the regression checklist. Read
 
 ## Performance budgets
 
-| Measure                   | Budget                                                 | How it is met                                                                                                      |
-| ------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| Effect on page load       | 0 bytes before idle                                    | `Wisp.tsx` waits for `requestIdleCallback` (3 s timeout), then fetches config.                                     |
-| Companion chunk           | ≤ 35 kB gzipped JS, ≤ 12 kB CSS                        | One shader, synthesised sounds, no assets beyond a 1 kB silent MP3 and a worklet. Currently about 29 kB and 10 kB. |
-| Frame work                | < 2 ms per frame on a mid-range phone                  | One canvas, one draw call, device pixel ratio capped at 2 (1.5 in low-power mode).                                 |
-| Hidden tab                | No frames, no timers that do work                      | `visibilitychange` cancels the animation frame.                                                                    |
-| Config request            | 1 per page load, cached 60 s                           | `Cache-Control: public, max-age=60`.                                                                               |
-| Time to first spoken word | < 1.5 s after the visitor stops talking (studio voice) | Eager turns, streamed sentences, parallel Aura-2 requests.                                                         |
-| Workers AI per turn       | ≈ 60 neurons text, + ≈ 410 per studio reply            | 6,000-token prompt, capped reply tokens. 0 for the voice when the on-device voice speaks.                          |
-| On-device voice           | Nothing before the first tap; ~79 MB once, then cached | Eligible devices only (`local-voice-policy.ts`), low-priority fetches, a worker for inference, a speed test.       |
-| D1 per turn               | 2 reads, 4 writes                                      | One usage read, a batched settle.                                                                                  |
+| Measure                   | Budget                                                 | How it is met                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Effect on page load       | 0 bytes before idle                                    | `Wisp.tsx` waits for `requestIdleCallback` (3 s timeout), then fetches config.                                                                                                                                                                                                                                                                                                                                 |
+| Companion chunk           | ≤ 35 kB gzipped JS, ≤ 12 kB CSS                        | One shader, synthesised sounds, no assets beyond a 1 kB silent MP3 and a worklet; no schema library in the browser (zod stays in `schemas.server.ts`). Currently about 34.0 kB and 9.7 kB, so new code has to pay for itself. Code a visitor may never need is its own chunk: the on-device voice controller (2.3 kB, first tap), offline notes (1.2 kB, first question), and section offers (1.2 kB, 6 s in). |
+| Frame work                | < 2 ms per frame on a mid-range phone                  | One canvas, one draw call, device pixel ratio capped at 2 (1.5 in low-power mode).                                                                                                                                                                                                                                                                                                                             |
+| Hidden tab                | No frames, no timers that do work                      | `visibilitychange` cancels the animation frame.                                                                                                                                                                                                                                                                                                                                                                |
+| Config request            | 1 per page load, cached 60 s                           | `Cache-Control: public, max-age=60`.                                                                                                                                                                                                                                                                                                                                                                           |
+| Time to first spoken word | < 1.5 s after the visitor stops talking (studio voice) | Eager turns, streamed sentences, parallel Aura-2 requests.                                                                                                                                                                                                                                                                                                                                                     |
+| Workers AI per turn       | ≈ 60 neurons text, + ≈ 410 per studio reply            | 6,000-token prompt, capped reply tokens. 0 for the voice when the on-device voice speaks.                                                                                                                                                                                                                                                                                                                      |
+| On-device voice           | Nothing before the first tap; ~79 MB once, then cached | Eligible devices only (`local-voice-policy.ts`), low-priority fetches, a worker for inference, a speed test.                                                                                                                                                                                                                                                                                                   |
+| D1 per turn               | 2 reads, 4 writes                                      | One usage read, a batched settle.                                                                                                                                                                                                                                                                                                                                                                              |
 
 ## Testing
 
@@ -106,6 +109,7 @@ Implementation rules, performance budgets, and the regression checklist. Read
 | Markup, fallback, VAD, WAV, palette, perches                  | `src/lib/wisp/*.test.ts`                      |
 | Notes (answers without AI)                                    | `src/server/wisp/notes.test.ts`               |
 | On-device voice eligibility and manifest                      | `src/lib/wisp/local-voice-policy.test.ts`     |
+| Play rules, follow and peek spots, circle detection           | `src/lib/wisp/play.test.ts`                   |
 
 Run the project validation (`bun scripts/ci/checks.ts`,
 `bun scripts/ci/tests.ts`, `bun run build`) and then the checklist below in the
@@ -114,7 +118,7 @@ in-app browser.
 ## Regression checklist
 
 Run the items your change could affect; run all of them for changes to
-`life.ts`, `session.ts`, `audio.ts`, `sounds.ts`, `WispCompanion.tsx`, or the
+`life.ts`, `session.ts`, `audio.ts`, `sounds.ts`, `controller.ts`, `WispCompanion.tsx`, or the
 settings.
 
 **Presence**
@@ -125,6 +129,13 @@ settings.
 - [ ] Hover turns and brightens it; stroke giggles; repeated strokes purr;
       drag, toss, and edge bump feel physical.
 - [ ] Long press hides it; the edge tab brings it back after a reload.
+- [ ] Plays (`__wisp.debugPlay("meander" | "doodle" | "sigh" | "follow" |
+"peek" | "beckon")` in development): each starts and ends at rest, follow
+      never covers the pointer, peek stays clear of the dock, and none start
+      while scrolling through text or talking.
+- [ ] Moods: a mouse resting nearby makes it curious, circles make it dizzy,
+      the email makes it excited, 30 s away then a move gets a happy hop, and
+      about 25 s alone shows the bored face before the nap.
 - [ ] Scrolling floats it a few pixels with the content and eases it back
       when the page stops: no jerk, bounce, or stretch.
 - [ ] When Wisp scrolls the page to show something, the glide starts and lands
@@ -141,7 +152,8 @@ settings.
 - [ ] Nothing is audible before the first tap.
 - [ ] After the tap: hello, then listen; reactions play on hover and petting,
       never while Wisp speaks, and never in a rapid string.
-- [ ] Turning sounds, hover, or petting off in the CMS silences exactly those.
+- [ ] Turning sounds, hover, petting, or mood sounds off in the CMS silences
+      exactly those.
 
 **Conversation**
 

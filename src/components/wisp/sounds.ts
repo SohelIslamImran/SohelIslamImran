@@ -148,6 +148,63 @@ function recipe(kind: Exclude<SoundKind, "purr">): Recipe {
 				],
 				tone: 4500,
 			};
+		case "sigh":
+			// A breath in, then a long, soft fall: bored, and a little theatrical.
+			return {
+				notes: [{ at: 0.18, from: 560, peak: 600, to: 360, dur: 0.75, vibrato: 0.012, gain: 0.55 }],
+				breath: [
+					{ at: 0, dur: 0.22, freq: 1400, gain: 0.12 },
+					{ at: 0.2, dur: 0.8, freq: 800, gain: 0.22 },
+				],
+				tone: 1200,
+			};
+		case "ooh":
+			// Curious: rises and leans on the top, like a raised eyebrow.
+			return {
+				notes: [{ at: 0, from: 540, peak: 820, to: 860, dur: 0.42, vibrato: 0.02, gain: 0.8 }],
+				tone: 1900,
+			};
+		case "chirrup":
+			// Glad you're back: a warm coo that turns up into a chirp.
+			return {
+				notes: [
+					{ at: 0, from: 700, peak: 940, to: 900, dur: 0.2, vibrato: 0.02 },
+					{ at: 0.22, from: 1350, to: 2000, dur: 0.06, gain: 0.75 },
+				],
+				tone: 4200,
+			};
+		case "yay": {
+			// Excited: a quick climbing trill.
+			const notes: Note[] = [];
+			const count = 3 + Math.floor(random() * 2);
+			for (let i = 0; i < count; i++) {
+				const pitch = 1050 * 1.12 ** i;
+				notes.push({
+					at: i * 0.06,
+					from: pitch,
+					to: pitch * 1.14,
+					dur: 0.045,
+					gain: 0.7 + i * 0.1,
+				});
+			}
+			return { notes, tone: 5000 };
+		}
+		case "dizzy":
+			// Round and round: a wobbly glide down.
+			return {
+				notes: [{ at: 0, from: 1150, peak: 900, to: 560, dur: 0.62, vibrato: 0.07, gain: 0.8 }],
+				tone: 2800,
+			};
+		case "peekaboo":
+			// Popping out from the edge: a little "pa!" and a giggle note.
+			return {
+				notes: [
+					{ at: 0, from: 520, to: 1300, dur: 0.05 },
+					{ at: 0.11, from: 1500, to: 1350, dur: 0.06, vibrato: 0.03, gain: 0.6 },
+				],
+				breath: [{ at: 0, dur: 0.05, freq: 2200, gain: 0.3 }],
+				tone: 4600,
+			};
 	}
 }
 

@@ -9,12 +9,12 @@ import {
 	PASS_HEADER,
 	SPEECH_SAMPLE_RATE,
 	WISP_LIMITS,
-	wispTurnRequest,
 	type WispEvent,
 	type WispTurnRequest,
 	type WispVoice,
 } from "../../lib/wisp/protocol";
 import { DEFAULT_WISP_SETTINGS } from "../../lib/wisp/settings";
+import { wispTurnRequest } from "./schemas.server";
 import { getWispPublication, type WispPublication } from "../cms-storage.server";
 import {
 	chatNeurons,
@@ -464,9 +464,12 @@ export async function handleWispTurn(
 								carry = chunk.slice(chunk.length - 1);
 								chunk = chunk.subarray(0, chunk.length - 1);
 							}
+							// `write` queues in call order, so the frames stay in sequence.
+							const frames: Promise<void>[] = [];
 							for (let at = 0; at < chunk.length; at += SPEECH_CHUNK) {
-								await write(speechFrame(i, chunk.subarray(at, at + SPEECH_CHUNK)));
+								frames.push(write(speechFrame(i, chunk.subarray(at, at + SPEECH_CHUNK))));
 							}
+							await Promise.all(frames);
 							ok = true;
 						}
 					} catch (error) {
@@ -486,7 +489,7 @@ export async function handleWispTurn(
 				if (exhausted && question && said === 0) {
 					// Cloudflare's allocation ran out under this turn: answer from the notes instead.
 					const lines = notesAnswer(publication.content, settings, question, body.context.path);
-					for (const event of notesEvents(lines, "budget", body.voice)) await send(event);
+					await Promise.all(notesEvents(lines, "budget", body.voice).map(send));
 				} else {
 					await send({ type: "error", code: exhausted ? "budget" : "unavailable" });
 				}

@@ -50,15 +50,17 @@ status (today's site-wide AI allowance is spent), not a setting.
 | `wisp.motion.energy`       | Energy                            | lively   | Browser      | calm / lively / bouncy: how often it hops and spins and how far it drifts.                                                                                                  |
 | `wisp.motion.roam`         | Roam the page                     | on       | Browser      | Off: stays in its corner, no reading perches.                                                                                                                               |
 | `wisp.motion.celebrations` | Celebrations                      | on       | Browser      | Off: no sparkles, confetti, or trails.                                                                                                                                      |
+| `wisp.motion.playful`      | Play with visitors                | on       | Browser      | Off: no pointer following, peeking, or waving for attention. Needs Roam. Meanders, doodles, sighs, and reactions to the visitor stay.                                       |
 
 ### Sounds
 
-| Path                  | Label          | Default | Who reads it | Effect                                 |
-| --------------------- | -------------- | ------- | ------------ | -------------------------------------- |
-| `wisp.sounds.enabled` | Sound effects  | on      | Browser      | Off: Wisp only speaks.                 |
-| `wisp.sounds.volume`  | Volume         | 45      | Browser      | 0–100 on a gentle curve.               |
-| `wisp.sounds.hover`   | Hover chirps   | on      | Browser      | Chirp or coo when the pointer arrives. |
-| `wisp.sounds.petting` | Petting sounds | on      | Browser      | Giggles and purrs.                     |
+| Path                  | Label          | Default | Who reads it | Effect                                                                 |
+| --------------------- | -------------- | ------- | ------------ | ---------------------------------------------------------------------- |
+| `wisp.sounds.enabled` | Sound effects  | on      | Browser      | Off: Wisp only speaks.                                                 |
+| `wisp.sounds.volume`  | Volume         | 45      | Browser      | 0–100 on a gentle curve.                                               |
+| `wisp.sounds.hover`   | Hover chirps   | on      | Browser      | Chirp or coo when the pointer arrives.                                 |
+| `wisp.sounds.petting` | Petting sounds | on      | Browser      | Giggles and purrs.                                                     |
+| `wisp.sounds.moods`   | Mood sounds    | on      | Browser      | Sigh, ooh, chirrup, yay, dizzy, peekaboo (Wisp's own moods and games). |
 
 The **Preview** row plays each sound at the draft volume, so the owner hears
 what visitors will before publishing.
@@ -92,7 +94,7 @@ voice (about 60 neurons per answer and 410 per studio reply).
 - **Models and neuron prices.** They change with code (`config.server.ts`).
 - **Sound recipes, cooldowns, and the reaction budget.** The owner tunes volume
   and which families play; the palette's character stays consistent.
-- **Section thought copy** (`persona.ts`). Tied to page sections that change with
+- **Section thought copy** (`offers.ts`). Tied to page sections that change with
   code. The intro lines are configurable because they are not.
 
 ## Adding a setting
@@ -105,8 +107,8 @@ voice (about 60 neurons per answer and 410 per studio reply).
    and `clientWispSettings`. If it is private, blank it in
    `publicWispSettings`.
 3. Use it: on the Worker through `getWispPublication(env).wisp`; in the browser
-   through the `settings` prop (`session.configure`, `LifeEngine` options, or
-   `WispCompanion`).
+   through the `settings` prop (`WispController.configure`, which feeds
+   `session.configure` and the `LifeEngine` options).
 4. Add the field to `wisp-editor.tsx` in the right group, and its label to
    `src/components/cms/release/field-labels.ts` word for word. A boolean that
    defaults to on needs `SwitchField optional={false}`, or "off" is saved as

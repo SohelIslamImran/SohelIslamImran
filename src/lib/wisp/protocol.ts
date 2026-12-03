@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 /**
  * Wire format between the Wisp client and the server. Shared by both sides.
  *
@@ -190,64 +188,42 @@ export function parseWispEvent(text: string): WispEvent | undefined {
 }
 
 // ── Client → server ──────────────────────────────────────────────────────────
+// Plain types, so the browser never loads a schema library. The Worker
+// validates these shapes with zod in `server/wisp/schemas.server.ts`, which
+// checks at compile time that its schemas match these types.
 
-const historyItem = z.strictObject({
-	role: z.enum(["visitor", "wisp"]),
-	text: z.string().max(WISP_LIMITS.historyChars),
-});
+export interface WispHistoryItem {
+	role: "visitor" | "wisp";
+	text: string;
+}
 
-export const wispContext = z.strictObject({
-	path: z.string().max(200).regex(/^\//),
-	section: z
-		.string()
-		.max(80)
-		.regex(/^[a-z0-9-]*$/i)
-		.optional(),
-	title: z.string().max(160).optional(),
+export interface WispContext {
+	path: string;
+	section?: string | undefined;
+	title?: string | undefined;
 	/** `data-wisp-target` names present on the page, so Wisp knows what it can show. */
-	targets: z
-		.array(
-			z
-				.string()
-				.max(80)
-				.regex(/^[a-z0-9:-]+$/i),
-		)
-		.max(40)
-		.optional(),
-});
-
-export type WispContext = z.infer<typeof wispContext>;
-export type WispHistoryItem = z.infer<typeof historyItem>;
+	targets?: string[] | undefined;
+}
 
 /** Base64 of the longest accepted utterance as a 16 kHz PCM16 WAV. */
-const MAX_AUDIO_BASE64 = Math.ceil((44 + WISP_LIMITS.audioSeconds * MIC_SAMPLE_RATE * 2) / 3) * 4;
+export const MAX_AUDIO_BASE64 =
+	Math.ceil((44 + WISP_LIMITS.audioSeconds * MIC_SAMPLE_RATE * 2) / 3) * 4;
 
 /** Body of `POST /api/wisp/turn`: exactly one of `text` or `audio`. */
-export const wispTurnRequest = z
-	.strictObject({
-		text: z.string().trim().min(1).max(WISP_LIMITS.textChars).optional(),
-		/** One utterance as a base64 16 kHz mono PCM16 WAV. */
-		audio: z
-			.string()
-			.min(64)
-			.max(MAX_AUDIO_BASE64)
-			.regex(/^[A-Za-z0-9+/]+={0,2}$/)
-			.optional(),
-		history: z.array(historyItem).max(WISP_LIMITS.historyItems),
-		context: wispContext,
-		/** The visitor turned sound on (they talked to Wisp or tapped it). */
-		voice: z.boolean(),
-		/**
-		 * The visitor's device speaks with its own on-device voice: send words
-		 * only (`device`), no studio audio, and reserve no studio allowance.
-		 */
-		local: z.boolean().optional(),
-	})
-	.refine((body) => (body.text === undefined) !== (body.audio === undefined), {
-		message: "Send text or audio",
-	});
-
-export type WispTurnRequest = z.infer<typeof wispTurnRequest>;
+export interface WispTurnRequest {
+	text?: string | undefined;
+	/** One utterance as a base64 16 kHz mono PCM16 WAV. */
+	audio?: string | undefined;
+	history: WispHistoryItem[];
+	context: WispContext;
+	/** The visitor turned sound on (they talked to Wisp or tapped it). */
+	voice: boolean;
+	/**
+	 * The visitor's device speaks with its own on-device voice: send words
+	 * only (`device`), no studio audio, and reserve no studio allowance.
+	 */
+	local?: boolean | undefined;
+}
 
 /** Largest accepted turn request body in bytes. */
 export const MAX_TURN_BYTES = MAX_AUDIO_BASE64 + 24_000;
@@ -259,9 +235,9 @@ export interface WispPassConfig {
 }
 
 /** `POST /api/wisp/pass` */
-export const wispPassRequest = z.strictObject({
-	token: z.string().min(1).max(2048).optional(),
-});
+export interface WispPassRequest {
+	token?: string | undefined;
+}
 
 export interface WispPassGrant {
 	pass: string;

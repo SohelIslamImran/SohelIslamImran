@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { Spring, blinkLid, nextBlink } from "./motion";
-import { offerKeyFor, offersFor } from "./persona";
+import { offerKeyFor, offersFor } from "./offers";
 import {
 	bubbleRect,
 	chooseBubbleSide,

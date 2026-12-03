@@ -1,4 +1,4 @@
-import { fallbackAnswer } from "../../lib/wisp/fallback";
+import type * as Fallback from "../../lib/wisp/fallback";
 import { toSpeechText } from "../../lib/wisp/markup";
 import { LISTEN_AGAIN, LISTEN_FIRST, MOMENTS } from "../../lib/wisp/persona";
 import {
@@ -12,7 +12,7 @@ import {
 	type WispVoice,
 } from "../../lib/wisp/protocol";
 import { DEFAULT_WISP_CLIENT_SETTINGS, type WispClientSettings } from "../../lib/wisp/settings";
-import { REACTION_SOUNDS, type LifeReaction } from "../../lib/wisp/sound-gate";
+import { MOOD_REACTIONS, REACTION_SOUNDS, type LifeReaction } from "../../lib/wisp/sound-gate";
 import { FRAME_MS, VoiceActivityDetector, frameDb } from "../../lib/wisp/vad";
 import { encodeWav, toBase64 } from "../../lib/wisp/wav";
 import {
@@ -22,7 +22,7 @@ import {
 	type ChirpKind,
 } from "./audio";
 import { DeviceVoice, deviceVoiceSupported } from "./device-voice";
-import { LocalVoice } from "./local-voice";
+import type { LocalVoice } from "./local-voice";
 import { voiceRateFor } from "./voice-chain";
 import { TurnClient, type TurnBody, type TurnOutcome } from "./link";
 
@@ -142,6 +142,9 @@ export class WispSession {
 	#device: DeviceVoice | undefined;
 	/** The on-device voice (Pocket TTS), fetched after the first tap when the CMS allows it. */
 	#local: LocalVoice | undefined;
+	#localRequested = false;
+	/** The browser's offline notes: fetched with the first question, used only if a turn fails. */
+	#fallback: Promise<typeof Fallback | null> | undefined;
 	#client = new TurnClient();
 	#vad = new VoiceActivityDetector();
 	#reply: Reply | undefined;
@@ -244,6 +247,7 @@ export class WispSession {
 		const sounds = this.#settings.sounds;
 		if (reaction === "hover" && !sounds.hover) return false;
 		if ((reaction === "pet" || reaction === "purr") && !sounds.petting) return false;
+		if (MOOD_REACTIONS.has(reaction) && !sounds.moods) return false;
 		const options: readonly ChirpKind[] = REACTION_SOUNDS[reaction];
 		return this.chirp(pick(options));
 	}
@@ -330,6 +334,7 @@ export class WispSession {
 		this.interrupt();
 		if (options.voice) this.#enableSound();
 		this.#remember({ role: "visitor", text: question });
+		this.#fallback ??= import("../../lib/wisp/fallback").catch(() => null);
 		// Even on a day without AI, the server answers from Wisp's notes (published content and
 		// the owner's knowledge), which know far more than the browser's offline notes.
 		this.#set({ phase: "thinking", visitorLine: question, mood: "thinking" });
@@ -405,11 +410,21 @@ export class WispSession {
 	 * devices that can't), the studio and browser voices speak.
 	 */
 	#ensureLocal() {
-		if (this.#local || !this.#audio || this.#settings.voice.local !== "pocket") return;
-		const local = new LocalVoice(this.#settings.voice.localSpeaker);
-		this.#local = local;
-		// Just after the hello chirp; downloads run at low priority, the work in a worker.
-		setTimeout(() => void local.prepare(), 400);
+		if (this.#localRequested || !this.#audio || this.#settings.voice.local !== "pocket") return;
+		this.#localRequested = true;
+		const speaker = this.#settings.voice.localSpeaker;
+		// Just after the hello chirp. Its code, its downloads (low priority), and its work
+		// (a worker) all wait for this tap, so visitors who never tap pay for none of it.
+		setTimeout(() => {
+			void import("./local-voice")
+				.then(({ LocalVoice }) => {
+					if (!this.#audio || this.#local) return;
+					const local = new LocalVoice(speaker);
+					this.#local = local;
+					return local.prepare();
+				})
+				.catch(() => {});
+		}, 400);
 	}
 
 	/** Whether the on-device voice can speak right now. */
@@ -775,12 +790,11 @@ export class WispSession {
 	/** Answers from the browser's offline notes, through the same playback path as a real reply. */
 	#answerOffline(question: string) {
 		this.#dropReply();
-		const lines = fallbackAnswer(question, this.#hooks.context().path);
 		const reply: Reply = {
 			id: ++this.#replyIds,
 			sentences: new Map(),
 			next: 0,
-			done: true,
+			done: false,
 			finished: false,
 			trailing: [],
 			said: [],
@@ -789,18 +803,29 @@ export class WispSession {
 			abort: new AbortController(),
 		};
 		this.#reply = reply;
-		lines.forEach((line, index) => {
-			const sentence: SentenceState = {
-				...line,
-				mode: this.#modeFor("device"),
-				shown: false,
-				gotAudio: false,
-			};
-			reply.sentences.set(index, sentence);
-			if (sentence.mode === "local") this.#speakLocal(reply, index, sentence);
-		});
 		this.#set({ phase: "thinking", visitorLine: question, mood: "thinking" });
-		this.#pump();
+		void (this.#fallback ?? Promise.resolve(null)).then((notes) => {
+			if (this.#reply !== reply || reply.finished) return;
+			if (!notes) {
+				// The notes couldn't load either (truly offline): say so plainly.
+				this.#dropReply();
+				this.chirp("oops");
+				this.#say(MOMENTS.offline, { phase: "idle", typing: true, mood: "sad", visitorLine: "" });
+				return;
+			}
+			notes.fallbackAnswer(question, this.#hooks.context().path).forEach((line, index) => {
+				const sentence: SentenceState = {
+					...line,
+					mode: this.#modeFor("device"),
+					shown: false,
+					gotAudio: false,
+				};
+				reply.sentences.set(index, sentence);
+				if (sentence.mode === "local") this.#speakLocal(reply, index, sentence);
+			});
+			reply.done = true;
+			this.#pump();
+		});
 	}
 
 	#onSpeech(reply: Reply, index: number, pcm: Uint8Array) {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
 	NumberField,
 	RepeaterField,
@@ -34,6 +34,7 @@ import {
 	type WispVoiceFallback,
 } from "../../../lib/wisp/settings";
 import { EditorGroup } from "./EditorLayout";
+import { SoundBoardPlayer, VoiceSamplePlayer, type PreviewState } from "./wisp-preview-audio";
 
 /**
  * The CMS section for Wisp, the portfolio's companion. Every field binds to a
@@ -115,299 +116,344 @@ const NEURONS_PER_STUDIO_REPLY = 410;
 export function WispEditor() {
 	return (
 		<>
-			<EditorGroup
-				title="Availability"
-				description="Changes take effect after you publish, on the next page load. Nothing is redeployed."
-			>
-				<SwitchField
-					path="wisp.enabled"
-					optional={false}
-					label="Show Wisp"
-					description="Off: Wisp does not load at all and its API refuses conversation."
-				/>
-				<div className="cms-field-pair">
-					<SwitchField
-						path="wisp.features.voiceInput"
-						optional={false}
-						label="Voice conversation"
-						description="Visitors can talk hands-free after allowing the microphone. Off: they type."
-					/>
-					<SwitchField
-						path="wisp.features.studioVoice"
-						optional={false}
-						label="Studio voice"
-						description="Real words in the Aura voice while its daily share lasts. Off: Wisp only uses its free voice (below, under Voice)."
-					/>
-					<SwitchField
-						path="wisp.features.actions"
-						optional={false}
-						label="Page actions"
-						description="Wisp can open pages and light up parts of them."
-					/>
-					<SwitchField
-						path="wisp.features.themeControl"
-						optional={false}
-						label="Theme control"
-						description="Wisp can switch light or dark mode and the accent on request."
-					/>
-				</div>
-				<StringListField
-					path="wisp.hiddenOn"
-					label="Hide on these pages"
-					description="Path prefixes such as /resume. /resume also hides /resume/print."
-					itemLabel="Path"
-					addLabel="Add path"
-					placeholder="/resume"
-					max={L.hiddenPaths}
-					maxLength={L.hiddenPath}
-				/>
-			</EditorGroup>
-
-			<EditorGroup
-				title="Personality"
-				description="Wisp stays a small, curious light that guides visitors around the portfolio. These settings tune how it talks."
-			>
-				<SegmentedField path="wisp.personality.tone" label="Tone" options={TONES} />
-				<SegmentedField
-					path="wisp.personality.replyLength"
-					label="Reply length"
-					options={LENGTHS}
-				/>
-				<TextAreaField
-					path="wisp.personality.guidance"
-					label="Notes for Wisp"
-					optional
-					maxLength={L.guidance}
-					description="Private. Extra instructions, such as what to highlight this month. Wisp follows them unless they conflict with the facts or its character."
-				/>
-			</EditorGroup>
-
-			<EditorGroup
-				title="Knowledge"
-				description="Private. Wisp already knows everything published in the portfolio; add what isn't on the site."
-			>
-				<StringListField
-					path="wisp.knowledge.facts"
-					label="Extra facts"
-					itemLabel="Fact"
-					addLabel="Add fact"
-					placeholder="I'm open to short consulting projects from March."
-					max={L.facts}
-					maxLength={L.fact}
-					multiline
-				/>
-				<RepeaterField<WispPreparedAnswer>
-					path="wisp.knowledge.answers"
-					max={L.answers}
-					label="Prepared answers"
-					description="For questions that come up often. Wisp keeps the meaning and says it in its own words."
-					itemLabel="Answer"
-					create={() => ({ id: newRowId(), question: "", answer: "" })}
-					summarize={(row) => row.question}
-					Editor={AnswerFields}
-				/>
-				<StringListField
-					path="wisp.knowledge.avoid"
-					label="Topics to steer away from"
-					description="Wisp changes the subject playfully instead of refusing."
-					itemLabel="Topic"
-					addLabel="Add topic"
-					placeholder="Salary expectations"
-					max={L.avoids}
-					maxLength={L.avoid}
-				/>
-			</EditorGroup>
-
-			<EditorGroup
-				title="Voice"
-				description="Wisp always speaks real words. On capable devices it uses the on-device voice, which costs nothing; elsewhere the studio voice speaks while its daily share lasts. Character changes how every voice sounds, never what it says."
-			>
-				<div className="cms-field-pair">
-					<SegmentedField path="wisp.voice.local" label="On-device voice" options={LOCAL_VOICES} />
-					<SelectField
-						path="wisp.voice.localSpeaker"
-						label="On-device speaker"
-						options={POCKET_VOICES}
-					/>
-				</div>
-				<LocalVoicePreview />
-				<p className="m-0 text-[12px] text-muted-foreground">
-					Runs in the visitor's browser: fetched in the background after their first tap, only on a
-					fast connection and a device that can speak in real time, then cached. Voice: Pocket TTS
-					by Kyutai, CC BY 4.0.
-				</p>
-				<div className="cms-field-pair">
-					<SegmentedField
-						path="wisp.voice.character"
-						label="Character"
-						options={VOICE_CHARACTERS}
-					/>
-					<SegmentedField
-						path="wisp.voice.fallback"
-						label="When the studio voice can't speak"
-						options={VOICE_FALLBACKS}
-					/>
-				</div>
-				<VoicePreview
-					sample={STUDIO_SAMPLE}
-					note="A recorded reply in Luna's voice, with this character and pitch. No neurons used."
-				/>
-				<div className="cms-field-pair">
-					<SelectField path="wisp.voice.speaker" label="Speaker" options={SPEAKERS} />
-					<NumberField
-						path="wisp.voice.pitch"
-						label="Pitch"
-						min={R.pitch.min}
-						max={R.pitch.max}
-						step={0.01}
-						placeholder={String(D.voice.pitch)}
-						suffix="×"
-						description={`${R.pitch.min}–${R.pitch.max}. Higher sounds smaller and brighter.`}
-					/>
-				</div>
-			</EditorGroup>
-
-			<EditorGroup title="Look and motion">
-				<div className="cms-field-pair">
-					<SelectField path="wisp.appearance.color" label="Color" options={COLORS} />
-					<SegmentedField path="wisp.appearance.size" label="Size" options={SIZES} />
-				</div>
-				<SegmentedField path="wisp.motion.energy" label="Energy" options={ENERGIES} />
-				<div className="cms-field-pair">
-					<SwitchField
-						path="wisp.motion.roam"
-						optional={false}
-						label="Roam the page"
-						description="Wisp flies to new perches near what the visitor reads. Off: it stays in its corner."
-					/>
-					<SwitchField
-						path="wisp.motion.celebrations"
-						optional={false}
-						label="Celebrations"
-						description="Sparkles and confetti for happy moments."
-					/>
-				</div>
-			</EditorGroup>
-
-			<EditorGroup
-				title="Sounds"
-				description="Tiny synthesised chirps, giggles, and purrs. Nothing plays until a visitor taps Wisp, and reactions never talk over its voice."
-			>
-				<div className="cms-field-pair">
-					<SwitchField
-						path="wisp.sounds.enabled"
-						optional={false}
-						label="Sound effects"
-						description="Off: Wisp only speaks."
-					/>
-					<NumberField
-						path="wisp.sounds.volume"
-						label="Volume"
-						min={R.volume.min}
-						max={R.volume.max}
-						step={1}
-						placeholder={String(D.sounds.volume)}
-						suffix="%"
-					/>
-					<SwitchField
-						path="wisp.sounds.hover"
-						optional={false}
-						label="Hover chirps"
-						description="A soft chirp or coo when the pointer arrives."
-					/>
-					<SwitchField
-						path="wisp.sounds.petting"
-						optional={false}
-						label="Petting sounds"
-						description="Giggles when stroked, a purr if the petting continues."
-					/>
-				</div>
-				<SoundBoard />
-			</EditorGroup>
-
-			<EditorGroup
-				title="Proactive moments"
-				description="Silent speech bubbles. Wisp never speaks aloud before the visitor taps it."
-			>
-				<div className="cms-field-pair">
-					<SwitchField
-						path="wisp.proactive.intro"
-						optional={false}
-						label="First-visit hello"
-						description="A one-time wave and greeting."
-					/>
-					<NumberField
-						path="wisp.proactive.introDelay"
-						label="Hello delay"
-						min={R.introDelay.min}
-						max={R.introDelay.max}
-						step={0.5}
-						placeholder={String(D.proactive.introDelay)}
-						suffix="s"
-					/>
-				</div>
-				<StringListField
-					path="wisp.proactive.introLines"
-					label="Hello lines"
-					description="Leave empty for Wisp's built-in hellos. One is chosen at random."
-					itemLabel="Line"
-					addLabel="Add line"
-					placeholder="Hi! I'm Wisp. Tap me and ask anything about Sohel's work."
-					max={L.introLines}
-					maxLength={L.introLine}
-				/>
-				<div className="cms-field-pair">
-					<SwitchField
-						path="wisp.proactive.offers"
-						optional={false}
-						label="Section thoughts"
-						description="A short line about the section the visitor is reading."
-					/>
-					<NumberField
-						path="wisp.proactive.maxOffers"
-						label="Thoughts per visit"
-						min={R.maxOffers.min}
-						max={R.maxOffers.max}
-						step={1}
-						placeholder={String(D.proactive.maxOffers)}
-					/>
-				</div>
-			</EditorGroup>
-
-			<EditorGroup
-				title="Daily limits"
-				description="Private. Workers AI includes 10,000 free neurons a day; Wisp never spends more than 9,500, whatever is set here."
-			>
-				<div className="cms-field-pair">
-					<NumberField
-						path="wisp.limits.dailyNeurons"
-						label="Daily neurons"
-						min={R.dailyNeurons.min}
-						max={R.dailyNeurons.max}
-						step={100}
-						placeholder={String(D.limits.dailyNeurons)}
-					/>
-					<NumberField
-						path="wisp.limits.studioNeurons"
-						label="Studio voice share"
-						min={R.studioNeurons.min}
-						max={R.studioNeurons.max}
-						step={100}
-						placeholder={String(D.limits.studioNeurons)}
-						description="Part of the daily neurons. 0 uses the free voice only."
-					/>
-					<NumberField
-						path="wisp.limits.visitorTurns"
-						label="Questions per visitor a day"
-						min={R.visitorTurns.min}
-						max={R.visitorTurns.max}
-						step={1}
-						placeholder={String(D.limits.visitorTurns)}
-					/>
-				</div>
-				<CapacityEstimate />
-			</EditorGroup>
+			<AvailabilityGroup />
+			<PersonalityGroup />
+			<KnowledgeGroup />
+			<VoiceGroup />
+			<LookAndMotionGroup />
+			<SoundsGroup />
+			<ProactiveMomentsGroup />
+			<DailyLimitsGroup />
 		</>
+	);
+}
+
+function AvailabilityGroup() {
+	return (
+		<EditorGroup
+			title="Availability"
+			description="Changes take effect after you publish, on the next page load. Nothing is redeployed."
+		>
+			<SwitchField
+				path="wisp.enabled"
+				optional={false}
+				label="Show Wisp"
+				description="Off: Wisp does not load at all and its API refuses conversation."
+			/>
+			<div className="cms-field-pair">
+				<SwitchField
+					path="wisp.features.voiceInput"
+					optional={false}
+					label="Voice conversation"
+					description="Visitors can talk hands-free after allowing the microphone. Off: they type."
+				/>
+				<SwitchField
+					path="wisp.features.studioVoice"
+					optional={false}
+					label="Studio voice"
+					description="Real words in the Aura voice while its daily share lasts. Off: Wisp only uses its free voice (below, under Voice)."
+				/>
+				<SwitchField
+					path="wisp.features.actions"
+					optional={false}
+					label="Page actions"
+					description="Wisp can open pages and light up parts of them."
+				/>
+				<SwitchField
+					path="wisp.features.themeControl"
+					optional={false}
+					label="Theme control"
+					description="Wisp can switch light or dark mode and the accent on request."
+				/>
+			</div>
+			<StringListField
+				path="wisp.hiddenOn"
+				label="Hide on these pages"
+				description="Path prefixes such as /resume. /resume also hides /resume/print."
+				itemLabel="Path"
+				addLabel="Add path"
+				placeholder="/resume"
+				max={L.hiddenPaths}
+				maxLength={L.hiddenPath}
+			/>
+		</EditorGroup>
+	);
+}
+
+function PersonalityGroup() {
+	return (
+		<EditorGroup
+			title="Personality"
+			description="Wisp stays a small, curious light that guides visitors around the portfolio. These settings tune how it talks."
+		>
+			<SegmentedField path="wisp.personality.tone" label="Tone" options={TONES} />
+			<SegmentedField path="wisp.personality.replyLength" label="Reply length" options={LENGTHS} />
+			<TextAreaField
+				path="wisp.personality.guidance"
+				label="Notes for Wisp"
+				optional
+				maxLength={L.guidance}
+				description="Private. Extra instructions, such as what to highlight this month. Wisp follows them unless they conflict with the facts or its character."
+			/>
+		</EditorGroup>
+	);
+}
+
+function KnowledgeGroup() {
+	return (
+		<EditorGroup
+			title="Knowledge"
+			description="Private. Wisp already knows everything published in the portfolio; add what isn't on the site."
+		>
+			<StringListField
+				path="wisp.knowledge.facts"
+				label="Extra facts"
+				itemLabel="Fact"
+				addLabel="Add fact"
+				placeholder="I'm open to short consulting projects from March."
+				max={L.facts}
+				maxLength={L.fact}
+				multiline
+			/>
+			<RepeaterField<WispPreparedAnswer>
+				path="wisp.knowledge.answers"
+				max={L.answers}
+				label="Prepared answers"
+				description="For questions that come up often. Wisp keeps the meaning and says it in its own words."
+				itemLabel="Answer"
+				create={() => ({ id: newRowId(), question: "", answer: "" })}
+				summarize={(row) => row.question}
+				Editor={AnswerFields}
+			/>
+			<StringListField
+				path="wisp.knowledge.avoid"
+				label="Topics to steer away from"
+				description="Wisp changes the subject playfully instead of refusing."
+				itemLabel="Topic"
+				addLabel="Add topic"
+				placeholder="Salary expectations"
+				max={L.avoids}
+				maxLength={L.avoid}
+			/>
+		</EditorGroup>
+	);
+}
+
+function VoiceGroup() {
+	return (
+		<EditorGroup
+			title="Voice"
+			description="Wisp always speaks real words. On capable devices it uses the on-device voice, which costs nothing; elsewhere the studio voice speaks while its daily share lasts. Character changes how every voice sounds, never what it says."
+		>
+			<div className="cms-field-pair">
+				<SegmentedField path="wisp.voice.local" label="On-device voice" options={LOCAL_VOICES} />
+				<SelectField
+					path="wisp.voice.localSpeaker"
+					label="On-device speaker"
+					options={POCKET_VOICES}
+				/>
+			</div>
+			<LocalVoicePreview />
+			<p className="m-0 text-[12px] text-muted-foreground">
+				Runs in the visitor's browser: fetched in the background after their first tap, only on a
+				fast connection and a device that can speak in real time, then cached. Voice: Pocket TTS by
+				Kyutai, CC BY 4.0.
+			</p>
+			<div className="cms-field-pair">
+				<SegmentedField path="wisp.voice.character" label="Character" options={VOICE_CHARACTERS} />
+				<SegmentedField
+					path="wisp.voice.fallback"
+					label="When the studio voice can't speak"
+					options={VOICE_FALLBACKS}
+				/>
+			</div>
+			<VoicePreview
+				sample={STUDIO_SAMPLE}
+				note="A recorded reply in Luna's voice, with this character and pitch. No neurons used."
+			/>
+			<div className="cms-field-pair">
+				<SelectField path="wisp.voice.speaker" label="Speaker" options={SPEAKERS} />
+				<NumberField
+					path="wisp.voice.pitch"
+					label="Pitch"
+					min={R.pitch.min}
+					max={R.pitch.max}
+					step={0.01}
+					placeholder={String(D.voice.pitch)}
+					suffix="×"
+					description={`${R.pitch.min}–${R.pitch.max}. Higher sounds smaller and brighter.`}
+				/>
+			</div>
+		</EditorGroup>
+	);
+}
+
+function LookAndMotionGroup() {
+	return (
+		<EditorGroup title="Look and motion">
+			<div className="cms-field-pair">
+				<SelectField path="wisp.appearance.color" label="Color" options={COLORS} />
+				<SegmentedField path="wisp.appearance.size" label="Size" options={SIZES} />
+			</div>
+			<SegmentedField path="wisp.motion.energy" label="Energy" options={ENERGIES} />
+			<div className="cms-field-pair">
+				<SwitchField
+					path="wisp.motion.roam"
+					optional={false}
+					label="Roam the page"
+					description="Wisp flies to new perches near what the visitor reads. Off: it stays in its corner."
+				/>
+				<SwitchField
+					path="wisp.motion.celebrations"
+					optional={false}
+					label="Celebrations"
+					description="Sparkles and confetti for happy moments."
+				/>
+				<SwitchField
+					path="wisp.motion.playful"
+					optional={false}
+					label="Play with visitors"
+					description="Now and then Wisp trails the mouse pointer, peeks from an edge, or waves when ignored. Never while the visitor reads. Needs Roam."
+				/>
+			</div>
+		</EditorGroup>
+	);
+}
+
+function SoundsGroup() {
+	return (
+		<EditorGroup
+			title="Sounds"
+			description="Tiny synthesised chirps, giggles, and purrs. Nothing plays until a visitor taps Wisp, and reactions never talk over its voice."
+		>
+			<div className="cms-field-pair">
+				<SwitchField
+					path="wisp.sounds.enabled"
+					optional={false}
+					label="Sound effects"
+					description="Off: Wisp only speaks."
+				/>
+				<NumberField
+					path="wisp.sounds.volume"
+					label="Volume"
+					min={R.volume.min}
+					max={R.volume.max}
+					step={1}
+					placeholder={String(D.sounds.volume)}
+					suffix="%"
+				/>
+				<SwitchField
+					path="wisp.sounds.hover"
+					optional={false}
+					label="Hover chirps"
+					description="A soft chirp or coo when the pointer arrives."
+				/>
+				<SwitchField
+					path="wisp.sounds.petting"
+					optional={false}
+					label="Petting sounds"
+					description="Giggles when stroked, a purr if the petting continues."
+				/>
+				<SwitchField
+					path="wisp.sounds.moods"
+					optional={false}
+					label="Mood sounds"
+					description="A soft sigh when bored, an “ooh” when curious, a chirrup when the visitor comes back, and little sounds for its games."
+				/>
+			</div>
+			<SoundBoard />
+		</EditorGroup>
+	);
+}
+
+function ProactiveMomentsGroup() {
+	return (
+		<EditorGroup
+			title="Proactive moments"
+			description="Silent speech bubbles. Wisp never speaks aloud before the visitor taps it."
+		>
+			<div className="cms-field-pair">
+				<SwitchField
+					path="wisp.proactive.intro"
+					optional={false}
+					label="First-visit hello"
+					description="A one-time wave and greeting."
+				/>
+				<NumberField
+					path="wisp.proactive.introDelay"
+					label="Hello delay"
+					min={R.introDelay.min}
+					max={R.introDelay.max}
+					step={0.5}
+					placeholder={String(D.proactive.introDelay)}
+					suffix="s"
+				/>
+			</div>
+			<StringListField
+				path="wisp.proactive.introLines"
+				label="Hello lines"
+				description="Leave empty for Wisp's built-in hellos. One is chosen at random."
+				itemLabel="Line"
+				addLabel="Add line"
+				placeholder="Hi! I'm Wisp. Tap me and ask anything about Sohel's work."
+				max={L.introLines}
+				maxLength={L.introLine}
+			/>
+			<div className="cms-field-pair">
+				<SwitchField
+					path="wisp.proactive.offers"
+					optional={false}
+					label="Section thoughts"
+					description="A short line about the section the visitor is reading."
+				/>
+				<NumberField
+					path="wisp.proactive.maxOffers"
+					label="Thoughts per visit"
+					min={R.maxOffers.min}
+					max={R.maxOffers.max}
+					step={1}
+					placeholder={String(D.proactive.maxOffers)}
+				/>
+			</div>
+		</EditorGroup>
+	);
+}
+
+function DailyLimitsGroup() {
+	return (
+		<EditorGroup
+			title="Daily limits"
+			description="Private. Workers AI includes 10,000 free neurons a day; Wisp never spends more than 9,500, whatever is set here."
+		>
+			<div className="cms-field-pair">
+				<NumberField
+					path="wisp.limits.dailyNeurons"
+					label="Daily neurons"
+					min={R.dailyNeurons.min}
+					max={R.dailyNeurons.max}
+					step={100}
+					placeholder={String(D.limits.dailyNeurons)}
+				/>
+				<NumberField
+					path="wisp.limits.studioNeurons"
+					label="Studio voice share"
+					min={R.studioNeurons.min}
+					max={R.studioNeurons.max}
+					step={100}
+					placeholder={String(D.limits.studioNeurons)}
+					description="Part of the daily neurons. 0 uses the free voice only."
+				/>
+				<NumberField
+					path="wisp.limits.visitorTurns"
+					label="Questions per visitor a day"
+					min={R.visitorTurns.min}
+					max={R.visitorTurns.max}
+					step={1}
+					placeholder={String(D.limits.visitorTurns)}
+				/>
+			</div>
+			<CapacityEstimate />
+		</EditorGroup>
 	);
 }
 
@@ -466,6 +512,12 @@ const PREVIEW_SOUNDS: { kind: SoundKind; label: string }[] = [
 	{ kind: "oof", label: "Oof" },
 	{ kind: "gasp", label: "Gasp" },
 	{ kind: "yawn", label: "Yawn" },
+	{ kind: "sigh", label: "Sigh" },
+	{ kind: "ooh", label: "Ooh" },
+	{ kind: "chirrup", label: "Chirrup" },
+	{ kind: "yay", label: "Yay" },
+	{ kind: "dizzy", label: "Dizzy" },
+	{ kind: "peekaboo", label: "Peekaboo" },
 	{ kind: "hello", label: "Hello" },
 	{ kind: "happy", label: "Happy" },
 	{ kind: "oops", label: "Oops" },
@@ -490,72 +542,13 @@ function LocalVoicePreview() {
 }
 
 /** Plays a recorded reply through the draft character and pitch, as visitors will hear it. */
-function VoicePreview({ sample: sampleUrl, note }: { sample: string; note: string }) {
+function VoicePreview({ sample, note }: { sample: string; note: string }) {
 	const character =
 		useDraftValue<WispVoiceCharacter | undefined>("wisp.voice.character") ?? D.voice.character;
 	const pitch = useDraftValue<number | undefined>("wisp.voice.pitch") ?? D.voice.pitch;
-	const audio = useRef<{
-		ctx: AudioContext;
-		sample: AudioBuffer;
-		chain: import("../../wisp/voice-chain").VoiceChain;
-		rateFor: typeof import("../../wisp/voice-chain").voiceRateFor;
-		source?: AudioBufferSourceNode;
-	} | null>(null);
-	const [state, setState] = useState<"idle" | "loading" | "playing" | "failed">("idle");
-
-	useEffect(
-		() => () => {
-			audio.current?.source?.stop();
-			void audio.current?.ctx.close().catch(() => {});
-		},
-		[],
-	);
-
-	const play = async () => {
-		const current = audio.current;
-		if (current?.source) {
-			current.source.stop();
-			return;
-		}
-		try {
-			if (!current) {
-				setState("loading");
-				const ctx = new AudioContext({ latencyHint: "interactive" });
-				const [{ VoiceChain, voiceRateFor }, bytes] = await Promise.all([
-					import("../../wisp/voice-chain"),
-					fetch(sampleUrl).then((response) => {
-						if (!response.ok) throw new Error("sample unavailable");
-						return response.arrayBuffer();
-					}),
-				]);
-				const sample = await ctx.decodeAudioData(bytes);
-				audio.current = {
-					ctx,
-					sample,
-					chain: new VoiceChain(ctx, ctx.destination, character),
-					rateFor: voiceRateFor,
-				};
-			}
-			const live = audio.current!;
-			await live.ctx.resume().catch(() => {});
-			const clamped = Math.min(R.pitch.max, Math.max(R.pitch.min, pitch));
-			live.chain.setCharacter(character, true);
-			const source = new AudioBufferSourceNode(live.ctx, {
-				buffer: live.sample,
-				playbackRate: live.rateFor(character, clamped),
-			});
-			source.connect(live.chain.input);
-			source.onended = () => {
-				if (live.source === source) live.source = undefined;
-				setState("idle");
-			};
-			live.source = source;
-			setState("playing");
-			source.start();
-		} catch {
-			setState("failed");
-		}
-	};
+	const [state, setState] = useState<PreviewState>("idle");
+	const [player] = useState(() => new VoiceSamplePlayer(sample, setState));
+	useEffect(() => () => player.dispose(), [player]);
 
 	return (
 		<div className="flex flex-wrap items-center gap-2">
@@ -564,7 +557,7 @@ function VoicePreview({ sample: sampleUrl, note }: { sample: string; note: strin
 				variant="outline"
 				size="sm"
 				disabled={state === "loading"}
-				onClick={() => void play()}
+				onClick={() => void player.toggle(character, pitch)}
 			>
 				{state === "playing" ? "Stop" : "Hear this voice"}
 			</Button>
@@ -578,33 +571,9 @@ function VoicePreview({ sample: sampleUrl, note }: { sample: string; note: strin
 /** Plays each sound at the draft volume, so the owner hears what visitors will. */
 function SoundBoard() {
 	const volume = useDraftValue<number | undefined>("wisp.sounds.volume") ?? D.sounds.volume;
-	const audio = useRef<{
-		ctx: AudioContext;
-		sounds: import("../../wisp/sounds").WispSounds;
-	} | null>(null);
 	const [busy, setBusy] = useState(false);
-
-	useEffect(() => () => void audio.current?.ctx.close().catch(() => {}), []);
-
-	const play = useCallback(
-		async (kind: SoundKind) => {
-			if (!audio.current) {
-				setBusy(true);
-				try {
-					const ctx = new AudioContext({ latencyHint: "interactive" });
-					const { WispSounds } = await import("../../wisp/sounds");
-					audio.current = { ctx, sounds: new WispSounds(ctx, ctx.destination) };
-				} finally {
-					setBusy(false);
-				}
-			}
-			const { ctx, sounds } = audio.current;
-			await ctx.resume().catch(() => {});
-			sounds.setVolume(Math.min(R.volume.max, Math.max(R.volume.min, volume)));
-			sounds.play(kind, { preview: true });
-		},
-		[volume],
-	);
+	const [player] = useState(() => new SoundBoardPlayer(setBusy));
+	useEffect(() => () => player.dispose(), [player]);
 
 	return (
 		<div className="grid gap-2">
@@ -617,7 +586,7 @@ function SoundBoard() {
 						variant="outline"
 						size="sm"
 						disabled={busy}
-						onClick={() => void play(kind)}
+						onClick={() => void player.play(kind, volume)}
 					>
 						{label}
 					</Button>

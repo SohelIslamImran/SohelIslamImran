@@ -10,19 +10,22 @@ tier, and how to operate it. For the rules that govern changes, see
 src/lib/wisp/            pure, tested logic shared by client and server
   settings.ts            CMS settings: types, defaults, ranges, reader, public/client views
   sound-gate.ts          when a sound may play: cues vs reactions, cooldowns, budget, mood pitch
-  protocol.ts            turn request, framed response, events, showable targets, accents
+  protocol.ts            turn request types, framed response, events, showable targets, accents (no zod)
   markup.ts              sentence splitting, mood and action cues, echo and noise filters
-  fallback.ts            browser offline notes: commands and pointers when the server can't be reached
+  fallback.ts            browser offline notes when the server can't be reached (own chunk, fetched with the first question)
   palette.ts             mood colours derived from the site accent
   vad.ts                 voice detector: turn start, eager pause, end, barge-in
   wav.ts                 16 kHz PCM16 WAV encoding for one utterance
   spatial.ts             perch scoring
   motion.ts              springs, noise, blink/saccade scheduling
-  persona.ts             authored lines: intro, offers, listening, moments
+  play.ts                when Wisp plays (meander, doodle, sigh, follow, peek, beckon), where to be, circle detection
+  persona.ts             authored lines: intro, listening, moments
+  offers.ts              silent section offers (own chunk, fetched 6 s after Wisp appears when offers are on)
   local-voice-policy.ts  which devices fetch the on-device voice; manifest reader
 src/components/wisp/     browser only, lazy-loaded after the page is idle
   Wisp.tsx               idle-time loader: fetches /api/wisp/config, honours enabled/hiddenOn
-  WispCompanion.tsx      composition: tap behaviour, intro, offers, context, hide tab
+  WispCompanion.tsx      rendering only: reads the controller's stores, owns the typed draft
+  controller.ts          WispController: owns session, director, life; page wiring, intro, offers, thoughts
   session.ts             the conversation: phases, turns, playback, fallbacks, sound opt-in
   link.ts                HTTP turn client and the pass from the bot check
   turnstile.ts           lazy Turnstile loader (invisible widget)
@@ -32,11 +35,12 @@ src/components/wisp/     browser only, lazy-loaded after the page is idle
   device-voice.ts        the browser's speech synthesis (default fallback voice)
   local-voice.ts         on-device voice: background download, cache, Pocket TTS worker, speed test
   director.ts            actions: navigate, spotlight + orbit, theme/accent, confetti
-  life.ts                life engine: physics, drives, gaze, expressions, reactions
+  life.ts                life engine: physics, drives, gaze, expressions, reactions, plays
   renderer.ts            WebGL2 liquid-glass shader (CSS fallback)
   WispBubble.tsx         caption bubble (no buttons; a text box only when typing)
 src/server/wisp/
   turn.server.ts         POST /api/wisp/turn: pass → limit → settings → budget → Whisper → LLM → Aura-2
+  schemas.server.ts      zod validation of the turn and pass requests, checked against protocol.ts types
   pass.server.ts         GET/POST /api/wisp/pass: Turnstile siteverify → signed 30-minute pass
   settings.server.ts     GET /api/wisp/config: the public client settings
   budget.server.ts       daily neuron accounting in D1 (migrations/0005_wisp_usage.sql)
@@ -48,6 +52,7 @@ src/server/wisp/
   config.server.ts       models, neuron prices, budget, reply shape per setting
   notes.server.ts        answers without AI from published content and CMS knowledge (spent days)
 src/components/cms/sections/wisp-editor.tsx   the CMS "Wisp" section
+src/components/cms/sections/wisp-preview-audio.ts   CMS voice sample and sound board players
 ```
 
 ## Loading
@@ -55,7 +60,9 @@ src/components/cms/sections/wisp-editor.tsx   the CMS "Wisp" section
 `Wisp.tsx` is mounted in the root layout. After the page is idle
 (`requestIdleCallback`, 3 s timeout) it fetches `/api/wisp/config`. Only if
 Wisp is enabled and the current path is not hidden does it import the
-`WispCompanion` chunk (about 80 kB, 29 kB gzipped, plus 10 kB of CSS). A
+`WispCompanion` chunk (about 93 kB, 34 kB gzipped, plus 10 kB of CSS). The
+on-device voice, offline notes, and section offers are separate small chunks
+fetched only when needed. A
 disabled or hidden Wisp costs one small cached request and nothing else. If
 the settings can't be read (the request fails, or the Worker can't read the
 published content), Wisp stays hidden, so the owner's off switch always holds.
@@ -81,7 +88,7 @@ Runtime web files there, so nothing loads from a third party at runtime. If the
 download fails the deploy continues without the on-device voice.
 
 In the browser, nothing happens before the visitor taps Wisp. Then
-`local-voice.ts` checks the device (`local-voice-policy.ts`: secure context,
+`local-voice.ts` (its code also loads on that tap) checks the device (`local-voice-policy.ts`: secure context,
 no Save-Data, a 4G-class connection, at least 4 cores and 4 GB where the
 browser says, ~200 MB of free storage, not marked too slow), fetches the
 manifest and the parts at low priority (~79 MB gzipped: 73 MB of models plus
@@ -113,7 +120,7 @@ getWispPublication(env)  (memoised per published revision)   toPublicPortfolioCo
         appearance, motion, sounds, proactive
               │
               ▼
-        Wisp.tsx → WispCompanion → session.configure / LifeEngine options / director effects
+        Wisp.tsx → WispCompanion → WispController.configure → session / LifeEngine options
 ```
 
 A publish takes effect on the next turn (the Worker reads the new revision) and

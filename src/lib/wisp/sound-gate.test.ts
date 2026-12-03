@@ -1,5 +1,14 @@
 import { describe, expect, it } from "bun:test";
-import { AMBIENT_BUDGET, MIN_GAP_MS, SoundGate, pitchForMood } from "./sound-gate";
+import {
+	AMBIENT_BUDGET,
+	CUE_SOUNDS,
+	MIN_GAP_MS,
+	MOOD_REACTIONS,
+	REACTION_SOUNDS,
+	SOUND_COOLDOWN_MS,
+	SoundGate,
+	pitchForMood,
+} from "./sound-gate";
 
 describe("SoundGate", () => {
 	it("always lets conversation cues through, just spaced apart", () => {
@@ -36,5 +45,15 @@ describe("SoundGate", () => {
 		expect(pitchForMood("happy")).toBeGreaterThan(1);
 		expect(pitchForMood("sad")).toBeLessThan(1);
 		expect(pitchForMood(undefined)).toBe(1);
+	});
+
+	it("treats mood sounds as rare reactions: never over the voice, long cooldowns", () => {
+		for (const reaction of MOOD_REACTIONS) {
+			for (const kind of REACTION_SOUNDS[reaction]) {
+				expect(CUE_SOUNDS.has(kind)).toBe(false);
+				expect(SOUND_COOLDOWN_MS[kind]).toBeGreaterThanOrEqual(6_000);
+				expect(new SoundGate().allow(kind, 0, true)).toBe(false);
+			}
+		}
 	});
 });

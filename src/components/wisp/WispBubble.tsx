@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useRef, type Ref } from "react";
 import { LISTEN_FIRST } from "../../lib/wisp/persona";
 import type { WispSnapshot } from "./session";
 
 interface BubbleProps {
 	ref: Ref<HTMLDivElement>;
 	snapshot: WispSnapshot;
-	/** Characters typed on Wisp before the text box existed. */
-	prefill: string;
-	onPrefillUsed: () => void;
+	/** The text box's value, owned by the companion so typing on Wisp itself can start it. */
+	draft: string;
+	onDraftChange: (draft: string) => void;
 	onAsk: (text: string) => void;
 }
 
@@ -17,9 +17,8 @@ interface BubbleProps {
  * tapping) Wisp itself. A small text box appears only when typing is the way
  * in (no microphone, or the visitor started typing).
  */
-export function WispBubble({ ref, snapshot, prefill, onPrefillUsed, onAsk }: BubbleProps) {
+export function WispBubble({ ref, snapshot, draft, onDraftChange, onAsk }: BubbleProps) {
 	const { phase, caption, captionId, visitorLine, typing } = snapshot;
-	const [draft, setDraft] = useState("");
 	const inputRef = useRef<HTMLInputElement>(null);
 	const listening = phase === "listening" || phase === "hearing";
 	const thinking = phase === "thinking" || phase === "waking";
@@ -31,25 +30,11 @@ export function WispBubble({ ref, snapshot, prefill, onPrefillUsed, onAsk }: Bub
 		inputRef.current?.focus({ preventScroll: true });
 	}, [typing]);
 
-	// Apply each prefill once (effects may run twice in development).
-	const appliedPrefill = useRef("");
-	useEffect(() => {
-		if (!prefill) {
-			appliedPrefill.current = "";
-			return;
-		}
-		if (appliedPrefill.current === prefill) return;
-		appliedPrefill.current = prefill;
-		setDraft((value) => value + prefill);
-		onPrefillUsed();
-		inputRef.current?.focus({ preventScroll: true });
-	}, [prefill, onPrefillUsed]);
-
 	const submit = () => {
 		const value = draft.trim();
 		if (!value) return;
 		onAsk(value);
-		setDraft("");
+		onDraftChange("");
 	};
 
 	const showVisitor = !!visitorLine && phase !== "idle";
@@ -118,7 +103,7 @@ export function WispBubble({ ref, snapshot, prefill, onPrefillUsed, onAsk }: Bub
 						autoComplete="off"
 						aria-label="Ask Wisp about Sohel"
 						placeholder="Ask me anything…"
-						onChange={(event) => setDraft(event.target.value)}
+						onChange={(event) => onDraftChange(event.target.value)}
 					/>
 					<button
 						type="submit"

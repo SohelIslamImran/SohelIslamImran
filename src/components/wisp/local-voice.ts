@@ -188,16 +188,23 @@ export class LocalVoice {
 			),
 			[`${base}/voice-${this.#speaker}.bin`, voice],
 		];
-		const missing: typeof wanted = [];
-		for (const [url, asset] of wanted) {
-			const hit = await cache.match(url);
-			if (Number(hit?.headers.get("content-length")) !== asset.size) missing.push([url, asset]);
-		}
+		const hits = await Promise.all(wanted.map(([url]) => cache.match(url)));
+		const missing = wanted.filter(
+			([, asset], i) => Number(hits[i]?.headers.get("content-length")) !== asset.size,
+		);
 		if (missing.length) {
 			this.#setState("downloading");
-			for (const [url, asset] of missing) {
-				await this.#download(cache, manifest, url, asset, signal);
-			}
+			// Every part downloads at low priority; files unpack one at a time, so memory
+			// peaks near one decompressed file rather than all of them.
+			let unpacking = Promise.resolve();
+			await Promise.all(
+				missing.map(async ([url, asset]) => {
+					const packed = await this.#fetchParts(manifest, asset, signal);
+					const turn = unpacking.then(() => this.#unpack(cache, url, asset, packed));
+					unpacking = turn.catch(() => {});
+					await turn;
+				}),
+			);
 			void navigator.storage?.persist?.().catch(() => false);
 		}
 
@@ -237,23 +244,26 @@ export class LocalVoice {
 		this.#setState("ready");
 	}
 
-	async #download(
-		cache: Cache,
+	async #fetchParts(
 		manifest: LocalVoiceManifest,
-		url: string,
-		asset: { size: number; parts: string[] },
+		asset: { parts: string[] },
 		signal: AbortSignal,
-	) {
-		const parts: Blob[] = [];
-		for (const part of asset.parts) {
-			const response = await fetch(`${ROOT}/${manifest.version}/${part}`, {
-				signal,
-				priority: "low",
-			} as RequestInit);
-			if (!response.ok) throw new Error(`voice download failed: ${response.status}`);
-			parts.push(await response.blob());
-		}
-		const stream = new Blob(parts).stream().pipeThrough(new DecompressionStream("gzip"));
+	): Promise<Blob> {
+		const parts = await Promise.all(
+			asset.parts.map(async (part) => {
+				const response = await fetch(`${ROOT}/${manifest.version}/${part}`, {
+					signal,
+					priority: "low",
+				} as RequestInit);
+				if (!response.ok) throw new Error(`voice download failed: ${response.status}`);
+				return response.blob();
+			}),
+		);
+		return new Blob(parts);
+	}
+
+	async #unpack(cache: Cache, url: string, asset: { size: number }, packed: Blob) {
+		const stream = packed.stream().pipeThrough(new DecompressionStream("gzip"));
 		const bytes = await new Response(stream).arrayBuffer();
 		if (bytes.byteLength !== asset.size) throw new Error("voice file is incomplete");
 		await cache.put(
@@ -269,9 +279,10 @@ export class LocalVoice {
 
 	async #dropOldCaches(current: string) {
 		try {
-			for (const name of await caches.keys()) {
-				if (name.startsWith(CACHE_PREFIX) && name !== current) await caches.delete(name);
-			}
+			const stale = (await caches.keys()).filter(
+				(name) => name.startsWith(CACHE_PREFIX) && name !== current,
+			);
+			await Promise.all(stale.map((name) => caches.delete(name)));
 		} catch {
 			// Storage unavailable: nothing to clean.
 		}

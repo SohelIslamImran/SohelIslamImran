@@ -1,4 +1,5 @@
-import { wispPassRequest, type WispPassConfig, type WispPassGrant } from "../../lib/wisp/protocol";
+import type { WispPassConfig, WispPassGrant } from "../../lib/wisp/protocol";
+import { wispPassRequest } from "./schemas.server";
 import { WISP_PASS_TTL_SECONDS } from "./config.server";
 import {
 	isAllowedOrigin,

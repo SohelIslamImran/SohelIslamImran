@@ -188,10 +188,10 @@ function technologyAnswer(content: PortfolioContent, question: string): Fallback
 	const jobs = content.experience.filter((job) =>
 		job.technologies.some((tech) => tech.toLowerCase() === key),
 	);
-	const titles = projects.slice(0, 2).map((project) => clean(project.title).toLowerCase());
+	const titles = new Set(projects.slice(0, 2).map((project) => clean(project.title).toLowerCase()));
 	const companies = [...new Set(jobs.map((job) => clean(job.company)))]
 		// "Kuno and his work at Kuno" says the same thing twice.
-		.filter((company) => !titles.includes(company.toLowerCase()))
+		.filter((company) => !titles.has(company.toLowerCase()))
 		.slice(0, 2);
 	const places = [
 		...projects.slice(0, 2).map((project) => clean(project.title)),

@@ -10,7 +10,8 @@ A tiny, curious light that lives on the site and guides visitors through it.
 Visitors should feel that something small noticed them, without being
 interrupted. Three words carry the whole design: **alive, helpful, light**.
 
-- **Alive.** It breathes, blinks, glances, gets bored, naps, and reacts to touch.
+- **Alive.** It breathes, blinks, glances, wanders, plays, gets bored, naps,
+  and reacts to touch and to what the visitor does.
   Behaviour is chosen from drives and blended by springs, never looped or
   keyframed, so it is never the same twice.
 - **Helpful.** It knows Sohel's published work and shows it: it opens pages,
@@ -61,7 +62,9 @@ and precise when the topic is Sohel's work.
 
 Expressions blend by spring between targets (eye openness, happy squint,
 surprise, smile, energy, swirl, wobble). Moods: neutral, curious, happy,
-laugh, proud, shy, surprised, thinking, sleepy, sad.
+laugh, proud, shy, surprised, thinking, sleepy, sad, plus two faces the body
+makes on its own: **bored** (half lids, flat mouth, dim glow, after about 25 s
+with nobody playing) and **excited** (wide eyes, big smile, bright swirl).
 
 Signature gestures:
 
@@ -75,6 +78,42 @@ Signature gestures:
 - a startle when a mouse pointer rushes at it (never a finger: a touch
   "arrives" in one jump and would push Wisp out from under the tap);
 - a loop around whatever it is showing, with a sparkle trail.
+
+## Moods from the visitor
+
+Wisp feels something about what the visitor does, never about what they read.
+Each reaction has a cause, a cooldown, and stays small.
+
+| The visitor…                                     | Wisp…                                                    |
+| ------------------------------------------------ | -------------------------------------------------------- |
+| comes back after 30 s away (idle or another tab) | happy hop and glint (`chirrup`)                          |
+| rests the mouse near it, not on it               | curious: leans in and looks at the pointer (`ooh`)       |
+| draws circles round it with the mouse            | gets dizzy, spins, and giggles about it (`dizzy`)        |
+| rests on the email or the contact button         | excited: looks at it with a little hop (`yay`)           |
+| rests on a project card                          | curious look at it (`ooh`)                               |
+| taps or clicks somewhere else                    | glances at the spot                                      |
+| scrolls a new section into view                  | curious glance at its heading                            |
+| flings the page                                  | eyes wide for a moment (silent)                          |
+| leaves it alone                                  | bored face, sighs (`sigh`), doodles, then yawns and naps |
+
+## Play
+
+Between perches Wisp plays (`src/lib/wisp/play.ts`). Never while the visitor
+reads (scrolls at reading speed) or talks to it, never under reduced motion,
+with cooldowns between games and a cap per visit on the attention-seeking ones.
+
+- **Meander:** a lazy float around its perch, like a light in a breeze.
+- **Doodle:** a small figure-eight in place, eyes leading.
+- **Sigh:** inhale, slump, droop, when bored (at most four a visit).
+- **Follow:** trails a calmly moving mouse for 3–6 s, a body's length behind,
+  never on the pointer; a fast flick loses it (a startled blink). Mouse only.
+- **Peek:** hides half behind the nearest edge, shy, then pops out
+  (`peekaboo`), sooner if the pointer finds it. Twice a visit at most.
+- **Beckon:** two hops and a wiggle facing the visitor, only for someone who
+  hasn't tapped it yet, after a quiet spell. Twice a visit at most, silent.
+
+The CMS switch `motion.playful` turns off follow, peek, and beckon; `roam` off
+keeps Wisp in its corner with only in-place play.
 
 ## Interaction model
 
@@ -171,6 +210,12 @@ by ±10%.
 | `whee`          | tossed                                                                | laugh                           |
 | `oof` / `boop`  | a fast toss bumps the edge                                            | bounce                          |
 | `gasp`          | a mouse pointer rushes at Wisp                                        | surprised                       |
+| `sigh`          | bored (sigh play)                                                     | inhale, slump, half lids        |
+| `ooh`           | the mouse rests near Wisp, or on a project card                       | curious lean and look           |
+| `chirrup`       | the visitor comes back after 30 s away                                | happy hop and glint             |
+| `yay`           | the pointer rests on the email or contact button                      | excited hop                     |
+| `dizzy`         | the mouse circles Wisp                                                | spin, wobble, laugh             |
+| `peekaboo`      | popping out from an edge                                              | happy squash, glint             |
 
 ### Sound rules
 
@@ -183,14 +228,15 @@ These are enforced in code (`SoundGate` in `src/lib/wisp/sound-gate.ts` and
    skipped while Wisp speaks. Conversation cues still play, because the visitor
    caused them.
 3. **Seasoning, not noise.** Each reaction has a cooldown (chirp and coo 6 s,
-   gasp 4 s, purr 2.4 s, yawn 20 s…), reactions share a budget of 8 per 30 s,
-   and no two sounds play within 90 ms.
+   gasp 4 s, purr 2.4 s, yawn 20 s, mood sounds 6–90 s: sigh 90 s, chirrup
+   30 s…), reactions share a budget of 8 per 30 s, and no two sounds play
+   within 90 ms.
 4. **Variety.** Hover chooses between chirp and coo; landings between oof and
    boop; giggles have three to five notes. Never add a sound that plays
    identically every time.
 5. **Quiet.** The master level is low (at most 0.2 gain at 100%) and the owner
-   sets the volume (45% by default), or switches hover and petting sounds, or
-   all sounds, off in the CMS.
+   sets the volume (45% by default), or switches hover, petting, or mood
+   sounds, or all sounds, off in the CMS.
 6. **New sounds** go in the palette as a recipe, get a cooldown if they are
    reactions, a row in the table above, and a button in the CMS preview if the
    owner might want to hear them.
@@ -198,7 +244,7 @@ These are enforced in code (`SoundGate` in `src/lib/wisp/sound-gate.ts` and
 ## Authored lines
 
 `src/lib/wisp/persona.ts` holds everything Wisp says before anyone asks: intro
-lines, section thoughts, and moments (rate limited, out of allowance, offline,
+lines and moments, with section thoughts in `offers.ts` (rate limited, out of allowance, offline,
 sleepy microphone). The CMS can replace the intro lines. Everything said in
 conversation comes from the model, grounded in published content. Lines are
 short, specific to the section, and end with an invitation, not a command.

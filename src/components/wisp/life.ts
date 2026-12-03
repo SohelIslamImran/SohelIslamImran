@@ -4,6 +4,7 @@ import {
 	approach,
 	blinkLid,
 	clamp,
+	easeInOut,
 	exponential,
 	mix,
 	nextBlink,
@@ -19,6 +20,15 @@ import {
 } from "../../lib/wisp/palette";
 import type { WispMood } from "../../lib/wisp/protocol";
 import type { WispClientSettings } from "../../lib/wisp/settings";
+import {
+	CircleTracker,
+	PlayPlanner,
+	boredom,
+	followSpot,
+	peekSpot,
+	type Bounds,
+	type Play,
+} from "../../lib/wisp/play";
 import type { LifeReaction } from "../../lib/wisp/sound-gate";
 import { accentOptions } from "../appearance";
 import {
@@ -45,11 +55,13 @@ import type { WispPhase } from "./session";
  *   flight path, squash and stretch from velocity, lean into motion.
  * - Autonomic: breath, Poisson blinks, saccadic gaze with dwell times.
  * - Drives: energy (falls when ignored, rises with play), boredom (rises while
- *   perched), curiosity (new section, pointer nearby).
+ *   nobody plays with it), curiosity (new section, pointer nearby).
  * - Behaviours chosen from the drives: relocate, look around, hop, spin,
- *   stretch, nap, peek from an edge, approach.
+ *   stretch, nap, approach, and the plays in `lib/wisp/play.ts` (meander,
+ *   doodle, sigh, follow the pointer, peek from an edge, beckon).
  * - Reactions that interrupt: hover, petting, drag and toss, startle, scroll
- *   jostle, waking up.
+ *   jostle, waking up, a pointer lingering or circling, a visitor coming back,
+ *   an email link or project under the pointer, a tap elsewhere on the page.
  * - Conversation: settles in a spot with room for captions and faces the visitor.
  */
 
@@ -66,7 +78,10 @@ interface Expression {
 	wobble: number;
 }
 
-const EXPRESSIONS: Record<WispMood, Expression> = {
+/** Session moods plus two faces the body makes on its own. */
+type Face = WispMood | "bored" | "excited";
+
+const EXPRESSIONS: Record<Face, Expression> = {
 	neutral: { open: 1, happy: 0, surprise: 0, smile: 0.3, energy: 0.55, swirl: 0.15, wobble: 0.5 },
 	happy: { open: 1, happy: 0.85, surprise: 0, smile: 0.9, energy: 0.85, swirl: 0.3, wobble: 0.9 },
 	laugh: { open: 1, happy: 1, surprise: 0, smile: 1, energy: 1, swirl: 0.5, wobble: 1.4 },
@@ -93,7 +108,22 @@ const EXPRESSIONS: Record<WispMood, Expression> = {
 	},
 	sleepy: { open: 0.3, happy: 0, surprise: 0, smile: 0.1, energy: 0.2, swirl: 0.05, wobble: 0.3 },
 	sad: { open: 0.8, happy: 0, surprise: 0, smile: 0, energy: 0.35, swirl: 0.1, wobble: 0.3 },
+	// Half-lidded, flat mouth, dim and slow: nobody is playing.
+	bored: { open: 0.6, happy: 0, surprise: 0, smile: 0.05, energy: 0.32, swirl: 0.06, wobble: 0.25 },
+	// Wide eyes, big smile, bright swirl, extra wobble.
+	excited: {
+		open: 1,
+		happy: 0.55,
+		surprise: 0.45,
+		smile: 1,
+		energy: 1,
+		swirl: 0.65,
+		wobble: 1.3,
+	},
 };
+
+/** The body's own faces borrow the colours of the closest session mood. */
+const FACE_PALETTE: Partial<Record<Face, PaletteKey>> = { bored: "rest", excited: "laugh" };
 
 type Behaviour =
 	| { kind: "enter" }
@@ -113,7 +143,20 @@ type Behaviour =
 	| { kind: "nap" }
 	| { kind: "drag"; grab: Point }
 	| { kind: "thrown"; vx: number; vy: number }
-	| { kind: "dizzy"; until: number }
+	| { kind: "dizzy"; until: number; giggly?: boolean }
+	| { kind: "meander"; anchor: Point; start: number; until: number; seed: number }
+	| { kind: "doodle"; center: Point; start: number; duration: number; dir: number }
+	| { kind: "sigh"; start: number }
+	| { kind: "follow"; until: number; side: 1 | -1 }
+	| {
+			kind: "peek";
+			from: Point;
+			spot: Point;
+			side: "left" | "right";
+			start: number;
+			popAt: number;
+	  }
+	| { kind: "beckon"; start: number; hops: number }
 	| { kind: "stage" }
 	| {
 			kind: "orbit";
@@ -158,7 +201,7 @@ export type LifeOptions = Pick<WispClientSettings, "appearance" | "motion">;
 
 const DEFAULT_LIFE_OPTIONS: LifeOptions = {
 	appearance: { color: "accent", size: "medium" },
-	motion: { energy: "lively", roam: true, celebrations: true },
+	motion: { energy: "lively", roam: true, celebrations: true, playful: true },
 };
 
 const SIZE_SCALE = { small: 0.84, medium: 1, large: 1.16 } as const;
@@ -168,6 +211,13 @@ const ENERGY_BIAS = { calm: 0.55, lively: 1, bouncy: 1.5 } as const;
 const PURR_WINDOW_S = 4;
 /** After the caption bubble changes side, it stays there at least this long while it fits. */
 const BUBBLE_HOLD_S = 1;
+
+/** Things worth a look when the pointer rests on them: the email, the projects. */
+const INTEREST_SELECTOR =
+	'a[href^="mailto:"], [data-wisp-target="contact-email"], [data-wisp-target^="project:"]';
+const EXCITING_SELECTOR = 'a[href^="mailto:"], [data-wisp-target="contact-email"]';
+/** Seconds away (tab hidden or no activity) before a return gets a happy hello. */
+const WELCOME_AFTER_S = 30;
 
 const random = Math.random;
 const SECTION_SELECTOR = "main section[id], main [data-wisp-section]";
@@ -214,7 +264,7 @@ export class WispLife {
 	#glintStart = -10;
 
 	#behaviour: Behaviour = { kind: "enter" };
-	#transientMood: { mood: WispMood; until: number } | undefined;
+	#transientMood: { mood: Face; until: number } | undefined;
 	#blinkAt = 0;
 	#blinkStart = -10;
 	#doubleBlink = false;
@@ -230,6 +280,19 @@ export class WispLife {
 	#pointer: Point | undefined;
 	#pointerV: Point = { x: 0, y: 0 };
 	#pointerAt = 0;
+	#pointerType = "";
+	#play = new PlayPlanner();
+	#circle = new CircleTracker(150);
+	/** The visitor has opened a conversation this visit, so Wisp needn't ask for attention. */
+	#known = false;
+	#hiddenAt = 0;
+	#lastWelcome = -100;
+	#lingerArmed = true;
+	#lastLinger = -100;
+	#interest: { el: Element; at: number; fired: boolean } | undefined;
+	#lastInterest = -100;
+	#lastFling = -100;
+	#lastSectionGlance = -100;
 	#hovering = false;
 	#strokes: { dir: number; count: number; since: number } = { dir: 0, count: 0, since: 0 };
 	#press: { start: Point; at: number; id: number } | undefined;
@@ -316,6 +379,11 @@ export class WispLife {
 		};
 	}
 
+	/** Development aid: start a play now (`__wisp.debugPlay("peek")` in the console). */
+	debugPlay(play: Play) {
+		if (this.#hooks.phase() === "closed" && !this.#reduced) this.#startPlay(play, this.#now());
+	}
+
 	get size() {
 		return this.#size;
 	}
@@ -348,9 +416,13 @@ export class WispLife {
 
 	/** Brief reaction layered over the current mood. */
 	react(mood: WispMood, seconds = 1.4) {
-		this.#transientMood = { mood, until: this.#now() + seconds };
+		this.#feel(mood, seconds);
 		this.#wobble.kick(mood === "laugh" || mood === "surprised" ? 6 : 3);
 		if (mood === "happy" || mood === "laugh" || mood === "proud") this.glint();
+	}
+
+	#feel(face: Face, seconds: number) {
+		this.#transientMood = { mood: face, until: this.#now() + seconds };
 	}
 
 	glint() {
@@ -481,7 +553,9 @@ export class WispLife {
 		on("scroll", () => this.#onScroll());
 		on("keydown", () => this.#activity());
 		on("resize", () => this.#resize());
-		on("pointerdown", () => this.#activity());
+		on("pointerdown", (e) => this.#onPagePress(e));
+		on("pointerover", (e) => this.#onInterest(e.target), document);
+		on("focusin", (e) => this.#onInterest(e.target), document);
 		document.addEventListener("visibilitychange", this.#onVisibility);
 		this.#cleanup.push(() => document.removeEventListener("visibilitychange", this.#onVisibility));
 
@@ -551,6 +625,7 @@ export class WispLife {
 						if (id !== this.#section) {
 							this.#section = id;
 							this.#boredom += 0.25;
+							this.#glanceAtSection(entry.target);
 						}
 					}
 				}
@@ -574,8 +649,10 @@ export class WispLife {
 		if (document.hidden) {
 			cancelAnimationFrame(this.#raf);
 			this.#raf = 0;
+			this.#hiddenAt = this.#now();
 		} else if (!this.#raf && !this.#disposed) {
 			this.#raf = requestAnimationFrame(this.#frame);
+			if (this.#hiddenAt && this.#now() - this.#hiddenAt > WELCOME_AFTER_S) this.#welcome();
 		}
 	};
 
@@ -597,6 +674,7 @@ export class WispLife {
 	#resize() {
 		const small = window.innerWidth < 640;
 		this.#size = Math.round((small ? 124 : 150) * SIZE_SCALE[this.#options.appearance.size]);
+		this.#circle = new CircleTracker(this.#size);
 		this.#dpr = Math.min(window.devicePixelRatio || 1, this.#lowPower ? 1.5 : 2);
 		const { root, canvas } = this.#el;
 		root.style.width = `${this.#size}px`;
@@ -613,8 +691,115 @@ export class WispLife {
 	#activity() {
 		const now = this.#now();
 		const wasNapping = this.#behaviour.kind === "nap";
+		const away = now - this.#lastActivity;
 		this.#lastActivity = now;
 		if (wasNapping) this.#wake();
+		else if (away > WELCOME_AFTER_S) this.#welcome();
+	}
+
+	/** The visitor is back (after a while away, or in another tab): a happy little hop. */
+	#welcome() {
+		const now = this.#now();
+		this.#lastActivity = now;
+		if (now - this.#lastWelcome < 30 || this.#hooks.phase() !== "closed") return;
+		if (this.#behaviour.kind === "drag" || this.#behaviour.kind === "nap") return;
+		this.#lastWelcome = now;
+		this.#feel("happy", 2);
+		this.glint();
+		this.#hooks.onReact?.("welcome");
+		if (this.#reduced) return;
+		this.#driftY.kick(-200);
+		this.#squash.kick(-2.4);
+	}
+
+	/** A tap anywhere else on the page: Wisp glances at it. */
+	#onPagePress(e: PointerEvent) {
+		this.#activity();
+		const target = e.target as Node | null;
+		if (target && this.#owns(target)) return;
+		if (this.#reduced || this.#hooks.phase() !== "closed") return;
+		this.#look = { x: e.clientX, y: e.clientY };
+		this.#glanceAt = this.#now() + 1.1;
+	}
+
+	#owns(node: Node): boolean {
+		return this.#el.root.contains(node) || !!this.#bubble?.contains(node);
+	}
+
+	/** The pointer or focus arrived on something: remember it if it's worth a look. */
+	#onInterest(target: EventTarget | null) {
+		const el = target instanceof Element ? target.closest(INTEREST_SELECTOR) : null;
+		if (!el || this.#owns(el)) {
+			this.#interest = undefined;
+			return;
+		}
+		if (this.#interest?.el !== el) this.#interest = { el, at: this.#now(), fired: false };
+	}
+
+	/** Rested on the email or a project for a moment: look at it, curious or excited. */
+	#checkInterest(now: number, talking: boolean) {
+		const interest = this.#interest;
+		if (!interest || interest.fired || talking || now - interest.at < 0.6) return;
+		if (now - this.#lastInterest < 15 || !interest.el.isConnected) return;
+		interest.fired = true;
+		this.#lastInterest = now;
+		const r = interest.el.getBoundingClientRect();
+		if (r.bottom < 0 || r.top > window.innerHeight) return;
+		const exciting = interest.el.matches(EXCITING_SELECTOR);
+		this.#feel(exciting ? "excited" : "curious", exciting ? 1.8 : 2.2);
+		this.glint();
+		this.#hooks.onReact?.(exciting ? "excited" : "linger");
+		if (this.#reduced) return;
+		this.#look = { x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 120) };
+		this.#glanceAt = now + 1.8;
+		if (exciting) {
+			this.#driftY.kick(-170);
+			this.#squash.kick(-2);
+		}
+	}
+
+	/** A new section scrolled into the middle: a curious glance at its heading. */
+	#glanceAtSection(section: Element) {
+		const now = this.#now();
+		if (this.#reduced || this.#hooks.phase() !== "closed") return;
+		if (now - this.#lastSectionGlance < 6 || now - this.#mountedAt < 3) return;
+		const heading = section.querySelector("h1, h2, h3");
+		if (!heading) return;
+		const r = heading.getBoundingClientRect();
+		if (r.bottom < 0 || r.top > window.innerHeight || !r.width) return;
+		this.#lastSectionGlance = now;
+		this.#look = { x: r.left + Math.min(r.width / 2, 160), y: r.top + r.height / 2 };
+		this.#glanceAt = now + 1.5;
+		this.#feel("curious", 1.2);
+	}
+
+	/** A mouse resting near Wisp (not on it): it notices, leans in, and wonders. */
+	#checkLinger(now: number, talking: boolean) {
+		const p = this.#pointer;
+		if (!p || this.#pointerType !== "mouse" || this.#hovering || talking) return;
+		const here = this.position;
+		const distance = Math.hypot(p.x - here.x, p.y - here.y);
+		if (distance > this.#size * 2.6) this.#lingerArmed = true;
+		const rest = now - this.#pointerAt;
+		const calm = this.#behaviour.kind === "settle" || this.#behaviour.kind === "meander";
+		if (
+			!this.#lingerArmed ||
+			!calm ||
+			rest < 0.8 ||
+			rest > 5 ||
+			distance < this.#size * 0.4 ||
+			distance > this.#size * 2.1 ||
+			now - this.#lastLinger < 10
+		)
+			return;
+		this.#lingerArmed = false;
+		this.#lastLinger = now;
+		this.#feel("curious", 2.4);
+		this.#hooks.onReact?.("linger");
+		if (this.#reduced) return;
+		this.#look = p;
+		this.#glanceAt = now + 2;
+		this.#driftX.kick(Math.sign(p.x - here.x) * 70);
 	}
 
 	#wake() {
@@ -641,6 +826,7 @@ export class WispLife {
 		}
 		this.#pointer = point;
 		this.#pointerAt = now;
+		this.#pointerType = e.pointerType;
 		this.#activity();
 
 		if (this.#behaviour.kind === "drag") {
@@ -661,6 +847,21 @@ export class WispLife {
 			this.#hooks.onReact?.("startle");
 			this.#driftX.kick((dx / distance) * 260);
 			this.#driftY.kick((dy / distance) * 260);
+		}
+		// Circles drawn round Wisp make it dizzy (and it thinks that's hilarious).
+		if (
+			this.#circle.feed(-dx, -dy, now) &&
+			!this.#reduced &&
+			this.#hooks.phase() === "closed" &&
+			(this.#behaviour.kind === "settle" ||
+				this.#behaviour.kind === "look" ||
+				this.#behaviour.kind === "meander" ||
+				this.#behaviour.kind === "follow")
+		) {
+			this.#behaviour = { kind: "dizzy", until: now + 1.6, giggly: true };
+			this.#spin.target += Math.PI * 2 * (random() < 0.5 ? 1 : -1);
+			this.#wobble.kick(8);
+			this.#hooks.onReact?.("dizzy");
 		}
 	}
 
@@ -762,6 +963,17 @@ export class WispLife {
 		this.#scrollSpeed = mix(this.#scrollSpeed, speed, 0.3);
 		this.#activity();
 		if (this.#scrollSpeed > 20 && this.#scrollSpeed < 1800) this.#readingUntil = now + 5;
+		// A fling: eyes wide for a moment, wheee (silently; the visitor is busy).
+		if (
+			this.#scrollSpeed > 3200 &&
+			now - this.#lastFling > 8 &&
+			!this.#reduced &&
+			this.#hooks.phase() === "closed"
+		) {
+			this.#lastFling = now;
+			this.#feel("excited", 1.1);
+			this.#wobble.kick(5);
+		}
 		if (!this.#reduced && this.#behaviour.kind !== "drag") {
 			// Floats with the page: a few pixels with the content, eased back when it stops.
 			this.#scrollSway.feed(dy, now, window.innerHeight * 1.5);
@@ -809,12 +1021,23 @@ export class WispLife {
 			...(this.#pointer && { pointer: this.#pointer }),
 			...(focus && { focus }),
 			mode,
-			// The dock sits at the top on wide screens and at the bottom on phones.
-			insets:
-				window.innerWidth < 768
-					? { top: 8, right: 4, bottom: 92, left: 4 }
-					: { top: 76, right: 4, bottom: 8, left: 4 },
+			insets: this.#insets(),
 			random,
+		};
+	}
+
+	/** The dock sits at the top on wide screens and at the bottom on phones. */
+	#insets() {
+		return window.innerWidth < 768
+			? { top: 8, right: 4, bottom: 92, left: 4 }
+			: { top: 76, right: 4, bottom: 8, left: 4 };
+	}
+
+	#bounds(): Bounds {
+		return {
+			viewport: { w: window.innerWidth, h: window.innerHeight },
+			insets: this.#insets(),
+			size: this.#size,
 		};
 	}
 
@@ -922,6 +1145,21 @@ export class WispLife {
 				},
 			],
 		];
+		const plays = this.#play.weights({
+			now,
+			sinceMount: now - this.#mountedAt,
+			idle: visitorIdle,
+			reading,
+			energy: this.#energy,
+			bias,
+			roam,
+			playful: this.#options.motion.playful,
+			pointer: this.#pointerState(now),
+			known: this.#known,
+		});
+		for (const [play, weight] of Object.entries(plays) as [Play, number][]) {
+			options.push([weight, () => this.#startPlay(play, now)]);
+		}
 		let pick = random() * options.reduce((sum, [w]) => sum + w, 0);
 		for (const [weight, run] of options) {
 			pick -= weight;
@@ -931,6 +1169,80 @@ export class WispLife {
 			}
 		}
 		this.#behaviour = { kind: "settle", until: now + 6 };
+	}
+
+	/** What a mouse pointer is doing: browsing calmly, resting, or nothing to play with. */
+	#pointerState(now: number): "none" | "resting" | "browsing" {
+		if (!this.#pointer || this.#pointerType !== "mouse") return "none";
+		const age = now - this.#pointerAt;
+		const speed = Math.hypot(this.#pointerV.x, this.#pointerV.y);
+		if (age < 0.6) return speed > 60 && speed < 1400 ? "browsing" : "none";
+		return age < 6 ? "resting" : "none";
+	}
+
+	#startPlay(play: Play, now: number) {
+		this.#play.mark(play, now);
+		switch (play) {
+			case "meander":
+				this.#behaviour = {
+					kind: "meander",
+					anchor: { ...this.#carrot },
+					start: now,
+					until: now + 5 + random() * 5,
+					seed: random() * 100,
+				};
+				break;
+			case "doodle":
+				this.#behaviour = {
+					kind: "doodle",
+					center: { ...this.#carrot },
+					start: now,
+					duration: 2.6,
+					dir: random() < 0.5 ? 1 : -1,
+				};
+				this.#feel("happy", 1.4);
+				break;
+			case "sigh":
+				this.#behaviour = { kind: "sigh", start: now };
+				this.#hooks.onReact?.("sigh");
+				break;
+			case "follow": {
+				// Keep to the side Wisp is already on, so it never crosses the pointer.
+				const side = (this.#pointer?.x ?? 0) > this.position.x ? -1 : 1;
+				this.#behaviour = { kind: "follow", until: now + 3 + random() * 3, side };
+				this.#feel("curious", 1.6);
+				this.glint();
+				break;
+			}
+			case "peek": {
+				const here = this.position;
+				const side = here.x > window.innerWidth / 2 ? "right" : "left";
+				this.#behaviour = {
+					kind: "peek",
+					from: { ...this.#carrot },
+					spot: peekSpot(this.#bounds(), side, here.y),
+					side,
+					start: now,
+					popAt: now + 2.8 + random() * 1.8,
+				};
+				this.#feel("shy", 3.2);
+				this.#squash.kick(-2);
+				break;
+			}
+			case "beckon":
+				this.#behaviour = { kind: "beckon", start: now, hops: 0 };
+				this.#feel("happy", 1.8);
+				this.#look = "visitor";
+				this.#glanceAt = now + 1.8;
+				this.glint();
+				break;
+		}
+	}
+
+	/** A play is over: rest here, and step aside soon if it ended over content. */
+	#endPlay(now: number) {
+		this.#behaviour = { kind: "settle", until: now + exponential(5, 2, 10, random) };
+		this.#recheckAt = now + 0.8;
 	}
 
 	#updateBehaviour(now: number, dt: number) {
@@ -1034,7 +1346,7 @@ export class WispLife {
 				break;
 			}
 			case "dizzy":
-				this.#transientMood = { mood: "surprised", until: now + 0.1 };
+				this.#transientMood = { mood: b.giggly ? "laugh" : "surprised", until: now + 0.1 };
 				if (now > b.until) {
 					if (talking) {
 						this.#stage = { x: this.#x.value, y: this.#y.value };
@@ -1049,6 +1361,107 @@ export class WispLife {
 					}
 				}
 				break;
+			case "meander": {
+				// A lazy float around the perch, easing in and out so it starts and ends at rest.
+				const t = now - b.start;
+				const fade = clamp(Math.min(t, b.until - now) / 1.2, 0, 1);
+				this.#carrot = {
+					x: b.anchor.x + wander(t * 0.2, b.seed) * this.#size * 0.9 * fade,
+					y: b.anchor.y + wander(t * 0.17, b.seed + 7) * this.#size * 0.5 * fade,
+				};
+				if (now > b.until) this.#endPlay(now);
+				break;
+			}
+			case "doodle": {
+				// A small figure-eight, eyes leading the way.
+				const t = clamp((now - b.start) / b.duration, 0, 1);
+				const a = easeInOut(t) * Math.PI * 2 * b.dir;
+				const r = this.#size * 0.32;
+				this.#carrot = {
+					x: b.center.x + Math.sin(a) * r,
+					y: b.center.y + Math.sin(a * 2) * r * 0.4,
+				};
+				this.#look = {
+					x: this.#carrot.x + Math.cos(a) * b.dir * 220,
+					y: this.#carrot.y + Math.cos(a * 2) * 90,
+				};
+				this.#glanceAt = now + 0.3;
+				if (t >= 1) this.#endPlay(now);
+				break;
+			}
+			case "sigh": {
+				// Inhale (taller), then a long slump with a little open mouth.
+				const t = now - b.start;
+				this.#squash.target = t < 0.45 ? 1.12 : t < 1.4 ? 0.92 : 1;
+				this.#transientMood = { mood: "bored", until: now + 0.8 };
+				this.#mouth = Math.max(this.#mouth, t > 0.45 && t < 1.2 ? 0.22 : 0);
+				if (t > 1.8) this.#endPlay(now);
+				break;
+			}
+			case "follow": {
+				const p = this.#pointer;
+				const fresh = now - this.#pointerAt < 0.15;
+				const fast = fresh && Math.hypot(this.#pointerV.x, this.#pointerV.y) > 2200;
+				const spot =
+					p && followSpot(this.#bounds(), p, fresh ? this.#pointerV : { x: 0, y: 0 }, b.side);
+				if (
+					!p ||
+					!spot ||
+					now > b.until ||
+					now - this.#pointerAt > 1.6 ||
+					fast ||
+					this.#hovering ||
+					this.#reading(now)
+				) {
+					// Too quick to keep up with: a startled blink, then back to its own business.
+					if (fast) this.#feel("surprised", 0.6);
+					this.#endPlay(now);
+					break;
+				}
+				this.#carrot = spot;
+				this.#look = p;
+				this.#glanceAt = now + 0.5;
+				break;
+			}
+			case "peek": {
+				const t = now - b.start;
+				const e = easeInOut(clamp(t / 1.1, 0, 1));
+				this.#carrot = { x: mix(b.from.x, b.spot.x, e), y: mix(b.from.y, b.spot.y, e) };
+				this.#look = { x: window.innerWidth / 2, y: b.spot.y };
+				this.#glanceAt = now + 0.5;
+				const p = this.#pointer;
+				const found =
+					t > 1.4 &&
+					!!p &&
+					now - this.#pointerAt < 0.5 &&
+					Math.hypot(p.x - b.spot.x, p.y - b.spot.y) < this.#size * 1.8;
+				if (now > b.popAt || found) {
+					// Peekaboo! Pop back out into the page.
+					this.#feel(found ? "laugh" : "happy", 1.8);
+					this.glint();
+					this.#squash.kick(-3);
+					this.#driftX.kick((b.side === "right" ? -1 : 1) * 260);
+					this.#hooks.onReact?.("peek");
+					this.#flyTo(this.#pickPerch("wander"), 1);
+				}
+				break;
+			}
+			case "beckon": {
+				// Two little hops and a wiggle, facing the visitor: "hey, over here!"
+				const t = now - b.start;
+				if (b.hops === 0 && t > 0.05) {
+					b.hops = 1;
+					this.#driftY.kick(-330);
+					this.#squash.kick(-3);
+				} else if (b.hops === 1 && t > 0.55) {
+					b.hops = 2;
+					this.#driftY.kick(-270);
+					this.#squash.kick(-2.6);
+				}
+				this.#look = "visitor";
+				if (t > 1.5) this.#endPlay(now);
+				break;
+			}
 			case "stage":
 				if (!talking) this.#behaviour = { kind: "settle", until: now + 3 };
 				else if (this.#stage) this.#carrot = this.#stage;
@@ -1118,8 +1531,9 @@ export class WispLife {
 		const phase = this.#hooks.phase();
 		const talking = phase !== "closed";
 		const napping = this.#behaviour.kind === "nap";
+		// Slow drifts (a meander, the breath) look smooth at the idle rate; real motion gets 60.
 		const moving =
-			!this.#x.settled(0.5) || !this.#y.settled(0.5) || this.#behaviour.kind === "flight";
+			Math.hypot(this.#x.velocity, this.#y.velocity) > 30 || this.#behaviour.kind === "flight";
 		const fps = this.#reduced
 			? 20
 			: napping
@@ -1146,15 +1560,20 @@ export class WispLife {
 		this.#energy = approach(this.#energy, energyTarget, idleFor > 35 && !talking ? 0.05 : 0.6, dt);
 		this.#boredom = Math.min(2, this.#boredom + dt * 0.02);
 
+		if (talking) this.#known = true;
+		this.#checkLinger(now, talking);
+		this.#checkInterest(now, talking);
 		this.#updateBehaviour(now, dt);
 
 		// Mood.
 		const sessionMood = this.#hooks.mood();
-		let mood: WispMood =
+		let mood: Face =
 			this.#transientMood && now < this.#transientMood.until
 				? this.#transientMood.mood
 				: sessionMood;
 		if (!talking && mood === "neutral" && this.#hovering) mood = "happy";
+		// Nobody has played for a while: the lids droop and the glow dims, before the nap.
+		if (!talking && mood === "neutral" && boredom(idleFor) > 0.35) mood = "bored";
 		if (this.#behaviour.kind === "nap") mood = "sleepy";
 		const expression = { ...EXPRESSIONS[mood] };
 		if (phase === "listening" || phase === "hearing") {
@@ -1171,6 +1590,7 @@ export class WispLife {
 		}
 
 		// Palette.
+		const tint = mood === "neutral" ? "rest" : (FACE_PALETTE[mood] ?? mood);
 		const paletteKey =
 			this.#behaviour.kind === "nap"
 				? "sleepy"
@@ -1178,12 +1598,10 @@ export class WispLife {
 					  phase === "hearing" ||
 					  phase === "thinking" ||
 					  phase === "speaking"
-					? mood !== "neutral" && phase === "speaking"
-						? mood
+					? tint !== "rest" && phase === "speaking"
+						? tint
 						: phase
-					: mood === "neutral"
-						? "rest"
-						: mood;
+					: tint;
 		const palette = this.#palettes[paletteKey as PaletteKey] ?? this.#palettes.rest;
 		const kc = 1 - Math.exp(-dt * 3);
 		for (let i = 0; i < 3; i++) {
@@ -1234,7 +1652,11 @@ export class WispLife {
 			Math.sin(this.#time * Math.PI * 2 * breathRate) *
 			(this.#behaviour.kind === "nap" ? 0.035 : 0.02) *
 			hover;
-		if (this.#behaviour.kind !== "hop" && this.#behaviour.kind !== "stretch") {
+		if (
+			this.#behaviour.kind !== "hop" &&
+			this.#behaviour.kind !== "stretch" &&
+			this.#behaviour.kind !== "sigh"
+		) {
 			const stretchTarget = 1 + clamp(Math.abs(vy) * 0.00035 - Math.abs(vx) * 0.00012, -0.14, 0.2);
 			this.#squash.target = this.#behaviour.kind === "nap" ? 0.96 : stretchTarget;
 		}
@@ -1246,6 +1668,13 @@ export class WispLife {
 		if (mood === "curious") lean += 0.14 * Math.sin(this.#time * 0.6 + 1);
 		if (this.#behaviour.kind === "nap") lean = 0.18;
 		if (this.#behaviour.kind === "dizzy") lean += Math.sin(this.#time * 11) * 0.25;
+		const b = this.#behaviour;
+		// Peeking round the edge leans in towards the page; a beckon wiggles.
+		if (b.kind === "peek" && now - b.start > 0.8) lean = b.side === "right" ? 0.24 : -0.24;
+		if (b.kind === "beckon") {
+			const t = now - b.start;
+			lean += Math.sin(t * 15) * 0.22 * Math.max(0, 1 - t / 1.5);
+		}
 		this.#tilt.target = lean * hover;
 		this.#tilt.step(dt);
 		this.#spin.step(dt);

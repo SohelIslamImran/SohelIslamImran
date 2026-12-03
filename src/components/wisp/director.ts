@@ -406,14 +406,14 @@ export class WispDirector {
 		if (!actions.length) return;
 		this.#nudge?.();
 		const generation = this.#generation;
-		this.#queue = this.#queue
-			.then(async () => {
-				for (const action of actions) {
-					if (generation !== this.#generation) return;
-					await this.#perform(action, generation);
-				}
-			})
-			.catch(() => {});
+		// One after another: each action waits for the one before (a page to open, a loop to end).
+		for (const action of actions) {
+			this.#queue = this.#queue
+				.then(() =>
+					generation === this.#generation ? this.#perform(action, generation) : undefined,
+				)
+				.catch(() => {});
+		}
 	}
 
 	/** The visitor moved on: drop queued actions and dim the spotlight. */
