@@ -24,6 +24,8 @@ deployed on Cloudflare Workers.
   and [animation](docs/AGENT-GUIDE.md#animation) before changing UI or motion.
 - [Performance and caching](docs/AGENT-GUIDE.md#performance-and-caching) before
   changing routes, loading, offline behavior, asset budgets, or React Doctor.
+- [Lighthouse guide](docs/DEVELOPMENT.md#lighthouse) for running mobile and
+  desktop audits against a local production build.
 - [CI reliability](docs/AGENT-GUIDE.md#ci-reliability) before changing tests or
   workflows. See [Development](docs/DEVELOPMENT.md) for commands and architecture.
 
