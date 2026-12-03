@@ -99,3 +99,74 @@ export function clamp(value: number, min: number, max: number): number {
 export function mix(a: number, b: number, t: number): number {
 	return a + (b - a) * t;
 }
+
+/**
+ * How Wisp floats while the page scrolls: carried a few pixels with the
+ * content, the way a bubble in water drifts with the current, then eased back
+ * when the page stops.
+ *
+ * It follows the scroll's smoothed velocity, not each event, through a
+ * critically damped spring, so it never jerks, bounces, or overshoots back
+ * past its rest (the old per-event kick did, and felt like being pulled down).
+ * The offset saturates softly at `max` pixels.
+ */
+export class ScrollSway {
+	/** Smoothed page velocity in px/s; positive while scrolling down. */
+	#velocity = 0;
+	#lastAt = Number.NEGATIVE_INFINITY;
+	#spring: Spring;
+
+	constructor(
+		readonly gain = 0.006,
+		readonly max = 14,
+		stiffness = 40,
+	) {
+		this.#spring = new Spring(0, stiffness, 2 * Math.sqrt(stiffness));
+	}
+
+	get value(): number {
+		return this.#spring.value;
+	}
+
+	/**
+	 * One scroll event: the page moved `dy` pixels at time `now` (seconds).
+	 * A jump larger than `jumpAt` (a route change, an anchor, a restored
+	 * position) is a teleport, not motion, and is ignored.
+	 */
+	feed(dy: number, now: number, jumpAt = Number.POSITIVE_INFINITY) {
+		const dt = clamp(now - this.#lastAt, 1 / 240, 0.1);
+		this.#lastAt = now;
+		if (Math.abs(dy) > jumpAt) return;
+		this.#velocity = mix(this.#velocity, dy / dt, 0.35);
+	}
+
+	step(dt: number, now: number): number {
+		// Wheel and touch events stop arriving when the page stops: let go.
+		if (now - this.#lastAt > 0.08) this.#velocity *= Math.exp(-dt * 7);
+		this.#spring.target = this.max * Math.tanh((-this.#velocity * this.gain) / this.max);
+		return this.#spring.step(dt);
+	}
+
+	reset() {
+		this.#velocity = 0;
+		this.#spring.value = 0;
+		this.#spring.velocity = 0;
+		this.#spring.target = 0;
+	}
+}
+
+/** Ease in and out (cubic): starts and lands gently, like a hand moving a page. */
+export function easeInOut(t: number): number {
+	const x = clamp(t, 0, 1);
+	return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
+}
+
+/**
+ * How long Wisp's own page scroll takes, in ms: longer for longer trips, but
+ * by the logarithm of the distance, so a far section doesn't feel like a
+ * slow drag and a short hop isn't a jolt.
+ */
+export function glideDuration(distance: number, viewport: number): number {
+	const screens = Math.abs(distance) / Math.max(1, viewport);
+	return Math.round(clamp(380 + 260 * Math.log2(1 + screens), 380, 1100));
+}

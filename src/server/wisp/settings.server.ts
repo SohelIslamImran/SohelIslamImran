@@ -41,9 +41,12 @@ export async function handleWispConfig(
 			},
 		);
 	} catch {
-		// Content unreadable: Wisp still appears with its defaults (and the turn API decides the rest).
-		return Response.json(DEFAULT_WISP_CLIENT_SETTINGS, {
-			headers: { "Cache-Control": "no-store" },
-		});
+		// Content unreadable: stay hidden, so an owner's "off" holds even then.
+		return Response.json(
+			{ ...DEFAULT_WISP_CLIENT_SETTINGS, enabled: false },
+			{
+				headers: { "Cache-Control": "no-store" },
+			},
+		);
 	}
 }

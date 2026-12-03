@@ -69,7 +69,9 @@ Signature gestures:
 - the **glint**, a spark crossing its rim when it has an idea or is pleased;
 - a happy squint (^ ^) when petted;
 - a yawn and slow lid droop when ignored, then a nap;
-- jostling like a buoy when the page scrolls fast;
+- floating with the page as it scrolls: carried a few pixels (at most 14)
+  with the content, like a bubble in a current, and eased back without a
+  bounce when the page stops;
 - a startle when a mouse pointer rushes at it (never a finger: a touch
   "arrives" in one jump and would push Wisp out from under the tap);
 - a loop around whatever it is showing, with a sparkle trail.
@@ -112,28 +114,24 @@ There are no menus. Wisp itself is the only control.
 
 ## Voice
 
-- **Creature voice (default):** Wisp's own voice, synthesised in the page
-  (`babble.ts` plans it, `creature-voice.ts` sings it). Every sentence becomes
-  tiny sung syllables that follow the words without saying them: one to three
-  per word, coloured by the word's vowels, the same note for the same word (so
-  it sounds like a language), statements drifting down, questions rising,
-  exclamations bouncing, commas taking a breath, pitch following the mood. The
-  caption carries the meaning and stays up long enough to read. Two timbres:
-  **little robot** (bright sawtooth with an FM sparkle, the default) and **soft
-  creature** (rounder, cooing, a touch of vibrato). Free, instant, identical in
-  every browser, and still talking on a day without AI.
-- **Studio voice (opt-in):** real words in Aura-2 "luna", played 1.12× faster
-  so pitch and formants rise together, like a smaller vocal tract. Off by
-  default; when on, it speaks while its daily share lasts and the free voice
-  takes over after. The CMS can choose another Aura-2 voice and a pitch from
-  1.0 to 1.25.
-- **Browser voice (option):** the browser's speech synthesis as the free voice
-  instead of the creature. Real words, but it sounds different on every device
-  and can't be shaped (it never passes through Web Audio).
-- **Captions** always, paced by reading time when sound is off.
+Wisp speaks in real, understandable words. A voice that says no words
+(babble) and robot effects (ring modulation, combs, beeps) were tried and
+rejected: visitors hear sound effects, not a sentence.
 
-Keep the creature voice a creature: no recognisable words, no samples of any
-real character or product, and the same small, rounded palette as the sounds.
+- **Studio voice:** Aura-2 "luna" (the CMS can choose another Aura-2 voice),
+  shaped in the browser by `voice-chain.ts`. Two characters, both from the same
+  real words:
+  - **Tiny creature (default):** played at the CMS pitch plus 0.12× (1.24× by
+    default), less chest, more presence, and a soft chorus, so it sounds like a
+    small creature that still speaks clearly.
+  - **Natural:** played at the CMS pitch (1.12× by default) so pitch and
+    formants rise together, like a smaller vocal tract.
+    Playback never exceeds 1.3×. It speaks while its daily share lasts.
+- **When the studio voice can't speak** (share spent, studio voice off, or one
+  sentence's audio fails), the CMS chooses: the **browser voice** (default;
+  real words, but it differs by device and can't be shaped) or **captions
+  only** (silent).
+- **Captions** always, paced by reading time when sound is off.
 
 ## Sound design
 

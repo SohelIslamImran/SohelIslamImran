@@ -19,7 +19,7 @@ status (today's site-wide AI allowance is spent), not a setting.
 | ---------------------------- | ------------------- | ------- | --------------- | --------------------------------------------------------------------------------------------------- |
 | `wisp.enabled`               | Show Wisp           | on      | Browser, Worker | Off: Wisp does not load, and the turn API answers 403.                                              |
 | `wisp.features.voiceInput`   | Voice conversation  | on      | Browser, Worker | Off: no microphone; visitors type. Spoken turns get 400.                                            |
-| `wisp.features.studioVoice`  | Studio voice        | off     | Worker          | On: real words in the Aura voice while its share lasts. Off: only the free voice (studio budget 0). |
+| `wisp.features.studioVoice`  | Studio voice        | on      | Worker          | On: real words in the Aura voice while its share lasts. Off: only the free voice (studio budget 0). |
 | `wisp.features.actions`      | Page actions        | on      | Worker          | Off: no opening pages or lighting up parts of them.                                                 |
 | `wisp.features.themeControl` | Theme control       | on      | Worker          | Off: no theme or accent switching.                                                                  |
 | `wisp.hiddenOn`              | Hide on these pages | none    | Browser         | Path prefixes (up to 20). `/resume` hides `/resume` and `/resume/…`.                                |
@@ -37,17 +37,17 @@ status (today's site-wide AI allowance is spent), not a setting.
 
 ### Voice, look, and motion
 
-| Path                       | Label          | Default  | Who reads it | Effect                                                                               |
-| -------------------------- | -------------- | -------- | ------------ | ------------------------------------------------------------------------------------ |
-| `wisp.voice.style`         | Free voice     | creature | Browser      | `creature` (Wisp's synthesised voice) or `browser` (the device's speech synthesis).  |
-| `wisp.voice.creature`      | Creature sound | robot    | Browser      | `robot` (bright, sparkly) or `soft` (round, cooing). **Hear Wisp talk** previews it. |
-| `wisp.voice.speaker`       | Speaker        | luna     | Worker       | One of the Aura-2 voices in `WISP_SPEAKERS`.                                         |
-| `wisp.voice.pitch`         | Pitch          | 1.12     | Browser      | Studio-voice playback rate, 1.0–1.25.                                                |
-| `wisp.appearance.color`    | Color          | accent   | Browser      | Follow the visitor's site accent, or a fixed accent.                                 |
-| `wisp.appearance.size`     | Size           | medium   | Browser      | small 84% / medium / large 116%.                                                     |
-| `wisp.motion.energy`       | Energy         | lively   | Browser      | calm / lively / bouncy: how often it hops and spins and how far it drifts.           |
-| `wisp.motion.roam`         | Roam the page  | on       | Browser      | Off: stays in its corner, no reading perches.                                        |
-| `wisp.motion.celebrations` | Celebrations   | on       | Browser      | Off: no sparkles, confetti, or trails.                                               |
+| Path                       | Label                             | Default  | Who reads it | Effect                                                                                                                                                                      |
+| -------------------------- | --------------------------------- | -------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wisp.voice.character`     | Character                         | creature | Browser      | `creature` (tiny creature: the studio voice a little higher, less body, a soft chorus) or `natural` (the studio voice at the chosen pitch). **Hear Wisp talk** previews it. |
+| `wisp.voice.fallback`      | When the studio voice can't speak | browser  | Browser      | `browser` (the device's speech synthesis) or `captions` (silent; captions only).                                                                                            |
+| `wisp.voice.speaker`       | Speaker                           | luna     | Worker       | One of the Aura-2 voices in `WISP_SPEAKERS`.                                                                                                                                |
+| `wisp.voice.pitch`         | Pitch                             | 1.12     | Browser      | Studio-voice playback rate, 1.0–1.25.                                                                                                                                       |
+| `wisp.appearance.color`    | Color                             | accent   | Browser      | Follow the visitor's site accent, or a fixed accent.                                                                                                                        |
+| `wisp.appearance.size`     | Size                              | medium   | Browser      | small 84% / medium / large 116%.                                                                                                                                            |
+| `wisp.motion.energy`       | Energy                            | lively   | Browser      | calm / lively / bouncy: how often it hops and spins and how far it drifts.                                                                                                  |
+| `wisp.motion.roam`         | Roam the page                     | on       | Browser      | Off: stays in its corner, no reading perches.                                                                                                                               |
+| `wisp.motion.celebrations` | Celebrations                      | on       | Browser      | Off: no sparkles, confetti, or trails.                                                                                                                                      |
 
 ### Sounds
 

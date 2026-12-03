@@ -19,7 +19,6 @@ src/lib/wisp/            pure, tested logic shared by client and server
   spatial.ts             perch scoring
   motion.ts              springs, noise, blink/saccade scheduling
   persona.ts             authored lines: intro, offers, listening, moments
-  babble.ts              the creature voice's plan: syllables, vowel formants, prosody
 src/components/wisp/     browser only, lazy-loaded after the page is idle
   Wisp.tsx               idle-time loader: fetches /api/wisp/config, honours enabled/hiddenOn
   WispCompanion.tsx      composition: tap behaviour, intro, offers, context, hide tab
@@ -28,8 +27,8 @@ src/components/wisp/     browser only, lazy-loaded after the page is idle
   turnstile.ts           lazy Turnstile loader (invisible widget)
   audio.ts               one AudioContext: mic worklet capture, studio PCM scheduler
   sounds.ts              the synthesised sound palette
-  creature-voice.ts      the creature voice: synthesised syllables (default free voice)
-  device-voice.ts        FreeVoice interface; the browser's speech synthesis (optional free voice)
+  voice-chain.ts         studio-voice shaping (creature / natural), shared with the CMS preview
+  device-voice.ts        the browser's speech synthesis (default fallback voice)
   director.ts            actions: navigate, spotlight + orbit, theme/accent, confetti
   life.ts                life engine: physics, drives, gaze, expressions, reactions
   renderer.ts            WebGL2 liquid-glass shader (CSS fallback)
@@ -55,8 +54,17 @@ src/components/cms/sections/wisp-editor.tsx   the CMS "Wisp" section
 (`requestIdleCallback`, 3 s timeout) it fetches `/api/wisp/config`. Only if
 Wisp is enabled and the current path is not hidden does it import the
 `WispCompanion` chunk (about 80 kB, 29 kB gzipped, plus 10 kB of CSS). A
-disabled or hidden Wisp costs one small cached request and nothing else. Wisp
-never loads on the CMS host.
+disabled or hidden Wisp costs one small cached request and nothing else. If
+the settings can't be read (the request fails, or the Worker can't read the
+published content), Wisp stays hidden, so the owner's off switch always holds.
+Wisp never loads on the CMS host.
+
+The loader waits for the `load` event plus 1.2 s before asking for idle time,
+and the only Wisp code in the entry bundle is that loader (about 1 kB); the
+settings reader ships with the content validator anyway. Page scrolls Wisp
+starts (to show something) are its own eased glide, scaled by distance
+(0.38–1.1 s), and stop the moment the visitor wheels, touches, taps, or presses
+a key.
 
 ## Settings flow
 
@@ -185,9 +193,8 @@ microphone Wisp can't use. When the Worker can't be reached at all
 **What a day buys.** The prompt is about 6,000 tokens, so a turn costs about 60
 neurons (75 charged up front). Whisper adds about 0.8 a second of speech. A
 studio-voiced reply of 150 characters adds about 410. With the defaults (studio
-voice off, the creature voice speaking) that is roughly 150 conversational
-turns a day; with the studio voice on and its default 3,500 share, about 95,
-the first eight with the studio voice. The CMS shows this estimate live under Daily limits. Everything else
+voice on, 3,500 share) that is about 95 conversational turns a day, the first
+eight with the studio voice; with the studio voice off, about 150. The CMS shows this estimate live under Daily limits. Everything else
 stays well inside Free: two D1 rows read and four written per turn, and two
 Worker requests per turn plus one bot check per half hour.
 

@@ -1,5 +1,7 @@
 import { SPEECH_SAMPLE_RATE, type WispMood } from "../../lib/wisp/protocol";
+import type { WispVoiceCharacter } from "../../lib/wisp/settings";
 import { WispSounds, type SoundKind } from "./sounds";
+import { VoiceChain } from "./voice-chain";
 
 /**
  * Wisp's sound: one AudioContext, created inside the visitor's gesture, that
@@ -7,9 +9,9 @@ import { WispSounds, type SoundKind } from "./sounds";
  *
  * Speech arrives as raw 24 kHz PCM chunks while it is still being generated.
  * Each chunk is scheduled back to back on the audio clock, so playback starts
- * on the first chunk with no decoding wait. Voice chain: playbackRate 1.12
- * (pitch and formants rise together, like a smaller vocal tract) → low-shelf
- * cut (less body) → presence lift → gentle compression → analyser (mouth and
+ * on the first chunk with no decoding wait. Voice: playbackRate (pitch and
+ * formants rise together, like a smaller vocal tract) → the character's
+ * shaping (`voice-chain.ts`: natural or tiny creature) → analyser (mouth and
  * aurora react to the real output level).
  */
 
@@ -42,8 +44,7 @@ export class WispAudio {
 	readonly ctx: AudioContext;
 	#voiceIn: GainNode;
 	readonly sounds: WispSounds;
-	/** Where other voices (the creature voice) join the output, before the analyser. */
-	readonly output: GainNode;
+	#voice: VoiceChain;
 	/** Studio-voice playback rate: pitch and formants rise together, like a smaller vocal tract. */
 	voiceRate = VOICE_RATE;
 	#analyser: AnalyserNode;
@@ -77,29 +78,13 @@ export class WispAudio {
 		const ctx = this.ctx;
 
 		const master = ctx.createGain();
-		this.output = master;
 		this.#analyser = ctx.createAnalyser();
 		this.#analyser.fftSize = 512;
 		this.#samples = new Float32Array(this.#analyser.fftSize);
 		master.connect(this.#analyser).connect(ctx.destination);
 
-		const low = new BiquadFilterNode(ctx, { type: "lowshelf", frequency: 260, gain: -4 });
-		const presence = new BiquadFilterNode(ctx, {
-			type: "peaking",
-			frequency: 3400,
-			Q: 0.9,
-			gain: 2.5,
-		});
-		const air = new BiquadFilterNode(ctx, { type: "highshelf", frequency: 7500, gain: 2 });
-		const glue = new DynamicsCompressorNode(ctx, {
-			threshold: -20,
-			knee: 12,
-			ratio: 2.5,
-			attack: 0.004,
-			release: 0.18,
-		});
-		this.#voiceIn = ctx.createGain();
-		this.#voiceIn.connect(low).connect(presence).connect(air).connect(glue).connect(master);
+		this.#voice = new VoiceChain(ctx, master, "natural");
+		this.#voiceIn = this.#voice.input;
 
 		this.sounds = new WispSounds(ctx, master);
 		void ctx.resume().catch(() => {});
@@ -108,6 +93,12 @@ export class WispAudio {
 		// "playback" audio session, so Web Audio is heard even with the ring switch off.
 		const unlock = new Audio("/wisp-silence.mp3");
 		void unlock.play().catch(() => {});
+	}
+
+	/** The studio voice's character and playback rate (from the CMS). */
+	setVoice(character: WispVoiceCharacter, rate: number) {
+		this.#voice.setCharacter(character);
+		this.voiceRate = rate;
 	}
 
 	resume(): Promise<void> {

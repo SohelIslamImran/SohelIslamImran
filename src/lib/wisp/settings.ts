@@ -38,16 +38,19 @@ export const WISP_SPEAKERS = [
 export type WispSpeaker = (typeof WISP_SPEAKERS)[number];
 
 /**
- * The free voice, used whenever the studio voice is off or spent: Wisp's own
- * creature voice (synthesised syllables, captions carry the words) or the
- * browser's speech synthesis (real words, but it differs by device).
+ * How the studio voice sounds. Both keep Aura's real words: `natural` is the
+ * voice slightly raised; `creature` is higher and smaller, with a soft chorus.
  */
-export const WISP_VOICE_STYLES = ["creature", "browser"] as const;
-export type WispVoiceStyle = (typeof WISP_VOICE_STYLES)[number];
+export const WISP_VOICE_CHARACTERS = ["creature", "natural"] as const;
+export type WispVoiceCharacter = (typeof WISP_VOICE_CHARACTERS)[number];
 
-/** How the creature voice sounds: a bright little robot, or a soft cooing creature. */
-export const WISP_CREATURE_TIMBRES = ["robot", "soft"] as const;
-export type WispCreatureTimbre = (typeof WISP_CREATURE_TIMBRES)[number];
+/**
+ * What speaks once the studio voice is off or its daily share is spent: the
+ * browser's own speech synthesis (real words, but it differs by device), or
+ * nobody (captions only).
+ */
+export const WISP_VOICE_FALLBACKS = ["browser", "captions"] as const;
+export type WispVoiceFallback = (typeof WISP_VOICE_FALLBACKS)[number];
 
 /**
  * The site's accents (same ids as `ACCENTS` in protocol.ts and the accent
@@ -83,7 +86,7 @@ export interface WispSettings {
 	features: {
 		/** Hands-free microphone conversation. Off: visitors type. */
 		voiceInput: boolean;
-		/** Aura-2 studio voice (real words). Off: the free voice only (`voice.style`). */
+		/** Aura-2 studio voice (real words). Off: the fallback only (`voice.fallback`). */
 		studioVoice: boolean;
 		/** Opening pages and lighting up parts of them. */
 		actions: boolean;
@@ -108,10 +111,10 @@ export interface WispSettings {
 		avoid: string[];
 	};
 	voice: {
-		/** The free voice: creature syllables, or the browser's speech synthesis. */
-		style: WispVoiceStyle;
-		/** The creature voice's timbre. */
-		creature: WispCreatureTimbre;
+		/** How the studio voice sounds. */
+		character: WispVoiceCharacter;
+		/** What speaks when the studio voice can't. */
+		fallback: WispVoiceFallback;
 		speaker: WispSpeaker;
 		/** Playback rate of the studio voice; above 1 sounds smaller and brighter. */
 		pitch: number;
@@ -161,7 +164,7 @@ export interface WispClientSettings {
 	enabled: boolean;
 	features: Pick<WispSettings["features"], "voiceInput">;
 	hiddenOn: string[];
-	voice: Pick<WispSettings["voice"], "pitch" | "style" | "creature">;
+	voice: Pick<WispSettings["voice"], "pitch" | "character" | "fallback">;
 	appearance: WispSettings["appearance"];
 	motion: WispSettings["motion"];
 	sounds: WispSettings["sounds"];
@@ -202,12 +205,11 @@ export const WISP_TEXT_LIMITS = {
 
 export const DEFAULT_WISP_SETTINGS: WispSettings = {
 	enabled: true,
-	// The creature voice is Wisp's voice; the studio voice (words) is opt-in in the CMS.
-	features: { voiceInput: true, studioVoice: false, actions: true, themeControl: true },
+	features: { voiceInput: true, studioVoice: true, actions: true, themeControl: true },
 	hiddenOn: [],
 	personality: { tone: "playful", replyLength: "balanced", guidance: "" },
 	knowledge: { facts: [], answers: [], avoid: [] },
-	voice: { style: "creature", creature: "robot", speaker: "luna", pitch: 1.12 },
+	voice: { character: "creature", fallback: "browser", speaker: "luna", pitch: 1.12 },
 	appearance: { color: "accent", size: "medium" },
 	motion: { energy: "lively", roam: true, celebrations: true },
 	sounds: { enabled: true, volume: 45, hover: true, petting: true },
@@ -432,12 +434,18 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 			avoid: texts(knowledge.avoid, L.avoids, L.avoid, "wisp.knowledge.avoid", issues),
 		},
 		voice: {
-			style: choice(voice.style, WISP_VOICE_STYLES, d.voice.style, "wisp.voice.style", issues),
-			creature: choice(
-				voice.creature,
-				WISP_CREATURE_TIMBRES,
-				d.voice.creature,
-				"wisp.voice.creature",
+			character: choice(
+				voice.character,
+				WISP_VOICE_CHARACTERS,
+				d.voice.character,
+				"wisp.voice.character",
+				issues,
+			),
+			fallback: choice(
+				voice.fallback,
+				WISP_VOICE_FALLBACKS,
+				d.voice.fallback,
+				"wisp.voice.fallback",
 				issues,
 			),
 			speaker: choice(voice.speaker, WISP_SPEAKERS, d.voice.speaker, "wisp.voice.speaker", issues),
@@ -529,8 +537,8 @@ export function clientWispSettings(settings: WispSettings): WispClientSettings {
 		hiddenOn: settings.hiddenOn,
 		voice: {
 			pitch: settings.voice.pitch,
-			style: settings.voice.style,
-			creature: settings.voice.creature,
+			character: settings.voice.character,
+			fallback: settings.voice.fallback,
 		},
 		appearance: settings.appearance,
 		motion: settings.motion,

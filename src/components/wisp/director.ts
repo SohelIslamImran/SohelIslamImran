@@ -1,4 +1,5 @@
 import { applyAccent, applyThemeMode } from "../AccentSwitcher";
+import { easeInOut, glideDuration } from "../../lib/wisp/motion";
 import type { WispAction } from "../../lib/wisp/protocol";
 import type { WispLife } from "./life";
 
@@ -45,35 +46,78 @@ async function waitForTarget(target: string, timeoutMs: number): Promise<HTMLEle
 	}
 }
 
+function scrollPadding(side: "top" | "bottom"): number {
+	const style = getComputedStyle(document.documentElement);
+	const value = side === "top" ? style.scrollPaddingTop : style.scrollPaddingBottom;
+	return Number.parseFloat(value) || 0;
+}
+
+/** Inputs that mean the visitor is taking the page back. */
+const TAKEOVER_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+
+/**
+ * Glides the page to `top` with an eased, distance-scaled curve and resolves
+ * when it lands, or at once if the visitor scrolls, taps, or presses a key:
+ * Wisp never fights the visitor for the page.
+ */
+function glideTo(top: number): Promise<void> {
+	const start = window.scrollY;
+	const distance = top - start;
+	if (Math.abs(distance) < 2) return Promise.resolve();
+	const duration = glideDuration(distance, window.innerHeight);
+	return new Promise<void>((resolve) => {
+		let raf = 0;
+		let done = false;
+		// Progress advances by frame, at most 50 ms per frame: a stalled frame
+		// slows the glide down instead of turning its landing into a jump.
+		let elapsed = 0;
+		let last = performance.now();
+		const finish = () => {
+			if (done) return;
+			done = true;
+			cancelAnimationFrame(raf);
+			for (const type of TAKEOVER_EVENTS) window.removeEventListener(type, finish);
+			document.removeEventListener("visibilitychange", finish);
+			resolve();
+		};
+		const tick = (now: number) => {
+			if (done) return;
+			elapsed += Math.min(50, Math.max(0, now - last));
+			last = now;
+			const t = Math.min(1, elapsed / duration);
+			// "instant": the root's CSS smooth scrolling would otherwise lag every step.
+			window.scrollTo({ top: start + distance * easeInOut(t), behavior: "instant" });
+			if (t < 1) raf = requestAnimationFrame(tick);
+			else finish();
+		};
+		for (const type of TAKEOVER_EVENTS) window.addEventListener(type, finish, { passive: true });
+		document.addEventListener("visibilitychange", finish);
+		raf = requestAnimationFrame(tick);
+	});
+}
+
 /** Scrolls an element into a comfortable view and resolves once the page has settled. */
 async function bringIntoView(element: HTMLElement) {
 	const rect = element.getBoundingClientRect();
 	const vh = window.innerHeight;
+	const padTop = scrollPadding("top");
+	const padBottom = scrollPadding("bottom");
 	const tall = rect.height > vh * 0.7;
 	const comfortable = tall
-		? rect.top >= 40 && rect.top < vh * 0.35
-		: rect.top >= 60 && rect.bottom <= vh - 60;
+		? rect.top >= Math.max(40, padTop) && rect.top < vh * 0.35
+		: rect.top >= Math.max(60, padTop) && rect.bottom <= vh - Math.max(60, padBottom);
 	if (comfortable) return;
-	const reduced = reducedMotion();
-	element.scrollIntoView({
-		behavior: reduced ? "auto" : "smooth",
-		block: tall ? "start" : "center",
-	});
-	if (reduced) {
+	// Tall: its top just under the header. Otherwise centred in the visible band.
+	const band = vh - padTop - padBottom;
+	const offset = tall ? padTop + 24 : padTop + (band - rect.height) / 2;
+	const max = Math.max(0, document.documentElement.scrollHeight - vh);
+	const top = Math.min(max, Math.max(0, window.scrollY + rect.top - offset));
+	if (reducedMotion()) {
+		window.scrollTo({ top, behavior: "instant" });
 		await frame();
 		return;
 	}
-	await new Promise<void>((resolve) => {
-		let done = false;
-		const finish = () => {
-			if (done) return;
-			done = true;
-			window.removeEventListener("scrollend", finish);
-			resolve();
-		};
-		window.addEventListener("scrollend", finish, { once: true });
-		setTimeout(finish, 900);
-	});
+	await glideTo(top);
 }
 
 function accentColor(): string {

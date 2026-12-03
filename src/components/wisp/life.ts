@@ -1,4 +1,5 @@
 import {
+	ScrollSway,
 	Spring,
 	approach,
 	blinkLid,
@@ -195,6 +196,7 @@ export class WispLife {
 	#driftX = new Spring(0, 70, 9);
 	#driftY = new Spring(0, 70, 9);
 	#squash = new Spring(1, 260, 11);
+	#scrollSway = new ScrollSway();
 	#tilt = new Spring(0, 90, 10);
 	#spin = new Spring(0, 40, 9);
 	#gazeX = new Spring(0, 900, 48);
@@ -320,7 +322,10 @@ export class WispLife {
 
 	/** Centre of Wisp's body in viewport pixels. */
 	get position(): Point {
-		return { x: this.#x.value + this.#driftX.value, y: this.#y.value + this.#driftY.value };
+		return {
+			x: this.#x.value + this.#driftX.value,
+			y: this.#y.value + this.#driftY.value + this.#scrollSway.value,
+		};
 	}
 
 	get section() {
@@ -523,7 +528,10 @@ export class WispLife {
 		const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 		const onMotion = () => {
 			this.#reduced = motion.matches;
-			if (this.#reduced) this.#placeStill();
+			if (this.#reduced) {
+				this.#scrollSway.reset();
+				this.#placeStill();
+			}
 		};
 		this.#reduced = motion.matches;
 		motion.addEventListener("change", onMotion);
@@ -755,9 +763,8 @@ export class WispLife {
 		this.#activity();
 		if (this.#scrollSpeed > 20 && this.#scrollSpeed < 1800) this.#readingUntil = now + 5;
 		if (!this.#reduced && this.#behaviour.kind !== "drag") {
-			// Buoyed by the page: carried a little with the content, then springs back.
-			this.#driftY.kick(clamp(-dy * 5, -900, 900));
-			this.#squash.kick(clamp(Math.abs(dy) * 0.05, 0, 2.5));
+			// Floats with the page: a few pixels with the content, eased back when it stops.
+			this.#scrollSway.feed(dy, now, window.innerHeight * 1.5);
 		}
 		this.#recheckAt = now + 0.45;
 	}
@@ -1217,6 +1224,7 @@ export class WispLife {
 		this.#driftY.step(dt);
 		this.#driftX.value = clamp(this.#driftX.value, -70, 70);
 		this.#driftY.value = clamp(this.#driftY.value, -70, 70);
+		this.#scrollSway.step(dt, now);
 
 		const vx = this.#x.velocity + this.#driftX.velocity;
 		const vy = this.#y.velocity + this.#driftY.velocity;

@@ -20,8 +20,8 @@ import {
 	micSupported,
 	type ChirpKind,
 } from "./audio";
-import { CreatureVoice } from "./creature-voice";
-import { DeviceVoice, deviceVoiceSupported, type FreeVoice } from "./device-voice";
+import { DeviceVoice, deviceVoiceSupported } from "./device-voice";
+import { voiceRateFor } from "./voice-chain";
 import { TurnClient, type TurnBody, type TurnOutcome } from "./link";
 
 /**
@@ -132,8 +132,8 @@ export class WispSession {
 	#listeners = new Set<() => void>();
 	#snapshot: WispSnapshot;
 	#audio: WispAudio | undefined;
-	/** The free voice: the creature voice, or the browser's own (CMS `voice.style`). */
-	#device: FreeVoice | undefined;
+	/** The browser's own voice, for when the studio voice can't speak (CMS `voice.fallback`). */
+	#device: DeviceVoice | undefined;
 	#client = new TurnClient();
 	#vad = new VoiceActivityDetector();
 	#reply: Reply | undefined;
@@ -192,14 +192,14 @@ export class WispSession {
 		// Today's allowance was already spent when the page loaded: start on typing and notes.
 		if (settings.resting && !this.#offline) this.#offline = "budget";
 		this.#applySound();
-		if (this.#snapshot.voiceOn) this.#ensureFreeVoice();
 		if (!settings.features.voiceInput) this.#set({ canUseMic: false });
 	}
 
 	#applySound() {
 		if (!this.#audio) return;
 		this.#audio.sounds.setVolume(this.#settings.sounds.enabled ? this.#settings.sounds.volume : 0);
-		this.#audio.voiceRate = this.#settings.voice.pitch;
+		const { character, pitch } = this.#settings.voice;
+		this.#audio.setVoice(character, voiceRateFor(character, pitch));
 	}
 
 	setMicPermission(state: PermissionState) {
@@ -375,7 +375,10 @@ export class WispSession {
 				this.#applySound();
 			}
 		}
-		this.#ensureFreeVoice();
+		if (!this.#device && deviceVoiceSupported()) {
+			this.#device = new DeviceVoice();
+			this.#device.prime();
+		}
 		const first = !this.#snapshot.voiceOn;
 		if (first) this.#set({ voiceOn: true });
 		// The tap that turns sound on is answered with a hello: Wisp heard the visitor arrive.
@@ -383,28 +386,6 @@ export class WispSession {
 			?.resume()
 			.then(() => first && this.chirp("hello"))
 			.catch(() => {});
-	}
-
-	/** Creates (or swaps to) the free voice the CMS chose. Runs inside a tap the first time. */
-	#ensureFreeVoice() {
-		const wantCreature = this.#settings.voice.style === "creature" && !!this.#audio;
-		const timbre = this.#settings.voice.creature;
-		if (this.#device) {
-			const current = this.#device;
-			const same = wantCreature
-				? current instanceof CreatureVoice && current.timbre === timbre
-				: !(current instanceof CreatureVoice);
-			if (same) return;
-			current.stop();
-			this.#device = undefined;
-		}
-		if (wantCreature) {
-			this.#device = new CreatureVoice(this.#audio!.ctx, this.#audio!.output, timbre);
-		} else if (deviceVoiceSupported()) {
-			const browser = new DeviceVoice();
-			browser.prime();
-			this.#device = browser;
-		}
 	}
 
 	#createAudio(): WispAudio {
@@ -480,7 +461,7 @@ export class WispSession {
 			const playbackDb = this.#audio?.speaking
 				? this.#audio.levelDb()
 				: this.#device?.speaking
-					? (this.#device.levelDb?.() ?? DEVICE_VOICE_DB)
+					? DEVICE_VOICE_DB
 					: -120;
 			if (this.#vad.process(frame, playbackDb, true)?.type === "barge-in") {
 				// The visitor is talking over Wisp: stop at once and let them be heard,
@@ -677,15 +658,20 @@ export class WispSession {
 
 	#modeFor(voice: WispVoice): SentenceMode {
 		if (voice === "studio" && this.#audio) return "studio";
-		if (voice !== "none" && this.#device && this.#snapshot.voiceOn) return "device";
+		if (voice !== "none" && this.#canUseDeviceVoice()) return "device";
 		return "caption";
+	}
+
+	/** Whether the browser's voice may read a sentence (sound on, and the CMS allows it). */
+	#canUseDeviceVoice(): boolean {
+		return !!this.#device && this.#snapshot.voiceOn && this.#settings.voice.fallback === "browser";
 	}
 
 	/** Studio audio failed for a sentence: read it with the free voice (or show it). */
 	#degrade(sentence: SentenceState) {
 		clearTimeout(sentence.timer);
 		if (sentence.mode !== "studio" || sentence.gotAudio) return;
-		sentence.mode = this.#device && this.#snapshot.voiceOn ? "device" : "caption";
+		sentence.mode = this.#canUseDeviceVoice() ? "device" : "caption";
 		this.#pump();
 	}
 
@@ -829,36 +815,18 @@ export class WispSession {
 		const index = reply.next;
 		if (next.mode === "device" && this.#device) {
 			const device = this.#device;
-			const startedAt = performance.now();
 			void device
-				.speak(
-					next.text,
-					() => {
-						if (this.#reply === reply) this.#showSentence(index);
-					},
-					next.mood,
-				)
+				.speak(next.text, () => {
+					if (this.#reply === reply) this.#showSentence(index);
+				})
 				.then((ok) => {
 					if (this.#reply !== reply || reply.finished) return;
 					if (!ok && !next.shown) {
-						// The voice could not speak: show the words instead.
+						// The browser could not speak: show the words instead.
 						next.mode = "caption";
 					}
 					this.#deafUntil = performance.now() + DEAF_AFTER_SPEECH_MS;
-					// The creature voice says no words, so the caption is the message: leave it up
-					// long enough to read before the next sentence replaces it.
-					const hold =
-						ok && device instanceof CreatureVoice
-							? Math.max(0, readingMs(next.text) * 0.85 - (performance.now() - startedAt))
-							: 0;
-					if (!hold) {
-						this.#pump();
-						return;
-					}
-					this.#pumpTimer = setTimeout(() => {
-						this.#pumpTimer = undefined;
-						this.#pump();
-					}, hold);
+					this.#pump();
 				});
 			return;
 		}

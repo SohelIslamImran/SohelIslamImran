@@ -123,6 +123,11 @@ settings.
 - [ ] Hover turns and brightens it; stroke giggles; repeated strokes purr;
       drag, toss, and edge bump feel physical.
 - [ ] Long press hides it; the edge tab brings it back after a reload.
+- [ ] Scrolling floats it a few pixels with the content and eases it back
+      when the page stops: no jerk, bounce, or stretch.
+- [ ] When Wisp scrolls the page to show something, the glide starts and lands
+      gently, and wheel, touch, a tap, or a key stops it at once.
+- [ ] With `wisp.enabled` off (or the config unreadable), no Wisp chunk loads.
 
 **Sound**
 

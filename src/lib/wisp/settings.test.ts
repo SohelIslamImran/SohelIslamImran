@@ -30,9 +30,10 @@ describe("Wisp settings", () => {
 		});
 		expect(settings.enabled).toBe(false);
 		expect(settings.features.voiceInput).toBe(false);
-		// Missing means the default: off for the studio voice, creature for the free voice.
-		expect(settings.features.studioVoice).toBe(false);
-		expect(settings.voice.style).toBe("creature");
+		// Missing means the default: the studio voice on, as the tiny creature, browser voice after.
+		expect(settings.features.studioVoice).toBe(true);
+		expect(settings.voice.character).toBe("creature");
+		expect(settings.voice.fallback).toBe("browser");
 		expect(settings.sounds.hover).toBe(false);
 		expect(settings.sounds.petting).toBe(true);
 	});

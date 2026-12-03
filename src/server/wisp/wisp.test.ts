@@ -894,8 +894,7 @@ describe("CMS settings", () => {
 				limits: { dailyNeurons: 1_000, visitorTurns: 5 },
 			}),
 		);
-		// By default Wisp uses its free creature voice and spends nothing on studio speech.
-		expect(budgetFor(DEFAULT_WISP_SETTINGS).studioNeurons).toBe(0);
+		expect(budgetFor(DEFAULT_WISP_SETTINGS).studioNeurons).toBe(3_500);
 		expect(tight.dailyNeurons).toBe(1_000);
 		expect(tight.studioNeurons).toBe(1_000);
 		expect(tight.visitorTurns).toBe(5);
@@ -990,6 +989,20 @@ describe("CMS settings", () => {
 		);
 		expect(cms.headers.get("Cache-Control")).toBe("no-store");
 		expect(((await cms.json()) as { enabled: boolean }).enabled).toBe(false);
+	});
+
+	it("stays hidden when the published settings can't be read", async () => {
+		const broken = {
+			prepare() {
+				throw new Error("D1 unavailable");
+			},
+		} as unknown as D1Database;
+		const response = await handleWispConfig(
+			new Request(`${ORIGIN}/api/wisp/config`),
+			wispEnv(fakeAi(), { DB: broken }),
+		);
+		expect(response.headers.get("Cache-Control")).toBe("no-store");
+		expect(((await response.json()) as { enabled: boolean }).enabled).toBe(false);
 	});
 
 	it("strips private settings from public content", () => {

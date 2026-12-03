@@ -26,8 +26,8 @@ import {
 	type WispSize,
 	type WispSpeaker,
 	type WispTone,
-	type WispCreatureTimbre,
-	type WispVoiceStyle,
+	type WispVoiceCharacter,
+	type WispVoiceFallback,
 } from "../../../lib/wisp/settings";
 import { EditorGroup } from "./EditorLayout";
 
@@ -56,18 +56,14 @@ const LENGTHS: ChoiceOption<WispReplyLength>[] = [
 	{ value: "detailed", label: "Detailed", hint: "More depth when asked" },
 ];
 
-const VOICE_STYLES: ChoiceOption<WispVoiceStyle>[] = [
-	{
-		value: "creature",
-		label: "Creature",
-		hint: "Wisp's own little voice; captions carry the words",
-	},
-	{ value: "browser", label: "Browser", hint: "Real words; sounds different on every device" },
+const VOICE_CHARACTERS: ChoiceOption<WispVoiceCharacter>[] = [
+	{ value: "creature", label: "Tiny creature", hint: "Higher and smaller, a soft chorus" },
+	{ value: "natural", label: "Natural", hint: "The voice, slightly raised" },
 ];
 
-const CREATURE_TIMBRES: ChoiceOption<WispCreatureTimbre>[] = [
-	{ value: "robot", label: "Little robot", hint: "Bright, with a sparkle" },
-	{ value: "soft", label: "Soft creature", hint: "Round and cooing" },
+const VOICE_FALLBACKS: ChoiceOption<WispVoiceFallback>[] = [
+	{ value: "browser", label: "Browser voice", hint: "Real words; differs by device" },
+	{ value: "captions", label: "Captions only", hint: "Wisp goes quiet; words on screen" },
 ];
 
 const SPEAKER_NOTES: Partial<Record<WispSpeaker, string>> = {
@@ -210,14 +206,18 @@ export function WispEditor() {
 
 			<EditorGroup
 				title="Voice"
-				description="Wisp's free voice speaks whenever the studio voice is off or its share is spent. The studio voice settings apply only when Studio voice is on."
+				description="The studio voice speaks Wisp's replies in real words while its daily share lasts. Character changes how it sounds, never what it says."
 			>
 				<div className="cms-field-pair">
-					<SegmentedField path="wisp.voice.style" label="Free voice" options={VOICE_STYLES} />
 					<SegmentedField
-						path="wisp.voice.creature"
-						label="Creature sound"
-						options={CREATURE_TIMBRES}
+						path="wisp.voice.character"
+						label="Character"
+						options={VOICE_CHARACTERS}
+					/>
+					<SegmentedField
+						path="wisp.voice.fallback"
+						label="When the studio voice can't speak"
+						options={VOICE_FALLBACKS}
 					/>
 				</div>
 				<VoicePreview />
@@ -440,59 +440,92 @@ const PREVIEW_SOUNDS: { kind: SoundKind; label: string }[] = [
 	{ kind: "oops", label: "Oops" },
 ];
 
-const PREVIEW_LINES = [
-	"Hi! I'm Wisp. Want to see his best work?",
-	"Ooh, this one is my favourite! He built the whole thing, from the screens to the database.",
-	"Email is the quickest way to reach him. Here, let me show you!",
-];
+/** A real reply in the Luna voice, played through the chosen character (no neurons). */
+const VOICE_SAMPLE = "/wisp-voice-sample.mp3";
 
-/** Lets the owner hear the creature voice say a few lines (the studio voice costs neurons). */
+/** Plays a recorded reply through the draft character and pitch, as visitors will hear it. */
 function VoicePreview() {
-	const style = useDraftValue<WispVoiceStyle | undefined>("wisp.voice.style") ?? D.voice.style;
-	const timbre =
-		useDraftValue<WispCreatureTimbre | undefined>("wisp.voice.creature") ?? D.voice.creature;
+	const character =
+		useDraftValue<WispVoiceCharacter | undefined>("wisp.voice.character") ?? D.voice.character;
+	const pitch = useDraftValue<number | undefined>("wisp.voice.pitch") ?? D.voice.pitch;
 	const audio = useRef<{
 		ctx: AudioContext;
-		voice: import("../../wisp/creature-voice").CreatureVoice;
+		sample: AudioBuffer;
+		chain: import("../../wisp/voice-chain").VoiceChain;
+		rateFor: typeof import("../../wisp/voice-chain").voiceRateFor;
+		source?: AudioBufferSourceNode;
 	} | null>(null);
-	const [line, setLine] = useState(0);
-	const [speaking, setSpeaking] = useState(false);
+	const [state, setState] = useState<"idle" | "loading" | "playing" | "failed">("idle");
 
 	useEffect(
 		() => () => {
-			audio.current?.voice.stop();
+			audio.current?.source?.stop();
 			void audio.current?.ctx.close().catch(() => {});
 		},
 		[],
 	);
 
-	if (style !== "creature") return null;
-
-	const speak = async () => {
-		if (!audio.current || audio.current.voice.timbre !== timbre) {
-			audio.current?.voice.stop();
-			const ctx = audio.current?.ctx ?? new AudioContext({ latencyHint: "interactive" });
-			const { CreatureVoice } = await import("../../wisp/creature-voice");
-			audio.current = { ctx, voice: new CreatureVoice(ctx, ctx.destination, timbre) };
+	const play = async () => {
+		const current = audio.current;
+		if (current?.source) {
+			current.source.stop();
+			return;
 		}
-		const { ctx, voice } = audio.current;
-		await ctx.resume().catch(() => {});
-		const text = PREVIEW_LINES[line % PREVIEW_LINES.length]!;
-		setLine((value) => value + 1);
-		setSpeaking(true);
-		await voice.speak(text, () => {}, "happy");
-		setSpeaking(false);
+		try {
+			if (!current) {
+				setState("loading");
+				const ctx = new AudioContext({ latencyHint: "interactive" });
+				const [{ VoiceChain, voiceRateFor }, bytes] = await Promise.all([
+					import("../../wisp/voice-chain"),
+					fetch(VOICE_SAMPLE).then((response) => {
+						if (!response.ok) throw new Error("sample unavailable");
+						return response.arrayBuffer();
+					}),
+				]);
+				const sample = await ctx.decodeAudioData(bytes);
+				audio.current = {
+					ctx,
+					sample,
+					chain: new VoiceChain(ctx, ctx.destination, character),
+					rateFor: voiceRateFor,
+				};
+			}
+			const live = audio.current!;
+			await live.ctx.resume().catch(() => {});
+			const clamped = Math.min(R.pitch.max, Math.max(R.pitch.min, pitch));
+			live.chain.setCharacter(character, true);
+			const source = new AudioBufferSourceNode(live.ctx, {
+				buffer: live.sample,
+				playbackRate: live.rateFor(character, clamped),
+			});
+			source.connect(live.chain.input);
+			source.onended = () => {
+				if (live.source === source) live.source = undefined;
+				setState("idle");
+			};
+			live.source = source;
+			setState("playing");
+			source.start();
+		} catch {
+			setState("failed");
+		}
 	};
 
 	return (
 		<div className="flex flex-wrap items-center gap-2">
-			<Button type="button" variant="outline" size="sm" onClick={() => void speak()}>
-				{speaking ? "Again" : "Hear Wisp talk"}
+			<Button
+				type="button"
+				variant="outline"
+				size="sm"
+				disabled={state === "loading"}
+				onClick={() => void play()}
+			>
+				{state === "playing" ? "Stop" : "Hear this voice"}
 			</Button>
 			<p className="m-0 text-[12px] text-muted-foreground" aria-live="polite">
-				{line > 0
-					? `“${PREVIEW_LINES[(line - 1) % PREVIEW_LINES.length]}”`
-					: "Plays a sample line. No neurons used."}
+				{state === "failed"
+					? "The sample couldn't play in this browser."
+					: "A recorded reply in Luna's voice, with this character and pitch. No neurons used."}
 			</p>
 		</div>
 	);
