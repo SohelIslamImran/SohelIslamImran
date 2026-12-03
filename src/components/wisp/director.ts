@@ -1,4 +1,4 @@
-import { applyAccent, applyThemeMode } from "../AccentSwitcher";
+import { applyAccent, applyThemeMode } from "../appearance";
 import { easeInOut, glideDuration } from "../../lib/wisp/motion";
 import type { WispAction } from "../../lib/wisp/protocol";
 import type { WispLife } from "./life";

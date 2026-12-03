@@ -1,3 +1,4 @@
+import "@/styles/resume-links.css";
 import type { PortfolioContent } from "@/types/content";
 import { mediaHref } from "@/lib/media";
 import { cn } from "@/lib/utils";
@@ -83,10 +84,18 @@ export function ProfileCard({
 	const pageUrl = siteUrl ? `${siteUrl}/links` : "";
 
 	return (
-		<section aria-labelledby="links-title" data-slot="links-profile" {...tilt}>
+		<section
+			aria-labelledby="links-title"
+			data-slot="links-profile"
+			className="relative isolate pb-[18px] perspective-distant"
+			{...tilt}
+		>
 			<span aria-hidden="true" data-card-back="2" />
 			<span aria-hidden="true" data-card-back="1" />
-			<div data-slot="links-card">
+			<div
+				data-slot="links-card"
+				className="relative isolate rounded-tile border border-line bg-surface-solid p-[clamp(20px,5vw,28px)] shadow-card-lg"
+			>
 				<span aria-hidden="true" data-card-light="" />
 				<div className="flex items-center gap-4">
 					<div data-depth="" className="shrink-0">
@@ -104,7 +113,7 @@ export function ProfileCard({
 						<p className="mono-label m-0 text-primary-text">Links{handle ? ` · @${handle}` : ""}</p>
 						<h1
 							id="links-title"
-							className="m-0 mt-1.5 text-[clamp(1.6rem,4.6vw,2rem)] font-[640] leading-[1.05] tracking-[-0.035em] [overflow-wrap:anywhere]"
+							className="m-0 mt-1.5 text-[clamp(1.6rem,4.6vw,2rem)] font-[640] leading-[1.05] tracking-[-0.035em] wrap-anywhere"
 						>
 							{name}
 						</h1>

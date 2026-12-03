@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useMotionValue } from "motion/react";
 import { readingProgress, type ReadingProgress } from "./reading-progress";
 
@@ -18,17 +18,8 @@ function hashId() {
 export function useStoryProgress(chapterIds: string[]) {
 	const firstId = chapterIds[0] ?? "";
 	const [activeId, setActiveId] = useState(firstId);
-	const activeIdRef = useRef(firstId);
-	const select = useCallback((id: string) => {
-		if (activeIdRef.current === id) return;
-		activeIdRef.current = id;
-		setActiveId(id);
-	}, []);
+	const select = setActiveId;
 	const progress = useMotionValue<ReadingProgress>({ index: 0, fraction: 0 });
-
-	useEffect(() => {
-		if (!chapterIds.includes(activeIdRef.current)) select(firstId);
-	}, [chapterIds, firstId, select]);
 
 	useEffect(() => {
 		if (chapterIds.length === 0) return;

@@ -121,13 +121,30 @@ export function describeAuditEvent(event: AuditEventItem): AuditEventDescription
 	}
 }
 
-/** Icon tile, label, optional detail, and one revision link. */
-export function AuditEventSummary({
+interface AuditSummaryDensity {
+	tile: string;
+	icon: string;
+	label: string;
+}
+
+const DEFAULT_DENSITY: AuditSummaryDensity = {
+	tile: "size-8 rounded-[10px]",
+	icon: "size-4",
+	label: "text-[13.5px]",
+};
+
+const COMPACT_DENSITY: AuditSummaryDensity = {
+	tile: "size-7 rounded-[8px]",
+	icon: "size-3.5",
+	label: "text-[13px]",
+};
+
+function AuditEventSummaryView({
 	event,
-	compact = false,
+	density,
 }: {
 	event: AuditEventItem;
-	compact?: boolean;
+	density: AuditSummaryDensity;
 }) {
 	const meta = describeAuditEvent(event);
 	const revision = auditRevisionTarget(event);
@@ -135,21 +152,12 @@ export function AuditEventSummary({
 		<div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
 			<span
 				aria-hidden="true"
-				className={cn(
-					"grid shrink-0 place-items-center border",
-					compact ? "size-7 rounded-[8px]" : "size-8 rounded-[10px]",
-					meta.toneClass,
-				)}
+				className={cn("grid shrink-0 place-items-center border", density.tile, meta.toneClass)}
 			>
-				{meta.icon(compact ? "size-3.5" : "size-4")}
+				{meta.icon(density.icon)}
 			</span>
 			<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-				<span
-					className={cn(
-						"truncate font-medium text-foreground",
-						compact ? "text-[13px]" : "text-[13.5px]",
-					)}
-				>
+				<span className={cn("truncate font-medium text-foreground", density.label)}>
 					{meta.label}
 				</span>
 				{meta.detail ? (
@@ -170,4 +178,14 @@ export function AuditEventSummary({
 			</div>
 		</div>
 	);
+}
+
+/** Icon tile, label, optional detail, and one revision link (full activity feed density). */
+export function AuditEventSummary({ event }: { event: AuditEventItem }) {
+	return <AuditEventSummaryView event={event} density={DEFAULT_DENSITY} />;
+}
+
+/** Compact audit event summary for dashboard overview cards. */
+export function CompactAuditEventSummary({ event }: { event: AuditEventItem }) {
+	return <AuditEventSummaryView event={event} density={COMPACT_DENSITY} />;
 }

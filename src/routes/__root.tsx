@@ -1,30 +1,40 @@
+import geistLatin from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+import geistMonoLatin from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
 	HeadContent,
 	Link,
 	Outlet,
 	Scripts,
-	createRootRoute,
+	createRootRouteWithContext,
 	useRouter,
 	useRouterState,
 } from "@tanstack/react-router";
-import { MotionConfig, motion, useReducedMotion } from "motion/react";
+import { LazyMotion, MotionConfig } from "motion/react";
 import { Wisp } from "../components/wisp/Wisp";
 import { Beacon } from "../components/analytics/Beacon";
 import { railBootScript } from "../components/cms/shell/rail-preference";
-import { accentBootScript, themeColors } from "../components/AccentSwitcher";
-import { CommandPaletteProvider, useCommandPalette } from "../components/chrome/CommandPalette";
+import { accentBootScript, themeColors } from "../components/appearance";
+import {
+	CommandPaletteProvider,
+	useCommandPalette,
+} from "../components/chrome/CommandPaletteProvider";
 import { NavDock } from "../components/chrome/NavDock";
 import { RouteProgress } from "../components/chrome/RouteProgress";
+import { registerPublicServiceWorker } from "../components/chrome/service-worker";
 import { SiteFooter } from "../components/chrome/SiteFooter";
 import { NotFoundPrompt } from "../components/chrome/NotFoundPrompt";
 import { suggestDestinations } from "../components/chrome/lost-routes";
-import { usePublicContent } from "../components/chrome/public-content";
+import {
+	usePublicContent,
+	usePublishedContentLifecycle,
+} from "../components/chrome/public-content";
 import { TraceStack, type TraceStackLayer } from "../components/chrome/StatusScene";
 import { buttonVariants } from "../components/ui/button";
 import { Kbd } from "../components/ui/portfolio";
 import { resolveCommittedRouteKey } from "../lib/route-focus";
 import { cn } from "../lib/utils";
+import type { createPublishedContentCache } from "../server/content";
 import "../styles/tailwind.css";
 
 // Flipped from a client effect once the root route has hydrated. Module scope is
@@ -33,8 +43,10 @@ import "../styles/tailwind.css";
 // component when a client navigation fails.
 let hasHydratedRootRoute = false;
 
-export const Route = createRootRoute({
-	head: () => ({
+export const Route = createRootRouteWithContext<{
+	publishedContent: ReturnType<typeof createPublishedContentCache>;
+}>()({
+	head: ({ matches }) => ({
 		meta: [
 			{ charSet: "utf-8" },
 			{ name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
@@ -55,7 +67,18 @@ export const Route = createRootRoute({
 			{ rel: "icon", href: "/favicon.ico", sizes: "32x32" },
 			{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
 			{ rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
-			{ rel: "manifest", href: "/site.webmanifest" },
+			...(!matches.some((match) => match.routeId.startsWith("/cms"))
+				? [
+						{ rel: "manifest", href: "/site.webmanifest" },
+						...[geistLatin, geistMonoLatin].map((href) => ({
+							rel: "preload",
+							as: "font",
+							type: "font/woff2",
+							href,
+							crossOrigin: "anonymous" as const,
+						})),
+					]
+				: []),
 			{
 				rel: "alternate",
 				type: "application/rss+xml",
@@ -68,6 +91,11 @@ export const Route = createRootRoute({
 	errorComponent: RootErrorPage,
 	component: RootComponent,
 });
+
+// Motion features (animation, gestures, layout, drag) stay out of the entry
+// chunk; `m` components render their SSR styles until this resolves.
+const loadMotionFeatures = () =>
+	import("../components/motion/features").then((module) => module.default);
 
 function RootComponent() {
 	const committedMatchId = useRouterState({
@@ -88,39 +116,47 @@ function RootComponent() {
 		hasHydratedRootRoute = true;
 	}, []);
 	useRouteViewTransitions();
+	usePublishedContentLifecycle(!isCmsRoute);
 
 	if (isCmsRoute) {
 		return (
 			<MotionConfig reducedMotion="user">
-				<RootDocument cms>
-					<Outlet />
-				</RootDocument>
+				<LazyMotion features={loadMotionFeatures}>
+					<RootDocument cms>
+						<Outlet />
+					</RootDocument>
+				</LazyMotion>
 			</MotionConfig>
 		);
 	}
 
 	return (
 		<MotionConfig reducedMotion="user">
-			<RootDocument>
-				<Beacon />
-				<CommandPaletteProvider>
-					<a
-						data-slot="skip-link"
-						className="fixed z-(--z-skip) min-h-11 -translate-y-[200%] rounded-full bg-foreground px-4 py-2.5 text-[13px] font-semibold text-background no-underline shadow-float transition-transform duration-200 ease-trace focus-visible:translate-y-0 focus-visible:transition-none"
-						href="#main-content"
-						aria-controls="main-content"
-					>
-						Skip to content
-					</a>
-					<RouteProgress />
-					<NavDock />
-					<div data-slot="app-frame" className="grid min-w-0 pt-(--dock-space-top)">
-						<RouteOutlet key={committedMatchId} focusOnClientNavigation={focusOnClientNavigation} />
-					</div>
-					<SiteFooter />
-					{!isResumeEditor && <Wisp />}
-				</CommandPaletteProvider>
-			</RootDocument>
+			<LazyMotion features={loadMotionFeatures}>
+				<RootDocument>
+					<Beacon />
+					<CommandPaletteProvider>
+						<a
+							data-slot="skip-link"
+							className="fixed z-(--z-skip) min-h-11 -translate-y-[200%] rounded-full bg-foreground px-4 py-2.5 text-[13px] font-semibold text-background no-underline shadow-float transition-transform duration-200 ease-trace focus-visible:translate-y-0 focus-visible:transition-none"
+							href="#main-content"
+							aria-controls="main-content"
+						>
+							Skip to content
+						</a>
+						<RouteProgress />
+						<NavDock />
+						<div data-slot="app-frame" className="grid min-w-0 pt-(--dock-space-top)">
+							<RouteOutlet
+								key={committedMatchId}
+								focusOnClientNavigation={focusOnClientNavigation}
+							/>
+						</div>
+						<SiteFooter />
+						{!isResumeEditor && <Wisp />}
+					</CommandPaletteProvider>
+				</RootDocument>
+			</LazyMotion>
 		</MotionConfig>
 	);
 }
@@ -144,8 +180,7 @@ function useRouteViewTransitions() {
 		const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 		let clearTimer: number | undefined;
 		let cmsTransition:
-			| { view: ViewTransition; skipped: boolean; outgoing: HTMLElement | null }
-			| undefined;
+			{ view: ViewTransition; skipped: boolean; outgoing: HTMLElement | null } | undefined;
 		const startRouterTransition = router.startViewTransition;
 		const skipCmsTransition = () => {
 			if (!cmsTransition) return;
@@ -340,7 +375,6 @@ let routeViewTransitionPending = false;
  */
 function RouteOutlet({ focusOnClientNavigation }: { focusOnClientNavigation: boolean }) {
 	const routeRef = useRef<HTMLDivElement>(null);
-	const reduceMotion = useReducedMotion() === true;
 	// Read once at mount, and only after hydration, so server and client agree.
 	const [animateIn] = useState(() => focusOnClientNavigation && !routeViewTransitionPending);
 	useLayoutEffect(() => {
@@ -348,22 +382,23 @@ function RouteOutlet({ focusOnClientNavigation }: { focusOnClientNavigation: boo
 		routeRef.current
 			?.querySelector<HTMLElement>("main#main-content")
 			?.focus({ preventScroll: true });
-	}, []);
+	}, [focusOnClientNavigation]);
 	return (
-		<motion.div
+		<div
 			ref={routeRef}
 			data-slot="route-outlet"
 			className="col-start-1 row-start-1 min-w-0"
-			initial={animateIn ? { opacity: 0, y: reduceMotion ? 0 : 8 } : false}
-			animate={{ opacity: 1, y: 0 }}
-			transition={{ duration: reduceMotion ? 0.12 : 0.32, ease: [0.22, 1, 0.36, 1] }}
+			data-route-enter={animateIn || undefined}
 		>
 			<Outlet />
-		</motion.div>
+		</div>
 	);
 }
 
 function RootDocument({ children, cms }: Readonly<{ children: ReactNode; cms?: boolean }>) {
+	useEffect(() => {
+		if (!cms) return registerPublicServiceWorker();
+	}, [cms]);
 	return (
 		<html lang="en" suppressHydrationWarning>
 			<head>
@@ -522,9 +557,12 @@ function NotFoundPage() {
 	);
 	const listId = useId();
 	const router = useRouter();
+	const rerouteTimer = useRef<number | undefined>(undefined);
+	useEffect(() => () => window.clearTimeout(rerouteTimer.current), []);
 	const reroute = (path: string) => {
 		setTarget(path);
-		window.setTimeout(
+		window.clearTimeout(rerouteTimer.current);
+		rerouteTimer.current = window.setTimeout(
 			() => router.history.push(path),
 			window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 360,
 		);
@@ -580,7 +618,7 @@ function NotFoundPage() {
 										onPointerLeave={() => setTarget(null)}
 										onFocus={() => setTarget(destination.path)}
 										onBlur={() => setTarget(null)}
-										className="group/route pressable -mx-3 flex min-h-11 items-center justify-between gap-4 rounded-full px-3 text-[15px] text-ink-soft no-underline hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)] hover:text-foreground focus-visible:text-foreground"
+										className="group/route pressable -mx-3 flex min-h-11 items-center justify-between gap-4 rounded-full px-3 text-[15px] text-ink-soft no-underline hover:bg-ink/5 hover:text-foreground focus-visible:text-foreground"
 									>
 										<span className="font-medium">{destination.label}</span>
 										<span className="flex items-center gap-2 font-mono text-[12px] text-muted-foreground">

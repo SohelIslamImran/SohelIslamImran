@@ -70,13 +70,15 @@ a key.
 
 ### The on-device voice
 
-`scripts/wisp-voice-assets.ts` (run by `dev` and `build`) downloads the pinned
+`scripts/wisp-voice-assets.ts` (run by `dev`, and by `deploy` and `deploy:ci`
+after the build, so CI builds stay offline) downloads the pinned
 Pocket TTS int8 files from Hugging Face once, checks their SHA-256, splits the
 built-in voices into one file each, gzips everything, cuts it into parts below
 Cloudflare's 25 MiB static-asset limit, and writes them with a manifest to
-`public/wisp-voice/` (generated, not committed). It also copies the pinned ONNX
+`public/wisp-voice/` in development and `dist/client/wisp-voice/` for a deploy
+(generated, not committed). It also copies the pinned ONNX
 Runtime web files there, so nothing loads from a third party at runtime. If the
-download fails the build continues without the on-device voice.
+download fails the deploy continues without the on-device voice.
 
 In the browser, nothing happens before the visitor taps Wisp. Then
 `local-voice.ts` checks the device (`local-voice-policy.ts`: secure context,

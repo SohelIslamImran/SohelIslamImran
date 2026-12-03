@@ -107,9 +107,9 @@ Implementation rules, performance budgets, and the regression checklist. Read
 | Notes (answers without AI)                                    | `src/server/wisp/notes.test.ts`               |
 | On-device voice eligibility and manifest                      | `src/lib/wisp/local-voice-policy.test.ts`     |
 
-Run the project validation (`bun run typecheck`, `bun run check`,
-`bun run test`, `bun run build`) and then the checklist below in the in-app
-browser.
+Run the project validation (`bun scripts/ci/checks.ts`,
+`bun scripts/ci/tests.ts`, `bun run build`) and then the checklist below in the
+in-app browser.
 
 ## Regression checklist
 

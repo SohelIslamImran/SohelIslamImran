@@ -139,9 +139,9 @@ export function SelectedWork({
 							key={project.id}
 							data-deck-card=""
 							className={cn(
-								"relative min-w-0 origin-top motion-safe:[@media(min-width:1024px)_and_(min-height:760px)]:sticky motion-safe:[@media(min-width:1024px)_and_(min-height:760px)]:top-[var(--deck-top)]",
-								"motion-safe:[scale:calc(1-var(--cover,0)*0.06)] has-[:focus-visible]:z-[5] has-[:focus-visible]:scale-none",
-								"after:pointer-events-none after:absolute after:inset-0 after:z-[4] after:rounded-card after:bg-paper after:opacity-[calc(var(--cover,0)*0.45)] after:content-[''] has-[:focus-visible]:after:opacity-0",
+								"relative min-w-0 origin-top motion-safe:[@media(min-width:1024px)_and_(min-height:760px)]:sticky motion-safe:[@media(min-width:1024px)_and_(min-height:760px)]:top-(--deck-top)",
+								"motion-safe:[scale:calc(1-var(--cover,0)*0.06)] has-[:focus-visible]:z-5 has-[:focus-visible]:scale-none",
+								"after:pointer-events-none after:absolute after:inset-0 after:z-4 after:rounded-card after:bg-paper after:opacity-[calc(var(--cover,0)*0.45)] after:content-[''] has-[:focus-visible]:after:opacity-0",
 							)}
 							style={
 								{

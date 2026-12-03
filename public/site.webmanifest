@@ -2,9 +2,10 @@
 	"name": "Sohel Islam Imran",
 	"short_name": "Sohel",
 	"description": "Lead full-stack engineer. Web and mobile interfaces, APIs, databases and migrations, single sign-on, and permissions.",
+	"id": "/",
 	"start_url": "/",
 	"scope": "/",
-	"display": "browser",
+	"display": "standalone",
 	"background_color": "#fbfbfd",
 	"theme_color": "#fbfbfd",
 	"icons": [

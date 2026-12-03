@@ -15,19 +15,13 @@ import {
 } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { useNavigate } from "@tanstack/react-router";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { cloudflareLinks } from "../../../lib/cloudflare-dashboard";
 import { cn } from "../../../lib/utils";
-import {
-	applyThemeMode,
-	themeModeLabels,
-	themeModes,
-	ThemeModeIcon,
-	useAppearance,
-} from "../../AccentSwitcher";
+import { applyThemeMode, themeModeLabels, themeModes, useAppearance } from "../../appearance";
+import { ThemeModeIcon } from "../../ThemeModeIcon";
 import { Kbd } from "../../ui/portfolio";
 import { useDraftSelector, useDraftStore, usePublicOrigin } from "../draft/context";
-import { REDUCED, SPRING_MOVE } from "../motion";
 import { SECTIONS } from "../sections/registry";
 import {
 	ActivityIcon,
@@ -51,7 +45,7 @@ import { pageKeywords, searchCommands } from "./command-search";
 import { useCommittedPathname } from "./CmsShell";
 import { useScrollFade } from "./use-scroll-fade";
 import { draftActionAvailability, saveDraftIfAvailable } from "./draft-actions";
-import { useLiveReducedMotion } from "./use-live-reduced-motion";
+import { useSlidingRowHighlight } from "./use-sliding-row-highlight";
 
 /** After a navigation command, land on the destination's heading (or `main`). */
 function focusDestination(previousPath: string) {
@@ -153,7 +147,7 @@ function CommandBarOpen({
 	onRequestPublish: () => void;
 	onToggleRail: () => void;
 }) {
-	const reduce = useLiveReducedMotion();
+	const { move: moveHighlight, style: highlightStyle } = useSlidingRowHighlight();
 	const popupRef = useRef<HTMLDivElement>(null);
 	const navigate = useNavigate();
 	const pathname = useCommittedPathname();
@@ -169,9 +163,8 @@ function CommandBarOpen({
 	const draft = useDraftSelector((state) => state.draft);
 	const dirty = useDraftSelector((state) => state.dirty);
 	const ahead = useDraftSelector((state) => state.ahead);
-	const issueCount = useDraftSelector((state) => state.issues.all.length);
 	const { canSave, canPublish } = useDraftSelector(draftActionAvailability);
-	const appearance = useAppearance();
+	const { theme, transitioning } = useAppearance();
 	const publicOrigin = usePublicOrigin();
 	const [desktop, setDesktop] = useState(false);
 	useLayoutEffect(() => {
@@ -480,12 +473,12 @@ function CommandBarOpen({
 			keywords: `theme appearance ${mode} dark light system`,
 			icon: <ThemeModeIcon mode={mode} />,
 			badge:
-				appearance.theme === mode ? (
+				theme === mode ? (
 					<span className="font-mono text-[11px] text-primary-text">✓</span>
 				) : undefined,
 			stayOpen: true,
 			run: (origin) => {
-				if (!appearance.transitioning) void applyThemeMode(mode, origin);
+				if (!transitioning) void applyThemeMode(mode, origin);
 			},
 		}));
 
@@ -499,14 +492,13 @@ function CommandBarOpen({
 		];
 	}, [
 		ahead,
-		appearance.theme,
-		appearance.transitioning,
+		theme,
+		transitioning,
 		canPublish,
 		canSave,
 		desktop,
 		dirty,
 		draft,
-		issueCount,
 		navigate,
 		onRequestPublish,
 		onToggleRail,
@@ -537,16 +529,20 @@ function CommandBarOpen({
 	const activeItem = enabled[Math.max(0, activeIndex)];
 	useScrollFade(listRef, filtered);
 
+	useLayoutEffect(() => {
+		moveHighlight(activeItem ? document.getElementById(`${optionPrefix}-${activeItem.id}`) : null);
+	}, [activeItem, filtered, moveHighlight, optionPrefix]);
+
 	useEffect(() => {
 		listRef.current?.scrollTo({ top: 0 });
 	}, [query]);
 
 	useEffect(() => {
-		if (!activeItem) return;
+		if (!keyboardNav || !activeItem) return;
 		document
 			.getElementById(`${optionPrefix}-${activeItem.id}`)
 			?.scrollIntoView({ block: "nearest" });
-	}, [activeItem, optionPrefix]);
+	}, [activeItem, keyboardNav, optionPrefix]);
 
 	const execute = (item: CommandEntry, origin?: Element | null) => {
 		if (item.disabled) return;
@@ -601,7 +597,7 @@ function CommandBarOpen({
 
 	return (
 		<>
-			<Dialog.Backdrop className="cms-backdrop fixed inset-0 z-(--z-palette)" />
+			<Dialog.Backdrop className="cms-backdrop fixed inset-0 z-(--z-palette) bg-black/20 dark:bg-black/42" />
 			<Dialog.Popup
 				ref={popupRef}
 				data-slot="cms-command-bar"
@@ -643,13 +639,13 @@ function CommandBarOpen({
 								setQuery("");
 								inputRef.current?.focus();
 							}}
-							className="cms-chrome-control cms-command-secondary cms-press min-h-8 shrink-0 rounded-full px-2.5 text-[12px] pointer-coarse:min-h-11"
+							className="cms-chrome-control cms-command-secondary cms-press min-h-8 shrink-0 rounded-(--cms-radius-control) px-2.5 text-[12px] pointer-coarse:min-h-11"
 						>
 							Clear
 						</button>
 					) : null}
 					<Dialog.Close
-						className="cms-chrome-control cms-press grid min-h-8 min-w-8 shrink-0 place-items-center rounded-lg text-muted-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+						className="cms-chrome-control cms-press grid min-h-8 min-w-8 shrink-0 place-items-center rounded-(--cms-radius-control) text-muted-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
 						aria-label="Close commands"
 					>
 						<CloseIcon />
@@ -670,8 +666,7 @@ function CommandBarOpen({
 					) : null}
 				</div>
 				{flat.length > 0 ? (
-					<motion.div
-						layoutScroll
+					<div
 						ref={listRef}
 						id={listboxId}
 						role="listbox"
@@ -679,9 +674,13 @@ function CommandBarOpen({
 						// Options are driven from the combobox (aria-activedescendant); keep
 						// the scrollable list itself out of the Tab sequence too.
 						tabIndex={-1}
-						data-keyboard-nav={keyboardNav || undefined}
-						className="cms-scroll-fade min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-2"
+						className="cms-scroll-fade relative isolate min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-2"
 					>
+						<m.span
+							aria-hidden="true"
+							className="cms-command-highlight pointer-events-none absolute inset-x-2 top-0 -z-10 rounded-(--cms-radius-control)"
+							style={highlightStyle}
+						/>
 						{filtered.map((section, sectionIndex) => (
 							<div
 								key={section.group ?? "results"}
@@ -727,25 +726,14 @@ function CommandBarOpen({
 												onMouseDown={(event) => event.preventDefault()}
 												onClick={(event) => execute(item, event.currentTarget)}
 												className={cn(
-													"cms-command-row cms-chrome-control cms-press relative isolate flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[10px] px-2.5 py-2 text-left",
+													"cms-command-row cms-press relative flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[10px] px-2.5 py-2 text-left",
 													item.disabled && "cursor-not-allowed opacity-45",
 												)}
 											>
-												{isActive ? (
-													<motion.span
-														layoutId={reduce ? undefined : "cms-command-highlight"}
-														aria-hidden="true"
-														initial={reduce ? { opacity: 0 } : false}
-														animate={{ opacity: 1 }}
-														transition={reduce ? REDUCED : SPRING_MOVE}
-														className="cms-command-highlight pointer-events-none absolute inset-0 -z-10 rounded-[10px]"
-														style={{ borderRadius: 10 }}
-													/>
-												) : null}
 												<span className="flex min-w-0 items-center gap-2.5">
 													<span
 														className={cn(
-															"grid size-8 shrink-0 place-items-center rounded-[9px] bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]",
+															"grid size-8 shrink-0 place-items-center rounded-[9px] bg-ink/5",
 															isActive ? "text-primary-text" : "text-muted-foreground",
 														)}
 													>
@@ -785,7 +773,7 @@ function CommandBarOpen({
 								</div>
 							</div>
 						))}
-					</motion.div>
+					</div>
 				) : null}
 
 				<footer className="cms-command-secondary flex shrink-0 items-center justify-between gap-3 border-t border-line px-4 py-2 font-mono text-[11px] pointer-coarse:hidden">

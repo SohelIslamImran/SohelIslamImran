@@ -37,12 +37,7 @@ export type LocalVoiceVerdict =
 	| {
 			ok: false;
 			reason:
-				| "unsupported"
-				| "save-data"
-				| "slow-network"
-				| "small-device"
-				| "storage"
-				| "too-slow";
+				"unsupported" | "save-data" | "slow-network" | "small-device" | "storage" | "too-slow";
 	  };
 
 export function localVoiceVerdict(traits: DeviceTraits): LocalVoiceVerdict {

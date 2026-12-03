@@ -121,8 +121,7 @@ export class TurnClient {
 			}
 			if (!response.ok || !response.body) {
 				const error = (await response.json().catch(() => undefined)) as
-					| { code?: WispErrorCode }
-					| undefined;
+					{ code?: WispErrorCode } | undefined;
 				return error?.code ?? "unavailable";
 			}
 			const reader = response.body.getReader();

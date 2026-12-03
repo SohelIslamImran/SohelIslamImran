@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { INITIAL_PORTFOLIO_CONTENT } from "../../content/initial";
 import {
 	FRAME_EVENT,

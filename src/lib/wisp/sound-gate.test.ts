@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { AMBIENT_BUDGET, MIN_GAP_MS, SoundGate, pitchForMood } from "./sound-gate";
 
 describe("SoundGate", () => {

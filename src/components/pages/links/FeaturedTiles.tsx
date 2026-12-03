@@ -12,7 +12,11 @@ function Tile({ link, kind }: { link: ProfileLinkContent; kind: LinkKind }) {
 	const { platform, title, detail } = linkTitles(link);
 	const description = link.description?.trim();
 	return (
-		<div data-slot="link-tile" className="group" {...tilt}>
+		<div
+			data-slot="link-tile"
+			className="group relative isolate flex min-h-[156px] min-w-0 flex-col rounded-[26px] border border-line bg-surface-solid px-4 pt-4 pb-[18px] shadow-card has-[a:active]:scale-[0.97] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-[3px] has-[a:focus-visible]:outline-ring data-[tilting]:border-line-strong data-[tilting]:shadow-tile-tilt sm:min-h-[196px] sm:px-5 sm:pt-5 sm:pb-[22px]"
+			{...tilt}
+		>
 			<span aria-hidden="true" data-tile-light="" />
 			<div data-tile-face="" className="flex items-start justify-between gap-3">
 				<LinkIcon platform={platform} size="lg" />
@@ -32,7 +36,7 @@ function Tile({ link, kind }: { link: ProfileLinkContent; kind: LinkKind }) {
 					target={opensNewTab ? "_blank" : undefined}
 					rel={opensNewTab ? "noopener noreferrer" : undefined}
 					aria-describedby={description ? `${link.id}-tile-description` : undefined}
-					className="rounded-[inherit] after:absolute after:inset-0 after:z-[3] after:rounded-[inherit] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+					className="rounded-[inherit] after:absolute after:inset-0 after:z-3 after:rounded-[inherit] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 				>
 					{title}
 					{opensNewTab ? <span className="sr-only">, opens in a new tab</span> : null}

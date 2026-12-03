@@ -31,29 +31,7 @@ const LOOP_REST_MS = 3600;
 const ANNOUNCE =
 	"Invite sent. Permission checked, seats counted, invite row written, email job queued. 201 Created in 84 milliseconds.";
 
-const STACK_CSS = `
-.ws-spin { display: inline-block; width: 9px; height: 9px; border-radius: 999px; border: 1.5px solid color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor; }
-.ws-bar { transform-origin: left center; transition: scale 0ms linear, opacity 200ms var(--theme-ease); }
-.ws-bar[data-state="now"], .ws-bar[data-state="done"] { scale: 1 1; opacity: 1; }
-.ws-bar[data-state="idle"] { scale: 0 1; opacity: 0; }
-.ws-newrow { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 420ms var(--theme-ease); }
-.ws-newrow[data-on] { grid-template-rows: 1fr; }
-.ws-caret { opacity: 1; }
-@media (prefers-reduced-motion: no-preference) {
-	.ws-spin { animation: ws-spin 760ms linear infinite; }
-	.ws-bar[data-state="now"] { transition: scale var(--d, 520ms) cubic-bezier(0.3, 0.7, 0.4, 1), opacity 160ms var(--theme-ease); }
-	.ws-caret[data-blink] { animation: ws-blink 1s steps(1, end) infinite; }
-	.ws-pop { animation: ws-pop 360ms var(--theme-ease) both; }
-}
-@media (prefers-reduced-motion: reduce) {
-	.ws-newrow { transition: none; }
-}
-@keyframes ws-spin { to { rotate: 1turn; } }
-@keyframes ws-blink { 50% { opacity: 0; } }
-@keyframes ws-pop { from { opacity: 0; scale: 0.92; } }
-`;
-
-const bar = "block rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_9%,transparent)]";
+const bar = "block rounded-full bg-ink/9";
 
 const MEMBERS = [
 	{
@@ -152,7 +130,6 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 
 	return (
 		<div ref={rootRef} className={cn("grid min-w-0 gap-6", className)}>
-			<style dangerouslySetInnerHTML={{ __html: STACK_CSS }} />
 			<div className="grid min-w-0 items-start gap-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
 				{/* The app */}
 				<div
@@ -163,15 +140,12 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 				>
 					<div
 						aria-hidden="true"
-						className="flex h-7 items-center gap-[5px] border-b border-line bg-[color-mix(in_srgb,var(--theme-ink)_3%,var(--theme-surface-solid))] px-2.5"
+						className="flex h-7 items-center gap-[5px] border-b border-line bg-surface-tint-3 px-2.5"
 					>
 						{[0, 1, 2].map((dot) => (
-							<span
-								key={dot}
-								className="size-[7px] rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_18%,transparent)]"
-							/>
+							<span key={dot} className="size-[7px] rounded-full bg-ink/18" />
 						))}
-						<span className="ml-2.5 flex-1 truncate rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)] px-2.5 py-0.5 font-mono text-[9.5px] leading-[1.4] text-muted-foreground">
+						<span className="ml-2.5 flex-1 truncate rounded-full bg-ink/6 px-2.5 py-0.5 font-mono text-[9.5px] leading-[1.4] text-muted-foreground">
 							/settings/team
 						</span>
 					</div>
@@ -197,7 +171,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 								)}
 								{phase === IDLE || phase === TYPING ? (
 									<span
-										className="ws-caret ml-px h-3 w-px shrink-0 bg-[var(--theme-accent-line)]"
+										className="ws-caret ml-px h-3 w-px shrink-0 bg-primary-line"
 										data-blink={phase === IDLE ? "" : undefined}
 									/>
 								) : null}
@@ -277,14 +251,11 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 				{/* The request behind it */}
 				<figure
 					data-par="2"
-					className="relative z-[1] m-0 min-w-0 rounded-[14px] border border-line-strong bg-[color-mix(in_srgb,var(--theme-surface-solid)_92%,transparent)] p-3 shadow-[0_28px_60px_-30px_color-mix(in_srgb,var(--theme-ink)_55%,transparent)] backdrop-blur-md sm:-ml-4 sm:mt-12"
+					className="relative z-1 m-0 min-w-0 rounded-[14px] border border-line-strong bg-surface-solid/92 p-3 shadow-[0_28px_60px_-30px_color-mix(in_srgb,var(--theme-ink)_55%,transparent)] backdrop-blur-md sm:-ml-4 sm:mt-12"
 				>
 					<figcaption className="flex min-w-0 items-center justify-between gap-2 font-mono text-[10px]">
 						<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-							<span
-								aria-hidden="true"
-								className="size-1.5 shrink-0 rounded-full bg-[var(--theme-accent-line)]"
-							/>
+							<span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary-line" />
 							<span className="truncate uppercase tracking-[0.08em]">Trace</span>
 						</span>
 						<span
@@ -334,10 +305,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 							key={item}
 							className="grid grid-cols-[14px_minmax(0,1fr)] gap-2 text-[15px] leading-[1.5] text-ink-soft"
 						>
-							<span
-								aria-hidden="true"
-								className="mt-[0.7em] h-px w-2.5 bg-[var(--theme-accent-line)]"
-							/>
+							<span aria-hidden="true" className="mt-[0.7em] h-px w-2.5 bg-primary-line" />
 							{item}
 						</li>
 					))}
@@ -377,17 +345,12 @@ function SpanRow({
 			>
 				{name}
 			</span>
-			<span
-				aria-hidden="true"
-				className="relative h-2 min-w-0 rounded-full bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]"
-			>
+			<span aria-hidden="true" className="relative h-2 min-w-0 rounded-full bg-ink/5">
 				<span
 					data-state={state}
 					className={cn(
 						"ws-bar absolute inset-y-0 rounded-full",
-						depth === 0
-							? "bg-[color-mix(in_srgb,var(--theme-accent)_35%,transparent)]"
-							: "bg-[var(--theme-accent-line)]",
+						depth === 0 ? "bg-primary/35" : "bg-primary-line",
 					)}
 					style={
 						{

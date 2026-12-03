@@ -1,0 +1,14 @@
+[test]
+randomize = true
+preload = ["./src/test-support/reset.ts"]
+
+[lint.rules]
+"bun/no-negative-repeat-count" = "error"
+"bun/no-useless-spread-fallback" = "error"
+"bun/no-redundant-catch-type" = "error"
+"bun/jsx-no-forbidden-nesting" = "error"
+"no-useless-assignment" = "error"
+"react-hooks/exhaustive-deps" = "error"
+
+"bun:test/no-disabled-tests" = "error"
+"bun:test/no-focused-tests" = "error"

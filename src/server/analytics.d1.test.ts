@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
 import { canonicalAnalyticsPath } from "../components/analytics/paths";
 import { createTestD1, type TestD1 } from "../test-support/d1";
 import {

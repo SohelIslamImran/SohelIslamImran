@@ -79,30 +79,30 @@ export function AssetCard({
 		setSaving(true);
 		setFeedback(null);
 		const trimmed = alt.trim();
-		try {
-			const result = await mutate((csrfToken) =>
-				saveAlt({ data: { id: asset.id, alt: trimmed, csrfToken } }),
-			);
-			if (result.ok) {
-				onUpdated(result.id, result.alt, result.updatedAt);
-				setFeedback({ tone: "ok", text: "Saved" });
-				savedTimer.current = window.setTimeout(() => setFeedback(null), 2000);
-			} else {
-				setFeedback({ tone: "error", text: "This asset no longer exists." });
-			}
-		} catch {
-			setFeedback({ tone: "error", text: "Could not save alt text." });
-		} finally {
-			setSaving(false);
-			if (focusWasInForm) {
-				requestAnimationFrame(() => {
-					const active = document.activeElement;
-					if (active === null || active === document.body || form.contains(active)) {
-						document.getElementById(altId)?.focus({ preventScroll: true });
-					}
-				});
-			}
-		}
+		await mutate((csrfToken) => saveAlt({ data: { id: asset.id, alt: trimmed, csrfToken } }))
+			.then((result) => {
+				if (result.ok) {
+					onUpdated(result.id, result.alt, result.updatedAt);
+					setFeedback({ tone: "ok", text: "Saved" });
+					savedTimer.current = window.setTimeout(() => setFeedback(null), 2000);
+				} else {
+					setFeedback({ tone: "error", text: "This asset no longer exists." });
+				}
+			})
+			.catch(() => {
+				setFeedback({ tone: "error", text: "Could not save alt text." });
+			})
+			.finally(() => {
+				setSaving(false);
+				if (focusWasInForm) {
+					requestAnimationFrame(() => {
+						const active = document.activeElement;
+						if (active === null || active === document.body || form.contains(active)) {
+							document.getElementById(altId)?.focus({ preventScroll: true });
+						}
+					});
+				}
+			});
 	};
 
 	const copyUrl = async () => {
@@ -123,7 +123,7 @@ export function AssetCard({
 			width={asset.width}
 			height={asset.height}
 			chip={asset.status}
-			className="cms-media-thumb h-full w-full"
+			className="cms-media-thumb size-full"
 		/>
 	);
 
@@ -132,14 +132,14 @@ export function AssetCard({
 			style={staggerStyle(stagger)}
 			className="cms-panel cms-enter flex flex-col overflow-hidden"
 		>
-			<div className="relative aspect-[16/10] overflow-hidden border-b border-line bg-[color-mix(in_srgb,var(--theme-ink)_3%,transparent)]">
+			<div className="relative aspect-[16/10] overflow-hidden border-b border-line bg-ink/3">
 				{isPublished ? (
 					<a
 						href={publicUrl}
 						target="_blank"
 						rel="noreferrer"
 						aria-label={`Open ${name} in a new tab`}
-						className="cms-inset-focus group/thumb flex h-full w-full items-center justify-center"
+						className="cms-inset-focus group/thumb flex size-full items-center justify-center"
 					>
 						{thumbnail}
 						<span
@@ -150,7 +150,7 @@ export function AssetCard({
 						</span>
 					</a>
 				) : (
-					<div className="flex h-full w-full items-center justify-center">{thumbnail}</div>
+					<div className="flex size-full items-center justify-center">{thumbnail}</div>
 				)}
 			</div>
 

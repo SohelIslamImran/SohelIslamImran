@@ -25,9 +25,12 @@
 	}
 
 	html:has(.cms-layout) {
-		overflow-anchor: none;
+		--cms-chrome-inset: 10px;
+		--cms-topbar-inset: max(var(--cms-chrome-inset), env(safe-area-inset-top));
 		/* The session notice strip adds its height while it is open. */
-		scroll-padding-top: calc(56px + env(safe-area-inset-top) + var(--cms-topbar-extra, 0px));
+		--cms-topbar-height: calc(3.5rem + var(--cms-topbar-inset) + var(--cms-topbar-extra, 0px));
+		overflow-anchor: none;
+		scroll-padding-top: var(--cms-topbar-height);
 	}
 
 	.cms-root :is(.cms-chrome-control, .cms-action):focus-visible,
@@ -45,7 +48,7 @@
 	}
 
 	@media (hover: hover) and (pointer: fine) {
-		.cms-chrome-control:not(.cms-status-pill):hover {
+		.cms-chrome-control:not(.cms-status-pill, .cms-rail-link, .cms-rail-group-toggle):hover {
 			background-color: color-mix(in srgb, var(--theme-ink) 6%, transparent);
 			color: var(--theme-ink);
 		}
@@ -53,15 +56,13 @@
 
 	.cms-rail-desktop {
 		display: none;
-		background: color-mix(in srgb, var(--theme-surface-solid) 58%, var(--theme-paper));
-		box-shadow: inset -1px 0 var(--theme-line);
+		margin: var(--cms-chrome-inset) 0 var(--cms-chrome-inset) var(--cms-chrome-inset);
+		border-radius: var(--cms-radius-panel);
 	}
 
 	.cms-rail-scroll {
 		--cms-scroll-fade-size: 8px;
 		overflow-x: clip;
-		scrollbar-width: thin;
-		scrollbar-color: color-mix(in srgb, var(--theme-ink) 18%, transparent) transparent;
 		overscroll-behavior: contain;
 	}
 
@@ -87,10 +88,6 @@
 
 	.cms-scroll-fade[data-scroll-end] {
 		--cms-fade-end: transparent 100%;
-	}
-
-	.cms-rail-footer {
-		background: color-mix(in srgb, var(--theme-ink) 2%, transparent);
 	}
 
 	.cms-rail-heading {
@@ -171,8 +168,7 @@
 		min-width: 0;
 	}
 
-	.cms-rail-link:focus-visible,
-	.cms-rail-pulse:focus-visible {
+	.cms-rail-link:focus-visible {
 		outline-offset: -2px;
 	}
 
@@ -184,15 +180,11 @@
 	.cms-rail-pill,
 	.cms-command-highlight,
 	.cms-rail-region:not([data-indicator]) .cms-rail-link[aria-current="page"] {
-		background: color-mix(in srgb, var(--theme-accent) 11%, var(--theme-surface-solid));
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--theme-accent) 17%, var(--theme-line));
-	}
-
-	/* The pill sits under the link: keep hover from tinting over it. */
-	@media (hover: hover) and (pointer: fine) {
-		.cms-rail-region[data-indicator] .cms-rail-link[aria-current="page"]:hover {
-			background-color: transparent;
-		}
+		border: 1px solid var(--cms-glass-rim);
+		background: color-mix(in srgb, var(--theme-accent) 12%, var(--cms-glass-base));
+		box-shadow:
+			inset 0 1px var(--theme-highlight),
+			0 1px 3px var(--theme-shadow-soft);
 	}
 
 	.cms-rail-link[aria-current="page"] .cms-rail-icon {
@@ -201,16 +193,6 @@
 
 	.cms-rail-icon {
 		color: var(--theme-ink-soft);
-	}
-
-	.cms-rail-pulse {
-		margin-inline: 1px;
-		padding-inline: 12px;
-		background: color-mix(in srgb, var(--theme-ink) 4%, transparent);
-	}
-
-	.cms-rail-desktop .cms-rail-pulse[data-empty] {
-		background: color-mix(in srgb, var(--theme-ink) calc(4% * var(--rail-opacity)), transparent);
 	}
 
 	.cms-count-tick {
@@ -317,7 +299,7 @@
 
 		.cms-layout[data-rail]
 			.cms-rail-desktop
-			:is(.cms-rail-label, .cms-rail-brand, .cms-rail-pulse-text, .cms-rail-badge-full) {
+			:is(.cms-rail-label, .cms-rail-brand, .cms-rail-badge-full) {
 			display: block;
 			opacity: var(--rail-opacity);
 			white-space: nowrap;
@@ -377,11 +359,6 @@
 		.cms-layout[data-rail] .cms-rail-desktop .cms-rail-link {
 			justify-content: flex-start;
 			padding-inline: 12px;
-		}
-
-		.cms-layout[data-rail] .cms-rail-desktop .cms-rail-pulse {
-			justify-content: flex-start;
-			padding-inline: 14px;
 		}
 
 		.cms-rail-desktop .cms-rail-toggle {
@@ -450,29 +427,6 @@
 		margin-inline: auto;
 	}
 
-	.cms-content-frame,
-	.cms-topbar-inner {
-		max-width: var(--cms-content-max);
-	}
-
-	.cms-topbar {
-		background: var(--theme-paper);
-		backdrop-filter: none;
-		-webkit-backdrop-filter: none;
-		box-shadow: none;
-	}
-
-	.cms-topbar[data-scrolled="true"] {
-		background: color-mix(in srgb, var(--theme-surface-solid) 86%, transparent);
-		backdrop-filter: blur(20px) saturate(155%);
-		-webkit-backdrop-filter: blur(20px) saturate(155%);
-	}
-
-	.cms-session-banner {
-		border: 1px solid color-mix(in srgb, var(--theme-destructive) 30%, var(--theme-line));
-		background: color-mix(in srgb, var(--theme-destructive) 8%, var(--theme-surface-solid));
-	}
-
 	.cms-session-strip {
 		animation: cms-session-in var(--cms-dur-base) var(--cms-ease-out) backwards;
 	}
@@ -489,87 +443,32 @@
 		transition-timing-function: var(--cms-ease-out);
 	}
 
-	.cms-topbar[data-stage="saving"] .cms-pipeline-connector {
-		background: var(--theme-accent-line);
-	}
-
-	.cms-topbar[data-stage="invalid"] .cms-pipeline-connector {
-		background: repeating-linear-gradient(
-			to right,
-			var(--theme-destructive) 0 3px,
-			transparent 3px 6px
-		);
-	}
-
-	.cms-pipeline-connector {
-		display: block;
-		width: clamp(10px, 1.65vw, 26px);
-		height: 1px;
-		background: var(--theme-line);
-		transition: background-color var(--cms-dur-fast);
-	}
-
-	@media (max-width: 639px) {
-		.cms-pipeline-connector {
-			display: none;
-		}
-	}
-
 	.cms-status-pill {
 		--status-fill: color-mix(in srgb, var(--theme-ink) 6%, var(--theme-paper));
 		--status-ink: var(--theme-ink);
 		--status-line: var(--theme-line);
-		flex: none;
-		/* Fixed per breakpoint and sized to the longest label ("Publishing…",
-		   "Draft ahead"), so label changes never move the revision labels. */
-		inline-size: 116px;
-		min-height: 30px;
-		padding-inline: 8px;
-		border: 1px solid var(--status-line);
-		border-radius: 24px;
-		background: var(--status-fill);
-		transition: border-color var(--cms-dur-fast);
-		color: var(--status-ink);
-		font-size: 12px;
-		font-weight: 570;
-		white-space: nowrap;
 	}
 
 	.cms-status-pill[data-stage="synced"] {
 		--status-fill: color-mix(in srgb, var(--theme-success) 9%, var(--theme-surface-solid));
 		--status-ink: color-mix(in srgb, var(--theme-success) 94%, var(--theme-ink));
-		--status-line: color-mix(in srgb, var(--theme-success) 24%, transparent);
+		--status-line: color-mix(in srgb, var(--theme-success) 12%, transparent);
 	}
 
 	.cms-status-pill:is([data-stage="ahead"], [data-stage="saving"]) {
 		--status-fill: var(--theme-accent-soft);
 		--status-ink: var(--theme-accent-text);
-		--status-line: var(--theme-accent-line);
+		--status-line: color-mix(in srgb, var(--theme-accent) 20%, transparent);
 	}
 
 	.cms-status-pill[data-stage="invalid"] {
 		--status-fill: color-mix(in srgb, var(--theme-destructive) 10%, var(--theme-surface-solid));
 		--status-ink: var(--theme-destructive);
-		--status-line: color-mix(in srgb, var(--theme-destructive) 30%, transparent);
-	}
-
-	.cms-status-content {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 5px;
+		--status-line: color-mix(in srgb, var(--theme-destructive) 20%, transparent);
 	}
 
 	.cms-status-copy {
 		animation: cms-count-in var(--cms-dur-fast) var(--cms-ease-out) both;
-	}
-
-	.cms-status-mark {
-		position: relative;
-		display: grid;
-		flex: none;
-		width: 14px;
-		height: 14px;
 	}
 
 	.cms-status-arc {
@@ -583,26 +482,28 @@
 		}
 	}
 
-	@media (hover: hover) and (pointer: fine) {
-		.cms-status-pill:hover {
-			border-color: color-mix(in srgb, var(--status-ink) 50%, transparent);
+	/* Keep the wrapper free of opacity and filters so the glass can sample
+	   the page during entry and exit. */
+	.cms-release-positioner {
+		transition: translate 200ms var(--ease-trace);
+	}
+
+	.cms-release-positioner:is([data-starting-style], [data-ending-style]) {
+		translate: 0 -4px;
+	}
+
+	.cms-release-positioner:is([data-starting-style], [data-ending-style]) > .cms-release-popover {
+		opacity: 0;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.cms-release-positioner:is([data-starting-style], [data-ending-style]) {
+			translate: none;
 		}
 	}
 
-	.cms-status-pill[aria-expanded="true"] {
-		border-color: var(--status-ink);
-	}
-
-	@media (max-width: 639px) {
-		.cms-status-pill {
-			inline-size: 112px;
-		}
-	}
-
-	@media (pointer: coarse), (max-width: 1023px) {
-		.cms-status-pill {
-			min-height: 44px;
-		}
+	.cms-release-popover {
+		transition: opacity 160ms var(--ease-trace);
 	}
 
 	.cms-action[data-complete="true"] svg {
@@ -611,13 +512,6 @@
 
 	[data-slot="cms-mobile-action-bar"] .cms-action {
 		flex: 1;
-	}
-
-	.cms-backdrop {
-		background: rgb(0 0 0 / 0.32);
-	}
-	.dark .cms-backdrop {
-		background: rgb(0 0 0 / 0.56);
 	}
 
 	.cms-modal,
@@ -632,11 +526,6 @@
 		.cms-command-popup {
 			--cms-surface-curve: linear(0, 0.25 8%, 0.63 20%, 0.87 37%, 0.98 59%, 1);
 		}
-	}
-	.cms-modal {
-		border-color: var(--theme-line);
-		background: var(--theme-surface-solid);
-		box-shadow: var(--shadow-glass);
 	}
 	.cms-modal[data-starting-style],
 	.cms-modal[data-ending-style] {
@@ -688,30 +577,6 @@
 		opacity: 0;
 	}
 
-	.cms-access {
-		background:
-			radial-gradient(
-				ellipse at 50% 24%,
-				color-mix(in srgb, var(--theme-accent) 8%, transparent),
-				transparent 60%
-			),
-			var(--theme-paper);
-	}
-
-	.cms-access-panel {
-		box-shadow: var(--shadow-glass);
-	}
-
-	@media (prefers-reduced-transparency: reduce) {
-		.cms-overlay.cms-glass,
-		.cms-drawer-popup,
-		.cms-topbar[data-scrolled="true"] {
-			background: var(--theme-surface-solid);
-			backdrop-filter: none;
-			-webkit-backdrop-filter: none;
-		}
-	}
-
 	@media (prefers-reduced-motion: reduce) {
 		.cms-status-arc {
 			animation: none;
@@ -740,13 +605,7 @@
 		.cms-layout[data-rail-ready],
 		.cms-layout[data-rail]
 			.cms-rail-desktop
-			:is(
-				.cms-rail-label,
-				.cms-rail-brand,
-				.cms-rail-pulse-text,
-				.cms-rail-badge-full,
-				.cms-rail-badge-dot
-			) {
+			:is(.cms-rail-label, .cms-rail-brand, .cms-rail-badge-full, .cms-rail-badge-dot) {
 			translate: none;
 			transition: opacity 150ms linear;
 		}
@@ -776,13 +635,7 @@
 		.cms-command-popup,
 		.cms-layout[data-rail]
 			.cms-rail-desktop
-			:is(
-				.cms-rail-label,
-				.cms-rail-brand,
-				.cms-rail-pulse-text,
-				.cms-rail-badge-full,
-				.cms-rail-badge-dot
-			) {
+			:is(.cms-rail-label, .cms-rail-brand, .cms-rail-badge-full, .cms-rail-badge-dot) {
 			/* Keep the opacity transition through the site's reduced-motion reset. */
 			transition-duration: 150ms !important;
 		}
@@ -817,24 +670,6 @@
 			.cms-rail-desktop .cms-rail-link {
 				padding-inline: 14px;
 			}
-
-			.cms-rail-desktop .cms-rail-pulse {
-				padding-inline: 17px;
-			}
-		}
-	}
-
-	/* Denser glass than the shared menu surface: the page's bold h1 sits right
-	   under the issues list and read as a smudge through 72%. */
-	.cms-issues-popover [data-slot="menu-surface"] {
-		background-color: color-mix(in srgb, var(--theme-surface-solid) 90%, transparent);
-	}
-
-	/* One highlight at a time: while the arrow keys drive the active option, a
-	   resting pointer does not tint its row until it moves. */
-	@media (hover: hover) and (pointer: fine) {
-		[data-keyboard-nav] .cms-command-row.cms-chrome-control:hover {
-			background-color: transparent;
 		}
 	}
 
@@ -921,9 +756,7 @@ html[data-route-vt]:has(.cms-layout):not([data-theme-transitioning])
 }
 
 html[data-route-vt]:has(.cms-layout):not([data-theme-transitioning])::view-transition {
-	clip-path: inset(
-		calc(max(56px, calc(45px + env(safe-area-inset-top))) + var(--cms-topbar-extra, 0px)) 0 0
-	);
+	clip-path: inset(var(--cms-topbar-height) 0 0);
 	pointer-events: none;
 }
 

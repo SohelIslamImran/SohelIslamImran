@@ -4,8 +4,9 @@
  * analytics. Each section links to the matching dashboard page for detail.
  */
 import { Link, createFileRoute, useRouter, useRouterState } from "@tanstack/react-router";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { useState, type ReactNode } from "react";
+import { parse } from "valibot";
 import { CloudflareDashboardLinks } from "../../components/cms/CloudflarePanel";
 import { RelativeTime } from "../../components/cms/analytics/RelativeTime";
 import { TrafficChart } from "../../components/cms/analytics/TrafficChart";
@@ -16,7 +17,12 @@ import {
 	TickingNumber,
 	controlClass,
 	countLabel,
+	inlineLinkClass,
 	pageClass,
+	segItemClass,
+	segPillClass,
+	segTrackClass,
+	segTrackFillClass,
 	staggerStyle,
 } from "../../components/cms/analytics/Widgets";
 import { useCmsSession } from "../../components/cms/draft/context";
@@ -51,6 +57,7 @@ const ranges: readonly (readonly [InsightsRange, string])[] = [
 export const Route = createFileRoute("/cms/infrastructure")({
 	validateSearch: insightsSearch,
 	loaderDeps: ({ search: { range } }) => ({ range }),
+	preloadStaleTime: 30_000,
 	loader: ({ deps }) =>
 		getCloudflareInsights({ data: deps }).catch(() => ({
 			ok: false as const,
@@ -66,17 +73,17 @@ export const Route = createFileRoute("/cms/infrastructure")({
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 /** Full digits below 10,000, then 12.3K style. */
-export const requestCount = (value: number) =>
+const requestCount = (value: number) =>
 	Math.abs(value) < 10_000 ? countLabel(value) : compact.format(value);
 
-export function formatMs(value: number): string {
+function formatMs(value: number): string {
 	if (value >= 1000) return `${(value / 1000).toFixed(value >= 10_000 ? 0 : 1)} s`;
 	if (value >= 100) return `${Math.round(value)} ms`;
 	if (value >= 10) return `${value.toFixed(0)} ms`;
 	return `${value.toFixed(1)} ms`;
 }
 
-export function formatBytes(value: number): string {
+function formatBytes(value: number): string {
 	if (value < 1024) return `${value} B`;
 	const units = ["KB", "MB", "GB", "TB"];
 	let size = value / 1024;
@@ -88,7 +95,7 @@ export function formatBytes(value: number): string {
 	return `${size >= 100 ? Math.round(size) : size.toFixed(1)} ${units[unit]}`;
 }
 
-export function formatRate(errors: number, requests: number): string {
+function formatRate(errors: number, requests: number): string {
 	if (requests === 0) return "0%";
 	const rate = (errors / requests) * 100;
 	if (rate === 0) return "0%";
@@ -119,15 +126,7 @@ function ExternalLink({
 	className?: string;
 }) {
 	return (
-		<a
-			href={href}
-			target="_blank"
-			rel="noreferrer"
-			className={cn(
-				"cms-press cms-page-focus inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-[13px] font-medium text-primary-text no-underline hover:bg-primary-soft pointer-coarse:min-h-11",
-				className,
-			)}
-		>
+		<a href={href} target="_blank" rel="noreferrer" className={cn(inlineLinkClass, className)}>
 			<span>{children}</span>
 			<ExternalArrowIcon className="size-3.5" />
 			<span className="sr-only"> (opens the Cloudflare dashboard in a new tab)</span>
@@ -199,7 +198,7 @@ function MetricGrid({
 					<dt className="text-[12px] leading-snug font-medium text-muted-foreground">
 						{item.label}
 					</dt>
-					<dd className="m-0 font-mono text-[14.5px] leading-snug font-semibold text-foreground tabular-nums [overflow-wrap:anywhere]">
+					<dd className="m-0 font-mono text-[14.5px] leading-snug font-semibold text-foreground tabular-nums wrap-anywhere">
 						{item.value}
 					</dd>
 				</div>
@@ -249,7 +248,7 @@ function DeploymentRow({
 			<span
 				title={rawMessage ?? undefined}
 				className={cn(
-					"col-span-2 row-start-2 min-w-0 text-[13px] leading-snug [overflow-wrap:anywhere] @[540px]:col-span-1 @[540px]:col-start-2 @[540px]:row-start-1",
+					"col-span-2 row-start-2 min-w-0 text-[13px] leading-snug wrap-anywhere @[540px]:col-span-1 @[540px]:col-start-2 @[540px]:row-start-1",
 					rawMessage ? "text-foreground" : "text-muted-foreground",
 				)}
 			>
@@ -296,7 +295,7 @@ function DeploymentsPanel({ deployments }: { deployments: DeploymentItem[] | nul
 							type="button"
 							aria-expanded={expanded}
 							onClick={() => setExpanded((open) => !open)}
-							className="cms-press cms-page-focus inline-flex min-h-8 w-fit items-center rounded-full px-2.5 text-[12.5px] font-medium text-muted-foreground hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)] hover:text-foreground pointer-coarse:min-h-11"
+							className="cms-press cms-page-focus inline-flex min-h-8 w-fit items-center rounded-full px-2.5 text-[12.5px] font-medium text-muted-foreground hover:bg-ink/5 hover:text-foreground pointer-coarse:min-h-11"
 						>
 							{expanded ? "Show fewer" : `Show ${hiddenCount} more`}
 						</button>
@@ -408,8 +407,8 @@ function Infrastructure() {
 			state.status === "pending" &&
 			state.resolvedLocation !== undefined &&
 			state.location.pathname === state.resolvedLocation.pathname &&
-			insightsSearch.parse(state.location.search ?? {}).range !==
-				insightsSearch.parse(state.resolvedLocation.search ?? {}).range,
+			parse(insightsSearch, state.location.search ?? {}).range !==
+				parse(insightsSearch, state.resolvedLocation.search ?? {}).range,
 	});
 	const rangeLabel = ranges.find(([value]) => value === range)?.[1] ?? "this range";
 	const showRangeControl = result.ok || result.reason === "unavailable";
@@ -434,7 +433,7 @@ function Infrastructure() {
 				actions={
 					<div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:justify-end">
 						{showRangeControl ? (
-							<nav aria-label="Metrics range" className="cms-seg-track cms-seg-track-fill">
+							<nav aria-label="Metrics range" className={`${segTrackClass} ${segTrackFillClass}`}>
 								{ranges.map(([value, label]) => {
 									const isActive = range === value;
 									return (
@@ -446,16 +445,16 @@ function Infrastructure() {
 											activeOptions={{ exact: true, includeSearch: true }}
 											aria-label={`Last ${label}`}
 											data-active={isActive ? "true" : "false"}
-											className="cms-seg-item"
+											className={segItemClass}
 										>
 											{isActive ? (
-												<motion.span
+												<m.span
 													layoutId={reduced ? undefined : "cms-infra-range-pill"}
 													initial={reduced ? { opacity: 0 } : false}
 													animate={{ opacity: 1 }}
 													aria-hidden="true"
 													transition={reduced ? REDUCED : SPRING_MOVE}
-													className="cms-seg-pill"
+													className={segPillClass}
 												/>
 											) : null}
 											<span className="sm:hidden">{value}</span>

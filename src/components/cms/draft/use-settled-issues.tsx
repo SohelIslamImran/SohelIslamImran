@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import type { ValidationIssue } from "../../../lib/validation";
 import { useDraftStore } from "./context";
 import { indexIssues, type IssueIndex } from "./paths";
@@ -64,9 +64,9 @@ export function SettledIssuesProvider({ children }: { children: ReactNode }) {
 		};
 	}, [store]);
 
-	return <SettledIssuesContext.Provider value={issues}>{children}</SettledIssuesContext.Provider>;
+	return <SettledIssuesContext value={issues}>{children}</SettledIssuesContext>;
 }
 
 export function useSettledIssues() {
-	return useContext(SettledIssuesContext);
+	return use(SettledIssuesContext);
 }

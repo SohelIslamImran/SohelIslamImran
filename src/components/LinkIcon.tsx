@@ -110,7 +110,7 @@ export function LinkIcon({ platform, size = "md", className }: LinkIconProps) {
 	return (
 		<span
 			className={cn(
-				"grid shrink-0 place-items-center border border-line bg-[color-mix(in_srgb,var(--theme-ink)_4%,var(--theme-surface-solid))] text-ink-soft shadow-[inset_0_1px_0_var(--theme-highlight)] transition-[color,background-color,border-color] duration-200 pointer-fine:group-hover:border-line-strong pointer-fine:group-hover:text-primary-text group-has-[:focus-visible]:text-primary-text",
+				"grid shrink-0 place-items-center border border-line bg-surface-tint-4 text-ink-soft shadow-[inset_0_1px_0_var(--theme-highlight)] transition-[color,background-color,border-color] duration-200 pointer-fine:group-hover:border-line-strong pointer-fine:group-hover:text-primary-text group-has-[:focus-visible]:text-primary-text",
 				size === "lg" ? "size-[52px] rounded-[16px]" : "size-11 rounded-[13px]",
 				className,
 			)}

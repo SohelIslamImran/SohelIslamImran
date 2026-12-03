@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { accentOptions } from "../../components/AccentSwitcher";
+import { describe, expect, it, vi } from "bun:test";
+import { accentOptions } from "../../components/appearance";
 import type { ValidationIssue } from "../validation";
 import { ACCENTS } from "./protocol";
 import {

@@ -12,7 +12,7 @@ import { useEffect, type RefObject } from "react";
  *   (`[data-poster-host]`, or the poster itself) and the light follows it.
  * - Touch: a gentle tilt from the poster's position while scrolling, and
  *   device orientation where the browser allows it without a permission prompt.
- * - Keyboard: CSS separates the planes on `:focus-within` (see poster-styles).
+ * - Keyboard: CSS separates the planes on `:focus-within` (see project-poster.css).
  * - Reduced motion: nothing runs.
  *
  * Listeners only attach while the poster is near the viewport.

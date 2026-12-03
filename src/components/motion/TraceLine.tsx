@@ -1,11 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from "react";
-import {
-	isMotionValue,
-	motion,
-	useMotionValue,
-	useTransform,
-	type MotionValue,
-} from "motion/react";
+import { isMotionValue, m, useMotionValue, useTransform, type MotionValue } from "motion/react";
 import { cn } from "@/lib/utils";
 import { useOffscreenPause } from "./hooks";
 
@@ -85,7 +79,7 @@ export function TraceLine({
 				/>
 			) : null}
 			{mode === "progress" ? (
-				<motion.span
+				<m.span
 					data-trace-part="lit"
 					className={cn(
 						"absolute bg-[linear-gradient(var(--trace-lit-angle),color-mix(in_srgb,var(--theme-accent-line)_25%,transparent),var(--theme-accent-line))] motion-reduce:hidden",
@@ -96,7 +90,7 @@ export function TraceLine({
 					style={vertical ? { scaleY: litScale } : { scaleX: litScale }}
 				/>
 			) : null}
-			<motion.span
+			<m.span
 				data-trace-part="runner"
 				className={mode === "progress" ? "motion-reduce:hidden" : undefined}
 				style={
@@ -110,7 +104,7 @@ export function TraceLine({
 				}
 			>
 				<span data-trace-part="dot" />
-			</motion.span>
+			</m.span>
 		</div>
 	);
 }

@@ -1,4 +1,4 @@
-import { animate, AnimatePresence, LayoutGroup, motion, Reorder, useIsPresent } from "motion/react";
+import { animate, AnimatePresence, LayoutGroup, m, Reorder, useIsPresent } from "motion/react";
 import {
 	memo,
 	useCallback,
@@ -42,9 +42,11 @@ import {
 	UndoRemoval,
 	UndoRemovalScope,
 	editorButton,
+	editorButtonDestructive,
+	editorButtonPrimary,
 	usePendingRemovals,
 } from "../fields/UndoRemoval";
-import { AddButton, RowMenu } from "../fields/RowControls";
+import { PrimaryAddButton, RowMenu } from "../fields/RowControls";
 import {
 	ChevronLeftIcon,
 	ChevronRightIcon,
@@ -121,7 +123,9 @@ export function CollectionEditor<T extends { id: string }>({
 	const removals = usePendingRemovals<T>(path, MAX_COLLECTION_ITEMS, sameRow);
 	const { keys: rowKeys, move: moveRow } = removals;
 	const rowKeysRef = useRef(rowKeys);
-	rowKeysRef.current = rowKeys;
+	useLayoutEffect(() => {
+		rowKeysRef.current = rowKeys;
+	}, [rowKeys]);
 	const reorderFeedback = useReorderFeedback();
 	const { markMoved, startDrag, endDrag } = reorderFeedback;
 	const handleDragEnd = useCallback(() => endDrag(rowKeysRef.current), [endDrag]);
@@ -347,12 +351,11 @@ export function CollectionEditor<T extends { id: string }>({
 			// Router navigation may settle before React commits the next pane.
 			const ready = () =>
 				document.querySelector(`[id="${CSS.escape(detailHeadingId(id))}"]:not([inert] *)`);
-			let attempts = 12;
-			const wait = () => {
+			const wait = (attempts: number) => {
 				if (ready()) callback();
-				else if (attempts-- > 0) requestAnimationFrame(wait);
+				else if (attempts > 0) requestAnimationFrame(() => wait(attempts - 1));
 			};
-			requestAnimationFrame(wait);
+			requestAnimationFrame(() => wait(12));
 		},
 		[detailHeadingId],
 	);
@@ -463,11 +466,10 @@ export function CollectionEditor<T extends { id: string }>({
 			Cancel
 		</button>
 	) : (
-		<AddButton
+		<PrimaryAddButton
 			id={fieldId(path)}
 			aria-expanded={false}
 			aria-describedby={issues.length ? `${fieldId(path)}-error` : undefined}
-			primary
 			disabled={full}
 			onClick={() => {
 				setAdding(true);
@@ -475,7 +477,7 @@ export function CollectionEditor<T extends { id: string }>({
 			}}
 		>
 			{length ? `Add ${itemLabel.toLowerCase()}` : `Add your first ${itemLabel.toLowerCase()}`}
-		</AddButton>
+		</PrimaryAddButton>
 	);
 
 	const detailKey = shownId ?? (item !== undefined ? "missing" : "placeholder");
@@ -551,7 +553,7 @@ export function CollectionEditor<T extends { id: string }>({
 			{adding ? (
 				<form
 					id={`${nameId}-form`}
-					className="cms-enter cms-collection-create grid min-w-0 gap-2 rounded-[12px] bg-muted p-2"
+					className="cms-enter grid min-w-0 max-w-(--cms-field-measure) gap-2 rounded-[12px] bg-muted p-2"
 					onKeyDown={(event) => {
 						if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
 						event.preventDefault();
@@ -588,7 +590,7 @@ export function CollectionEditor<T extends { id: string }>({
 					<button
 						type="submit"
 						disabled={!name.trim() || full}
-						className={`${editorButton} cms-editor-primary justify-self-start`}
+						className={cn(editorButtonPrimary, "justify-self-start")}
 					>
 						Create
 					</button>
@@ -650,8 +652,11 @@ export function CollectionEditor<T extends { id: string }>({
 				{reorderFeedback.announcement}
 			</p>
 			{!length && !adding ? (
-				<div className="cms-collection-empty-state cms-enter">
-					<span className="cms-collection-empty-icon" aria-hidden="true">
+				<div className="cms-enter grid justify-items-center gap-3 px-4 pt-8 pb-7 text-center">
+					<span
+						className="grid size-11 place-items-center rounded-[14px] bg-primary-soft text-primary-text"
+						aria-hidden="true"
+					>
 						<StackIcon className="size-5" />
 					</span>
 					<p className="m-0 text-[14px] font-semibold text-foreground">
@@ -660,7 +665,7 @@ export function CollectionEditor<T extends { id: string }>({
 					{addTrigger}
 				</div>
 			) : length && visible.length === 0 ? (
-				<div className="cms-editor-empty">
+				<div className="m-0 rounded-[12px] bg-surface-tint-3 p-4 text-[13px] leading-normal text-ink-soft">
 					<p className="m-0 font-medium text-foreground">No matches</p>
 					<p className="m-0 mt-1">Try another search.</p>
 				</div>
@@ -725,7 +730,7 @@ export function CollectionEditor<T extends { id: string }>({
 			>
 				{/* Phones keep Back in a sticky bar; desktop sets it in the header card. */}
 				{detailOpen ? (
-					<div className="cms-collection-back sticky z-10 rounded-[10px] bg-background py-1">
+					<div className="cms-collection-back cms-glass sticky z-10 w-fit rounded-full p-1">
 						<BackButton label={label} onClick={() => back()} disabled={pane === "leaving"} />
 					</div>
 				) : null}
@@ -783,7 +788,7 @@ export function CollectionEditor<T extends { id: string }>({
 											</button>
 											<button
 												type="button"
-												className={`${editorButton} cms-editor-destructive`}
+												className={editorButtonDestructive}
 												onPointerDown={pointer.onPointerDown}
 												onClick={(event) => remove(shownIndex, pointer.isTouchClick(event))}
 											>
@@ -853,7 +858,7 @@ function BackButton({
 	);
 }
 
-function CollectionDetailPane(props: ComponentPropsWithRef<typeof motion.div>) {
+function CollectionDetailPane(props: ComponentPropsWithRef<typeof m.div>) {
 	const present = useIsPresent();
 	useLayoutEffect(() => {
 		const active = document.activeElement;
@@ -861,7 +866,7 @@ function CollectionDetailPane(props: ComponentPropsWithRef<typeof motion.div>) {
 		if (!present && active instanceof HTMLElement && active.closest("[data-detail-pane][inert]"))
 			active.blur();
 	}, [present]);
-	return <motion.div {...props} data-detail-pane="" inert={!present} />;
+	return <m.div {...props} data-detail-pane="" inert={!present} />;
 }
 
 const NARROW_QUERY = "(max-width: 63.999rem)";
@@ -1002,74 +1007,70 @@ function CollectionRow<T extends { id: string }>({
 			onDragStart={() => onDragStart(rowKey, index, rowLabel)}
 			onDragEnd={onDragEnd}
 		>
-			{(handle) => (
-				<>
-					{selected ? (
-						<motion.span
-							aria-hidden="true"
-							className="cms-choice-highlight"
-							layoutId={reduced ? undefined : "selected-row"}
-							transition={SPRING_MOVE}
-						/>
-					) : null}
-					{handle}
-					{/* The button's hit area spans the row under the handle and the menu. */}
-					<button
-						type="button"
-						data-row={id}
-						data-row-reorder=""
-						aria-current={selected ? "true" : undefined}
-						onClick={() => open(id)}
-						aria-keyshortcuts={reorderable ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
-						className="cms-collection-row-button"
-					>
-						<span className="cms-collection-row-text">
-							<span className="cms-collection-title wrap-break-word text-[14px] font-medium">
-								{title || `Untitled ${itemLabel.toLowerCase()}`}
-							</span>
-							<span className="cms-collection-meta empty:hidden">
-								{subtitle ? (
-									<span className="cms-collection-subtitle wrap-break-word text-[12px]">
-										{subtitle}
-									</span>
-								) : null}
-								{isNew ? (
-									<span className="rounded-full bg-primary-soft px-1.5 py-0.5 text-[11px] leading-tight font-medium text-primary-text">
-										New
-									</span>
-								) : null}
-								{chips.map((chip) => (
-									<span
-										key={chip}
-										className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] leading-tight text-foreground"
-									>
-										{chip}
-									</span>
-								))}
-								{issueCount ? (
-									<span className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] leading-tight text-destructive">
-										{issueCount} {issueCount === 1 ? "error" : "errors"}
-									</span>
-								) : null}
-							</span>
-						</span>
-					</button>
-					{reorderable ? (
-						<RowMenu
-							className="cms-collection-row-actions"
-							label={title || `${itemLabel} ${index + 1}`}
-							canMoveUp={index > 0}
-							canMoveDown={!last}
-							onMoveUp={() => move(index, index - 1)}
-							onMoveDown={() => move(index, index + 1)}
-						/>
-					) : null}
-					<span aria-hidden="true" className="cms-collection-open">
-						<span className="cms-collection-open-label">Edit</span>
-						<ChevronRightIcon className="size-4" />
+			{selected ? (
+				<m.span
+					aria-hidden="true"
+					className="cms-choice-highlight"
+					layoutId={reduced ? undefined : "selected-row"}
+					transition={SPRING_MOVE}
+				/>
+			) : null}
+			<SortableRow.Handle />
+			{/* The button's hit area spans the row under the handle and the menu. */}
+			<button
+				type="button"
+				data-row={id}
+				data-row-reorder=""
+				aria-current={selected ? "true" : undefined}
+				onClick={() => open(id)}
+				aria-keyshortcuts={reorderable ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
+				className="cms-collection-row-button"
+			>
+				<span className="cms-collection-row-text">
+					<span className="cms-collection-title wrap-break-word text-[14px] font-medium">
+						{title || `Untitled ${itemLabel.toLowerCase()}`}
 					</span>
-				</>
-			)}
+					<span className="cms-collection-meta empty:hidden">
+						{subtitle ? (
+							<span className="cms-collection-subtitle wrap-break-word text-[12px]">
+								{subtitle}
+							</span>
+						) : null}
+						{isNew ? (
+							<span className="rounded-full bg-primary-soft px-1.5 py-0.5 text-[11px] leading-tight font-medium text-primary-text">
+								New
+							</span>
+						) : null}
+						{chips.map((chip) => (
+							<span
+								key={chip}
+								className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] leading-tight text-foreground"
+							>
+								{chip}
+							</span>
+						))}
+						{issueCount ? (
+							<span className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] leading-tight text-destructive">
+								{issueCount} {issueCount === 1 ? "error" : "errors"}
+							</span>
+						) : null}
+					</span>
+				</span>
+			</button>
+			{reorderable ? (
+				<RowMenu
+					className="cms-collection-row-actions"
+					label={title || `${itemLabel} ${index + 1}`}
+					canMoveUp={index > 0}
+					canMoveDown={!last}
+					onMoveUp={() => move(index, index - 1)}
+					onMoveDown={() => move(index, index + 1)}
+				/>
+			) : null}
+			<span aria-hidden="true" className="cms-collection-open">
+				<span className="cms-collection-open-label">Edit</span>
+				<ChevronRightIcon className="size-4" />
+			</span>
 		</SortableRow>
 	);
 }
@@ -1095,7 +1096,7 @@ function ConfirmListAction({
 	};
 	return confirming ? (
 		<div
-			className="cms-list-confirm"
+			className="grid gap-2 border-t border-line pt-2.5"
 			onKeyDown={(event) => {
 				if (event.key !== "Escape") return;
 				event.preventDefault();
@@ -1104,7 +1105,7 @@ function ConfirmListAction({
 			}}
 		>
 			<p className="m-0 text-xs text-ink-soft">{prompt}</p>
-			<div className="cms-list-confirm-actions">
+			<div className="flex flex-wrap items-center gap-2">
 				<button
 					ref={cancel}
 					type="button"
@@ -1115,7 +1116,7 @@ function ConfirmListAction({
 				</button>
 				<button
 					type="button"
-					className={`${editorButton} cms-editor-destructive shrink-0`}
+					className={cn(editorButtonDestructive, "shrink-0")}
 					onPointerDown={pointer.onPointerDown}
 					onClick={(event) => {
 						setConfirming(false);
@@ -1224,11 +1225,7 @@ function ProfileSlugField({
 				if (pending || slug === id || taken || slug.length > 80 || !PUBLIC_SLUG_PATTERN.test(slug))
 					return;
 				setPending(true);
-				try {
-					await onRename(slug);
-				} finally {
-					setPending(false);
-				}
+				await onRename(slug).finally(() => setPending(false));
 			}}
 		>
 			<label htmlFor={inputId} className="cms-field-label">

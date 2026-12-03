@@ -32,13 +32,7 @@ import type { WispPocketVoice } from "../../lib/wisp/settings";
  */
 
 export type LocalVoiceState =
-	| "idle"
-	| "downloading"
-	| "loading"
-	| "ready"
-	| "failed"
-	| "slow"
-	| "unsupported";
+	"idle" | "downloading" | "loading" | "ready" | "failed" | "slow" | "unsupported";
 
 const ROOT = "/wisp-voice";
 const CACHE_PREFIX = "wisp-voice-";

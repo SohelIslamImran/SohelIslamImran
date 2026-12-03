@@ -35,7 +35,7 @@ export async function handleWispConfig(
 			? await siteResting(env.DB, utcDay(now), budgetFor(wisp)).catch(() => false)
 			: false;
 		return Response.json(
-			{ ...clientWispSettings(wisp), ...(resting ? { resting: true } : {}) },
+			{ ...clientWispSettings(wisp), ...(resting && { resting: true }) },
 			{
 				headers: { "Cache-Control": "public, max-age=60" },
 			},

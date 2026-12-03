@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { MAX_COLLECTION_ITEMS } from "../../../lib/validation";
 import { INITIAL_PORTFOLIO_CONTENT } from "../../../content/initial";
 import { CmsDraftProvider } from "../draft/context";
@@ -8,6 +8,7 @@ import { DateField, MediaField } from "../fields";
 import { HeroEditor, StoryEditor } from "./object-editors";
 import { CollectionEditor } from "./CollectionEditor";
 import { LinksEditor, ProjectsEditor } from "./collection-editors";
+import { parse } from "valibot";
 import { WispEditor } from "./wisp-editor";
 import { sectionSearch } from "../../../routes/cms/content.$section";
 
@@ -62,7 +63,7 @@ describe("CMS editor rendering", () => {
 		expect(legacy).toContain("Choose a calendar date");
 		const iso = renderEditor(element);
 		expect(iso).toContain('type="date"');
-		expect(iso).toContain('value="2026-10-27"');
+		expect(iso).toContain(`value="${INITIAL_PORTFOLIO_CONTENT.resume.updatedAt}"`);
 	});
 
 	it("shows a private portrait's alt without requesting its media URL", () => {
@@ -94,11 +95,11 @@ describe("CMS editor rendering", () => {
 	});
 
 	it("ignores malformed item and tab query values", () => {
-		expect(sectionSearch.parse({ item: ["one"], tab: "bad" })).toEqual({
+		expect(parse(sectionSearch, { item: ["one"], tab: "bad" })).toEqual({
 			item: undefined,
 			tab: undefined,
 		});
-		expect(sectionSearch.parse({ item: "x".repeat(161), tab: "social" })).toEqual({
+		expect(parse(sectionSearch, { item: "x".repeat(161), tab: "social" })).toEqual({
 			item: undefined,
 			tab: "social",
 		});

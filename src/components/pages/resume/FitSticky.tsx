@@ -1,3 +1,4 @@
+import "@/styles/resume-links.css";
 import { useEffect, useRef, type HTMLAttributes } from "react";
 
 /**

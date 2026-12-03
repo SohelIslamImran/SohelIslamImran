@@ -16,6 +16,13 @@ function git(...args: string[]): string {
 	}
 }
 
+// Wisp's on-device voice is added to the built assets here, not in `build`,
+// so CI builds stay offline. It never fails the deploy (see the script).
+await Bun.spawn(["bun", "scripts/wisp-voice-assets.ts", "dist/client/wisp-voice"], {
+	stdout: "inherit",
+	stderr: "inherit",
+}).exited;
+
 const sha = process.env.WORKERS_CI_COMMIT_SHA || git("rev-parse", "HEAD");
 const subject = git("log", "-1", "--pretty=%s");
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Kbd } from "../ui/portfolio";
 
 /*
@@ -70,10 +70,10 @@ export function XrayEasterEgg() {
 		return () => window.removeEventListener("keydown", onKeyDown);
 	}, []);
 
-	const [seen, setSeen] = useState(false);
+	const seen = useRef(false);
 	useEffect(() => {
-		if (on) setSeen(true);
-		if (on || seen) {
+		if (on) seen.current = true;
+		if (seen.current) {
 			setAnnouncement(on ? "X-ray on. Every box on the page is outlined." : "X-ray off.");
 		}
 		// `seen` only gates the first "off" message.
@@ -94,7 +94,7 @@ export function XrayEasterEgg() {
 					<button
 						type="button"
 						onClick={() => setXray(false)}
-						className="pressable inline-flex min-h-8 items-center gap-1.5 rounded-full border-0 pointer-coarse:min-h-11 bg-[color-mix(in_srgb,var(--theme-ink)_6%,transparent)] px-2.5 text-[12px] font-medium text-foreground outline-hidden hover:bg-[color-mix(in_srgb,var(--theme-ink)_10%,transparent)] focus-visible:outline-2 focus-visible:outline-ring"
+						className="pressable inline-flex min-h-8 items-center gap-1.5 rounded-full border-0 pointer-coarse:min-h-11 bg-ink/6 px-2.5 text-[12px] font-medium text-foreground outline-hidden hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-ring"
 					>
 						Turn off <Kbd className="max-md:hidden">esc</Kbd>
 					</button>

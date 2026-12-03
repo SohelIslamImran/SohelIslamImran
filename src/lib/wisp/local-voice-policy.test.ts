@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import {
 	LOCAL_VOICE_SLOW_RETRY_MS,
 	LOCAL_VOICE_STORAGE_BYTES,

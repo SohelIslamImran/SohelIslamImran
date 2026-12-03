@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore, type RefObject } from "react";
+import { useEffect, useEffectEvent, useSyncExternalStore, type RefObject } from "react";
 
 const noopSubscribe = () => () => {};
 
@@ -91,24 +91,25 @@ export function useEnterViewportOnce(
 	options: { rootMargin?: string; threshold?: number } = {},
 ) {
 	const { rootMargin = "0px 0px -8% 0px", threshold = 0.01 } = options;
+	const enter = useEffectEvent(onEnter);
 	useEffect(() => {
 		const element = ref.current;
 		if (!element) return;
 		if (typeof IntersectionObserver === "undefined") {
-			const cleanup = onEnter(true);
+			const cleanup = enter(true);
 			return typeof cleanup === "function" ? cleanup : undefined;
 		}
 		let cleanup: void | (() => void);
 		const visibleOnMount = isInViewport(element);
 		if (visibleOnMount) {
-			cleanup = onEnter(true);
+			cleanup = enter(true);
 			return typeof cleanup === "function" ? cleanup : undefined;
 		}
 		const observer = new IntersectionObserver(
 			([entry]) => {
 				if (!entry?.isIntersecting) return;
 				observer.disconnect();
-				cleanup = onEnter(false);
+				cleanup = enter(false);
 			},
 			{ rootMargin, threshold },
 		);
@@ -117,7 +118,6 @@ export function useEnterViewportOnce(
 			observer.disconnect();
 			if (typeof cleanup === "function") cleanup();
 		};
-		// `onEnter` is read once per mount on purpose; callers pass inline closures.
 	}, [ref, rootMargin, threshold]);
 }
 

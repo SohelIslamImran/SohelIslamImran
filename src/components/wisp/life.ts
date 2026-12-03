@@ -20,7 +20,7 @@ import {
 import type { WispMood } from "../../lib/wisp/protocol";
 import type { WispClientSettings } from "../../lib/wisp/settings";
 import type { LifeReaction } from "../../lib/wisp/sound-gate";
-import { accentOptions } from "../AccentSwitcher";
+import { accentOptions } from "../appearance";
 import {
 	OBSTACLE_WEIGHTS,
 	chooseBubbleSide,
@@ -806,8 +806,8 @@ export class WispLife {
 			size: body,
 			obstacles: this.#obstacles(),
 			current: { x: this.#x.target, y: this.#y.target },
-			...(this.#pointer ? { pointer: this.#pointer } : {}),
-			...(focus ? { focus } : {}),
+			...(this.#pointer && { pointer: this.#pointer }),
+			...(focus && { focus }),
 			mode,
 			// The dock sits at the top on wide screens and at the bottom on phones.
 			insets:
@@ -1377,7 +1377,7 @@ export class WispLife {
 			gap: 12,
 			size: { w, h },
 			obstacles: this.#bubbleObstacles.list,
-			...(this.#bubbleSide ? { current: this.#bubbleSide } : {}),
+			...(this.#bubbleSide && { current: this.#bubbleSide }),
 			// Wisp drifts and the caption grows while it opens; one move a second at most.
 			hold: now - this.#bubbleSideAt < BUBBLE_HOLD_S,
 		});

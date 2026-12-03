@@ -1,0 +1,309 @@
+/*
+ * How I work: coordinated spring-tilt, intro build, and SVG crack states.
+ * Plain layout, typography, and controls live in src/components/Capabilities.tsx.
+ */
+@layer components {
+	.hw-readout {
+		grid-area: 1 / 1;
+		align-self: end;
+		min-width: 0;
+		visibility: hidden;
+		opacity: 0;
+		translate: 0 10px;
+		transition:
+			opacity 240ms var(--ease-trace),
+			translate 380ms var(--ease-trace),
+			visibility 0s linear 380ms;
+	}
+	.hw-readout[data-on] {
+		visibility: visible;
+		opacity: 1;
+		translate: 0 0;
+		transition:
+			opacity 460ms var(--ease-trace) 90ms,
+			translate 760ms var(--ease-spring) 60ms,
+			visibility 0s;
+	}
+	.hw-plate {
+		background: linear-gradient(
+			180deg,
+			var(--theme-surface-raised),
+			color-mix(in srgb, var(--theme-ink) 4%, var(--theme-surface-solid))
+		);
+		box-shadow:
+			inset 0 1px 0 var(--theme-highlight),
+			0 22px 44px -24px color-mix(in srgb, var(--theme-ink) 50%, transparent);
+		transform-origin: var(--pivot, 50%) 100%;
+		rotate: var(--tilt, 0deg);
+		translate: 0 var(--drop, 0px);
+		transition:
+			rotate 1000ms var(--ease-spring),
+			translate 1000ms var(--ease-spring),
+			border-color 320ms var(--ease-trace);
+	}
+	.hw-plate-dot {
+		background: var(--theme-success);
+		box-shadow: 0 0 0 4px color-mix(in srgb, var(--theme-success) 16%, transparent);
+		transition:
+			background-color 300ms var(--ease-trace),
+			box-shadow 300ms var(--ease-trace);
+	}
+	.hw[data-broken] .hw-plate-dot {
+		background: var(--theme-signal);
+		box-shadow: 0 0 0 4px color-mix(in srgb, var(--theme-signal) 18%, transparent);
+	}
+	.hw-plate-bad,
+	.hw[data-broken] .hw-plate-ok {
+		display: none;
+	}
+	.hw[data-broken] .hw-plate-bad {
+		display: inline;
+	}
+	.hw-crack {
+		position: absolute;
+		bottom: -1px;
+		left: var(--crack, 50%);
+		width: 12px;
+		height: 34%;
+		translate: -50% 0;
+		overflow: visible;
+		fill: none;
+		stroke: color-mix(in srgb, var(--theme-signal) 75%, transparent);
+		stroke-width: 1.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-dasharray: 1;
+		stroke-dashoffset: 1;
+		opacity: 0;
+		vector-effect: non-scaling-stroke;
+		transition:
+			opacity 200ms var(--ease-trace),
+			stroke-dashoffset 0s linear 200ms;
+	}
+	.hw-crack path {
+		vector-effect: non-scaling-stroke;
+	}
+	.hw[data-broken] .hw-crack {
+		opacity: 1;
+		stroke-dashoffset: 0;
+		transition:
+			opacity 160ms var(--ease-trace) 260ms,
+			stroke-dashoffset 520ms var(--ease-trace) 260ms;
+	}
+	.hw-pillar-body,
+	.hw-ghost {
+		grid-area: 1 / 1;
+		width: clamp(26px, 38%, 76px);
+		height: 100%;
+		border-radius: 4px 4px 10px 10px;
+	}
+	.hw-pillar-body {
+		border: 1px solid var(--theme-line-strong);
+		border-top: 0;
+		background: linear-gradient(
+			90deg,
+			color-mix(in srgb, var(--theme-ink) 8%, var(--theme-surface-solid)),
+			var(--theme-surface-raised) 42%,
+			color-mix(in srgb, var(--theme-ink) 11%, var(--theme-surface-solid))
+		);
+		box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--theme-ink) 6%, transparent);
+		transition:
+			translate 560ms var(--ease-trace),
+			opacity 420ms var(--ease-trace),
+			border-color 260ms var(--ease-trace),
+			background-color 260ms var(--ease-trace);
+	}
+	.hw-ghost {
+		border: 1.5px dashed color-mix(in srgb, var(--theme-signal) 55%, transparent);
+		border-top: 0;
+		opacity: 0;
+		transition: opacity 240ms var(--ease-trace);
+	}
+	.hw-pillar[data-out] .hw-pillar-body {
+		translate: 0 104%;
+		opacity: 0.4;
+	}
+	.hw-pillar[data-out] .hw-ghost {
+		opacity: 1;
+		transition-delay: 220ms;
+	}
+	/*
+	 * The intro build: pending supports wait below the floor (the pillar clips
+	 * them) and rise as they're placed; each one's number flashes as
+	 * it lands, and its control lights up with it. The plate shows "Not ready
+	 * yet" until the last one is in.
+	 */
+	.hw-pillar[data-pending] .hw-pillar-body {
+		translate: 0 104%;
+	}
+	.hw[data-armed] :is(.hw-plate, .hw-pillar-body),
+	.hw[data-build-skipped] .hw-pillar:not([data-out]) .hw-pillar-body {
+		transition: none;
+	}
+	.hw[data-intro] .hw-plate {
+		transition:
+			rotate 700ms var(--ease-trace),
+			translate 700ms var(--ease-trace);
+	}
+	.hw[data-intro] .hw-pillar-body {
+		transition:
+			translate 700ms var(--ease-trace),
+			opacity 420ms var(--ease-trace),
+			border-color 260ms var(--ease-trace),
+			background-color 260ms var(--ease-trace);
+	}
+	@keyframes hw-land {
+		0%,
+		30% {
+			filter: drop-shadow(0 0 6px var(--theme-accent-line));
+		}
+	}
+	.hw[data-intro] .hw-pillar:not([data-pending]) .hw-pillar-index {
+		animation: hw-land 900ms var(--ease-trace) 380ms both;
+	}
+	@keyframes hw-impact {
+		from {
+			opacity: 0.9;
+			scale: 0.35 1;
+		}
+		to {
+			opacity: 0;
+			scale: 1.7 1;
+		}
+	}
+	.hw[data-intro] .hw-pillar:not([data-pending]) .hw-impact {
+		animation: hw-impact 760ms var(--ease-trace) 300ms both;
+	}
+	.hw-sweep::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			100deg,
+			transparent 35%,
+			color-mix(in srgb, var(--theme-accent) 16%, transparent) 50%,
+			transparent 65%
+		);
+		opacity: 0;
+	}
+	@keyframes hw-sweep {
+		from {
+			opacity: 1;
+			translate: -75% 0;
+		}
+		to {
+			opacity: 1;
+			translate: 75% 0;
+		}
+	}
+	.hw[data-intro]:not([data-building]) .hw-sweep::before {
+		animation: hw-sweep 900ms var(--ease-trace) 240ms;
+	}
+	.hw-plate-dot::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border: 1px solid var(--theme-success);
+		border-radius: inherit;
+		opacity: 0;
+	}
+	@keyframes hw-ping {
+		from {
+			opacity: 0.55;
+			scale: 1;
+		}
+		to {
+			opacity: 0;
+			scale: 4.4;
+		}
+	}
+	.hw[data-intro]:not([data-building]) .hw-plate-dot::after {
+		animation: hw-ping 900ms var(--ease-trace) 240ms;
+	}
+	.hw-plate-wait,
+	.hw[data-building] .hw-plate-ok {
+		display: none;
+	}
+	.hw[data-building] .hw-plate-wait {
+		display: inline;
+		color: var(--theme-muted);
+	}
+	.hw[data-building] .hw-plate-dot {
+		background: var(--theme-muted);
+		box-shadow: 0 0 0 4px color-mix(in srgb, var(--theme-muted) 14%, transparent);
+	}
+	@media (hover: hover) and (pointer: fine) {
+		.hw-pillar[data-hover] .hw-pillar-body {
+			border-color: var(--theme-accent-line);
+			background: linear-gradient(
+				90deg,
+				color-mix(in srgb, var(--theme-accent) 12%, var(--theme-surface-solid)),
+				color-mix(in srgb, var(--theme-accent) 5%, var(--theme-surface-raised)) 42%,
+				color-mix(in srgb, var(--theme-accent) 16%, var(--theme-surface-solid))
+			);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.hw-readout,
+		.hw-readout[data-on],
+		.hw-plate,
+		.hw-plate-dot,
+		.hw-crack,
+		.hw-pillar-body,
+		.hw-ghost {
+			transition: none !important;
+		}
+		.hw :is(.hw-pillar-index, .hw-impact),
+		.hw .hw-sweep::before,
+		.hw .hw-plate-dot::after {
+			animation: none !important;
+		}
+		.hw-readout {
+			translate: none;
+		}
+		.hw-plate {
+			rotate: none;
+			translate: none;
+		}
+	}
+	.hw-glow {
+		background: radial-gradient(
+			closest-side,
+			color-mix(in srgb, var(--theme-accent) 9%, transparent),
+			transparent
+		);
+	}
+	.hw-rule {
+		background: linear-gradient(
+			90deg,
+			transparent,
+			var(--theme-line-strong) 12%,
+			var(--theme-line-strong) 88%,
+			transparent
+		);
+	}
+	.hw-control {
+		transition:
+			border-color 220ms var(--ease-trace),
+			background-color 220ms var(--ease-trace),
+			scale 220ms var(--ease-trace);
+	}
+	.hw-control-icon {
+		transition:
+			rotate 360ms var(--ease-spring),
+			color 220ms var(--ease-trace);
+	}
+	.hw-reset {
+		transition:
+			opacity 240ms var(--ease-trace),
+			translate 360ms var(--ease-trace),
+			color 200ms var(--ease-trace);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.hw-control,
+		.hw-control-icon,
+		.hw-reset {
+			transition: none;
+		}
+	}
+}

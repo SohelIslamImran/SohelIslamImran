@@ -14,14 +14,14 @@
 		"paths": {
 			"@/*": ["./src/*"]
 		},
-		"types": ["node", "vite/client"],
+		"types": ["node", "vite/client", "bun-types"],
 		"verbatimModuleSyntax": true
 	},
 	"include": [
 		"src/**/*.ts",
 		"src/**/*.tsx",
+		"scripts/ci/**/*.ts",
 		"vite.config.ts",
-		"vitest.config.ts",
 		"worker-configuration.d.ts"
 	]
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { ScrollSway, easeInOut, glideDuration } from "./motion";
 
 /** Scrolls at `speed` px/s for `seconds`, then rests for `rest`; returns every offset. */

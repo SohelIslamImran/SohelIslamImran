@@ -3,7 +3,7 @@
  * layer, in a 100×100 space. Decorative (the scene is aria-hidden). Each
  * one's first and last keyframe is its rest pose, so with the animation
  * off (inactive plane, reduced motion, no JS) it reads as a still icon.
- * Motion is transform/opacity only; styles live in `stack-css.ts` (`.mi-*`).
+ * Motion is transform/opacity only; styles live in `home.css` (`.mi-*`).
  */
 
 const line = {

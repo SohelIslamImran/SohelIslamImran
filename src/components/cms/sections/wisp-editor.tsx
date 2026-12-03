@@ -7,12 +7,13 @@ import {
 	StringListField,
 	SwitchField,
 	TextAreaField,
+	WrappingLineField,
 	type ChoiceOption,
 } from "../fields";
 import { useDraftValue } from "../draft/context";
 import { newRowId } from "../fields/row-list";
 import { Button } from "../../ui/button";
-import { accentOptions } from "../../AccentSwitcher";
+import { accentOptions } from "../../appearance";
 import type { SoundKind } from "../../../lib/wisp/sound-gate";
 import {
 	DEFAULT_WISP_SETTINGS,
@@ -413,8 +414,7 @@ export function WispEditor() {
 function AnswerFields({ path }: { path: string }) {
 	return (
 		<>
-			<TextAreaField
-				singleLine
+			<WrappingLineField
 				path={`${path}.question`}
 				label="Question"
 				maxLength={L.question}

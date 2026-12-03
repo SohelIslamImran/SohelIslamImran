@@ -154,7 +154,7 @@ export function GhostReplay() {
 					</p>
 					<pre
 						aria-hidden="true"
-						className="m-0 grid h-[calc(12*1.15em+16px)] content-start justify-center overflow-hidden py-2 text-[clamp(14px,3.8vw,24px)] leading-[1.15] font-semibold tracking-[0.12em] text-[color-mix(in_srgb,var(--theme-ink)_55%,transparent)]"
+						className="m-0 grid h-[calc(12*1.15em+16px)] content-start justify-center overflow-hidden py-2 text-[clamp(14px,3.8vw,24px)] leading-[1.15] font-semibold tracking-[0.12em] text-ink/55"
 					>
 						{rows.map((row, rowIndex) => (
 							// Rows are fixed positions in a fixed grid.
@@ -201,7 +201,7 @@ export function GhostReplay() {
 				<button
 					type="button"
 					onClick={play}
-					className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-[14px] font-medium text-foreground transition-[background-color,scale] duration-200 ease-trace pointer-fine:hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]"
+					className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-[14px] font-medium text-foreground transition-[background-color,scale] duration-200 ease-trace pointer-fine:hover:bg-ink/5"
 				>
 					<svg
 						aria-hidden="true"
@@ -223,7 +223,7 @@ export function GhostReplay() {
 						type="button"
 						aria-pressed={state !== "playing"}
 						onClick={() => setState((current) => (current === "playing" ? "paused" : "playing"))}
-						className="pressable inline-flex min-h-11 items-center rounded-full px-4 text-[14px] font-medium text-ink-soft transition-[background-color,scale] duration-200 ease-trace pointer-fine:hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]"
+						className="pressable inline-flex min-h-11 items-center rounded-full px-4 text-[14px] font-medium text-ink-soft transition-[background-color,scale] duration-200 ease-trace pointer-fine:hover:bg-ink/5"
 					>
 						{state === "playing" ? "Pause" : "Resume"}
 					</button>

@@ -6,7 +6,7 @@
 import { useId, useLayoutEffect, useState, type ReactNode } from "react";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
 import { Link } from "@tanstack/react-router";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { cn } from "../../../lib/utils";
 import { EmptyState, staggerStyle } from "../analytics/Widgets";
 import { REDUCED, SPRING_MOVE } from "../motion";
@@ -112,7 +112,7 @@ function FieldDiffRow({
 					<button
 						type="button"
 						onClick={() => onRevertField(field.path)}
-						className="cms-press cms-page-focus -my-1 inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)] hover:text-foreground pointer-coarse:min-h-11"
+						className="cms-press cms-page-focus -my-1 inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground hover:bg-ink/5 hover:text-foreground pointer-coarse:min-h-11"
 					>
 						<span aria-hidden="true">↺</span>
 						<span>Revert</span>
@@ -200,9 +200,7 @@ function RowDiffBlock({
 			</div>
 
 			{row.preview ? (
-				<p className="m-0 text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
-					{row.preview}
-				</p>
+				<p className="m-0 text-[13px] text-muted-foreground wrap-anywhere">{row.preview}</p>
 			) : null}
 
 			{row.fields.length > 0 ? (
@@ -283,7 +281,7 @@ function SectionDiffCard({
 						onClick={onToggle}
 						className="cms-press cms-inset-focus group flex min-h-11 w-full min-w-0 items-center gap-3 rounded-[12px] text-left"
 					>
-						<span className="grid size-8 shrink-0 place-items-center rounded-[10px] border border-line bg-[color-mix(in_srgb,var(--theme-ink)_3%,transparent)] text-primary-text">
+						<span className="grid size-8 shrink-0 place-items-center rounded-[10px] border border-line bg-ink/3 text-primary-text">
 							<SectionIcon id={entry.section.id} className="size-4" />
 						</span>
 						<span className="grid min-w-0 flex-1 gap-0.5">
@@ -296,7 +294,7 @@ function SectionDiffCard({
 								</span>
 							) : null}
 						</span>
-						<span className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors duration-150 group-hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)] group-hover:text-foreground">
+						<span className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors duration-150 group-hover:bg-ink/5 group-hover:text-foreground">
 							<ChevronIcon open={open} />
 						</span>
 					</button>
@@ -433,7 +431,7 @@ export function DiffView({
 								className="cms-page-focus cms-press relative isolate inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-surface-solid px-3 text-[13px] text-foreground pointer-coarse:min-h-11"
 							>
 								{active ? (
-									<motion.span
+									<m.span
 										aria-hidden="true"
 										layoutId={reduced ? undefined : `cms-review-index-${indexId}`}
 										initial={reduced ? { opacity: 0 } : false}
@@ -456,7 +454,7 @@ export function DiffView({
 					<button
 						type="button"
 						onClick={toggleAll}
-						className="cms-press cms-page-focus inline-flex min-h-9 items-center rounded-full px-3 text-[12.5px] font-medium text-ink-soft hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)] hover:text-foreground pointer-coarse:min-h-11"
+						className="cms-press cms-page-focus inline-flex min-h-9 items-center rounded-full px-3 text-[12.5px] font-medium text-ink-soft hover:bg-ink/5 hover:text-foreground pointer-coarse:min-h-11"
 					>
 						{allCollapsed ? "Expand all" : "Collapse all"}
 					</button>
@@ -481,7 +479,7 @@ export function DiffView({
 			))}
 
 			{showUnchanged && diff.unchangedSections.length > 0 ? (
-				<div className="rounded-[12px] border border-line bg-[color-mix(in_srgb,var(--theme-ink)_2%,transparent)]">
+				<div className="rounded-[12px] border border-line bg-ink/2">
 					<button
 						type="button"
 						aria-expanded={unchangedOpen}
@@ -508,7 +506,7 @@ export function DiffView({
 										<Link
 											to="/cms/content/$section"
 											params={{ section: section.id }}
-											className="cms-press cms-page-focus flex min-h-9 items-center justify-between gap-2 rounded-[10px] px-2.5 text-[13px] text-ink-soft no-underline hover:bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)] hover:text-foreground pointer-coarse:min-h-11"
+											className="cms-press cms-page-focus flex min-h-9 items-center justify-between gap-2 rounded-[10px] px-2.5 text-[13px] text-ink-soft no-underline hover:bg-ink/5 hover:text-foreground pointer-coarse:min-h-11"
 										>
 											<span className="flex items-center gap-2 truncate">
 												<SectionIcon id={section.id} className="size-3.5 text-muted-foreground" />

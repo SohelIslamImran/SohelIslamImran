@@ -4,7 +4,7 @@ import { hashString, monogram, seededRandom } from "./project-utils";
 /*
  * Hand-drawn SVG artwork for each project, on a shared 480 × 300 canvas.
  * Every piece is a small illustration of what the project does. Paint and
- * motion classes (`wp-*`) live in poster-styles.ts; nothing here hard-codes a
+ * motion classes (`wp-*`) live in project-poster.css; nothing here hard-codes a
  * colour, so the art follows the theme and accent.
  */
 

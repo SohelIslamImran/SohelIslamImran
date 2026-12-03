@@ -1,7 +1,9 @@
 /**
  * Prepares Wisp's on-device voice (Pocket TTS by Kyutai, CC BY 4.0) as static
- * assets under `public/wisp-voice/` (`bun run wisp:voice`, also run by `dev`
- * and `build`).
+ * assets: `bun run wisp:voice [folder]`, by default `public/wisp-voice/`.
+ * `dev` runs it into `public/`; the deploy commands run it into the built
+ * `dist/client/wisp-voice/` after `vite build`, so the build itself stays
+ * offline and fast (CI never downloads the model).
  *
  * - Downloads the pinned int8 model files from Hugging Face once (cached in
  *   `node_modules/.cache/wisp-voice`) and verifies their SHA-256.
@@ -19,7 +21,7 @@
  */
 
 import { mkdirSync, existsSync, readFileSync, writeFileSync, rmSync, copyFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const REPO = "vlapky/pocket-tts-onnx";
@@ -47,7 +49,7 @@ const ORT_FILES = ["ort.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-t
 
 const root = join(import.meta.dir, "..");
 const cacheDir = join(root, "node_modules/.cache/wisp-voice", REVISION);
-const outRoot = join(root, "public/wisp-voice");
+const outRoot = resolve(root, process.argv[2] ?? "public/wisp-voice");
 const outDir = join(outRoot, VERSION);
 
 function sha256(bytes: Uint8Array): string {
@@ -74,7 +76,8 @@ async function download(name: string, expected: string): Promise<Uint8Array> {
 /** Splits the "PTVB1" voices file into one single-voice file per name. */
 function splitVoices(bytes: Uint8Array): Map<string, Uint8Array> {
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-	if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "PTVB1") throw new Error("voices.bin: bad header");
+	if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "PTVB1")
+		throw new Error("voices.bin: bad header");
 	const count = view.getUint32(5, true);
 	let offset = 9;
 	const out = new Map<string, Uint8Array>();

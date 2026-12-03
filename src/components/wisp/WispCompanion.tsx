@@ -140,7 +140,7 @@ function Companion({ settings, onHide }: { settings: WispClientSettings; onHide:
 					const section = lifeRef.current?.section;
 					return {
 						path: pathRef.current.slice(0, 200) || "/",
-						...(section && /^[a-z0-9-]{1,80}$/i.test(section) ? { section } : {}),
+						...(section && /^[a-z0-9-]{1,80}$/i.test(section) && { section }),
 						title: document.title.slice(0, 160),
 						targets: pageTargets(),
 					};

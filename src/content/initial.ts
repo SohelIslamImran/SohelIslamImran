@@ -57,13 +57,12 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			role: "Lead Full Stack Engineer",
 			period: "Mar 2026 — present",
 			location: "Remote",
-			summary:
-				"I build features across the product and help shape its architecture, application security, testing, and release process.",
+			summary: "I lead full-stack work and help shape architecture, security, and releases.",
 			highlights: [
-				"Build learner, company, and admin workflows across React and TanStack interfaces, Elysia services on Bun, and PostgreSQL.",
-				"Strengthen permission checks, service-to-service authentication, and personal-data protection in the API and the database.",
-				"Contribute to how we ship: Terraform deployment identity, CI checks, rollback safeguards, and release tools.",
-				"Expand automated test coverage with Bun unit suites, API contract checks, route probes, and Playwright flows.",
+				"Build learner, company, and admin workflows from interface to database.",
+				"Enforce permissions in API and database; authenticate service-to-service calls.",
+				"Help make releases reversible: deployment identity, CI checks, rollback safeguards.",
+				"Expand automated tests across units, API contracts, routes, and user flows.",
 			],
 			technologies: [
 				"TypeScript",
@@ -74,6 +73,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 				"PostgreSQL",
 				"AWS",
 				"Terraform",
+				"Playwright",
 			],
 			current: true,
 		},
@@ -82,12 +82,11 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			company: "Kuno",
 			role: "Full Stack Engineer",
 			period: "Jan 2025 — Mar 2026",
-			summary:
-				"I moved from mobile into the whole product: learning workflows, services, data models, and company sign-in.",
+			summary: "I moved from the mobile app to the whole product.",
 			highlights: [
-				"Worked on onboarding, learning pathways, competency data, and peer matching across the UI, API, and database.",
-				"Implemented company sign-in, account linking, and role-based access for organizations that share one platform.",
-				"Delivered English and French across the apps, server-generated documents, and error messages.",
+				"Built onboarding, learning pathways, competency tracking, and peer matching.",
+				"Added single sign-on, account linking, and per-company roles on a shared platform.",
+				"Localized the apps, generated documents, and error messages in English and French.",
 			],
 			technologies: ["TypeScript", "Elysia", "Bun", "Drizzle", "PostgreSQL", "Redis"],
 		},
@@ -96,27 +95,24 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			company: "Kuno",
 			role: "Mobile Application Developer",
 			period: "Dec 2023 — Jan 2025",
-			summary:
-				"I built React Native and Expo features and kept the mobile app in step with Kuno's services.",
+			summary: "I built features for Kuno's iOS and Android app, in step with its services.",
 			highlights: [
-				"Built mobile workflows that keep sessions consistent on iOS and Android.",
-				"Worked with EAS builds, over-the-air update channels, and app store releases.",
+				"Kept sessions consistent between iOS and Android.",
+				"Shipped over-the-air updates and app store releases.",
 			],
-			technologies: ["React Native", "Expo", "TypeScript"],
+			technologies: ["React Native", "Expo", "EAS", "TypeScript"],
 		},
 		{
 			id: "tilleli",
 			company: "Tilleli",
 			role: "React Native Developer",
 			period: "2021 — Jan 2024",
-			summary:
-				"I started as an intern and became responsible for Tilleli's React Native events app.",
+			summary: "I joined as an intern and became responsible for the events app and its releases.",
 			highlights: [
-				"Connected the app to Firebase: sign-in, Firestore, Cloud Functions, Storage, and analytics.",
-				"Added Stripe and RevenueCat payments, Algolia search, Google Maps and Places, and real-time messaging.",
-				"Ran EAS builds, beta channels, and releases to the App Store and Google Play.",
+				"Built sign-in, ticketing, subscriptions, search, maps, and chat on a serverless backend.",
+				"Ran the build, beta, and release pipeline for both app stores.",
 			],
-			technologies: ["React Native", "Expo", "Firebase", "TypeScript", "Stripe", "Algolia"],
+			technologies: ["React Native", "Expo", "EAS", "Firebase", "TypeScript", "Stripe", "Algolia"],
 		},
 		{
 			id: "bugfixers",
@@ -124,10 +120,8 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			role: "Frontend Developer",
 			period: "Jul 2021 — Sep 2021",
 			summary:
-				"I spent three months turning Figma designs into a React web app backed by REST APIs.",
-			highlights: [
-				"Built the frontend and admin dashboard for Future Track Learning, including analytics charts.",
-			],
+				"I built Future Track Learning's web app and analytics dashboard from Figma designs.",
+			highlights: [],
 			technologies: ["React", "JavaScript", "Sass", "Bootstrap"],
 		},
 	],
@@ -137,7 +131,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			title: "Kuno",
 			slug: "kuno",
 			summary:
-				"A B2B learning platform where people build workplace skills through guided peer conversations.",
+				"A B2B platform where people build workplace skills through guided peer conversations.",
 			description:
 				"Kuno helps companies, education providers, and communities run professional development through diagnostics, learning pathways, peer matching, and guided conversations. I joined on the mobile app in late 2023 and now lead full-stack work on the product, its sign-in and permissions, and its releases.",
 			year: "2023 — present",
@@ -159,7 +153,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			title: "expo-in-app-updates",
 			slug: "expo-in-app-updates",
 			summary:
-				"An open-source module that lets Expo apps prompt for updates on Android and iOS through one API.",
+				"An open-source module: one API for Expo apps to prompt for updates on Android and iOS.",
 			description:
 				"Android has a built-in update flow through Google Play Core. iOS has none, so an app has to check its App Store version and send people to the store. I designed one small TypeScript API over both, and I maintain the Kotlin and Swift modules, events, examples, and release tooling.",
 			year: "2024 — present",
@@ -170,7 +164,6 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			metrics: [
 				{ value: "302", label: "GitHub stars · Oct 27, 2026" },
 				{ value: "79,185", label: "npm downloads · Oct 19–25, 2026" },
-				{ value: "18", label: "forks · Oct 27, 2026" },
 			],
 			highlights: [
 				"Built the Android side on Google Play Core: availability, staleness, priority, and download events.",
@@ -186,7 +179,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			title: "Tilleli",
 			slug: "tilleli",
 			summary:
-				"A social app for finding nearby events, buying tickets, and connecting with other attendees.",
+				"A social app for finding nearby events, buying tickets, and meeting other attendees.",
 			description:
 				"Discovery, tickets, payments, maps, and chat all had to work in one React Native and Expo app, on both iOS and Android. I joined as an intern in 2021 and stayed nearly three years, by the end responsible for the mobile app and its store releases.",
 			year: "2021 — Jan 2024",
@@ -205,8 +198,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			id: "portfolio",
 			title: "sohelislamimran.com",
 			slug: "portfolio",
-			summary:
-				"This site: a fast portfolio with a private editor where I draft and publish updates.",
+			summary: "This site: server-rendered at the edge, with an owner-only editor for drafts.",
 			description:
 				"I rebuilt this site with TanStack Start and server rendering on Cloudflare Workers. Visitors only ever read the published version, and drafts stay behind an owner-only editor.",
 			year: "2026",
@@ -602,9 +594,9 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 	resume: {
 		label: "Résumé",
 		href: "/resume",
-		updatedAt: "2026-10-27",
+		updatedAt: "2026-11-29",
 		summary:
-			"At Kuno, a B2B learning platform, I went from mobile developer to lead full-stack engineer in just over two years. Before that I spent nearly three years building the mobile app at Tilleli, a US events startup. I also created and maintain expo-in-app-updates, an open-source update module for Android and iOS.",
+			"I build B2B products from interface to database, and what keeps them safe to run: single sign-on, permissions, schema migrations, tests, and reversible releases.",
 	},
 	story: {
 		eyebrow: "My story",

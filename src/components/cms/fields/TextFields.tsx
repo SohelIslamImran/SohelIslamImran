@@ -1,5 +1,5 @@
 import { Input } from "@base-ui/react/input";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
 import { cn } from "../../../lib/utils";
@@ -60,12 +60,16 @@ export function Counter({
 		unit === "items" ? length : remaining < 0 ? `${-remaining} over` : `${remaining} left`;
 	return (
 		<span
-			className="cms-counter"
+			className="cms-counter group/counter inline-flex items-center gap-[5px] text-[11.5px] whitespace-nowrap text-muted-foreground tabular-nums data-[over]:text-destructive"
 			data-over={remaining < 0 || undefined}
 			aria-label={`${length} of ${max} ${unit === "chars" ? "characters" : "items"}`}
 		>
-			<svg viewBox="0 0 14 14" aria-hidden="true">
-				<circle cx="7" cy="7" r="5.5" />
+			<svg
+				viewBox="0 0 14 14"
+				aria-hidden="true"
+				className="size-3.5 -rotate-90 fill-none stroke-current stroke-[2] [stroke-linecap:round]"
+			>
+				<circle cx="7" cy="7" r="5.5" className="opacity-20" />
 				<circle
 					cx="7"
 					cy="7"
@@ -73,11 +77,12 @@ export function Counter({
 					pathLength="1"
 					strokeDasharray="1"
 					strokeDashoffset={Math.max(0, remaining / max)}
+					className="stroke-primary-text group-data-[over]/counter:stroke-destructive"
 				/>
 			</svg>
 			<span>
 				<AnimatePresence initial={false}>
-					<motion.span
+					<m.span
 						key={count}
 						className="inline-block"
 						initial={{ opacity: 0.5, y: reduced ? 0 : 3 }}
@@ -85,7 +90,7 @@ export function Counter({
 						transition={reduced ? REDUCED : SPRING_SNAPPY}
 					>
 						{count}
-					</motion.span>
+					</m.span>
 				</AnimatePresence>
 				{unit === "items" ? `/${max}` : null}
 			</span>
@@ -181,16 +186,9 @@ export function TextField({
 
 export interface TextAreaFieldProps extends BaseFieldProps {
 	rows?: number;
-	/**
-	 * One line of text that wraps on screen (headlines, roles): Return does
-	 * nothing, pasted line breaks become spaces, and the box starts at the
-	 * height of a text input.
-	 */
-	singleLine?: boolean;
 }
 
-/** Auto-growing textarea for prose, or a wrapping single line. */
-export function TextAreaField({
+function AutoGrowingTextArea({
 	path,
 	label,
 	description,
@@ -199,11 +197,13 @@ export function TextAreaField({
 	optional,
 	className,
 	disabled,
-	rows: rowsProp = 3,
-	singleLine = false,
+	rows,
 	required,
-}: TextAreaFieldProps) {
-	const rows = singleLine ? 1 : rowsProp;
+	singleLine,
+}: BaseFieldProps & {
+	rows: number;
+	singleLine: boolean;
+}) {
 	const field = useField<string | undefined>(path);
 	const value = field.value ?? "";
 	const { issues, onFocus, onBlur } = useFieldIssueFeedback(field.issues, value);
@@ -260,6 +260,19 @@ export function TextAreaField({
 			</InputShell>
 		</FieldFrame>
 	);
+}
+
+/** Auto-growing multiline textarea for prose. */
+export function TextAreaField({ rows = 3, ...props }: TextAreaFieldProps) {
+	return <AutoGrowingTextArea {...props} rows={rows} singleLine={false} />;
+}
+
+/**
+ * Single-line wrapping text field (headlines, roles): Return does nothing,
+ * pasted line breaks become spaces, and the box starts at the height of a text input.
+ */
+export function WrappingLineField(props: BaseFieldProps) {
+	return <AutoGrowingTextArea {...props} rows={1} singleLine />;
 }
 
 export interface NumberFieldProps extends Omit<BaseFieldProps, "maxLength"> {

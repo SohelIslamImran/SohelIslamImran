@@ -1,0 +1,114 @@
+name: Portfolio toolchain
+description: Restore the pinned Bun environment and frozen dependencies
+inputs:
+  browser:
+    description: Restore Chromium for browser checks
+    default: "false"
+  types:
+    description: Generate Worker types for the static gate
+    default: "false"
+  seed:
+    description: Seed the toolchain cache for this branch and lockfile
+    default: "false"
+outputs:
+  compiler-cache-key:
+    description: Cache key to save after compiling new client modules
+    value: ${{ steps.compiler.outputs.cache-hit != 'true' && steps.compiler.outputs.cache-primary-key || '' }}
+  setup-ms:
+    description: Setup duration in milliseconds
+    value: ${{ steps.elapsed.outputs.ms }}
+runs:
+  using: composite
+  steps:
+    - id: clock
+      shell: bash
+      run: echo "start=$(date +%s%3N)" >> "$GITHUB_OUTPUT"
+    - id: node
+      shell: bash
+      run: |
+        if [[ "$(node --version)" == v24.* ]]; then
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "ready=false" >> "$GITHUB_OUTPUT"
+        fi
+    - if: steps.node.outputs.ready != 'true'
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - id: cache
+      uses: actions/cache/restore@v5
+      with:
+        path: |
+          ~/.bun/bin
+          node_modules
+        key: portfolio-${{ runner.os }}-${{ runner.arch }}-eb0ed8adb-${{ hashFiles('bun.lock') }}
+    - shell: bash
+      env:
+        CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        GENERATE_TYPES: ${{ inputs.types }}
+      run: |
+        set -euo pipefail
+        mkdir -p "$HOME/.bun/bin"
+        bun="$HOME/.bun/bin/bun"
+        if command -v bun >/dev/null && [[ "$(bun --revision)" == "1.4.6-canary.1+eb0ed8adb" ]]; then
+          bun="$(command -v bun)"
+        elif [[ ! -x "$bun" ]]; then
+          archive="$(mktemp)"
+          trap 'rm -f "$archive"' EXIT
+          curl -fsSLo "$archive" 'https://registry.npmjs.org/@oven/bun-linux-x64/-/bun-linux-x64-1.4.5-canary.20261201.1.tgz'
+          test "$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)" = '8YoemC1RbiaS8xC1omZbwy3j9xFNUSqrNrKPtTm004bSg28fckZKO6y3ggNNCQH1d44svL0htEzo81dM0KLAaw=='
+          tar -xzf "$archive" -C "$HOME/.bun/bin" --strip-components=2 package/bin/bun
+        fi
+        test "$("$bun" --revision)" = "1.4.6-canary.1+eb0ed8adb"
+        dirname "$bun" >> "$GITHUB_PATH"
+        if [[ "$CACHE_HIT" == "true" ]]; then
+          "$bun" ci --ignore-scripts
+          if [[ "$GENERATE_TYPES" == "true" ]]; then
+            "$bun" run cf-typegen
+          fi
+        else
+          "$bun" ci
+        fi
+    - if: inputs.browser == 'true'
+      id: chromium
+      uses: actions/cache/restore@v5
+      with:
+        path: |
+          ~/.cache/ms-playwright/chromium_headless_shell-*
+          ~/.cache/ms-playwright/ffmpeg-*
+        key: portfolio-chromium-shell-${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('node_modules/playwright-core/browsers.json') }}
+        restore-keys: |
+          portfolio-chromium-shell-${{ runner.os }}-${{ runner.arch }}-
+    - if: inputs.browser == 'true' && steps.chromium.outputs.cache-hit != 'true'
+      shell: bash
+      run: bun run playwright install --only-shell chromium
+    - if: inputs.browser == 'true'
+      id: compiler
+      uses: actions/cache/restore@v5
+      with:
+        path: .ci/react-compiler
+        key: compiler-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'package.json', 'vite.config.ts', 'scripts/ci/react-compiler.ts') }}-${{ github.sha }}
+        restore-keys: |
+          compiler-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'package.json', 'vite.config.ts', 'scripts/ci/react-compiler.ts') }}-
+    - id: elapsed
+      shell: bash
+      env:
+        START: ${{ steps.clock.outputs.start }}
+      run: |
+        elapsed=$(( $(date +%s%3N) - START ))
+        echo "Setup: ${elapsed}ms / 10000ms"
+        echo "ms=$elapsed" >> "$GITHUB_OUTPUT"
+    - if: inputs.seed == 'true' && steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: |
+          ~/.bun/bin
+          node_modules
+        key: ${{ steps.cache.outputs.cache-primary-key }}
+    - if: inputs.browser == 'true' && steps.chromium.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: |
+          ~/.cache/ms-playwright/chromium_headless_shell-*
+          ~/.cache/ms-playwright/ffmpeg-*
+        key: ${{ steps.chromium.outputs.cache-primary-key }}

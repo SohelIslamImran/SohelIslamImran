@@ -1,4 +1,5 @@
 import { useState, type ComponentType, type ReactNode } from "react";
+import { cn } from "../../../lib/utils";
 import type { LinkContent, MetricContent } from "../../../types/content";
 import { CheckboxField, SegmentedField } from "./ChoiceFields";
 import { ExternalArrowIcon } from "../shell/cms-icons";
@@ -24,6 +25,12 @@ export function HrefField({
 }) {
 	const href = (useDraftValue<string | undefined>(path) ?? "").trim();
 	const kind = hrefKind(href);
+	const activeKind = kind === "empty" ? "path" : kind;
+	const iconClass = (target: "web" | "path" | "mail" | "tel") =>
+		cn(
+			"col-start-1 row-start-1 transition-opacity duration-(--cms-dur-fast) ease-(--cms-ease-out)",
+			activeKind === target ? "opacity-100" : "opacity-0",
+		);
 	return (
 		<TextField
 			path={path}
@@ -34,11 +41,11 @@ export function HrefField({
 			mono
 			inputMode="url"
 			leading={
-				<span className="cms-href-icons" data-kind={kind === "empty" ? "path" : kind}>
-					<GlobeIcon data-icon="web" />
-					<LinkIcon data-icon="path" />
-					<MailIcon data-icon="mail" />
-					<PhoneIcon data-icon="tel" />
+				<span className="grid" data-kind={activeKind}>
+					<GlobeIcon data-icon="web" className={iconClass("web")} />
+					<LinkIcon data-icon="path" className={iconClass("path")} />
+					<MailIcon data-icon="mail" className={iconClass("mail")} />
+					<PhoneIcon data-icon="tel" className={iconClass("tel")} />
 				</span>
 			}
 			trailing={

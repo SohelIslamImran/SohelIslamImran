@@ -39,7 +39,7 @@ export function ProjectExternalLinks({
 }) {
 	if (links.length === 0) return null;
 	return (
-		<ul className={cn("relative z-[3] m-0 flex min-w-0 list-none flex-wrap gap-2 p-0", className)}>
+		<ul className={cn("relative z-3 m-0 flex min-w-0 list-none flex-wrap gap-2 p-0", className)}>
 			{links.map((link, index) => (
 				<li key={link.href} className="min-w-0">
 					<a
@@ -80,9 +80,9 @@ export function ProjectStatus({ status, className }: { status: string; className
 	);
 }
 
-function CardTags({ tags, max = tags.length }: { tags: string[]; max?: number }) {
+function CardTags({ tags, max }: { tags: string[]; max?: number }) {
 	if (tags.length === 0) return null;
-	const shown = tags.slice(0, max);
+	const shown = tags.slice(0, max ?? tags.length);
 	const hidden = tags.length - shown.length;
 	return (
 		<ul aria-label="Built with" className="m-0 flex min-w-0 list-none flex-wrap gap-1.5 p-0">
@@ -120,7 +120,7 @@ function CardMetrics({ project, compact }: { project: ProjectContent; compact: b
 	return (
 		<dl
 			className={cn(
-				"m-0 grid min-w-0 gap-x-4 gap-y-3 rounded-inner bg-[color-mix(in_srgb,var(--theme-ink)_3%,transparent)] px-4 py-3.5",
+				"m-0 grid min-w-0 gap-x-4 gap-y-3 rounded-inner bg-ink/3 px-4 py-3.5",
 				metrics.length >= 3 ? "grid-cols-1 min-[420px]:grid-cols-3" : "grid-cols-2",
 			)}
 		>
@@ -226,7 +226,7 @@ export function ProjectCard({
 				<div className="grid min-w-0 gap-2">
 					<Heading
 						className={cn(
-							"m-0 min-w-0 break-words text-balance [overflow-wrap:anywhere]",
+							"m-0 min-w-0 text-balance wrap-anywhere",
 							compact
 								? "text-[1.25rem] leading-[1.2] font-semibold tracking-[-0.02em]"
 								: split
@@ -239,7 +239,7 @@ export function ProjectCard({
 					{summary ? (
 						<p
 							className={cn(
-								"m-0 min-w-0 max-w-[58ch] break-words text-ink-soft [overflow-wrap:anywhere]",
+								"m-0 min-w-0 max-w-[58ch] text-ink-soft wrap-anywhere",
 								compact
 									? "text-[15px] leading-[1.5]"
 									: "text-small sm:text-[17px] sm:leading-[1.5]",
@@ -250,7 +250,7 @@ export function ProjectCard({
 						</p>
 					) : null}
 					{role || year ? (
-						<p className="mono-label m-0 mt-1 min-w-0 text-muted-foreground [overflow-wrap:anywhere]">
+						<p className="mono-label m-0 mt-1 min-w-0 text-muted-foreground wrap-anywhere">
 							{role}
 							{role && year ? " " : null}
 							{year ? (
@@ -279,7 +279,7 @@ export function ProjectCard({
 							data-card-link=""
 							viewTransition
 							onClick={primeWorkTransition}
-							className="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-[15px] font-medium text-primary-text no-underline after:absolute after:inset-0 after:z-[1] after:rounded-card after:content-[''] pointer-fine:min-h-9"
+							className="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-[15px] font-medium text-primary-text no-underline after:absolute after:inset-0 after:z-1 after:rounded-card after:content-[''] pointer-fine:min-h-9"
 						>
 							View project
 							<span className="sr-only">, {title}</span>

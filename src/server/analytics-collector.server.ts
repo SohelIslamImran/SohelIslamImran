@@ -17,7 +17,16 @@ const uuid = z.uuidv4();
 const host = z.string().max(253).toLowerCase().regex(analyticsHostnamePattern);
 const eventFields = { event_id: uuid };
 const common = { path: z.string().min(1).max(2048), tab_id: uuid };
+const vitalsSchema = z.strictObject({
+	kind: z.literal("vital"),
+	route: z.enum(["/", "/work", "/work/$slug", "/story", "/resume", "/links", "/field-notes"]),
+	release: z.string().regex(/^[a-f0-9]{40}$/u),
+	metric: z.enum(["LCP", "INP", "CLS"]),
+	value: z.number().min(0).max(86_400_000),
+	target: z.enum(["input", "button", "a", "img", "h1", "other"]),
+});
 const eventSchema = z.union([
+	vitalsSchema,
 	z.strictObject({
 		...common,
 		...eventFields,
@@ -46,7 +55,7 @@ const eventSchema = z.union([
 	z.strictObject({ ...common, kind: z.literal("heartbeat") }),
 ]);
 
-type Event = z.infer<typeof eventSchema>;
+type Event = Exclude<z.infer<typeof eventSchema>, z.infer<typeof vitalsSchema>>;
 type CollectorEnvironment = {
 	DB?: D1Database;
 	APP_ORIGIN?: string;
@@ -191,11 +200,13 @@ async function record(
 	const tabKey = await analyticsKey(secrets.tab_key_secret, "tab", event.tab_id);
 
 	const presence = db
-		.prepare(`
+		.prepare(
+			`
 		INSERT INTO analytics_presence (tab_key, path, last_seen) VALUES (?, ?, ?)
 		ON CONFLICT(tab_key) DO UPDATE SET path = excluded.path, last_seen = excluded.last_seen
 		WHERE excluded.last_seen >= analytics_presence.last_seen
-	`)
+	`,
+		)
 		.bind(tabKey, path, ts);
 
 	const statements: D1PreparedStatement[] = [];
@@ -204,7 +215,8 @@ async function record(
 		const { device, browser } = userAgentFamilies(ua);
 		statements.push(
 			db
-				.prepare(`
+				.prepare(
+					`
 			INSERT INTO analytics_events (
 				event_id, ts, day, kind, path, visitor_key, tab_key, referrer_host,
 				country, device, browser, link_id, visible_ms
@@ -218,7 +230,8 @@ async function record(
 			WHERE analytics_events.kind = 'engagement' AND excluded.kind = 'engagement'
 				AND analytics_events.path = excluded.path
 				AND excluded.visible_ms > analytics_events.visible_ms
-		`)
+		`,
+				)
 				.bind(
 					event.event_id,
 					ts,
@@ -246,7 +259,8 @@ async function record(
 		// Replace that day's engagement histogram in the same transaction as the update.
 		statements.push(
 			db
-				.prepare(`
+				.prepare(
+					`
 					DELETE FROM analytics_daily
 					WHERE changes() > 0 AND dimension = 'engagement'
 						AND day = (SELECT day FROM analytics_events WHERE event_id = ?)
@@ -254,10 +268,12 @@ async function record(
 							SELECT day FROM analytics_daily
 							WHERE dimension = 'site' AND value = '*' AND metric = 'pageviews'
 						)
-				`)
+				`,
+				)
 				.bind(event.event_id),
 			db
-				.prepare(`
+				.prepare(
+					`
 					INSERT INTO analytics_daily (day, dimension, value, metric, count)
 					SELECT day, 'engagement', CAST(seconds AS TEXT), 'tabs', COUNT(*)
 					FROM (
@@ -267,7 +283,8 @@ async function record(
 							AND day = (SELECT day FROM analytics_events WHERE event_id = ?)
 						GROUP BY day, tab_key
 					) GROUP BY day, seconds
-				`)
+				`,
+				)
 				.bind(event.event_id),
 		);
 	}
@@ -342,6 +359,10 @@ export async function collectAnalytics(
 	}
 	const event = await readEvent(request);
 	if (typeof event === "number") return respond(event);
+	if (event.kind === "vital") {
+		console.log(event);
+		return respond(204);
+	}
 	const path = canonicalAnalyticsPath(event.path);
 	if (!path) return respond(400);
 	if (!env.DB) return respond(503);

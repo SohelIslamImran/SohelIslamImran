@@ -1,3 +1,27 @@
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/sw.js
+  Cache-Control: no-cache
+/offline.html
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex
+/offline
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex
+  X-Portfolio-Offline-Fallback: 1
+/site.webmanifest
+  Cache-Control: no-cache
+/sw.js
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+/offline*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'
+/site.webmanifest
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
 # Wisp on-device voice: versioned paths, so they never change once published.
 /wisp-voice/pocket-*
   Cache-Control: public, max-age=31536000, immutable

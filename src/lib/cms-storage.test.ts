@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { INITIAL_PORTFOLIO_CONTENT } from "../content/initial";
 import { CONTENT_SCHEMA_VERSION } from "../types/content";
 import { parseStoredOrBootstrap } from "../server/cms-storage.server";

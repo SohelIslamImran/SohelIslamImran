@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Link } from "@tanstack/react-router";
-import { motion, useScroll, useTransform } from "motion/react";
+import { m, useScroll, useTransform } from "motion/react";
 import type { MetricContent } from "../../types/content";
 import { useHydrated, usePrefersReducedMotion } from "@/components/motion";
 import { buttonVariants } from "@/components/ui/button";
@@ -77,13 +77,13 @@ export function BackgroundSection({ title, paragraphs, facts }: BackgroundSectio
 						</p>
 					</div>
 					{rest.length > 0 ? (
-						<motion.div
+						<m.div
 							style={animate ? { y: backY } : undefined}
 							className="relative z-0 mx-[clamp(8px,1.5vw,16px)] -mt-5 rounded-b-card border border-t-0 border-line bg-surface-raised px-[clamp(22px,3.6vw,40px)] pt-[clamp(40px,5vw,56px)] pb-[clamp(24px,3.6vw,40px)]"
 						>
 							<span
 								aria-hidden="true"
-								className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--theme-ink)_7%,transparent),transparent)]"
+								className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-linear-to-b/srgb from-ink/7 to-transparent"
 							/>
 							<p className="mono-label m-0 mb-4 text-muted-foreground">What I care about</p>
 							{rest.map((paragraph) => (
@@ -94,7 +94,7 @@ export function BackgroundSection({ title, paragraphs, facts }: BackgroundSectio
 									{paragraph}
 								</p>
 							))}
-						</motion.div>
+						</m.div>
 					) : null}
 				</div>
 			</div>

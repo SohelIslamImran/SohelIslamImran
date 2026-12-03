@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
+import { m, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import { cn } from "@/lib/utils";
 
 interface MagneticProps {
@@ -25,7 +25,7 @@ export function Magnetic({ children, strength = 0.28, max = 8, className }: Magn
 	const clamp = (value: number) => Math.max(-max, Math.min(max, value));
 
 	return (
-		<motion.span
+		<m.span
 			data-slot="magnetic"
 			className={cn("inline-flex max-w-full", className)}
 			style={{ x: springX, y: springY }}
@@ -45,6 +45,6 @@ export function Magnetic({ children, strength = 0.28, max = 8, className }: Magn
 			}}
 		>
 			{children}
-		</motion.span>
+		</m.span>
 	);
 }

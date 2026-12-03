@@ -44,9 +44,7 @@ export interface PageHeadOptions {
 }
 
 type MetaTag =
-	| { title: string }
-	| { name: string; content: string }
-	| { property: string; content: string };
+	{ title: string } | { name: string; content: string } | { property: string; content: string };
 
 const jsonLdEscapes: Record<string, string> = {
 	"<": "\\u003c",
@@ -191,8 +189,8 @@ export function pageHead(content: PortfolioContent, options: PageHeadOptions) {
 		author: { "@id": PERSON_ID },
 		primaryImageOfPage: { "@type": "ImageObject", url: imageUrl },
 		breadcrumb: { "@id": breadcrumbs["@id"] },
-		...(options.publishedTime ? { datePublished: options.publishedTime } : {}),
-		...(options.modifiedTime ? { dateModified: options.modifiedTime } : {}),
+		...(options.publishedTime ? { datePublished: options.publishedTime } : undefined),
+		...(options.modifiedTime ? { dateModified: options.modifiedTime } : undefined),
 		...options.page,
 	};
 
@@ -201,9 +199,8 @@ export function pageHead(content: PortfolioContent, options: PageHeadOptions) {
 		links: [
 			{ rel: "canonical", href: canonical },
 			// Profiles that link back here, for rel="me" identity verification.
-			...content.social
-				.map((link) => link.href.trim())
-				.filter((href) => /^https:\/\//iu.test(href) && !href.startsWith(ORIGIN))
+			...externalProfileUrls(content)
+				.filter((href) => href.startsWith("https:"))
 				.map((href) => ({ rel: "me", href })),
 		],
 		scripts: [
@@ -214,6 +211,24 @@ export function pageHead(content: PortfolioContent, options: PageHeadOptions) {
 			...(options.structuredData ?? []).map((item) => jsonLdScript(item)),
 		],
 	};
+}
+
+/**
+ * Social profile URLs on other sites. The host is compared after parsing, so
+ * "https://sohelislamimran.com.example.net" is not mistaken for this site.
+ */
+export function externalProfileUrls(content: PortfolioContent) {
+	const site = new URL(ORIGIN).hostname;
+	return content.social.flatMap((link) => {
+		const href = link.href.trim();
+		try {
+			const url = new URL(href);
+			const local = url.hostname === site || url.hostname === `www.${site}`;
+			return (url.protocol === "https:" || url.protocol === "http:") && !local ? [href] : [];
+		} catch {
+			return [];
+		}
+	});
 }
 
 export function personJsonLd(content: PortfolioContent) {
@@ -229,13 +244,11 @@ export function personJsonLd(content: PortfolioContent) {
 		name: displayName(content),
 		url: absolute("/"),
 		image: absolute(mediaHref(content.identity.avatar) ?? FALLBACK_PORTRAIT),
-		...(role ? { jobTitle: role } : {}),
-		...(employer ? { worksFor: { "@type": "Organization", name: employer } } : {}),
-		...(knowsAbout.length ? { knowsAbout } : {}),
+		...(role ? { jobTitle: role } : undefined),
+		...(employer ? { worksFor: { "@type": "Organization", name: employer } } : undefined),
+		...(knowsAbout.length ? { knowsAbout } : undefined),
 		email: `mailto:${content.identity.email}`,
-		sameAs: content.social
-			.map((link) => link.href.trim())
-			.filter((href) => /^https?:\/\//iu.test(href) && !href.startsWith(ORIGIN)),
+		sameAs: externalProfileUrls(content),
 	};
 }
 
@@ -247,7 +260,7 @@ export function websiteJsonLd(content: PortfolioContent) {
 		"@id": WEBSITE_ID,
 		url: absolute("/"),
 		name: displayName(content),
-		...(description ? { description } : {}),
+		...(description ? { description } : undefined),
 		inLanguage: content.site.locale,
 		publisher: { "@id": PERSON_ID },
 	};
@@ -305,8 +318,10 @@ export function articleJsonLd(
 		headline: title,
 		description,
 		image: absolute(image),
-		...(datePublished ? { datePublished } : {}),
-		...(dateModified || datePublished ? { dateModified: dateModified ?? datePublished } : {}),
+		...(datePublished ? { datePublished } : undefined),
+		...(dateModified || datePublished
+			? { dateModified: dateModified ?? datePublished }
+			: undefined),
 		publisher: { "@id": PERSON_ID },
 		mainEntityOfPage: { "@id": `${absolute(path)}#webpage` },
 	};

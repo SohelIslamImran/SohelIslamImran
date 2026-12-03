@@ -9,7 +9,7 @@ import {
 	createRoute,
 	createRouter,
 } from "@tanstack/react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 
 afterEach(() => {
 	vi.unstubAllGlobals();

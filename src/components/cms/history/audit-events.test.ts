@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import type { AuditEventItem } from "../../../server/cms-storage.server";
 import { auditRevisionTarget } from "./audit-events";
 

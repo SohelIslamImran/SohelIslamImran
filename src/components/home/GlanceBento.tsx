@@ -1,3 +1,4 @@
+import { withListKeys } from "../list-keys";
 import type { ReactNode } from "react";
 import type {
 	CapabilityContent,
@@ -23,7 +24,7 @@ import { RemoteMap, type RemoteMapTeam } from "./RemoteMap";
 import { REMOTE_TEAMS } from "./remote-map";
 import { MiniTerminal, type TerminalFacts } from "./sections/MiniTerminal";
 import { TiltTile } from "./sections/TiltTile";
-import { UpdatePhone } from "./sections/UpdatePhone";
+import { CompactUpdatePhone } from "./sections/UpdatePhone";
 import { WebStack } from "./sections/WebStack";
 
 const INSTALL_COMMAND = "npx expo install expo-in-app-updates";
@@ -37,6 +38,9 @@ function TileLabel({ children, className }: { children: ReactNode; className?: s
 		</p>
 	);
 }
+
+const externalTileLinkClass =
+	"inline-flex min-h-11 items-center gap-1 text-[15px] font-medium text-primary-text no-underline underline-offset-4 hover:underline";
 
 function startOf(period: string) {
 	return period.split(/\s*[—–-]\s*/u)[0]?.trim() || period.trim();
@@ -147,10 +151,10 @@ function MetricTile({ metric, className }: { metric: MetricContent; className?: 
 			frameClassName={className}
 			className="flex min-h-[150px] flex-col justify-between gap-6 p-[clamp(18px,2.4vw,28px)]"
 		>
-			<p className="mono-label m-0 flex items-center gap-2 text-muted-foreground">
-				<span aria-hidden="true" className="h-px w-4 bg-[var(--theme-accent-line)]" />
+			<TileLabel>
+				<span aria-hidden="true" className="h-px w-4 bg-primary-line" />
 				{date ? <span>As of {date}</span> : <span>So far</span>}
-			</p>
+			</TileLabel>
 			<div>
 				<p
 					data-par="3"
@@ -221,8 +225,8 @@ function OpenSourceTile({
 				</p>
 				{metrics.length > 0 ? (
 					<dl className="m-0 mt-6 grid grid-cols-2 gap-x-5 gap-y-5">
-						{metrics.map((metric, index) => (
-							<div key={`${metric.label}-${index}`} className="min-w-0">
+						{withListKeys(metrics, (metric) => metric.label).map(({ item: metric, key }) => (
+							<div key={key} className="min-w-0">
 								<dd className="m-0 text-[clamp(1.5rem,2.4vw,2rem)] leading-none font-[620] tracking-[-0.04em] text-foreground">
 									<CountUp value={metric.value.trim() || "—"} />
 								</dd>
@@ -233,8 +237,8 @@ function OpenSourceTile({
 						))}
 					</dl>
 				) : null}
-				<div className="mt-6 flex min-w-0 items-center gap-2 rounded-[18px] border border-line bg-[color-mix(in_srgb,var(--theme-ink)_3%,transparent)] py-1 pr-1 pl-4">
-					<code className="min-w-0 flex-1 py-2 font-mono text-[13px] leading-[1.45] text-foreground [overflow-wrap:anywhere]">
+				<div className="mt-6 flex min-w-0 items-center gap-2 rounded-[18px] border border-line bg-ink/3 py-1 pr-1 pl-4">
+					<code className="min-w-0 flex-1 py-2 font-mono text-[13px] leading-[1.45] text-foreground wrap-anywhere">
 						{INSTALL_COMMAND}
 					</code>
 					<CopyButton
@@ -254,7 +258,7 @@ function OpenSourceTile({
 								href={repository}
 								target="_blank"
 								rel="noopener noreferrer"
-								className="inline-flex min-h-11 items-center gap-1 text-[15px] font-medium text-primary-text no-underline underline-offset-4 hover:underline"
+								className={externalTileLinkClass}
 							>
 								Source on GitHub <span aria-hidden="true">↗</span>
 								<span className="sr-only">, opens in a new tab</span>
@@ -265,7 +269,7 @@ function OpenSourceTile({
 								href={packageHref}
 								target="_blank"
 								rel="noopener noreferrer"
-								className="inline-flex min-h-11 items-center gap-1 text-[15px] font-medium text-primary-text no-underline underline-offset-4 hover:underline"
+								className={externalTileLinkClass}
 							>
 								Package on npm <span aria-hidden="true">↗</span>
 								<span className="sr-only">, opens in a new tab</span>
@@ -275,7 +279,7 @@ function OpenSourceTile({
 				) : null}
 			</div>
 			<figure className="m-0 flex min-w-0 flex-col items-center justify-center">
-				<UpdatePhone compact />
+				<CompactUpdatePhone />
 				<figcaption className="sr-only">
 					A demo of the update flow expo-in-app-updates gives an app.
 				</figcaption>
@@ -398,18 +402,20 @@ export function GlanceBento({
 							otherMetrics.length === 1 && "grid-cols-1",
 						)}
 					>
-						{otherMetrics.map((metric, index) => (
-							<MetricTile
-								key={`${metric.label}-${index}`}
-								metric={metric}
-								className={cn(
-									otherMetrics.length % 2 === 1 &&
-										index === otherMetrics.length - 1 &&
-										otherMetrics.length > 1 &&
-										"col-span-2",
-								)}
-							/>
-						))}
+						{withListKeys(otherMetrics, (metric) => metric.label).map(
+							({ item: metric, key }, index) => (
+								<MetricTile
+									key={key}
+									metric={metric}
+									className={cn(
+										otherMetrics.length % 2 === 1 &&
+											index === otherMetrics.length - 1 &&
+											otherMetrics.length > 1 &&
+											"col-span-2",
+									)}
+								/>
+							),
+						)}
 					</div>
 				) : null}
 				<RemoteTile experience={experience} className="md:col-span-2 lg:col-span-5" />

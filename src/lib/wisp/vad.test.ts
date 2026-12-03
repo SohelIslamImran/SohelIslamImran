@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { FRAME_SAMPLES, VoiceActivityDetector, frameDb, type VadEvent } from "./vad";
 
 let seed = 1;

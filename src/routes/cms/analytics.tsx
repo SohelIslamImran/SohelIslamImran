@@ -1,7 +1,8 @@
+import { parse } from "valibot";
 import { Link, createFileRoute, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 import { useLiveReducedMotion } from "../../components/cms/shell/use-live-reduced-motion";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { CountryMap } from "../../components/cms/analytics/CountryMap";
 import { TrafficChart } from "../../components/cms/analytics/TrafficChart";
 import {
@@ -14,7 +15,12 @@ import {
 	controlClass,
 	formatDuration,
 	formatUtcWindow,
+	headerActionClass,
 	pageClass,
+	segItemClass,
+	segPillClass,
+	segTrackClass,
+	segTrackFillClass,
 	staggerStyle,
 	visitorDayDescription,
 } from "../../components/cms/analytics/Widgets";
@@ -49,6 +55,7 @@ const ranges = [
 export const Route = createFileRoute("/cms/analytics")({
 	validateSearch: analyticsSearch,
 	loaderDeps: ({ search: { range } }) => ({ range }),
+	preloadStaleTime: 30_000,
 	loader: async ({ deps }) => {
 		const summary = await getAnalyticsSummary({ data: deps }).catch(() => null);
 		const overview =
@@ -106,8 +113,8 @@ function Analytics() {
 			state.status === "pending" &&
 			state.resolvedLocation !== undefined &&
 			state.location.pathname === state.resolvedLocation.pathname &&
-			analyticsSearch.parse(state.location.search ?? {}).range !==
-				analyticsSearch.parse(state.resolvedLocation.search ?? {}).range,
+			parse(analyticsSearch, state.location.search ?? {}).range !==
+				parse(analyticsSearch, state.resolvedLocation.search ?? {}).range,
 	});
 	const publicOrigin = usePublicOrigin();
 	const profileLinks = useDraftSelector((state) => state.published.profileLinks);
@@ -154,7 +161,7 @@ function Analytics() {
 						href={new URL("/?analytics=off", publicOrigin).href}
 						target="_blank"
 						rel="noreferrer"
-						className="cms-header-action cms-press cms-page-focus"
+						className={headerActionClass}
 					>
 						<span aria-hidden="true" className="sm:hidden">
 							Exclude
@@ -171,7 +178,7 @@ function Analytics() {
 				className="cms-panel cms-enter flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5"
 				style={staggerStyle(0)}
 			>
-				<nav aria-label="Traffic range" className="cms-seg-track cms-seg-track-fill">
+				<nav aria-label="Traffic range" className={cn(segTrackClass, segTrackFillClass)}>
 					{ranges.map(([value, label]) => {
 						const isActive = range === value;
 						return (
@@ -183,16 +190,16 @@ function Analytics() {
 								activeOptions={{ exact: true, includeSearch: true }}
 								aria-label={`Last ${label}`}
 								data-active={isActive ? "true" : "false"}
-								className="cms-seg-item"
+								className={segItemClass}
 							>
 								{isActive ? (
-									<motion.span
+									<m.span
 										layoutId={reduced ? undefined : "cms-analytics-range-pill"}
 										initial={reduced ? { opacity: 0 } : false}
 										animate={{ opacity: 1 }}
 										aria-hidden="true"
 										transition={reduced ? REDUCED : SPRING_MOVE}
-										className="cms-seg-pill"
+										className={segPillClass}
 									/>
 								) : null}
 								<span className="sm:hidden">{value}</span>

@@ -1,5 +1,7 @@
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import {
+	createContext,
+	use,
 	useEffect,
 	useRef,
 	useState,
@@ -75,7 +77,7 @@ export function focusField(path: string, touch = false): boolean {
 	return document.activeElement === target;
 }
 
-export interface FieldFrameProps {
+export interface FieldFrameBaseProps {
 	path: string;
 	label: ReactNode;
 	description?: ReactNode;
@@ -83,34 +85,35 @@ export interface FieldFrameProps {
 	issues: readonly ValidationIssue[];
 	changed: boolean;
 	onRevert?: () => void;
-	/** Right side of the label row: a character count, a hint. */
-	meta?: ReactNode;
 	/** Render the label as a legend-like title, not a `<label for>` (for groups). */
 	asGroup?: boolean;
-	/**
-	 * Keep the label for assistive tech only, when a visible group heading
-	 * already names the field. The counter and Revert stay visible.
-	 */
-	labelHidden?: boolean;
-	/**
-	 * `inline` puts the label and description on the left and the control on
-	 * the right in one row, like a settings toggle. `stack` puts the control
-	 * under its label.
-	 */
-	layout?: "stack" | "inline";
 	className?: string;
 	children: ReactNode;
 }
 
-/**
- * Label, description, trace mark, revert action, and errors around one
- * control. The trace mark (a 2px accent bar in the gutter plus a "Changed"
- * text label for assistive tech) appears when the draft differs from live.
- *
- * A valid field reserves no space for errors. An error replaces the
- * description line when there is one, or opens a line under the control.
- */
-export function FieldFrame({
+export interface FieldFrameProps extends FieldFrameBaseProps {
+	/** Right side of the label row: a character count, a hint. */
+	meta?: ReactNode;
+}
+
+interface FieldFrameContextValue {
+	description?: ReactNode;
+	descriptionId?: string;
+	errorId: string;
+	message: string;
+	labelNode: ReactNode;
+	revert: ReactNode;
+}
+
+const FieldFrameContext = createContext<FieldFrameContextValue | null>(null);
+
+function useFieldFrameContext(): FieldFrameContextValue {
+	const value = use(FieldFrameContext);
+	if (!value) throw new Error("FieldFrame subcomponents must render inside FieldFrameShell");
+	return value;
+}
+
+function FieldFrameShell({
 	path,
 	label,
 	description,
@@ -118,13 +121,15 @@ export function FieldFrame({
 	issues,
 	changed,
 	onRevert,
-	meta,
 	asGroup = false,
 	labelHidden = false,
-	layout = "stack",
+	layout,
 	className,
 	children,
-}: FieldFrameProps) {
+}: FieldFrameBaseProps & {
+	labelHidden?: boolean;
+	layout: "stack" | "inline";
+}) {
 	const id = fieldId(path);
 	const descriptionId = description ? `${id}-description` : undefined;
 	const errorId = `${id}-error`;
@@ -145,18 +150,20 @@ export function FieldFrame({
 	const labelNode = (
 		<LabelTag
 			id={`${id}-label`}
-			{...(asGroup ? {} : { htmlFor: id })}
+			{...(asGroup ? undefined : { htmlFor: id })}
 			className={cn("cms-field-label", labelHidden && "sr-only")}
 		>
 			{label}
-			{optional ? <span className="cms-field-optional">Optional</span> : null}
+			{optional ? (
+				<span className="ms-1.5 text-[12px] font-normal text-muted-foreground">Optional</span>
+			) : null}
 			{changedFromLive ? <span className="sr-only"> (changed from live)</span> : null}
 		</LabelTag>
 	);
 	const revert = (
 		<AnimatePresence initial={false}>
 			{changedFromLive && onRevert ? (
-				<motion.button
+				<m.button
 					type="button"
 					initial={{ opacity: 0, x: reduced ? 0 : 4 }}
 					animate={{ opacity: 1, x: 0 }}
@@ -169,11 +176,11 @@ export function FieldFrame({
 							frame.current?.focus({ preventScroll: true });
 						}
 					}}
-					className="cms-field-revert cms-press -my-1 inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs font-medium text-primary-text pointer-coarse:-my-3 pointer-coarse:min-h-11"
+					className="cms-field-revert cms-press -my-1 inline-flex min-h-6 items-center gap-1 rounded-full bg-primary-soft px-2 text-xs font-medium text-primary-text pointer-fine:hover:bg-primary/14 pointer-coarse:-my-3 pointer-coarse:min-h-11"
 				>
 					<RevertIcon className="size-3.5" /> Revert
 					<span className="sr-only"> {typeof label === "string" ? label : "field"} to live</span>
-				</motion.button>
+				</m.button>
 			) : null}
 		</AnimatePresence>
 	);
@@ -188,60 +195,113 @@ export function FieldFrame({
 			className={cn("cms-field group/cms-field relative grid min-w-0 content-start", className)}
 		>
 			<span aria-hidden="true" data-slot="cms-trace-mark" className="cms-trace-mark" />
-			{layout === "inline" ? (
-				<>
-					<div className="cms-field-inline">
-						<div className="grid min-w-0 gap-0.5">
-							{labelNode}
-							{description ? (
-								<p id={descriptionId} className="cms-field-description">
-									{description}
-								</p>
-							) : null}
-						</div>
-						<div className="flex shrink-0 items-center gap-2">
-							{revert}
-							{children}
-						</div>
-					</div>
-					<FieldMessage id={errorId} message={message} />
-				</>
-			) : labelHidden ? (
-				<>
-					{/* Revert and the counter follow the control, so their arrival
-					    never moves the control being edited. */}
-					{labelNode}
-					{children}
-					<FieldMessage
-						id={errorId}
-						message={message}
-						description={description}
-						descriptionId={descriptionId}
-					/>
-					<div className="cms-field-tail">
-						{meta}
-						{revert}
-					</div>
-				</>
-			) : (
-				<>
-					<div className="cms-field-head">
-						{labelNode}
-						<div className="flex shrink-0 items-center gap-2">
-							{meta}
-							{revert}
-						</div>
-					</div>
-					{children}
-					<FieldMessage
-						id={errorId}
-						message={message}
-						description={description}
-						descriptionId={descriptionId}
-					/>
-				</>
-			)}
+			<FieldFrameContext
+				value={{ description, descriptionId, errorId, message, labelNode, revert }}
+			>
+				{children}
+			</FieldFrameContext>
 		</div>
+	);
+}
+
+function FieldFrameHeader({ meta }: { meta?: ReactNode }) {
+	const { labelNode, revert } = useFieldFrameContext();
+	return (
+		<div className="cms-field-head mb-2 flex min-h-5 min-w-0 flex-wrap items-center justify-between gap-x-2">
+			{labelNode}
+			<div className="flex shrink-0 items-center gap-2">
+				{meta}
+				{revert}
+			</div>
+		</div>
+	);
+}
+
+function FieldFrameFooter({ includeDescription = true }: { includeDescription?: boolean }) {
+	const { errorId, message, description, descriptionId } = useFieldFrameContext();
+	return (
+		<FieldMessage
+			id={errorId}
+			message={message}
+			description={includeDescription ? description : undefined}
+			descriptionId={includeDescription ? descriptionId : undefined}
+		/>
+	);
+}
+
+const fieldDescriptionClass =
+	"cms-field-description m-0 text-[12.5px] leading-normal text-muted-foreground transition-opacity duration-(--cms-dur-fast) ease-(--cms-ease-out)";
+
+function FieldFrameInlineRow({ children }: { children: ReactNode }) {
+	const { labelNode, description, descriptionId, revert } = useFieldFrameContext();
+	return (
+		<div className="cms-field-inline flex min-h-11 min-w-0 items-center justify-between gap-4">
+			<div className="grid min-w-0 gap-0.5">
+				{labelNode}
+				{description ? (
+					<p id={descriptionId} className={fieldDescriptionClass}>
+						{description}
+					</p>
+				) : null}
+			</div>
+			<div className="flex shrink-0 items-center gap-2">
+				{revert}
+				{children}
+			</div>
+		</div>
+	);
+}
+
+function FieldFrameHeadlessContent({ meta, children }: { meta?: ReactNode; children: ReactNode }) {
+	const { labelNode, revert } = useFieldFrameContext();
+	return (
+		<>
+			{/* Revert and the counter follow the control, so their arrival
+			    never moves the control being edited. */}
+			{labelNode}
+			{children}
+			<FieldFrameFooter />
+			<div className="flex items-center justify-end gap-2 has-[.cms-counter,.cms-field-revert]:mt-2 has-[.cms-counter,.cms-field-revert]:min-h-5">
+				{meta}
+				{revert}
+			</div>
+		</>
+	);
+}
+
+/**
+ * Stacked field frame: label row on top, control below, description/errors underneath.
+ * The trace mark (2px accent bar + SR text) appears when the draft differs from live.
+ */
+export function FieldFrame({ meta, children, ...props }: FieldFrameProps) {
+	return (
+		<FieldFrameShell {...props} layout="stack">
+			<FieldFrameHeader meta={meta} />
+			{children}
+			<FieldFrameFooter />
+		</FieldFrameShell>
+	);
+}
+
+/** Inline settings-row field frame: label and description on the left, control on the right. */
+export function InlineFieldFrame({ children, ...props }: FieldFrameBaseProps) {
+	return (
+		<FieldFrameShell {...props} layout="inline">
+			<FieldFrameInlineRow>{children}</FieldFrameInlineRow>
+			<FieldFrameFooter includeDescription={false} />
+		</FieldFrameShell>
+	);
+}
+
+/**
+ * Stacked field frame whose label is for assistive tech only (when a visible
+ * group heading already names the field), placing meta and Revert below the control.
+ */
+export function HeadlessFieldFrame({ meta, children, ...props }: FieldFrameProps) {
+	return (
+		<FieldFrameShell {...props} layout="stack" labelHidden>
+			<FieldFrameHeadlessContent meta={meta}>{children}</FieldFrameHeadlessContent>
+		</FieldFrameShell>
 	);
 }
 
@@ -268,10 +328,10 @@ export function FieldMessage({
 			data-open={Boolean(message) || hasDescription || undefined}
 			data-error={Boolean(message) || undefined}
 		>
-			<div className="cms-field-foot-clip">
-				<div className="cms-field-foot-stack">
+			<div className="min-h-0 overflow-hidden">
+				<div className="grid pt-1.5 text-[12.5px] leading-normal *:col-start-1 *:row-start-1 *:min-w-0">
 					{hasDescription ? (
-						<p id={descriptionId} className="cms-field-description">
+						<p id={descriptionId} className={fieldDescriptionClass}>
 							{description}
 						</p>
 					) : null}
@@ -359,5 +419,23 @@ export function sentenceCase(message: string): string {
 	return /[.!?]$/u.test(text) ? text : `${text}.`;
 }
 
+/** Responsive two-column pair of fields that collapses cleanly on narrow viewports. */
+export function FieldPair({ children, className }: { children: ReactNode; className?: string }) {
+	return (
+		<div
+			className={cn(
+				"grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] items-start gap-x-4 gap-y-5",
+				className,
+			)}
+		>
+			{children}
+		</div>
+	);
+}
+
 /** Shared control chrome for the CMS density tier. */
 export const controlClass = "cms-control min-w-0 w-full px-3";
+
+/** Shared media selector card chrome across Select trigger and disabled/loading states. */
+export const mediaCardClass =
+	"cms-media-card grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[12px] py-1.5 ps-1.5 pe-3 text-start data-[disabled]:cursor-default";
