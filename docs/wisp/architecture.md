@@ -31,7 +31,7 @@ src/components/wisp/     browser only, lazy-loaded after the page is idle
   link.ts                HTTP turn client and the pass from the bot check
   turnstile.ts           Turnstile loader (invisible widget; own chunk, fetched when the pointer reaches Wisp or on the first pass)
   ears.ts                the voice detector and WAV encoder (own chunk, prefetched when the pointer reaches Wisp, awaited on the first listen)
-  haptics.ts             short vibrations on phones (Vibration API; iOS switch tick, best effort)
+  haptics.ts             short vibrations on phones (Vibration API; iOS switch tick, best effort; own chunk, touch devices only)
   tricks.ts              page-trick wiring: selection, drop target outline, secret word, page end, email (own chunk, 5 s after Wisp appears)
   audio.ts               one AudioContext: mic worklet capture, studio PCM scheduler
   sounds.ts              the synthesised sound palette
@@ -66,7 +66,7 @@ src/components/cms/sections/wisp-preview-audio.ts   CMS voice sample and sound b
 Wisp is enabled and the current path is not hidden does it import the
 `WispCompanion` chunk (about 35 kB gzipped, plus 10 kB of CSS). The
 on-device voice, offline notes, section offers, page tricks, the voice
-detector, and the Turnstile loader are separate small chunks fetched only when
+detector, haptics, and the Turnstile loader are separate small chunks fetched only when
 needed. A
 disabled or hidden Wisp costs one small cached request and nothing else. If
 the settings can't be read (the request fails, or the Worker can't read the

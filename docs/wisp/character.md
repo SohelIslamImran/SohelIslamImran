@@ -69,6 +69,8 @@ with nobody playing) and **excited** (wide eyes, big smile, bright swirl).
 Signature gestures:
 
 - a pre-flight squash before each hop;
+- the **debut flip**, its hello: a crouch, a leap, one whole turn at the top,
+  and a squashy landing with a happy look at the visitor;
 - the **glint**, a spark crossing its rim when it has an idea or is pleased;
 - a happy squint (^ ^) when petted;
 - a yawn and slow lid droop when ignored, then a nap;
@@ -119,7 +121,7 @@ with cooldowns between games and a cap per visit on the attention-seeking ones.
   never on the pointer; a fast flick loses it (a startled blink). Mouse only.
 - **Peek:** hides half behind the nearest edge, shy, then pops out
   (`peekaboo`), sooner if the pointer finds it. Twice a visit at most.
-- **Beckon:** two hops and a wiggle facing the visitor, only for someone who
+- **Beckon:** two hops (the second one a flip) and a wiggle facing the visitor, only for someone who
   hasn't tapped it yet, after a quiet spell. Twice a visit at most, silent.
 
 - **Tag:** run the mouse at Wisp three times within a few seconds and it
@@ -156,8 +158,10 @@ open.
 There are no menus. Wisp itself is the only control.
 
 1. **Discover.** Wisp appears about a second after the page loads and finds a
-   perch in empty space. After the CMS delay (2 s by default) it hops and says
-   hello in a silent thought bubble, with a pop of sparkles; the hello says how
+   perch in empty space. After the CMS delay (2 s by default), as soon as it
+   has reached its perch, it does the debut flip to catch the eye and, as it
+   lands, says hello in a silent thought bubble, with a pop of sparkles
+   (reduced motion: no flip, just the happy face and the bubble); the hello says how
    to talk to it ("Tap me and say…"). Returning visitors sometimes get a
    shorter hello. Never with sound: browsers refuse sound before a tap, and
    Wisp would not want it anyway.

@@ -8,10 +8,10 @@ import {
 } from "../../lib/wisp/persona";
 import type { WispContext } from "../../lib/wisp/protocol";
 import type { WispClientSettings } from "../../lib/wisp/settings";
-import type { LifeReaction } from "../../lib/wisp/sound-gate";
 import type { Point } from "../../lib/wisp/spatial";
 import { WispDirector } from "./director";
-import { buzz, disposeHaptics, type Haptic } from "./haptics";
+import type * as Haptics from "./haptics";
+import type { Haptic } from "./haptics";
 import { WispLife, type LifeElements } from "./life";
 import { WispSession, type WispPhase } from "./session";
 import type * as Tricks from "./tricks";
@@ -33,17 +33,6 @@ const IDLE_CLOSE_MS = 22_000;
 const LOOK_DWELL_MS = 1000;
 const LOOK_RETRY_MS = 15_000;
 
-/** The reactions a finger can feel. */
-const HAPTICS: Partial<Record<LifeReaction, Haptic>> = {
-	grab: "grab",
-	throw: "toss",
-	land: "land",
-	pet: "pet",
-	purr: "pet",
-	celebrate: "cheer",
-	caught: "cheer",
-	sniff: "tap",
-};
 const TARGET_NAME = /^[a-z0-9:-]{1,80}$/i;
 
 export interface Thought {
@@ -116,6 +105,9 @@ export class WispController {
 	#thoughtTimer = 0;
 	#thoughtScrolls = 0;
 	#tricks: typeof Tricks | null = null;
+	#introTimer = 0;
+	/** The haptics chunk: undefined until asked for, false while loading (or if it failed). */
+	#haptics?: typeof Haptics | false;
 	#stopTricks: (() => void) | undefined;
 	#micGranted = false;
 	#phase: WispPhase = "closed";
@@ -220,8 +212,7 @@ export class WispController {
 				inputLevel: () => this.session.inputLevel,
 				onReact: (reaction) => {
 					this.session.react(reaction);
-					const haptic = HAPTICS[reaction];
-					if (haptic) this.#buzz(haptic);
+					this.#buzz(reaction);
 				},
 				onFace: (face) => this.session.express(face),
 				onLongPress: () => this.hide(),
@@ -244,13 +235,14 @@ export class WispController {
 		document.addEventListener("pointerdown", this.#onPointer);
 		document.addEventListener("visibilitychange", this.#onVisibility);
 		const stopPermission = this.#watchMicrophone();
-		const introTimer = this.#scheduleIntro();
+		this.#scheduleIntro();
 		const offersTimer = window.setTimeout(() => this.#loadOffers(), OFFERS_LOAD_MS);
 		const tricksTimer = window.setTimeout(() => this.#loadTricks(), TRICKS_LOAD_MS);
+		if (matchMedia("(pointer: coarse)").matches) this.#loadHaptics();
 		const button = elements.button;
 		button.addEventListener("pointerenter", this.#onLookStart);
 		button.addEventListener("pointerleave", this.#onLookEnd);
-		button.addEventListener("pointerdown", this.#onLookEnd);
+		button.addEventListener("pointerdown", this.#onPress);
 
 		return () => {
 			unsubscribe();
@@ -259,12 +251,12 @@ export class WispController {
 			document.removeEventListener("pointerdown", this.#onPointer);
 			document.removeEventListener("visibilitychange", this.#onVisibility);
 			stopPermission();
-			window.clearTimeout(introTimer);
+			window.clearTimeout(this.#introTimer);
 			window.clearTimeout(offersTimer);
 			window.clearTimeout(tricksTimer);
 			button.removeEventListener("pointerenter", this.#onLookStart);
 			button.removeEventListener("pointerleave", this.#onLookEnd);
-			button.removeEventListener("pointerdown", this.#onLookEnd);
+			button.removeEventListener("pointerdown", this.#onPress);
 			this.#onLookEnd();
 			this.#stopTricks?.();
 			this.#stopTricks = undefined;
@@ -279,7 +271,7 @@ export class WispController {
 	dispose() {
 		this.session.dispose();
 		this.director.dispose();
-		disposeHaptics();
+		if (this.#haptics) this.#haptics.disposeHaptics();
 	}
 
 	// ── Visitor actions ────────────────────────────────────────────────────
@@ -407,7 +399,13 @@ export class WispController {
 	};
 
 	/** Clicking elsewhere closes a resting conversation (not while Wisp is listening or talking). */
+	#onPress = (event: PointerEvent) => {
+		this.#onLookEnd();
+		if (event.pointerType !== "mouse") this.#loadHaptics();
+	};
+
 	#onPointer = (event: PointerEvent) => {
+		if (event.pointerType !== "mouse") this.#loadHaptics();
 		const snapshot = this.session.getSnapshot();
 		if (snapshot.phase !== "idle") return;
 		const target = event.target as Node | null;
@@ -447,13 +445,16 @@ export class WispController {
 		};
 	}
 
-	/** First visit: after a moment, Wisp says hello silently so people know it's there. */
-	#scheduleIntro(): number {
+	/**
+	 * First visit: after a moment, Wisp does a flip to catch the eye and, as it
+	 * lands, says hello silently so people know it's there.
+	 */
+	#scheduleIntro() {
 		const { intro, introDelay, introLines } = this.#settings.proactive;
-		if (!intro || readStored("wisp:intro", "session") === "1") return 0;
+		if (!intro || readStored("wisp:intro", "session") === "1") return;
 		const returning = readStored("wisp:met") === "1";
-		if (returning && Math.random() < 0.5) return 0;
-		return window.setTimeout(() => {
+		if (returning && Math.random() < 0.5) return;
+		this.#introTimer = window.setTimeout(() => {
 			if (this.session.getSnapshot().phase !== "closed") return;
 			writeStored("wisp:intro", "1", "session");
 			writeStored("wisp:met", "1");
@@ -469,14 +470,41 @@ export class WispController {
 					: typingOnly
 						? TYPING_INTRO_LINES
 						: INTRO_LINES;
-			this.#setThought({ line: pick(lines), intro: true });
-			this.#life?.greet();
-			this.director.sparkle();
+			const line = pick(lines);
+			const hello = () => {
+				if (this.session.getSnapshot().phase !== "closed") return;
+				this.#setThought({ line, intro: true });
+				this.director.sparkle();
+			};
+			// Wait for Wisp to reach its perch (its first flight can take up to 3 s),
+			// so the flip starts from a standstill: it arrives, then flips.
+			const flip = (tries: number) => {
+				if (this.session.getSnapshot().phase !== "closed") return;
+				const life = this.#life;
+				if (!life) return;
+				const landsIn = life.debut(tries === 0);
+				if (landsIn === null) this.#introTimer = window.setTimeout(() => flip(tries - 1), 150);
+				else this.#introTimer = window.setTimeout(hello, landsIn);
+			};
+			flip(25);
 		}, introDelay * 1000);
 	}
 
+	/**
+	 * Haptics are their own chunk, fetched on touch devices only: as Wisp
+	 * appears on a phone, or at the first touch on a laptop's touch screen.
+	 */
+	#loadHaptics() {
+		if (!this.#settings.motion.haptics || this.#haptics !== undefined) return;
+		this.#haptics = false;
+		import("./haptics").then(
+			(haptics) => (this.#haptics = haptics),
+			() => {},
+		);
+	}
+
 	#buzz(kind: Haptic, inTap = false) {
-		if (this.#settings.motion.haptics && this.#life?.touch) buzz(kind, inTap);
+		if (this.#haptics && this.#life?.touch) this.#haptics.buzz(kind, inTap);
 	}
 
 	#owns(node: Node): boolean {

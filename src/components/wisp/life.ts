@@ -159,6 +159,7 @@ type Behaviour =
 			popAt: number;
 	  }
 	| { kind: "beckon"; start: number; hops: number }
+	| { kind: "flip"; start: number; dir: 1 | -1; base: number; up: boolean }
 	| { kind: "tag"; until: number; nextDodge: number; dodges: number }
 	| { kind: "stage" }
 	| {
@@ -218,6 +219,10 @@ const SIZE_SCALE = { small: 0.84, medium: 1, large: 1.16 } as const;
 const ENERGY_BIAS = { calm: 0.55, lively: 1, bouncy: 1.5 } as const;
 /** A second pet within this many seconds turns giggles into a purr. */
 const PURR_WINDOW_S = 4;
+/** The debut flip, in seconds: the crouch before take-off, then the time in the air. */
+const FLIP = { crouch: 0.16, air: 0.62 } as const;
+/** What Wisp can drop at once to start a game or a flip (resting, glancing, idle play). */
+const FREE: ReadonlySet<string> = new Set(["settle", "look", "meander", "doodle", "follow"]);
 /** After the caption bubble changes side, it stays there at least this long while it fits. */
 const BUBBLE_HOLD_S = 1;
 
@@ -436,6 +441,30 @@ export class WispLife {
 		this.#driftY.kick(-300);
 		this.#squash.kick(-3);
 		this.#wobble.kick(6);
+	}
+
+	/**
+	 * The debut: a crouch, a leap, a full flip in the air, and a squashy
+	 * landing, so a visitor notices there is someone here to play with.
+	 * Returns the milliseconds until it lands (0 when Wisp only waves, under
+	 * reduced motion or when `force`d while busy), or null while it is busy
+	 * (flying to a perch, being carried) and should be asked again shortly.
+	 */
+	debut(force = false): number | null {
+		const free = FREE.has(this.#behaviour.kind);
+		if (this.#reduced || !free) {
+			if (!force && !this.#reduced) return null;
+			this.greet();
+			return 0;
+		}
+		this.#wake();
+		const dir = this.position.x > window.innerWidth / 2 ? 1 : -1;
+		const base = this.#spin.value;
+		this.#behaviour = { kind: "flip", start: this.#now(), dir, base, up: false };
+		// If anything cuts the flip short, the spin spring still finishes the turn.
+		this.#spin.target = base + Math.PI * 2 * dir;
+		this.#squash.kick(-3.2);
+		return (FLIP.crouch + FLIP.air) * 1000;
 	}
 
 	/** The pointer is resting on Wisp and its ears are about to open (look-to-talk). */
@@ -1333,10 +1362,8 @@ export class WispLife {
 
 	/** Chased round the page: Wisp plays tag, slipping away from the pointer for a few seconds. */
 	#startTag(now: number) {
-		const b = this.#behaviour.kind;
-		const free =
-			b === "settle" || b === "look" || b === "meander" || b === "doodle" || b === "follow";
-		if (!free || this.#reduced || this.#hooks.phase() !== "closed") return;
+		if (!FREE.has(this.#behaviour.kind) || this.#reduced || this.#hooks.phase() !== "closed")
+			return;
 		if (!this.#options.motion.playful || !this.#options.motion.roam) return;
 		this.#behaviour = { kind: "tag", until: now + 8, nextDodge: now, dodges: 0 };
 		this.#x.stiffness = this.#y.stiffness = 75;
@@ -1584,8 +1611,30 @@ export class WispLife {
 				}
 				break;
 			}
+			case "flip": {
+				// Crouch (held still), then a smooth arc up and down with one
+				// whole turn at the top of it.
+				const p = clamp((now - b.start - FLIP.crouch) / FLIP.air, 0, 1);
+				if (p > 0 && !b.up) {
+					// Take off: stretch, light up.
+					b.up = true;
+					this.#squash.kick(4);
+					this.#feel("excited", 1.6);
+					this.glint();
+				}
+				this.#driftY.value = -Math.min(64, this.#size * 0.95) * Math.sin(Math.PI * p);
+				this.#spin.value =
+					b.base + Math.PI * 2 * b.dir * (p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2);
+				this.#driftY.velocity = this.#spin.velocity = 0;
+				if (p < 1) break;
+				// Touchdown, and a little happy bounce.
+				this.greet();
+				this.#endPlay(now);
+				break;
+			}
 			case "beckon": {
 				// Two little hops and a wiggle, facing the visitor: "hey, over here!"
+				// The second hop is a flip.
 				const t = now - b.start;
 				if (b.hops === 0 && t > 0.05) {
 					b.hops = 1;
@@ -1593,8 +1642,9 @@ export class WispLife {
 					this.#squash.kick(-3);
 				} else if (b.hops === 1 && t > 0.55) {
 					b.hops = 2;
-					this.#driftY.kick(-270);
+					this.#driftY.kick(-420);
 					this.#squash.kick(-2.6);
+					this.#spin.target += Math.PI * 2 * (this.position.x > window.innerWidth / 2 ? 1 : -1);
 				}
 				this.#look = "visitor";
 				if (t > 1.5) this.#endPlay(now);

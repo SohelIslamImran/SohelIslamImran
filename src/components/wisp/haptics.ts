@@ -6,18 +6,29 @@
  * ignore it. Desktops have neither, so nothing happens there.
  */
 
-export type Haptic = "tap" | "grab" | "toss" | "land" | "pet" | "listen" | "cheer" | "dizzy";
+import type { LifeReaction } from "../../lib/wisp/sound-gate";
 
-/** Milliseconds of vibration, or on/off patterns. Short: a buzz, never a rattle. */
-const PATTERNS: Record<Haptic, number | number[]> = {
+/** A tap on Wisp, its ears opening, or one of its reactions. */
+export type Haptic = "tap" | "listen" | LifeReaction;
+
+const PET = [4, 70, 4];
+const CHEER = [8, 60, 8, 60, 16];
+
+/**
+ * The ones a finger can feel, in milliseconds of vibration or on/off
+ * patterns. Short: a buzz, never a rattle. Other reactions stay still.
+ */
+const PATTERNS: Partial<Record<Haptic, number | number[]>> = {
 	tap: 8,
-	grab: 12,
-	toss: [6, 40, 10],
-	land: 14,
-	pet: [4, 70, 4],
 	listen: [10, 90, 10],
-	cheer: [8, 60, 8, 60, 16],
-	dizzy: [5, 40, 5, 40, 5],
+	grab: 12,
+	throw: [6, 40, 10],
+	land: 14,
+	pet: PET,
+	purr: PET,
+	celebrate: CHEER,
+	caught: CHEER,
+	sniff: 8,
 };
 
 let iosSwitch: HTMLLabelElement | undefined;
@@ -27,9 +38,11 @@ let iosSwitch: HTMLLabelElement | undefined;
  * its switch tick.
  */
 export function buzz(kind: Haptic, inTap = false) {
+	const pattern = PATTERNS[kind];
+	if (!pattern) return;
 	if (typeof navigator.vibrate === "function") {
 		try {
-			navigator.vibrate(PATTERNS[kind]);
+			navigator.vibrate(pattern);
 		} catch {
 			// Blocked (no activation yet, or a policy): stay still.
 		}
