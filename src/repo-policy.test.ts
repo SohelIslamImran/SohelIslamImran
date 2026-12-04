@@ -69,6 +69,34 @@ describe("public copy", () => {
 	});
 });
 
+describe("documents", () => {
+	it("points only at documents that exist", () => {
+		const { existsSync } = require("node:fs") as typeof import("node:fs");
+		const files = [
+			...sources,
+			...scan("**/*.{ts,mjs}", "scripts"),
+			...scan("**/*.css"),
+			"wrangler.jsonc",
+			...[...new Bun.Glob("*.md").scanSync(root)],
+			...scan("**/*.md", "docs"),
+		];
+		const dangling = files.flatMap((file) =>
+			[
+				...read(file).matchAll(
+					/\]\(([\w./-]+\.md)(?:#[\w-]*)?\)|(?<![\w/.-])((?:docs\/[\w./-]+|[A-Z][A-Z_-]*)\.md)\b/gu,
+				),
+			]
+				.map((match) => (match[1] ?? match[2])!)
+				.filter(
+					(target) =>
+						!existsSync(join(root, target)) && !existsSync(join(root, dirname(file), target)),
+				)
+				.map((target) => `${file} -> ${target}`),
+		);
+		expect(dangling).toEqual([]);
+	});
+});
+
 describe("styling and motion", () => {
 	it("lists the translate, scale, and rotate longhands wherever a transition lists transform", () => {
 		const lists = sources.flatMap((file) =>

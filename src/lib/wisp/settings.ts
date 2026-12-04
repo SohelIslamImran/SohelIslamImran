@@ -12,7 +12,7 @@ import type { ValidationIssue } from "../validation";
  *     Worker and are stripped from public content.
  *
  * Every number is clamped to a safe range here, so no CMS value can push Wisp
- * past the free tier or make it misbehave. See docs/wisp/cms.md.
+ * past the free tier or make it misbehave.
  */
 
 export const WISP_TONES = ["gentle", "playful", "mischievous"] as const;

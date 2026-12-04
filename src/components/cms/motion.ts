@@ -1,5 +1,5 @@
 /**
- * Spring presets for the CMS (Motion). See docs/cms/DESIGN.md.
+ * Spring presets for the CMS (Motion).
  * Critically damped by default; bounce only after a gesture that carried
  * momentum (a drag release). Use with `useReducedMotion()` and fall back to
  * `REDUCED` (an opacity-only cross-fade) when it returns true.

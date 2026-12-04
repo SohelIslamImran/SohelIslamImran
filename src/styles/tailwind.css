@@ -9,7 +9,7 @@
  * Page code consumes tokens through the Tailwind mappings below (bg-surface,
  * text-ink-soft, rounded-card, py-section, max-w-page, text-display, …).
  * Raw `--theme-*` variables are the source of truth and change per theme and
- * accent. See docs/design/primitives.md for the catalogue.
+ * accent.
  */
 
 @custom-variant dark (&:where(.dark, .dark *));
