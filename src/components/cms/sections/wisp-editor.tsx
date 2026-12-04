@@ -39,7 +39,7 @@ import { SoundBoardPlayer, VoiceSamplePlayer, type PreviewState } from "./wisp-p
 /**
  * The CMS section for Wisp, the portfolio's companion. Every field binds to a
  * `wisp.*` path; `readWispSettings` validates and clamps the values, and
- * publishing makes them live on the next page load. See docs/wisp/cms.md.
+ * publishing makes them live on the next page load.
  *
  * Wisp's booleans default to on, so their switches store `false` explicitly
  * (`optional={false}`); an empty value would read as "on".
@@ -109,7 +109,7 @@ const ENERGIES: ChoiceOption<WispEnergy>[] = [
 	{ value: "bouncy", label: "Bouncy", hint: "Hops and spins more" },
 ];
 
-/** Rough Workers AI cost of one turn, for the capacity estimate (see docs/wisp/architecture.md). */
+/** Rough Workers AI cost of one turn, for the capacity estimate; keep in step with `NEURON_RATES`. */
 const NEURONS_PER_TEXT_TURN = 60;
 const NEURONS_PER_STUDIO_REPLY = 410;
 

@@ -16,7 +16,7 @@ import {
 
 /*
  * Portfolio layout and typography primitives. Every export here is shared by
- * all pages; see docs/design/primitives.md for usage.
+ * all pages.
  */
 
 const pageShellVariants = cva(
