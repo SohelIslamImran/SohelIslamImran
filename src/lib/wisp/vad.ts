@@ -11,20 +11,24 @@
  *   loud as the voice itself, so the first words of a reply are never cut off.
  * - Loudness alone isn't voice: a voice has a pitch, so a frame only counts as
  *   speech when it is also periodic (`periodicity`). Knocks, keys, rustling,
- *   fans, and traffic are loud but not pitched, so they never open a turn or
- *   interrupt Wisp. A frame whose pitch is the pitch Wisp itself was making
- *   at that moment is its own echo.
+ *   fans, and traffic are loud but not pitched. A frame whose pitch is the
+ *   pitch Wisp itself was making at that moment is its own echo.
+ * - Nothing is taken for someone talking (a turn, or an interruption) until it
+ *   sounds like speech: a pitch that glides from frame to frame (a horn, a
+ *   buzz, a ringing glass, or music holds each note still), in syllables with
+ *   sharp edges (an engine passing swells slowly).
  * - Once the visitor has spoken, the detector knows how loud their voice is at
  *   the microphone; voices well below that (someone across the room, a TV) are
- *   not the visitor.
+ *   not the visitor. Voices heard below it while Wisp talks (`othersDb`) set
+ *   how far above them the visitor has to be, so a TV neither starts a turn
+ *   nor holds the visitor's open.
  * - Turns need a run of speech frames to start and a hangover of silence to end.
  * - A short pause first raises `eager`, so the reply can be prepared while the
  *   detector waits to be sure; voice before the hangover ends raises `resume`.
- * - Interrupting Wisp takes about 0.3 s of clear, close speech within 0.6 s,
- *   whose pitch moves the way speech does: a horn, a beep, a whistle, or a hum
- *   holds one note. The first moment of it raises `duck` (Wisp lowers its
- *   voice, as a person pauses when someone starts to speak); if it doesn't
- *   turn into speech, `unduck`.
+ * - Interrupting Wisp takes about 0.3 s of clear, close speech within 0.8 s.
+ *   The first moment of it raises `duck` (Wisp lowers its voice, as a person
+ *   pauses when someone starts to speak); if it doesn't turn into speech,
+ *   `unduck`.
  */
 
 export const FRAME_SAMPLES = 320; // 20 ms at 16 kHz
@@ -63,6 +67,8 @@ export interface VadOptions {
 	farDb: number;
 	/** …and a whole turn this far below it on average was someone else (dB). */
 	farTurnDb: number;
+	/** Once other voices are heard in the room (a TV, people nearby): how far above them the visitor's must be (dB). */
+	othersDb: number;
 	maxTurnMs: number;
 	/** Speech (not just sound) a turn needs, or it is discarded. */
 	minVoicedMs: number;
@@ -72,8 +78,12 @@ export interface VadOptions {
 	echoDecayDb: number;
 	/** How much (relative to its mean) the pitch must move over a barge-in for it to be speech… */
 	pitchSpread: number;
-	/** …and how far its loudness must rise and fall (syllables), in dB, over the window. */
+	/** …and how far its loudness must rise and fall (syllables), in dB, over the window… */
 	levelSwingDb: number;
+	/** …how much the pitch must glide from one frame to the next, at the median (a tone holds still)… */
+	glide: number;
+	/** …and how sharply the loudness must change somewhere, in dB within 60 ms (a passing engine swells slowly). */
+	edgeDb: number;
 }
 
 export const DEFAULT_VAD: VadOptions = {
@@ -94,12 +104,15 @@ export const DEFAULT_VAD: VadOptions = {
 	nearMeanDb: 2,
 	farDb: 15,
 	farTurnDb: 11,
+	othersDb: 6,
 	maxTurnMs: 14_000,
 	minVoicedMs: 240,
 	maxEchoFrames: 25,
 	echoDecayDb: 2,
 	pitchSpread: 0.05,
 	levelSwingDb: 8,
+	glide: 0.004,
+	edgeDb: 6,
 };
 
 /** Unpitched sound right after speech (consonants, a trailing breath) still belongs to the turn. */
@@ -118,7 +131,16 @@ const PRE_ROLL_EXTRA = 8;
 /** Wisp's voice comes back up after this long without a clear frame. */
 const UNDUCK_FRAMES = 12;
 /** An output frame whose pitch hasn't been worked out yet. */
-const UNKNOWN = 255;
+const UNKNOWN = -1;
+/** Pitched frames this far below the visitor's level are someone else (dB)… */
+const OTHERS_BELOW = 3;
+/** …and the level learned from them stays this far below it, so the visitor is never shut out. */
+const OTHERS_CAP = 6;
+/** A voice that talks for `maxTurnMs` without a pause, this much quieter than the visitor, is a TV or a radio (dB). */
+const NONSTOP_BELOW = 4;
+/** Once they haven't been heard for a second, other voices are forgotten at 1 dB/s (per frame). */
+const OTHERS_GONE = 50;
+const OTHERS_FADE = 0.02;
 /** Without a known visitor level, interrupting takes this many more frames. */
 const UNKNOWN_VOICE_EXTRA_FRAMES = 5;
 
@@ -162,7 +184,7 @@ const correlation = new Float64Array(MAX_LAG + 5);
 const energy = new Float64Array(FRAME_SAMPLES + 1);
 /** A tone above a voice's range repeats this strongly, compared with the voice-range peak. */
 const HIGH_TONE_SHARE = 0.95;
-/** The lag where the last `periodicity` peaked (8 kHz samples, 20–114), or 0. */
+/** The lag where the last `periodicity` peaked (8 kHz samples, 20–114, between samples), or 0. */
 let pitchLag = 0;
 
 /**
@@ -195,8 +217,17 @@ export function periodicity(samples: Float32Array): number {
 		}
 	}
 	// Repeating faster than any voice (a beep, a whistle, a squeal): not speech.
-	pitchLag = high >= best * HIGH_TONE_SHARE ? 0 : bestLag;
-	return pitchLag ? best : 0;
+	if (high >= best * HIGH_TONE_SHARE) {
+		pitchLag = 0;
+		return 0;
+	}
+	// Between samples, where a parabola through the peak tops out: fine enough to tell a voice,
+	// which never holds perfectly still, from a tone.
+	const before = correlation[bestLag - 1]!;
+	const after = correlation[bestLag + 1]!;
+	const curve = before - 2 * best + after;
+	pitchLag = bestLag + (curve < 0 ? (0.5 * (before - after)) / curve : 0);
+	return best;
 }
 
 /**
@@ -256,7 +287,16 @@ export class VoiceActivityDetector {
 	delay: number | undefined;
 	/** How loud the visitor's voice reaches the microphone (dBFS), once they have spoken. */
 	voiceDb: number | undefined;
+	/** How loud other voices in the room (a TV, people nearby) reach it (dBFS), while they're heard. */
+	othersDb: number | undefined;
 	inTurn = false;
+	/** The turn has sounded like speech (a moving pitch, in syllables), so it may be sent. */
+	#confirmed = false;
+	#speaking = false;
+	/** Frames since a voice was last heard at the other voices' level. */
+	#othersAgo = 0;
+	/** Their level before the first clear frame of a possible interruption. */
+	#othersBefore: number | undefined;
 	/** The last `onsetWindow` frames, one bit each: whether it was speech. */
 	#recent = 0;
 	#silentMs = 0;
@@ -267,10 +307,10 @@ export class VoiceActivityDetector {
 	#levelFrames = 0;
 	#turnMs = 0;
 	/**
-	 * The last `bargeWindow` frames over Wisp, a ring from `#bargeAt - #bargeLength`:
-	 * the pitch lag of each clear one, 0 for the rest…
+	 * The last `bargeWindow` frames of this turn (Wisp's or the visitor's), a ring
+	 * from `#bargeAt - #bargeLength`: the pitch lag of each clear voice frame, 0 for the rest…
 	 */
-	#barge: Uint8Array;
+	#barge: Float32Array;
 	/** …and its level. */
 	#bargeDb: Float64Array;
 	#bargeAt = 0;
@@ -286,17 +326,17 @@ export class VoiceActivityDetector {
 	#played: Float32Array;
 	/** Output level, its pitch lag (0: unpitched or silent, `UNKNOWN` until needed), and microphone level, per frame. */
 	#out = new Float32Array(HISTORY).fill(OUTPUT_FLOOR_DB);
-	#outLag = new Uint8Array(HISTORY);
+	#outLag = new Float32Array(HISTORY);
 	#in = new Float32Array(HISTORY).fill(-90);
 	#frames = 0;
-	/** Scratch space for `#measure` and `#soundsLikeTheVisitor`. */
+	/** Scratch space for `#measure` and `#soundsLikeSpeech`. */
 	#a: Float64Array;
 	#b: Float64Array;
 
 	constructor(options: Partial<VadOptions> = {}) {
 		this.options = { ...DEFAULT_VAD, ...options };
 		const size = this.options.bargeWindow;
-		this.#barge = new Uint8Array(size);
+		this.#barge = new Float32Array(size);
 		this.#bargeDb = new Float64Array(size);
 		this.#a = new Float64Array(Math.max(HISTORY, size));
 		this.#b = new Float64Array(Math.max(HISTORY, size));
@@ -361,6 +401,8 @@ export class VoiceActivityDetector {
 		const lag = voiced ? pitchLag : 0;
 		const pitched = periodic >= options.voicingMin && !this.#echoPitch(lag);
 		const known = this.voiceDb;
+		const othersBefore = this.othersDb;
+		const others = this.#hearOthers(pitched, db, speaking);
 
 		// The room is only learned from quiet that isn't Wisp's own echo.
 		if (!voiced && !this.inTurn && echo < this.noiseDb) {
@@ -368,15 +410,27 @@ export class VoiceActivityDetector {
 			this.noiseDb += (Math.max(-90, Math.min(-25, db)) - this.noiseDb) * rate;
 		}
 
+		// A new turn (Wisp's or the visitor's), a new window of speech.
+		if (speaking !== this.#speaking) {
+			this.#speaking = speaking;
+			this.#clearBarge();
+		}
 		if (speaking) {
 			// Only a clear voice over Wisp's own echo, close to the microphone, may talk over it.
 			const clear = pitched && (known === undefined || db >= known - options.nearDb);
+			if (clear && !this.#bargeCount) this.#othersBefore = othersBefore;
 			this.#pushBarge(clear ? lag : 0, db);
 			const needed = options.bargeInFrames + (known === undefined ? UNKNOWN_VOICE_EXTRA_FRAMES : 0);
-			if (this.#bargeCount >= needed && this.#soundsLikeTheVisitor()) {
+			if (
+				this.#bargeCount >= needed &&
+				this.#soundsLikeSpeech(known === undefined ? undefined : known - options.nearMeanDb)
+			) {
 				const preRollFrames = this.#bargeLength - this.#firstClear() + PRE_ROLL_EXTRA;
+				// Its quieter syllables were the visitor, not someone else.
+				this.othersDb = this.#othersBefore;
 				this.#clearBarge();
 				this.#beginTurn();
+				this.#confirmed = true;
 				this.#voicedMs = needed * FRAME_MS;
 				this.#speechMs = this.#voicedMs;
 				this.#sinceSpeech = 0;
@@ -393,23 +447,31 @@ export class VoiceActivityDetector {
 			}
 			return undefined;
 		}
-		// Wisp's turn is over (its voice is back to normal with the next sentence).
-		this.#clearBarge();
-
-		const speech = pitched && (known === undefined || db >= known - options.farDb);
+		// A voice not far below the visitor's, and clear of the other voices in the room.
+		const speech =
+			pitched &&
+			(known === undefined || db >= known - options.farDb) &&
+			(others === undefined || db >= others + options.othersDb);
 		this.#sinceSpeech = speech ? 0 : this.#sinceSpeech + 1;
+		this.#pushBarge(speech ? lag : 0, db);
 		if (!this.inTurn) {
 			this.#recent = ((this.#recent << 1) | +speech) & ((1 << options.onsetWindow) - 1);
+			// Maybe someone talking: listen on, but say nothing until it sounds like speech.
 			if (bits(this.#recent) >= options.onsetFrames) {
 				this.#beginTurn();
 				this.#voicedMs = options.onsetFrames * FRAME_MS;
 				this.#speechMs = this.#voicedMs;
-				return { type: "start", preRollFrames: options.onsetWindow + 10 };
 			}
 			return undefined;
 		}
 
 		this.#turnMs += FRAME_MS;
+		// Only what sounds like someone talking (not a horn, a phone buzzing, or cutlery) starts a turn.
+		const confirm =
+			!this.#confirmed &&
+			this.#bargeCount * FRAME_MS >= options.minVoicedMs &&
+			this.#soundsLikeSpeech(known === undefined ? undefined : known - options.farTurnDb);
+		if (confirm) this.#confirmed = true;
 		if (speech) {
 			this.#speechMs += FRAME_MS;
 			this.#levelSum += db;
@@ -426,6 +488,9 @@ export class VoiceActivityDetector {
 		} else {
 			this.#silentMs += FRAME_MS;
 		}
+		if (confirm) {
+			return { type: "start", preRollFrames: this.#turnMs / FRAME_MS + options.onsetWindow + 10 };
+		}
 		const hangover = this.#voicedMs < 700 ? options.shortTurnHangoverMs : options.hangoverMs;
 		if (this.#silentMs >= hangover || this.#turnMs >= options.maxTurnMs) {
 			const voicedMs = this.#voicedMs;
@@ -433,10 +498,20 @@ export class VoiceActivityDetector {
 			const silentMs = this.#silentMs;
 			const speechMs = this.#speechMs;
 			const level = this.#levelFrames ? this.#levelSum / this.#levelFrames : undefined;
+			const confirmed = this.#confirmed;
 			this.reset();
+			// It never sounded like speech, and nobody was told it might be.
+			if (!confirmed) return undefined;
 			if (speechMs < options.minVoicedMs) return { type: "discard" };
-			// A voice clearly quieter than the visitor's, all the way through: someone else.
-			if (known !== undefined && level !== undefined && level < known - options.farTurnDb) {
+			// A voice clearly quieter than the visitor's, all the way through, or one that talked on
+			// without a pause, quieter than them (a TV or a radio switched on): someone else.
+			if (
+				known !== undefined &&
+				level !== undefined &&
+				(level < known - options.farTurnDb ||
+					(durationMs >= options.maxTurnMs && level < known - NONSTOP_BELOW))
+			) {
+				this.othersDb = Math.min(level, known - OTHERS_CAP);
 				return { type: "discard" };
 			}
 			// How loud this visitor is at the microphone, so far-off voices can be told apart.
@@ -447,6 +522,7 @@ export class VoiceActivityDetector {
 		}
 		if (
 			!this.#eager &&
+			this.#confirmed &&
 			this.#silentMs >= options.eagerMs &&
 			this.#speechMs >= options.minVoicedMs
 		) {
@@ -459,6 +535,33 @@ export class VoiceActivityDetector {
 			};
 		}
 		return undefined;
+	}
+
+	/**
+	 * Learns how loud other voices in the room are: pitched sound clearly
+	 * quieter than the visitor, heard while Wisp talks (when the visitor is
+	 * listening; at other times it may be the visitor starting softly). They
+	 * are forgotten slowly once they stop.
+	 */
+	#hearOthers(pitched: boolean, db: number, speaking: boolean): number | undefined {
+		const known = this.voiceDb;
+		let others = this.othersDb;
+		if (others === undefined) this.#othersAgo = 0;
+		else if (pitched && db < others + this.options.othersDb) this.#othersAgo = 0;
+		else this.#othersAgo++;
+		if (known !== undefined && pitched && db < known - OTHERS_BELOW && speaking) {
+			// Quick to rise and slow to fall, so it follows their louder syllables.
+			const rate = others === undefined ? 1 : db > others ? 0.1 : 0.03;
+			others = Math.min(
+				known - OTHERS_CAP,
+				others === undefined ? db : others + (db - others) * rate,
+			);
+		} else if (others !== undefined && this.#othersAgo > OTHERS_GONE) {
+			others -= OTHERS_FADE;
+			if (others < this.noiseDb + this.options.onsetDb) others = undefined;
+		}
+		this.othersDb = others;
+		return others;
 	}
 
 	/** Records what Wisp played and what the microphone heard, and now and then measures the echo path. */
@@ -593,12 +696,12 @@ export class VoiceActivityDetector {
 	}
 
 	/**
-	 * Whether the clear frames over Wisp are the visitor talking: with a pitch
+	 * Whether the voice frames in the window are someone talking: with a pitch
 	 * that moves the way a voice does (a horn, a beep, a whistle, or a hum
 	 * holds one note), in syllables (an engine or a vacuum drones on), and on
-	 * average about as loud as they usually are.
+	 * average no quieter than `minDb`.
 	 */
-	#soundsLikeTheVisitor(): boolean {
+	#soundsLikeSpeech(minDb: number | undefined): boolean {
 		const lags = this.#a;
 		const folded = this.#b;
 		let count = 0;
@@ -607,14 +710,25 @@ export class VoiceActivityDetector {
 			const slot = this.#bargeSlot(i);
 			const lag = this.#barge[slot]!;
 			if (!lag) continue;
-			folded[count] = lag;
 			lags[count++] = lag;
 			level += this.#bargeDb[slot]!;
 		}
 		level /= count;
+		// A voice's pitch glides and jitters from one frame to the next; a tone (a horn, a buzz,
+		// a ringing glass, or a note of music) holds perfectly still, however many notes it plays.
+		let pairs = 0;
+		for (let i = 1; i < this.#bargeLength; i++) {
+			const a = this.#barge[this.#bargeSlot(i - 1)]!;
+			const b = this.#barge[this.#bargeSlot(i)]!;
+			if (!a || !b) continue;
+			const ratio = Math.max(a, b) / Math.min(a, b);
+			folded[pairs++] = Math.abs(Math.log(ratio / Math.round(ratio)));
+		}
+		if (pairs < 4 || percentile(folded.subarray(0, pairs), 0.5) < this.options.glide) return false;
 		// The tracker slipping to twice or three times the period (or half) is not movement,
 		// and neither is a stray reading or two where Wisp's echo blurs the pitch.
 		const middle = percentile(lags.subarray(0, count), 0.5);
+		for (let i = 0; i < count; i++) folded[i] = lags[i]!;
 		for (let i = 0; i < count; i++) {
 			const lag = folded[i]!;
 			folded[i] = lag >= middle ? lag / Math.round(lag / middle) : lag * Math.round(middle / lag);
@@ -631,12 +745,19 @@ export class VoiceActivityDetector {
 		const levels = lags.subarray(0, since);
 		const swing = percentile(levels, 0.9) - percentile(levels, 0.1);
 		if (swing < this.options.levelSwingDb) return false;
-		const known = this.voiceDb;
-		return known === undefined || level >= known - this.options.nearMeanDb;
+		// …and its loudness changes sharply at their edges, where an engine passing swells slowly.
+		let edge = 0;
+		for (let i = Math.max(3, this.#firstClear() - 2); i < this.#bargeLength; i++) {
+			const step = this.#bargeDb[this.#bargeSlot(i)]! - this.#bargeDb[this.#bargeSlot(i - 3)]!;
+			edge = Math.max(edge, Math.abs(step));
+		}
+		if (edge < this.options.edgeDb) return false;
+		return minDb === undefined || level >= minDb;
 	}
 
 	#beginTurn() {
 		this.inTurn = true;
+		this.#confirmed = false;
 		this.#eager = false;
 		this.#silentMs = 0;
 		this.#turnMs = 0;
@@ -648,6 +769,7 @@ export class VoiceActivityDetector {
 	/** Ready for the next turn. What it learned about the room and the visitor stays. */
 	reset() {
 		this.inTurn = false;
+		this.#confirmed = false;
 		this.#recent = 0;
 		this.#silentMs = 0;
 		this.#voicedMs = 0;

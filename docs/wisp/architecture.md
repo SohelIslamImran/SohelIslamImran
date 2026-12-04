@@ -14,7 +14,7 @@ src/lib/wisp/            pure, tested logic shared by client and server
   markup.ts              sentence splitting, mood and action cues, echo and noise filters
   fallback.ts            browser offline notes when the server can't be reached (own chunk, fetched with the first question)
   palette.ts             mood colours derived from the site accent
-  vad.ts                 voice detector: echo path, pitch check, near/far voices, turn start, eager pause, end, duck and barge-in
+  vad.ts                 voice detector: echo path, pitch and speech checks, near/far and other voices, turn start, eager pause, end, duck and barge-in
   wav.ts                 16 kHz PCM16 WAV encoding for one utterance
   spatial.ts             perch scoring
   motion.ts              springs, noise, blink/saccade scheduling
@@ -232,15 +232,23 @@ the Free plan.
    the microphone, and of what Wisp played in the same 20 ms, to the voice
    detector (`vad.ts`): an adaptive noise floor, then a pitch check, because a
    voice is periodic and knocks, keys, rustling, fans, and traffic are not
-   (and beeps, whistles, and squeals repeat faster than any voice). Once the
-   visitor has spoken it also knows how loud they are at the microphone, so a
-   voice 15 dB quieter (someone across the room, a TV) doesn't open a turn,
-   and a whole turn 11 dB quieter is discarded. The microphone runs without
-   automatic gain, so those levels hold. Only the utterance itself, from up to
-   600 ms before the detector was sure to 200 ms after the last word, is used:
-   sent as a 16 kHz WAV, at most 15 s, or, on a day the server can't listen,
-   transcribed on the device (only the words are sent, after a quiet
-   utterance is brought up to a steady level).
+   (and beeps, whistles, and squeals repeat faster than any voice). A turn
+   starts only once it sounds like speech: a pitch that glides from frame to
+   frame (a horn, a buzz, a ringing glass, or music holds each note still) in
+   syllables with sharp edges (an engine passing swells slowly). Until then
+   Wisp shows nothing, so a passing sound doesn't make it look up. Once the visitor has spoken it also knows how loud they are at the
+   microphone, so a voice 15 dB quieter (someone across the room) doesn't open
+   a turn, and a whole turn 11 dB quieter is discarded. Voices heard below the
+   visitor's level while Wisp talks (a TV, people nearby) set how far above
+   them the visitor must be (6 dB), so a TV neither starts a turn nor holds the
+   visitor's open; they are forgotten a second after they stop, at 1 dB/s. A
+   voice that talks for 14 s without a pause, 4 dB or more under the visitor,
+   is a TV switched on and is discarded. The microphone runs without automatic
+   gain, so those levels hold. Only the utterance itself, from a moment before
+   its first syllable to 200 ms after the last word, is used: sent as a 16 kHz
+   WAV, at most 15 s, or, on a day the server can't listen, transcribed on the
+   device (only the words are sent, after a quiet utterance is brought up to a
+   steady level).
 2. **Eager turns.** After 320 ms of silence the utterance is sent at once and its
    reply is held. If the visitor carries on talking, that request is cancelled;
    when the full pause (760 ms, 1.1 s after a short burst) confirms the turn,
@@ -306,9 +314,13 @@ the speaker is its own echo, however loud.
 Talking over Wisp needs clear speech: above the expected echo (5 dB once
 measured, 9 before), pitched like a voice, no more than 8 dB below the
 visitor's usual level frame by frame and within 2 dB of it on average, with a
-pitch that moves (a horn, a beep, or a hum holds one note), and in syllables:
-its loudness rises and falls at least 8 dB from its first clear frame on (an
-engine, a vacuum, or music drones on). The first moment of it (6 frames) ducks
+pitch that moves (a horn, a beep, or a hum holds one note) and glides from
+frame to frame (0.4% at the median; measured between samples, a tone holds
+still however many notes it plays), and in syllables: its loudness rises and
+falls at least 8 dB from its first clear frame on (an engine, a vacuum, or
+music drones on), changing by 6 dB within 60 ms somewhere. It is the same
+test that starts a turn. Once it has interrupted, its quieter syllables are
+not taken for other voices in the room. The first moment of it (6 frames) ducks
 Wisp's voice to 30%, as a person pauses when someone starts to speak; 15
 frames within 0.8 s stop playback (about 0.7 s after the visitor starts), and
 the next utterance starts a moment before their first clear frame. Before the
@@ -327,12 +339,37 @@ birds, cutlery, and a motorbike passing (twice, the second louder). The
 previous detector cut Wisp off in 123 of 192 runs, even in a quiet room with
 loud speakers (its own echo, about 0.7 s in); this one in 2 (TV voices 6 dB
 under the visitor over Bluetooth, and a phone buzzing at the pitch of the
-on-device voice), and in 1–4 with the visitor or Wisp 6 dB louder or quieter.
-The visitor still interrupts in 0.5–0.8 s in most runs, unless they speak 6 dB
-softer than usual over loud speakers. In Chromium with a fake microphone, TV
-voices, a horn, beeps, and clatter during a reply never cut it off, and "Wait,
-wait, can you tell me about his work at Kuno instead?" stopped Wisp 0.8 s in
-and was heard from its first word.
+on-device voice). With the glide and edge tests it is 1 (the TV), and 9 of
+1,344 runs across seven variations (the visitor or Wisp 6 dB louder or
+quieter, two other noise seeds) against 16 before, all of them TV voices 6 dB
+under the visitor. The
+visitor still interrupts in 0.5–0.8 s in most runs (median 760 ms), unless
+they speak 6 dB softer than usual over loud speakers. Followed to its end,
+their turn after an interruption now ends early or is held open by a TV in 17
+of 336 runs, against 51.
+
+Turn-taking was measured the same way: the visitor's question, a reply, then
+18 s of listening with 25 sounds (TV voices 6, 8, 10, and 12 dB under the
+visitor and a TV switched on while listening, music, a horn, a phone buzzing,
+a door slam, knocking, cutlery, a motorbike, and the rest) and 11 visitors
+(softer, pausing, a high voice, a child's, a breathy one, over a TV), through
+the same four echo paths and both voices. The previous detector sent sound as
+a question in 76 of 200 runs: every TV and music level, a TV switched on, a
+horn, a phone buzzing, a motorbike, and cutlery; this one in 1 (TV voices 6 dB
+under the visitor, through headphones), 0–3 across the variations. Over a
+TV, a question ended 0.72–0.76 s after the visitor stopped, where the TV used
+to hold it open for 7.6–9 s. Wisp shows it is hearing 360 ms after the
+visitor starts (500 ms at p90), not 140 ms, because it now waits for speech.
+Unchanged: a breathy voice (noise 6 dB under it) is missed, and a 0.9 s pause
+mid-sentence ends the turn. Listening costs 6.7 µs per 20 ms frame in Bun on
+an M-series Mac (23.8 µs before) and allocates nothing per frame: pitch is
+worked out four lags at a time, only for frames loud enough to matter, and
+Wisp's own pitch only for the frames a heard voice is compared with.
+
+Before these last changes, in Chromium with a fake microphone, TV voices, a
+horn, beeps, and clatter during a reply never cut it off, and "Wait, wait, can
+you tell me about his work at Kuno instead?" stopped Wisp 0.8 s in and was
+heard from its first word.
 
 ## Grounding and actions
 

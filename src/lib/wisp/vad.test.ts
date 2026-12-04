@@ -36,14 +36,31 @@ function syllables(db: number, offset = 0): Float32Array {
 	return voice(on ? db : db - 25, offset, 150, 40);
 }
 
+/** Talking: the voice in syllables with short silences between them. */
+function words(db: number, offset = 0): Float32Array {
+	const on = offset % 4000 < 2800;
+	return voice(on ? db : -70, offset, 150, 40);
+}
+
 /** One held note with harmonics, like a car horn. */
-function horn(db: number, offset = 0): Float32Array {
+function horn(db: number, offset = 0, hz = 220): Float32Array {
 	const out = new Float32Array(FRAME_SAMPLES);
 	for (let i = 0; i < out.length; i++) {
 		const t = (offset + i) / 16000;
-		for (let h = 1; h < 6; h++) out[i]! += Math.sin(2 * Math.PI * 220 * h * t) / h;
+		for (let h = 1; h < 6; h++) out[i]! += Math.sin(2 * Math.PI * hz * h * t) / h;
 	}
 	return scaled(out, db);
+}
+
+/** Short held notes with gaps, alternating between two pitches: beeps, a ringtone, or glasses clinking. */
+function notes(db: number, offset = 0): Float32Array {
+	const on = offset % 8000 < 5600;
+	return horn(on ? db : db - 30, offset, offset % 16000 < 8000 ? 220 : 330);
+}
+
+/** A voice whose pitch moves but whose loudness only swells slowly, like an engine passing. */
+function engine(db: number, offset = 0): Float32Array {
+	return voice(db - 20 + Math.min(20, (offset / 16000) * 8), offset, 110, 40);
 }
 
 function scaled(out: Float32Array, db: number): Float32Array {
@@ -101,29 +118,54 @@ describe("VoiceActivityDetector", () => {
 	it("opens a turn on speech and closes it after the silence hangover", () => {
 		const vad = new VoiceActivityDetector();
 		feed(vad, 50, -66);
-		const events = [...feed(vad, 50, -24), ...feed(vad, 80, -66)];
+		const events = [...feed(vad, 50, -24, -120, false, words), ...feed(vad, 80, -66)];
 		expect(events.map((e) => e.type)).toEqual(["start", "eager", "end"]);
 		const end = events[2] as Extract<VadEvent, { type: "end" }>;
-		expect(end.voicedMs).toBeGreaterThan(800);
+		expect(end.voicedMs).toBeGreaterThan(600);
 	});
 
 	it("raises eager on a short pause and resume when the visitor keeps talking", () => {
 		const vad = new VoiceActivityDetector();
 		feed(vad, 50, -66);
 		const events = [
-			...feed(vad, 50, -24),
+			...feed(vad, 50, -24, -120, false, words),
 			...feed(vad, 20, -66), // 400 ms: past eager, before the hangover
-			...feed(vad, 30, -24),
+			...feed(vad, 30, -24, -120, false, words),
 			...feed(vad, 80, -66),
 		];
 		expect(events.map((e) => e.type)).toEqual(["start", "eager", "resume", "eager", "end"]);
 	});
 
-	it("discards a click too short to be speech", () => {
+	it("says nothing about a sound too short to be speech", () => {
 		const vad = new VoiceActivityDetector();
 		feed(vad, 50, -66);
 		const events = [...feed(vad, 6, -24), ...feed(vad, 80, -66)];
-		expect(events.map((e) => e.type)).toEqual(["start", "discard"]);
+		expect(events).toEqual([]);
+	});
+
+	it("starts a turn once it sounds like speech, from its first syllable", () => {
+		const vad = new VoiceActivityDetector();
+		feed(vad, 50, -66);
+		const events = feed(vad, 40, -24, -120, false, words);
+		const start = events.find((e) => e.type === "start");
+		expect(start).toBeDefined();
+		const at = events.indexOf(start!);
+		// However long it took to be sure, the utterance reaches back past the first frame of voice.
+		const { preRollFrames } = start as Extract<VadEvent, { type: "start" }>;
+		expect(preRollFrames).toBeGreaterThan(at + 1);
+	});
+
+	it("never sends held notes, however they come and go (beeps, a ringtone, clinking)", () => {
+		const vad = new VoiceActivityDetector();
+		feed(vad, 50, -66);
+		expect(feed(vad, 300, -24, -120, false, notes)).toEqual([]);
+		expect(feed(vad, 300, -24, -120, false, horn)).toEqual([]);
+	});
+
+	it("never sends an engine passing (its pitch moves, but it only swells slowly)", () => {
+		const vad = new VoiceActivityDetector();
+		feed(vad, 50, -66);
+		expect(feed(vad, 200, -24, -120, false, engine)).toEqual([]);
 	});
 
 	it("does not mistake Wisp's own voice for the visitor", () => {
@@ -184,7 +226,7 @@ describe("VoiceActivityDetector", () => {
 		const vad = new VoiceActivityDetector();
 		feed(vad, 50, -66);
 		// The visitor speaks once, close to the microphone.
-		expect(feed(vad, 50, -20).map((e) => e.type)).toContain("start");
+		expect(feed(vad, 50, -20, -120, false, words).map((e) => e.type)).toContain("start");
 		feed(vad, 80, -66);
 		expect(vad.voiceDb).toBeCloseTo(-20, 0);
 		// Someone across the room, or a TV: clearly a voice, but not the visitor.
@@ -198,7 +240,7 @@ describe("VoiceActivityDetector", () => {
 	it("ends a turn that runs too long", () => {
 		const vad = new VoiceActivityDetector({ maxTurnMs: 2000 });
 		feed(vad, 50, -66);
-		const events = feed(vad, 140, -24);
+		const events = feed(vad, 140, -24, -120, false, words);
 		// The cap ends the turn; continued speech then opens the next one.
 		expect(events.slice(0, 2).map((e) => e.type)).toEqual(["start", "end"]);
 	});
@@ -234,7 +276,7 @@ describe("VoiceActivityDetector", () => {
 	it("needs the visitor about as loud as they usually are to interrupt", () => {
 		const vad = new VoiceActivityDetector();
 		feed(vad, 50, -66);
-		feed(vad, 50, -20);
+		feed(vad, 50, -20, -120, false, words);
 		feed(vad, 80, -66);
 		feed(vad, 100, -40, -18, true);
 		// A voice a few dB under theirs (someone nearby, a TV) is heard but doesn't cut Wisp off…
@@ -245,6 +287,51 @@ describe("VoiceActivityDetector", () => {
 		const barge = events.find((e) => e.type === "barge-in");
 		expect(barge).toBeDefined();
 		expect((barge as Extract<VadEvent, { type: "barge-in" }>).preRollFrames).toBeGreaterThan(15);
+	});
+
+	describe("other voices in the room (a TV, people nearby)", () => {
+		/** The visitor has spoken once at -20 dBFS; then Wisp talks while a TV plays at -30. */
+		function withTv() {
+			const vad = new VoiceActivityDetector();
+			feed(vad, 50, -66);
+			feed(vad, 50, -20, -120, false, words);
+			feed(vad, 80, -66);
+			feed(vad, 100, -30, -60, true, words);
+			return vad;
+		}
+
+		it("learns how loud they are while Wisp talks", () => {
+			const vad = withTv();
+			expect(vad.othersDb).toBeGreaterThan(-33);
+			expect(vad.othersDb).toBeLessThanOrEqual(-26);
+		});
+
+		it("doesn't take them for the visitor, who still can be heard over them", () => {
+			const vad = withTv();
+			expect(feed(vad, 150, -30, -120, false, words)).toEqual([]);
+			const events = [
+				...feed(vad, 60, -20, -120, false, words),
+				...feed(vad, 60, -30, -120, false, words),
+			];
+			// The TV carrying on doesn't hold the visitor's turn open.
+			expect(events.map((e) => e.type)).toEqual(["start", "eager", "end"]);
+		});
+
+		it("forgets them once they stop", () => {
+			const vad = withTv();
+			feed(vad, 50 + 60 * 50, -66);
+			expect(vad.othersDb).toBeUndefined();
+		});
+
+		it("takes a voice that talks on without a pause, quieter than the visitor, for a TV switched on", () => {
+			const vad = new VoiceActivityDetector({ maxTurnMs: 3000 });
+			feed(vad, 50, -66);
+			feed(vad, 50, -20, -120, false, words);
+			feed(vad, 80, -66);
+			const events = feed(vad, 200, -25, -120, false, words);
+			expect(events.map((e) => e.type)).toEqual(["start", "discard"]);
+			expect(vad.othersDb).toBeCloseTo(-26, 0);
+		});
 	});
 
 	describe("Wisp's own echo, heard late", () => {

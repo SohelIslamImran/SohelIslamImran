@@ -140,7 +140,7 @@ interface Reply {
 	slowLocal?: boolean;
 }
 
-const PREROLL_FRAMES = 50; // 1 s before the detector was sure, so first words aren't lost
+const PREROLL_FRAMES = 100; // 2 s before the detector was sure, so first words aren't lost
 const KEEP_SILENCE_MS = 200; // trailing silence kept on an utterance
 const DEAF_AFTER_SPEECH_MS = 280; // the room's echo of Wisp's last word
 const LISTEN_TIMEOUT_MS = 40_000;
