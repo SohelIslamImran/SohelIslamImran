@@ -117,6 +117,8 @@ const UNMEASURED_COUPLING = 0;
 const PRE_ROLL_EXTRA = 8;
 /** Wisp's voice comes back up after this long without a clear frame. */
 const UNDUCK_FRAMES = 12;
+/** An output frame whose pitch hasn't been worked out yet. */
+const UNKNOWN = 255;
 /** Without a known visitor level, interrupting takes this many more frames. */
 const UNKNOWN_VOICE_EXTRA_FRAMES = 5;
 
@@ -154,22 +156,24 @@ const decimated = new Float32Array(FRAME_SAMPLES);
 const MIN_LAG = 20; // 400 Hz at 8 kHz
 const MAX_LAG = 114; // 70 Hz
 const MIN_HIGH_LAG = 4; // 2 kHz
+/** Normalised autocorrelation of `decimated` at each lag (to `MAX_LAG + 1`, and a few past it). */
+const correlation = new Float64Array(MAX_LAG + 5);
+/** Running energy of `decimated`: `energy[k]` is the sum of its first k samples squared. */
+const energy = new Float64Array(FRAME_SAMPLES + 1);
 /** A tone above a voice's range repeats this strongly, compared with the voice-range peak. */
 const HIGH_TONE_SHARE = 0.95;
+/** The lag where the last `periodicity` peaked (8 kHz samples, 20–114), or 0. */
+let pitchLag = 0;
 
 /**
  * How periodic a stretch of 16 kHz audio is, 0–1: the normalised
  * autocorrelation at the strongest pitch-like lag (70–400 Hz), worked out at
  * 8 kHz after a pre-emphasis filter, so rumble and hum don't look pitched. A
  * vowel scores about 0.7–0.95; hiss, clicks, and rustling about 0.1–0.3. Only
- * a true peak counts, never the edge of the range.
+ * a true peak counts, never the edge of the range. The lag it peaks at is left
+ * in `pitchLag`.
  */
 export function periodicity(samples: Float32Array): number {
-	return pitch(samples)[0];
-}
-
-/** `periodicity`, and the lag (in 8 kHz samples, 20–114) where it peaks, or 0. */
-export function pitch(samples: Float32Array): [periodicity: number, lag: number] {
 	const n = Math.min(decimated.length, samples.length >> 1);
 	let last = 0;
 	for (let i = 0; i < n; i++) {
@@ -177,44 +181,70 @@ export function pitch(samples: Float32Array): [periodicity: number, lag: number]
 		decimated[i] = x - 0.95 * last;
 		last = x;
 	}
-	const r = (lag: number) => {
-		let xy = 0;
-		let xx = 0;
-		let yy = 0;
-		for (let i = 0; i + lag < n; i++) {
-			const a = decimated[i]!;
-			const b = decimated[i + lag]!;
-			xy += a * b;
-			xx += a * a;
-			yy += b * b;
-		}
-		return xx > 0 && yy > 0 ? xy / Math.sqrt(xx * yy) : 0;
-	};
+	correlate(n);
 	let best = 0;
 	let bestLag = 0;
 	let high = 0;
-	let before = r(MIN_HIGH_LAG - 1);
-	let here = r(MIN_HIGH_LAG);
 	for (let lag = MIN_HIGH_LAG; lag <= MAX_LAG; lag++) {
-		const after = r(lag + 1);
-		if (here >= before && here >= after) {
-			if (lag < MIN_LAG) high = Math.max(high, here);
-			else if (here > best) {
-				best = here;
-				bestLag = lag;
-			}
+		const here = correlation[lag]!;
+		if (here < correlation[lag - 1]! || here < correlation[lag + 1]!) continue;
+		if (lag < MIN_LAG) high = Math.max(high, here);
+		else if (here > best) {
+			best = here;
+			bestLag = lag;
 		}
-		before = here;
-		here = after;
 	}
 	// Repeating faster than any voice (a beep, a whistle, a squeal): not speech.
-	if (high >= best * HIGH_TONE_SHARE) return [0, 0];
-	return [best, bestLag];
+	pitchLag = high >= best * HIGH_TONE_SHARE ? 0 : bestLag;
+	return pitchLag ? best : 0;
 }
 
-function percentile(values: number[], q: number): number {
-	const sorted = values.sort((a, b) => a - b);
-	return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? 0;
+/**
+ * Fills `correlation` for the first `n` samples of `decimated`, four lags a
+ * pass so they share each load (about twice as fast; the sums come out the
+ * same). The energies come from running totals.
+ */
+function correlate(n: number) {
+	const d = decimated;
+	let sum = 0;
+	for (let i = 0; i < n; i++) {
+		energy[i] = sum;
+		sum += d[i]! * d[i]!;
+	}
+	energy[n] = sum;
+	for (let lag = MIN_HIGH_LAG - 1; lag <= MAX_LAG + 1; lag += 4) {
+		let xy0 = 0;
+		let xy1 = 0;
+		let xy2 = 0;
+		let xy3 = 0;
+		let i = 0;
+		for (; i < n - lag - 3; i++) {
+			const a = d[i]!;
+			xy0 += a * d[i + lag]!;
+			xy1 += a * d[i + lag + 1]!;
+			xy2 += a * d[i + lag + 2]!;
+			xy3 += a * d[i + lag + 3]!;
+		}
+		for (let j = i; j < n - lag - 2; j++) xy2 += d[j]! * d[j + lag + 2]!;
+		for (let j = i; j < n - lag - 1; j++) xy1 += d[j]! * d[j + lag + 1]!;
+		for (let j = i; j < n - lag; j++) xy0 += d[j]! * d[j + lag]!;
+		correlation[lag] = normalise(xy0, n, lag);
+		correlation[lag + 1] = normalise(xy1, n, lag + 1);
+		correlation[lag + 2] = normalise(xy2, n, lag + 2);
+		correlation[lag + 3] = normalise(xy3, n, lag + 3);
+	}
+}
+
+function normalise(xy: number, n: number, lag: number): number {
+	const xx = energy[Math.max(0, n - lag)]!;
+	const yy = energy[n]! - energy[Math.min(n, lag)]!;
+	return xx > 0 && yy > 0 ? xy / Math.sqrt(xx * yy) : 0;
+}
+
+/** The value at quantile `q` of `values`, which it sorts in place. */
+function percentile(values: Float64Array, q: number): number {
+	values.sort();
+	return values[Math.min(values.length - 1, Math.floor(q * values.length))] ?? 0;
 }
 
 export class VoiceActivityDetector {
@@ -227,7 +257,8 @@ export class VoiceActivityDetector {
 	/** How loud the visitor's voice reaches the microphone (dBFS), once they have spoken. */
 	voiceDb: number | undefined;
 	inTurn = false;
-	#recent: boolean[] = [];
+	/** The last `onsetWindow` frames, one bit each: whether it was speech. */
+	#recent = 0;
 	#silentMs = 0;
 	#voicedMs = 0;
 	#speechMs = 0;
@@ -235,25 +266,41 @@ export class VoiceActivityDetector {
 	#levelSum = 0;
 	#levelFrames = 0;
 	#turnMs = 0;
-	/** The last `bargeWindow` frames over Wisp: the pitch lag of each clear one, 0 for the rest… */
-	#barge: number[] = [];
+	/**
+	 * The last `bargeWindow` frames over Wisp, a ring from `#bargeAt - #bargeLength`:
+	 * the pitch lag of each clear one, 0 for the rest…
+	 */
+	#barge: Uint8Array;
 	/** …and its level. */
-	#bargeDb: number[] = [];
+	#bargeDb: Float64Array;
+	#bargeAt = 0;
+	#bargeLength = 0;
 	#bargeCount = 0;
 	#sinceClear = 0;
 	#ducked = false;
 	#eager = false;
 	/** The last frame, so pitch is measured over 40 ms (two periods of a low voice). */
 	#window = new Float32Array(FRAME_SAMPLES * 2);
-	#outWindow = new Float32Array(FRAME_SAMPLES * 2);
-	/** Output level, its pitch lag (0: unpitched or silent), and microphone level, per frame. */
+	#window2 = new Float32Array(FRAME_SAMPLES * 2);
+	/** What Wisp played in the last frames, as far back as its echo can come. */
+	#played: Float32Array;
+	/** Output level, its pitch lag (0: unpitched or silent, `UNKNOWN` until needed), and microphone level, per frame. */
 	#out = new Float32Array(HISTORY).fill(OUTPUT_FLOOR_DB);
 	#outLag = new Uint8Array(HISTORY);
 	#in = new Float32Array(HISTORY).fill(-90);
 	#frames = 0;
+	/** Scratch space for `#measure` and `#soundsLikeTheVisitor`. */
+	#a: Float64Array;
+	#b: Float64Array;
 
 	constructor(options: Partial<VadOptions> = {}) {
 		this.options = { ...DEFAULT_VAD, ...options };
+		const size = this.options.bargeWindow;
+		this.#barge = new Uint8Array(size);
+		this.#bargeDb = new Float64Array(size);
+		this.#a = new Float64Array(Math.max(HISTORY, size));
+		this.#b = new Float64Array(Math.max(HISTORY, size));
+		this.#played = new Float32Array((this.options.maxEchoFrames + 4) * FRAME_SAMPLES);
 	}
 
 	#slot(lag: number): number {
@@ -282,9 +329,8 @@ export class VoiceActivityDetector {
 	}
 
 	/** The level (dBFS) a frame must reach to be the visitor rather than the room or Wisp's echo. */
-	threshold(): number {
+	threshold(echo = this.echoDb()): number {
 		const base = Math.max(this.options.minDb, this.noiseDb + this.options.onsetDb);
-		const echo = this.echoDb();
 		if (echo <= -100) return base;
 		const margin =
 			this.delay === undefined ? this.options.echoMarginDb : this.options.measuredEchoMarginDb;
@@ -305,19 +351,19 @@ export class VoiceActivityDetector {
 		const db = frameDb(frame);
 		const options = this.options;
 		this.#hearOutput(playback, db);
-		const threshold = this.threshold();
-		const window = this.#window;
-		window.copyWithin(0, FRAME_SAMPLES);
-		window.set(frame.subarray(0, FRAME_SAMPLES), FRAME_SAMPLES);
+		const echo = this.echoDb();
+		const threshold = this.threshold(echo);
+		shift(this.#window, frame);
 		// Loud enough to matter, then (only then, it costs a little) pitched like a voice,
 		// and not with the pitch Wisp itself was making when this sound left the speaker.
 		const voiced = db > threshold && zeroCrossings(frame) < 0.42;
-		const [periodic, lag] = voiced ? pitch(window) : [0, 0];
+		const periodic = voiced ? periodicity(this.#window) : 0;
+		const lag = voiced ? pitchLag : 0;
 		const pitched = periodic >= options.voicingMin && !this.#echoPitch(lag);
 		const known = this.voiceDb;
 
 		// The room is only learned from quiet that isn't Wisp's own echo.
-		if (!voiced && !this.inTurn && this.echoDb() < this.noiseDb) {
+		if (!voiced && !this.inTurn && echo < this.noiseDb) {
 			const rate = db < this.noiseDb ? 0.2 : 0.012;
 			this.noiseDb += (Math.max(-90, Math.min(-25, db)) - this.noiseDb) * rate;
 		}
@@ -325,16 +371,10 @@ export class VoiceActivityDetector {
 		if (speaking) {
 			// Only a clear voice over Wisp's own echo, close to the microphone, may talk over it.
 			const clear = pitched && (known === undefined || db >= known - options.nearDb);
-			this.#barge.push(clear ? lag : 0);
-			this.#bargeDb.push(db);
-			if (clear) this.#bargeCount++;
-			if (this.#barge.length > options.bargeWindow) {
-				this.#bargeDb.shift();
-				if (this.#barge.shift()) this.#bargeCount--;
-			}
+			this.#pushBarge(clear ? lag : 0, db);
 			const needed = options.bargeInFrames + (known === undefined ? UNKNOWN_VOICE_EXTRA_FRAMES : 0);
 			if (this.#bargeCount >= needed && this.#soundsLikeTheVisitor()) {
-				const preRollFrames = this.#barge.length - this.#barge.findIndex(Boolean) + PRE_ROLL_EXTRA;
+				const preRollFrames = this.#bargeLength - this.#firstClear() + PRE_ROLL_EXTRA;
 				this.#clearBarge();
 				this.#beginTurn();
 				this.#voicedMs = needed * FRAME_MS;
@@ -359,13 +399,12 @@ export class VoiceActivityDetector {
 		const speech = pitched && (known === undefined || db >= known - options.farDb);
 		this.#sinceSpeech = speech ? 0 : this.#sinceSpeech + 1;
 		if (!this.inTurn) {
-			this.#recent.push(speech);
-			if (this.#recent.length > this.options.onsetWindow) this.#recent.shift();
-			if (this.#recent.filter(Boolean).length >= this.options.onsetFrames) {
+			this.#recent = ((this.#recent << 1) | +speech) & ((1 << options.onsetWindow) - 1);
+			if (bits(this.#recent) >= options.onsetFrames) {
 				this.#beginTurn();
-				this.#voicedMs = this.options.onsetFrames * FRAME_MS;
+				this.#voicedMs = options.onsetFrames * FRAME_MS;
 				this.#speechMs = this.#voicedMs;
-				return { type: "start", preRollFrames: this.options.onsetWindow + 10 };
+				return { type: "start", preRollFrames: options.onsetWindow + 10 };
 			}
 			return undefined;
 		}
@@ -387,18 +426,17 @@ export class VoiceActivityDetector {
 		} else {
 			this.#silentMs += FRAME_MS;
 		}
-		const hangover =
-			this.#voicedMs < 700 ? this.options.shortTurnHangoverMs : this.options.hangoverMs;
-		if (this.#silentMs >= hangover || this.#turnMs >= this.options.maxTurnMs) {
+		const hangover = this.#voicedMs < 700 ? options.shortTurnHangoverMs : options.hangoverMs;
+		if (this.#silentMs >= hangover || this.#turnMs >= options.maxTurnMs) {
 			const voicedMs = this.#voicedMs;
 			const durationMs = this.#turnMs;
 			const silentMs = this.#silentMs;
 			const speechMs = this.#speechMs;
 			const level = this.#levelFrames ? this.#levelSum / this.#levelFrames : undefined;
 			this.reset();
-			if (speechMs < this.options.minVoicedMs) return { type: "discard" };
+			if (speechMs < options.minVoicedMs) return { type: "discard" };
 			// A voice clearly quieter than the visitor's, all the way through: someone else.
-			if (known !== undefined && level !== undefined && level < known - this.options.farTurnDb) {
+			if (known !== undefined && level !== undefined && level < known - options.farTurnDb) {
 				return { type: "discard" };
 			}
 			// How loud this visitor is at the microphone, so far-off voices can be told apart.
@@ -409,8 +447,8 @@ export class VoiceActivityDetector {
 		}
 		if (
 			!this.#eager &&
-			this.#silentMs >= this.options.eagerMs &&
-			this.#speechMs >= this.options.minVoicedMs
+			this.#silentMs >= options.eagerMs &&
+			this.#speechMs >= options.minVoicedMs
 		) {
 			this.#eager = true;
 			return {
@@ -425,21 +463,18 @@ export class VoiceActivityDetector {
 
 	/** Records what Wisp played and what the microphone heard, and now and then measures the echo path. */
 	#hearOutput(playback: Float32Array | number, micDb: number) {
+		const played = this.#played;
+		const at = (this.#frames * FRAME_SAMPLES) % played.length;
 		let outDb = playback as number;
-		let outLag = 0;
-		if (typeof playback !== "number") {
-			const window = this.#outWindow;
-			window.copyWithin(0, FRAME_SAMPLES);
-			window.set(playback.subarray(0, FRAME_SAMPLES), FRAME_SAMPLES);
+		if (typeof playback === "number") played.fill(0, at, at + FRAME_SAMPLES);
+		else {
+			played.set(playback.subarray(0, FRAME_SAMPLES), at);
 			outDb = frameDb(playback);
-			if (outDb > OUTPUT_FLOOR_DB) {
-				const [periodic, lag] = pitch(window);
-				if (periodic >= this.options.voicingMin) outLag = lag;
-			}
 		}
 		const slot = this.#frames % HISTORY;
 		this.#out[slot] = Math.max(OUTPUT_FLOOR_DB, outDb);
-		this.#outLag[slot] = outLag;
+		// Its pitch is only worked out if a voice is heard when its echo arrives.
+		this.#outLag[slot] = outDb > OUTPUT_FLOOR_DB && typeof playback !== "number" ? UNKNOWN : 0;
 		this.#in[slot] = Math.max(-90, micDb);
 		this.#frames++;
 		if (this.#frames % MEASURE_EVERY === 0) this.#measure();
@@ -456,8 +491,9 @@ export class VoiceActivityDetector {
 		let active = 0;
 		for (let i = 0; i < count; i++) if (this.#outAt(i) > OUTPUT_FLOOR_DB) active++;
 		if (active < MEASURE_MIN_ACTIVE) return;
-		const floor = this.noiseDb;
-		const mic = (i: number) => Math.max(floor, this.#in[this.#slot(i)]!);
+		// The microphone's level, newest first, never below the room.
+		const mic = this.#b;
+		for (let i = 0; i < count; i++) mic[i] = Math.max(this.noiseDb, this.#in[this.#slot(i)]!);
 		let best = -1;
 		let bestLag = 0;
 		for (let lag = 0; lag <= this.options.maxEchoFrames; lag++) {
@@ -469,7 +505,7 @@ export class VoiceActivityDetector {
 			let sxy = 0;
 			for (let i = 0; i + lag < count; i++) {
 				const x = this.#outAt(i + lag);
-				const y = mic(i);
+				const y = mic[i]!;
 				n++;
 				sx += x;
 				sy += y;
@@ -489,15 +525,15 @@ export class VoiceActivityDetector {
 		const lag = follows ? bestLag : 0;
 		let loudest = OUTPUT_FLOOR_DB;
 		for (let i = 0; i + lag < count; i++) loudest = Math.max(loudest, this.#outAt(i + lag));
-		const gaps: number[] = [];
+		let gaps = 0;
 		for (let i = 0; i + lag < count; i++) {
 			const out = this.#outAt(i + lag);
-			if (out > OUTPUT_FLOOR_DB && out >= loudest - 15) gaps.push(mic(i) - out);
+			if (out > OUTPUT_FLOOR_DB && out >= loudest - 15) this.#a[gaps++] = mic[i]! - out;
 		}
-		if (!gaps.length) return;
+		if (!gaps) return;
 		if (follows) this.delay = bestLag;
 		// Most of the echo, not its average: the margin above it covers the rest.
-		this.coupling = Math.min(6, percentile(gaps, 0.75));
+		this.coupling = Math.min(6, percentile(this.#a.subarray(0, gaps), 0.75));
 	}
 
 	/** Whether a microphone pitch is the one Wisp was making when that sound left the speaker. */
@@ -506,12 +542,54 @@ export class VoiceActivityDetector {
 		if (!lag || delay === undefined) return false;
 		const tolerance = Math.max(2, lag * 0.06);
 		for (let d = Math.max(0, delay - 2); d <= delay + 2 && d < this.#frames; d++) {
-			const out = this.#outLag[this.#slot(d)]!;
+			const out = this.#playedLag(d);
 			if (out && (Math.abs(out - lag) <= tolerance || Math.abs(out * 2 - lag) <= tolerance)) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/** The pitch lag of what Wisp played `lag` frames ago (over 40 ms, like the microphone's), or 0. */
+	#playedLag(lag: number): number {
+		const slot = this.#slot(lag);
+		if (this.#outLag[slot] !== UNKNOWN) return this.#outLag[slot]!;
+		const played = this.#played;
+		const window = this.#window2;
+		const end = (this.#frames - lag) * FRAME_SAMPLES;
+		for (let i = 0; i < window.length; i++) {
+			const at = end - window.length + i;
+			window[i] = at < 0 ? 0 : played[at % played.length]!;
+		}
+		const out = periodicity(window) >= this.options.voicingMin ? pitchLag : 0;
+		this.#outLag[slot] = out;
+		return out;
+	}
+
+	/** Adds a frame over Wisp to the barge-in window: its pitch lag if it was clear (else 0), and its level. */
+	#pushBarge(lag: number, db: number) {
+		const size = this.#barge.length;
+		const at = this.#bargeAt;
+		if (this.#bargeLength === size) {
+			if (this.#barge[at]) this.#bargeCount--;
+		} else this.#bargeLength++;
+		this.#barge[at] = lag;
+		this.#bargeDb[at] = db;
+		if (lag) this.#bargeCount++;
+		this.#bargeAt = (at + 1) % size;
+	}
+
+	/** The `i`th frame of the barge-in window, oldest first (its slot in the ring). */
+	#bargeSlot(i: number): number {
+		const size = this.#barge.length;
+		return (this.#bargeAt - this.#bargeLength + i + size) % size;
+	}
+
+	/** How many frames into the barge-in window the first clear one is. */
+	#firstClear(): number {
+		let i = 0;
+		while (i < this.#bargeLength && !this.#barge[this.#bargeSlot(i)]) i++;
+		return i;
 	}
 
 	/**
@@ -521,28 +599,39 @@ export class VoiceActivityDetector {
 	 * average about as loud as they usually are.
 	 */
 	#soundsLikeTheVisitor(): boolean {
-		const lags: number[] = [];
-		const levels: number[] = [];
-		this.#barge.forEach((lag, i) => {
-			if (!lag) return;
-			lags.push(lag);
-			levels.push(this.#bargeDb[i]!);
-		});
+		const lags = this.#a;
+		const folded = this.#b;
+		let count = 0;
+		let level = 0;
+		for (let i = 0; i < this.#bargeLength; i++) {
+			const slot = this.#bargeSlot(i);
+			const lag = this.#barge[slot]!;
+			if (!lag) continue;
+			folded[count] = lag;
+			lags[count++] = lag;
+			level += this.#bargeDb[slot]!;
+		}
+		level /= count;
 		// The tracker slipping to twice or three times the period (or half) is not movement,
 		// and neither is a stray reading or two where Wisp's echo blurs the pitch.
-		const middle = percentile([...lags], 0.5);
-		const folded = lags.map((lag) =>
-			lag >= middle ? lag / Math.round(lag / middle) : lag * Math.round(middle / lag),
-		);
-		const spread = percentile([...folded], 0.9) - percentile(folded, 0.1);
+		const middle = percentile(lags.subarray(0, count), 0.5);
+		for (let i = 0; i < count; i++) {
+			const lag = folded[i]!;
+			folded[i] = lag >= middle ? lag / Math.round(lag / middle) : lag * Math.round(middle / lag);
+		}
+		const sorted = folded.subarray(0, count);
+		const spread = percentile(sorted, 0.9) - percentile(sorted, 0.1);
 		if (spread / middle < this.options.pitchSpread) return false;
 		// Speech comes in syllables; an engine, a vacuum, or music drones on (from its start,
 		// so switching on isn't mistaken for a syllable).
-		const since = this.#bargeDb.slice(this.#barge.findIndex(Boolean));
-		const swing = percentile([...since], 0.9) - percentile(since, 0.1);
+		let since = 0;
+		for (let i = this.#firstClear(); i < this.#bargeLength; i++) {
+			lags[since++] = this.#bargeDb[this.#bargeSlot(i)]!;
+		}
+		const levels = lags.subarray(0, since);
+		const swing = percentile(levels, 0.9) - percentile(levels, 0.1);
 		if (swing < this.options.levelSwingDb) return false;
 		const known = this.voiceDb;
-		const level = levels.reduce((total, db) => total + db, 0) / levels.length;
 		return known === undefined || level >= known - this.options.nearMeanDb;
 	}
 
@@ -553,13 +642,13 @@ export class VoiceActivityDetector {
 		this.#turnMs = 0;
 		this.#levelSum = 0;
 		this.#levelFrames = 0;
-		this.#recent = [];
+		this.#recent = 0;
 	}
 
 	/** Ready for the next turn. What it learned about the room and the visitor stays. */
 	reset() {
 		this.inTurn = false;
-		this.#recent = [];
+		this.#recent = 0;
 		this.#silentMs = 0;
 		this.#voicedMs = 0;
 		this.#speechMs = 0;
@@ -571,9 +660,24 @@ export class VoiceActivityDetector {
 	}
 
 	#clearBarge() {
-		this.#barge = [];
-		this.#bargeDb = [];
+		this.#bargeLength = 0;
 		this.#bargeCount = 0;
 		this.#ducked = false;
 	}
+}
+
+/** Slides a 40 ms window on by one frame. */
+function shift(window: Float32Array, frame: Float32Array) {
+	window.copyWithin(0, FRAME_SAMPLES);
+	window.set(
+		frame.length > FRAME_SAMPLES ? frame.subarray(0, FRAME_SAMPLES) : frame,
+		FRAME_SAMPLES,
+	);
+}
+
+/** How many bits are set. */
+function bits(value: number): number {
+	let count = 0;
+	for (let v = value; v; v &= v - 1) count++;
+	return count;
 }
