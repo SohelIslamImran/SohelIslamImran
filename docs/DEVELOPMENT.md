@@ -78,7 +78,7 @@ The production migration command is:
 bunx wrangler d1 migrations apply portfolio-content-production --remote
 ```
 
-That command is an operator step, not evidence that the remote database has been migrated. Confirm the target account and inspect the command output before deploying. This checkout does not establish the remote Worker, D1, Access, DNS, or migration state.
+Workers Builds runs this automatically before each deploy of `main` (see [Deploys](CLOUDFLARE.md#deploys)). Running it by hand is still useful to apply a migration ahead of a merge. Confirm the target account and inspect the command output before deploying. This checkout does not establish the remote Worker, D1, Access, DNS, or migration state.
 
 Cloudflare Access must protect the CMS hostname in production. Set `ACCESS_TEAM_DOMAIN` and `ACCESS_AUDIENCE` as Worker secrets after the Access application exists:
 

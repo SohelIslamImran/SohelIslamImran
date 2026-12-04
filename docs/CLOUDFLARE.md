@@ -80,7 +80,7 @@ The application keeps uploads owner-only and draft-only. `/media/:assetId` retur
 
 ## Deploys
 
-Workers Builds deploys `main`. Its build command is `bun run build` and its deploy command is `bun run deploy:ci`, which runs `wrangler deploy` with the commit as the version tag and the commit subject as the version message. Builds do not apply D1 migrations: run `bunx wrangler d1 migrations apply DB --remote` before merging a change that adds one.
+Workers Builds deploys `main`. Its build command is `bun run build` and its deploy command is `bun run deploy:ci`, which runs `wrangler deploy` with the commit as the version tag and the commit subject as the version message. Before deploying, `deploy:ci` applies pending D1 migrations with `wrangler d1 migrations apply DB --remote`. If that fails, the deploy stops and the previous version keeps serving. The Workers Builds API token therefore needs **D1 Edit** in addition to the default Workers permissions. Keep migrations additive (new tables, columns, and indexes), because the old Worker version runs against the new schema until the deploy completes. `bun scripts/deploy-ci.ts --dry-run` skips the migration step.
 
 ## Infrastructure metrics
 
