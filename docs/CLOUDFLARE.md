@@ -6,24 +6,24 @@ This guide describes the deployment shape represented by `wrangler.jsonc` and th
 
 `wrangler.jsonc` names the Worker `portfolio` and points its main entry at `src/server-entry.ts`. It configures these routes:
 
-| Hostname | Configured intent |
-| --- | --- |
-| `sohelislamimran.com` | Canonical public origin. |
-| `www.sohelislamimran.com` | Redirect to the configured public origin. |
+| Hostname                  | Configured intent                                                                 |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| `sohelislamimran.com`     | Canonical public origin.                                                          |
+| `www.sohelislamimran.com` | Redirect to the configured public origin.                                         |
 | `cms.sohelislamimran.com` | Redirect the root to `/cms` and redirect other public paths to the public origin. |
 
 The Worker also keeps `workers.dev` and preview URLs disabled. The `DB` binding targets the D1 database named `portfolio-content-production`. The R2 binding is commented out, so media uploads are unavailable in this configuration.
 
 The public origin variables are:
 
-| Variable | Value in `wrangler.jsonc` |
-| --- | --- |
-| `APP_ORIGIN` | `https://sohelislamimran.com` |
-| `CMS_ORIGIN` | `https://cms.sohelislamimran.com` |
-| `OWNER_EMAIL` | `sohelislamimran@gmail.com` |
-| `ENVIRONMENT` | `production` |
-| `ACCESS_TEAM_DOMAIN` | `https://bitter-breeze-2001.cloudflareaccess.com` |
-| `ACCESS_AUDIENCE` | Application Audience (AUD) tag of the CMS Access application |
+| Variable             | Value in `wrangler.jsonc`                                    |
+| -------------------- | ------------------------------------------------------------ |
+| `APP_ORIGIN`         | `https://sohelislamimran.com`                                |
+| `CMS_ORIGIN`         | `https://cms.sohelislamimran.com`                            |
+| `OWNER_EMAIL`        | `sohelislamimran@gmail.com`                                  |
+| `ENVIRONMENT`        | `production`                                                 |
+| `ACCESS_TEAM_DOMAIN` | `https://bitter-breeze-2001.cloudflareaccess.com`            |
+| `ACCESS_AUDIENCE`    | Application Audience (AUD) tag of the CMS Access application |
 
 These values are configuration, not proof of remote deployment.
 
@@ -51,6 +51,9 @@ The repository keeps SQL migrations explicit under `migrations/`:
 - `0001_initial.sql`
 - `0002_profile_links.sql`
 - `0003_project_categories.sql`
+- `0004_analytics.sql`
+- `0005_wisp_usage.sql`
+- `0006_query_indexes.sql`
 
 Apply local migrations with:
 

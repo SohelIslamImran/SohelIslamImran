@@ -278,6 +278,68 @@ describe("CMS history, audit events, and media storage", () => {
 		expect(restores.items).toEqual([]);
 	});
 
+	it("filters media activity by prefix and pages through equal timestamps", async () => {
+		const db = fixture!.db;
+		const insert = db.prepare(
+			"INSERT INTO audit_events (id, event_type, actor_email, created_at) VALUES (?, ?, 'owner@example.com', ?)",
+		);
+		await db.batch([
+			insert.bind("a", "media.upload", "2026-12-01T00:00:00.000Z"),
+			insert.bind("b", "media.update_alt", "2026-12-01T00:00:00.000Z"),
+			insert.bind("c", "media.upload", "2026-12-01T00:00:00.000Z"),
+			insert.bind("d", "mediax", "2026-12-02T00:00:00.000Z"),
+			insert.bind("e", "draft.save", "2026-12-03T00:00:00.000Z"),
+		]);
+
+		const first = await listAuditEvents({ DB: db }, { kind: "media", limit: 2 });
+		expect(first.items.map((event) => event.id)).toEqual(["c", "b"]);
+		const rest = await listAuditEvents(
+			{ DB: db },
+			{ kind: "media", limit: 2, before: first.nextBefore! },
+		);
+		expect(rest.items.map((event) => event.id)).toEqual(["a"]);
+		expect(rest.nextBefore).toBeNull();
+	});
+
+	it("serves history, activity, media, and analytics lookups from indexes", async () => {
+		const db = fixture!.db;
+		const plan = async (query: string) => {
+			const { results } = await db.prepare(`EXPLAIN QUERY PLAN ${query}`).all<{ detail: string }>();
+			return results.map((row) => row.detail).join("\n");
+		};
+		const finalized =
+			"SELECT day FROM analytics_daily WHERE dimension = 'site' AND value = '*' AND metric = 'pageviews'";
+
+		const plans = {
+			revisions: await plan(
+				"SELECT id FROM portfolio_revisions WHERE document_id = 'primary' AND id < 9 ORDER BY id DESC LIMIT 31",
+			),
+			revisionsByKind: await plan(
+				"SELECT id FROM portfolio_revisions WHERE document_id = 'primary' AND kind = 'draft' ORDER BY id DESC LIMIT 31",
+			),
+			activity: await plan(
+				"SELECT id FROM audit_events WHERE (created_at, id) < ('x', 'y') ORDER BY created_at DESC, id DESC LIMIT 41",
+			),
+			activityByType: await plan(
+				"SELECT id FROM audit_events WHERE event_type = 'draft.save' ORDER BY created_at DESC, id DESC LIMIT 41",
+			),
+			mediaActivity: await plan(
+				"SELECT id FROM audit_events WHERE event_type >= 'media.' AND event_type < 'media/' ORDER BY created_at DESC LIMIT 41",
+			),
+			media: await plan("SELECT id FROM media_assets ORDER BY created_at DESC, id DESC"),
+			finalizedDays: await plan(finalized),
+		};
+
+		for (const [name, detail] of Object.entries(plans)) {
+			// A bare SCAN reads the whole table. A sort means the index does not give
+			// the order; media spans several event types, so it sorts only its own rows.
+			expect(`${name}: ${detail}`).not.toMatch(/SCAN \w+(?:\n|$)/u);
+			if (name !== "mediaActivity") expect(`${name}: ${detail}`).not.toContain("TEMP B-TREE");
+		}
+		expect(plans.mediaActivity).toContain("audit_events_type_created_at_id");
+		expect(plans.finalizedDays).toContain("analytics_daily_finalized_day");
+	});
+
 	it("offers a newly uploaded asset to attachment pickers before the draft references it", async () => {
 		const env = { DB: fixture!.db, MEDIA: fixture!.media };
 		const draft = (await getAdminSnapshot(env)).draft;

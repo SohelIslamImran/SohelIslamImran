@@ -68,6 +68,9 @@ The repository contains explicit migrations under `migrations/`:
 - `0001_initial.sql`
 - `0002_profile_links.sql`
 - `0003_project_categories.sql`
+- `0004_analytics.sql`
+- `0005_wisp_usage.sql`
+- `0006_query_indexes.sql`
 
 The production migration command is:
 

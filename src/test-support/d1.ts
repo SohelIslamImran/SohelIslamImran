@@ -7,6 +7,8 @@ const migrations = [
 	"0002_profile_links.sql",
 	"0003_project_categories.sql",
 	"0004_analytics.sql",
+	"0005_wisp_usage.sql",
+	"0006_query_indexes.sql",
 ];
 
 export async function createTestD1(options?: { media?: boolean }) {
