@@ -279,8 +279,11 @@ async function record(
 					FROM (
 						SELECT day, SUM(visible_ms) / 1000 AS seconds
 						FROM analytics_events
-						WHERE changes() > 0 AND kind = 'engagement'
-							AND day = (SELECT day FROM analytics_events WHERE event_id = ?)
+						-- Guard inside the scalar subquery: it runs once, and a NULL day
+						-- makes the outer search empty. As a per-row term it read every
+						-- engagement row of the day on each beacon.
+						WHERE kind = 'engagement'
+							AND day = (SELECT day FROM analytics_events WHERE event_id = ? AND changes() > 0)
 						GROUP BY day, tab_key
 					) GROUP BY day, seconds
 				`,

@@ -1,5 +1,5 @@
 import { INITIAL_PORTFOLIO_CONTENT } from "../content/initial";
-import { and, desc, eq, exists, inArray, like, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, gte, inArray, lt, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { publicWispSettings, type WispSettings } from "../lib/wisp/settings";
@@ -1013,7 +1013,8 @@ function auditKindFilter(kind: AuditEventKind | undefined) {
 		case "discard":
 			return eq(auditEvents.eventType, "draft.discard");
 		case "media":
-			return like(auditEvents.eventType, "media.%");
+			// A prefix range, unlike a case-insensitive LIKE, can use the event-type index.
+			return and(gte(auditEvents.eventType, "media."), lt(auditEvents.eventType, "media/"));
 		default:
 			return undefined;
 	}
@@ -1033,10 +1034,8 @@ export async function listAuditEvents(
 		if (splitAt > 0) {
 			const beforeAt = options.before.slice(0, splitAt);
 			const beforeId = options.before.slice(splitAt + 1);
-			cursorFilter = or(
-				lt(auditEvents.createdAt, beforeAt),
-				and(eq(auditEvents.createdAt, beforeAt), lt(auditEvents.id, beforeId)),
-			);
+			// A row-value comparison lets SQLite seek the (created_at, id) index.
+			cursorFilter = sql`(${auditEvents.createdAt}, ${auditEvents.id}) < (${beforeAt}, ${beforeId})`;
 		} else {
 			cursorFilter = lt(auditEvents.createdAt, options.before);
 		}
