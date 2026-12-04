@@ -7,6 +7,3 @@ export const workSearchSchema = v.object({
 export const linksSearchSchema = v.object({
 	kind: v.fallback(v.picklist(["all", "social", "contact", "work", "story", "other"]), "all"),
 });
-
-export type WorkSearch = v.InferOutput<typeof workSearchSchema>;
-export type LinksSearch = v.InferOutput<typeof linksSearchSchema>;

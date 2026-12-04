@@ -71,14 +71,6 @@ export function setAt<T>(root: T, path: string | readonly PathSegment[], value: 
 	return copy as T;
 }
 
-export function updateAt<T, V>(
-	root: T,
-	path: string | readonly PathSegment[],
-	update: (current: V) => V,
-): T {
-	return setAt(root, path, update(getAt(root, path) as V));
-}
-
 /** Array helpers that return new arrays. */
 export function insertItem<V>(list: readonly V[], index: number, item: V): V[] {
 	const copy = list.slice();

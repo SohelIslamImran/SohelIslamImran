@@ -10,8 +10,6 @@ import type { Transition } from "motion/react";
 export const SPRING_SNAPPY: Transition = { type: "spring", bounce: 0, duration: 0.28 };
 /** Moving or resizing something on screen: active rail pill, tab underline, row reorder. */
 export const SPRING_MOVE: Transition = { type: "spring", bounce: 0, duration: 0.4 };
-/** Surfaces arriving: popovers, dialogs, drawers, sheets. */
-export const SPRING_SURFACE: Transition = { type: "spring", bounce: 0.12, duration: 0.36 };
 /** After a drag release only. */
 export const SPRING_MOMENTUM: Transition = { type: "spring", bounce: 0.2, duration: 0.4 };
 /** Reduced motion: a short cross-fade, no movement. */

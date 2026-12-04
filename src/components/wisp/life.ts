@@ -341,6 +341,9 @@ export class WispLife {
 	#observer: IntersectionObserver | undefined;
 	#themeObserver: MutationObserver | undefined;
 	#bubble: HTMLElement | undefined;
+	// The bubble's border box, kept by an observer so a frame never forces layout to read it.
+	#bubbleSize = { w: 0, h: 0 };
+	#bubbleObserver: ResizeObserver | undefined;
 	#bubbleSide: BubbleSide | "" = "";
 	#bubbleSideAt = 0;
 	/** The page under the bubble, re-read a few times a second rather than every frame. */
@@ -504,7 +507,20 @@ export class WispLife {
 	}
 
 	setBubble(element: HTMLElement | null) {
+		this.#bubbleObserver?.disconnect();
+		this.#bubbleObserver = undefined;
 		this.#bubble = element ?? undefined;
+		// Measured once here; afterwards only when it actually resizes.
+		this.#bubbleSize = { w: element?.offsetWidth ?? 0, h: element?.offsetHeight ?? 0 };
+		if (element && typeof ResizeObserver !== "undefined") {
+			this.#bubbleObserver = new ResizeObserver(([entry]) => {
+				const box = entry?.borderBoxSize?.[0];
+				this.#bubbleSize = box
+					? { w: box.inlineSize, h: box.blockSize }
+					: { w: element.offsetWidth, h: element.offsetHeight };
+			});
+			this.#bubbleObserver.observe(element);
+		}
 		this.#bubbleSide = "";
 		this.#bubbleSideAt = 0;
 		this.#bubbleObstacles = undefined;
@@ -634,6 +650,7 @@ export class WispLife {
 		cancelAnimationFrame(this.#raf);
 		this.#observer?.disconnect();
 		this.#themeObserver?.disconnect();
+		this.#bubbleObserver?.disconnect();
 		for (const fn of this.#cleanup) fn();
 		this.#renderer?.dispose();
 	}
@@ -2073,8 +2090,7 @@ export class WispLife {
 
 	#placeBubble(pos: Point) {
 		const bubble = this.#bubble!;
-		const w = bubble.offsetWidth;
-		const h = bubble.offsetHeight;
+		const { w, h } = this.#bubbleSize;
 		if (!w || !h) return;
 		const now = this.#now();
 		if (!this.#bubbleObstacles || now - this.#bubbleObstacles.at > 0.6) {

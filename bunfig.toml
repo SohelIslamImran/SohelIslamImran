@@ -12,3 +12,19 @@ preload = ["./src/test-support/reset.ts"]
 
 "bun:test/no-disabled-tests" = "error"
 "bun:test/no-focused-tests" = "error"
+
+# React 19 idioms and lazy Motion features, formerly prose in AGENTS.md.
+"no-restricted-syntax" = [
+	"error",
+	{ selector = "CallExpression[callee.name='forwardRef'], MemberExpression[property.name='forwardRef']", message = "React 19: pass ref as a regular prop instead of forwardRef." },
+	{ selector = "CallExpression[callee.name='useContext'], MemberExpression[property.name='useContext']", message = "React 19: read context with use(Context)." },
+	{ selector = "JSXMemberExpression[property.name='Provider'][object.name=/Context$/]", message = "React 19: render <Context value={...}> directly." },
+	{ selector = "JSXMemberExpression[object.name='motion']", message = "Render m.* inside LazyMotion; motion.* puts every feature in the entry chunk." },
+]
+"no-restricted-imports" = [
+	"error",
+	{ paths = [
+		{ name = "motion/react", importNames = ["motion"], message = "Import m from motion/react; LazyMotion loads features after hydration." },
+		{ name = "framer-motion", message = "Import from motion/react." },
+	] },
+]

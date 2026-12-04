@@ -456,10 +456,6 @@ export async function getAdminSnapshot(env: CmsEnvironment): Promise<CmsDocument
 	return snapshot;
 }
 
-export async function getDraftContent(env: CmsEnvironment): Promise<PortfolioContent> {
-	return (await getAdminSnapshot(env)).draft;
-}
-
 export async function saveDraft(
 	env: CmsEnvironment,
 	input: SaveDraftInput,

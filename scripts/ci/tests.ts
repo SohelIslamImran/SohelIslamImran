@@ -1,3 +1,4 @@
+import "./toolchain";
 import { dirname, posix } from "node:path";
 import { mkdir, rm } from "node:fs/promises";
 

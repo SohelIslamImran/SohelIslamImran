@@ -79,14 +79,6 @@ export function SearchIcon(props: SVGProps<SVGSVGElement>) {
 	);
 }
 
-export function CommandIcon(props: SVGProps<SVGSVGElement>) {
-	return (
-		<Icon {...props}>
-			<path d="M7.5 7.5h5v5h-5ZM7.5 7.5V5.75a2 2 0 1 0-2 2h2M12.5 7.5V5.75a2 2 0 1 1 2 2h-2M7.5 12.5v1.75a2 2 0 1 1-2-2h2M12.5 12.5v1.75a2 2 0 1 0 2-2h-2" />
-		</Icon>
-	);
-}
-
 export function TerminalIcon(props: SVGProps<SVGSVGElement>) {
 	return (
 		<Icon {...props}>
@@ -143,15 +135,6 @@ export function ArrowRightIcon(props: SVGProps<SVGSVGElement>) {
 	return (
 		<Icon {...props}>
 			<path d="M4 10h12M11.5 5.5 16 10l-4.5 4.5" />
-		</Icon>
-	);
-}
-
-export function RssIcon(props: SVGProps<SVGSVGElement>) {
-	return (
-		<Icon {...props}>
-			<path d="M4.25 9.25a6.5 6.5 0 0 1 6.5 6.5M4.25 4.25a11.5 11.5 0 0 1 11.5 11.5" />
-			<circle cx="5" cy="15" r="0.9" className="fill-current stroke-none" />
 		</Icon>
 	);
 }

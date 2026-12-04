@@ -13,7 +13,7 @@ live in `src/styles/tailwind.css`; components in `src/components/ui/*`,
     (`top: max(12px, safe-top)`, 52px tall). `--dock-space-top` ≈ 76px. Content
     starts below it; do not add more top padding for the dock.
   - **< 768px**: dock floats at the **bottom** (62px tall, `bottom: max(10px,
-    safe-bottom)`). `--dock-space-top` = `max(8px, safe-top)`;
+safe-bottom)`). `--dock-space-top` = `max(8px, safe-top)`;
     `--dock-space-bottom` ≈ 88px + safe-bottom. The footer already pads for it.
     Anything you make `position: fixed; bottom: …` on mobile must sit above
     `var(--dock-space-bottom)`.
@@ -32,22 +32,22 @@ live in `src/styles/tailwind.css`; components in `src/components/ui/*`,
 Raw variables (`--theme-*`) change with theme and accent; use the Tailwind
 names. Never hard-code hex colors in pages.
 
-| Use | Class | Notes |
-| --- | --- | --- |
-| Page canvas | `bg-paper` / `bg-background` | `#fbfbfd` / `#0a0a0c` |
-| Primary text | `text-foreground` / `text-ink` | `#1d1d1f` / `#f5f5f7` |
-| Secondary body text | `text-ink-soft` | `#424245` / `#d2d2d7` |
-| Muted / captions | `text-muted-foreground` | AA on paper and muted surfaces |
-| Raised content | `bg-surface-solid` (card), `bg-surface-raised` (inner chip/tile on a card) | white / `#161618`, `#1c1c1f` |
-| Muted fill | `bg-muted` or `bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]` | the translucent ink mix adapts to any surface |
-| Hairlines | `border-line` (default), `border-line-strong`, `bg-line-strong` for 1px rules | low-alpha neutral |
-| Accent fill | `bg-primary text-primary-foreground` | one primary button per view |
-| Accent text/links | `text-primary-text` | AA on paper, surfaces, and `bg-primary-soft` |
-| Accent tint | `bg-primary-soft` | chips, selected states |
-| Trace line color | `var(--theme-accent-line)` / `bg-primary-line` | |
-| Status | `text-success`, `text-signal`, `text-destructive` | |
-| Focus ring | `outline-ring` | global `:focus-visible` is already 2px accent outline, 3px offset |
-| Glass (chrome only) | `bg-glass`, `border-glass-border`, or the `glass` utility | |
+| Use                 | Class                                                                         | Notes                                                             |
+| ------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Page canvas         | `bg-paper` / `bg-background`                                                  | `#fbfbfd` / `#0a0a0c`                                             |
+| Primary text        | `text-foreground` / `text-ink`                                                | `#1d1d1f` / `#f5f5f7`                                             |
+| Secondary body text | `text-ink-soft`                                                               | `#424245` / `#d2d2d7`                                             |
+| Muted / captions    | `text-muted-foreground`                                                       | AA on paper and muted surfaces                                    |
+| Raised content      | `bg-surface-solid` (card), `bg-surface-raised` (inner chip/tile on a card)    | white / `#161618`, `#1c1c1f`                                      |
+| Muted fill          | `bg-muted` or `bg-[color-mix(in_srgb,var(--theme-ink)_5%,transparent)]`       | the translucent ink mix adapts to any surface                     |
+| Hairlines           | `border-line` (default), `border-line-strong`, `bg-line-strong` for 1px rules | low-alpha neutral                                                 |
+| Accent fill         | `bg-primary text-primary-foreground`                                          | one primary button per view                                       |
+| Accent text/links   | `text-primary-text`                                                           | AA on paper, surfaces, and `bg-primary-soft`                      |
+| Accent tint         | `bg-primary-soft`                                                             | chips, selected states                                            |
+| Trace line color    | `var(--theme-accent-line)` / `bg-primary-line`                                |                                                                   |
+| Status              | `text-success`, `text-signal`, `text-destructive`                             |                                                                   |
+| Focus ring          | `outline-ring`                                                                | global `:focus-visible` is already 2px accent outline, 3px offset |
+| Glass (chrome only) | `bg-glass`, `border-glass-border`, or the `glass` utility                     |                                                                   |
 
 Six accents (`cobalt` default, `sky`, `azure`, `tangerine`, `violet`, `mint`)
 are retuned for AA in both themes; just use the semantic classes.
@@ -55,16 +55,16 @@ are retuned for AA in both themes; just use the semantic classes.
 **Type** (each sets size, leading, tracking, weight; headings already have
 `text-wrap: balance`, `p/li` have `pretty`):
 
-| Class | Size | Use |
-| --- | --- | --- |
-| `text-display` | clamp(2.6rem, 7.2vw, 6.25rem), 620, -0.045em, 0.98 | one per page (hero h1) |
-| `text-title` | clamp(2rem, 4.4vw, 3.5rem), 620 | section titles |
-| `text-headline` | clamp(1.375rem, 2.1vw, 1.75rem), 600 | card titles |
-| `text-lead` | 18–21px, 1.5 | intros under titles |
-| `text-body` | 17–19px, 1.55 | reading copy (cap at `max-w-prose` = 62ch) |
-| `text-small` / `text-caption` | 15px / 13px | meta |
-| `mono-label` | 11.5px Geist Mono, uppercase, 0.08em, tabular | coordinates: `01 — Work`, `UTC+6` |
-| `font-mono` | Geist Mono Variable | code, commands |
+| Class                         | Size                                               | Use                                        |
+| ----------------------------- | -------------------------------------------------- | ------------------------------------------ |
+| `text-display`                | clamp(2.6rem, 7.2vw, 6.25rem), 620, -0.045em, 0.98 | one per page (hero h1)                     |
+| `text-title`                  | clamp(2rem, 4.4vw, 3.5rem), 620                    | section titles                             |
+| `text-headline`               | clamp(1.375rem, 2.1vw, 1.75rem), 600               | card titles                                |
+| `text-lead`                   | 18–21px, 1.5                                       | intros under titles                        |
+| `text-body`                   | 17–19px, 1.55                                      | reading copy (cap at `max-w-prose` = 62ch) |
+| `text-small` / `text-caption` | 15px / 13px                                        | meta                                       |
+| `mono-label`                  | 11.5px Geist Mono, uppercase, 0.08em, tabular      | coordinates: `01 — Work`, `UTC+6`          |
+| `font-mono`                   | Geist Mono Variable                                | code, commands                             |
 
 Numbers: `tabular-nums` (already on `time`, `data`, `[data-numeric]`).
 
@@ -90,45 +90,62 @@ Raw CSS: `var(--theme-ease)`, `var(--motion-control)` 220ms,
 
 ## 3. Utilities (CSS)
 
-| Utility | What |
-| --- | --- |
-| `shell` / `shell-wide` / `shell-reading` | centered column (1200 / 1320 / 680) + responsive safe-area gutters |
-| `glass` | blur + saturate + translucent fill + hairline + shadow. Floating chrome only |
-| `surface-card` | solid card: surface, hairline, 28px, `shadow-raised` |
-| `mono-label` | coordinate label type |
-| `pressable` | transform-safe transitions + `scale .97` on `:active` |
-| `hairline-t` / `hairline-b` | 0.5px inset rule |
-| `text-accent-gradient` | accent ink gradient for one highlighted word |
-| `skeleton` | shimmering placeholder block |
-| `mask-fade-x` / `mask-fade-b` | edge fades for strips / long previews |
-| `reveal-on-view` | pure-CSS scroll-driven rise (no-op without support or with reduced motion) |
-| `animate-trace-y` / `animate-trace-x` | runner travel keyframes (used by `TraceLine`) |
-| `animate-marquee`, `animate-shimmer`, `animate-ping-soft`, `animate-rise-in`, `animate-fade-in`, `animate-progress-indeterminate`, `animate-status-draw` | shared keyframes; wrap loops in `motion-safe:` |
+| Utility                                                                                                                               | What                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `shell` / `shell-wide` / `shell-reading`                                                                                              | centered column (1200 / 1320 / 680) + responsive safe-area gutters           |
+| `glass`                                                                                                                               | blur + saturate + translucent fill + hairline + shadow. Floating chrome only |
+| `surface-card`                                                                                                                        | solid card: surface, hairline, 28px, `shadow-raised`                         |
+| `mono-label`                                                                                                                          | coordinate label type                                                        |
+| `pressable`                                                                                                                           | transform-safe transitions + `scale .97` on `:active`                        |
+| `hairline-t` / `hairline-b`                                                                                                           | 0.5px inset rule                                                             |
+| `text-accent-gradient`                                                                                                                | accent ink gradient for one highlighted word                                 |
+| `skeleton`                                                                                                                            | shimmering placeholder block                                                 |
+| `mask-fade-x` / `mask-fade-b`                                                                                                         | edge fades for strips / long previews                                        |
+| `reveal-on-view`                                                                                                                      | pure-CSS scroll-driven rise (no-op without support or with reduced motion)   |
+| `animate-trace-y` / `animate-trace-x`                                                                                                 | runner travel keyframes (used by `TraceLine`)                                |
+| `animate-shimmer`, `animate-ping-soft`, `animate-rise-in`, `animate-fade-in`, `animate-progress-indeterminate`, `animate-status-draw` | shared keyframes; wrap loops in `motion-safe:`                               |
 
 Reduced motion: all CSS animation/transition durations collapse globally;
-trace dots sit still, marquees become swipeable rows, reveals show instantly.
+trace dots sit still, reveals show instantly.
 
 ## 4. Layout and type components — `@/components/ui/portfolio`
 
 ```tsx
-import { PageShell, SectionHeading, Section, Surface, Tag, TagList, MonoLabel,
-  StatusDot, Kbd, Eyebrow, PageHeader, ActionRow, ButtonLink, StatusBadge,
-  Rule, EmptyState, MenuSurface, MenuIndicator } from "@/components/ui/portfolio";
+import {
+	PageShell,
+	SectionHeading,
+	Section,
+	Surface,
+	Tag,
+	TagList,
+	MonoLabel,
+	StatusDot,
+	Kbd,
+	Eyebrow,
+	PageHeader,
+	StatusBadge,
+	EmptyState,
+	MenuSurface,
+	MenuIndicator,
+} from "@/components/ui/portfolio";
 ```
 
 **PageShell** — the route's `<main>`. Props: `width` `default|wide|narrow|reading`,
 `spacing` `default|compact|none` (top padding + bottom rhythm), plus `<main>`
 props (`aria-label`, `data-page`, …).
+
 ```tsx
 <PageShell width="default" data-page="work">
-  <PageHeader eyebrow="Work" title="…" description="…" />
+	<PageHeader eyebrow="Work" title="…" description="…" />
 </PageShell>
 ```
+
 For full-bleed sections, use `spacing="none"` and give inner blocks `shell`.
 
 **SectionHeading** — mono `01 — Work` eyebrow, `text-title` heading, optional
 lead and actions. Props: `index`, `eyebrow`, `title`, `description`,
 `actions`, `level` (2|3), `align` (`start|center`), `id`, `titleClassName`.
+
 ```tsx
 <Section aria-labelledby="work-title">
   <SectionHeading id="work-title" index="01" eyebrow="Work" title="Selected work"
@@ -141,26 +158,31 @@ adjacent sections = one full `section` gap). `spacing` `default|compact|none`.
 
 **PageHeader** — page h1 block (`text-display`), `level` 1|2, `eyebrow`,
 `description`, `children`. **Eyebrow** — mono accent label `<p>`.
-**SectionIntro** — legacy two-column intro (kept for old pages; prefer `SectionHeading`).
 
 **Surface** — content card. `variant` `solid` (default, `shadow-raised`),
 `glass` (kept for compatibility; renders as a solid `shadow-surface` card),
-`quiet` (flat tinted). Inherits shadcn `Card` (`size`, `CardHeader`, …).
+`quiet` (flat tinted). Inherits shadcn `Card` (`size`).
+
 ```tsx
-<Surface className="p-6 md:p-8"><h3 className="text-headline">…</h3></Surface>
+<Surface className="p-6 md:p-8">
+	<h3 className="text-headline">…</h3>
+</Surface>
 ```
 
 **Tag / TagList** — neutral pills for tools. `<TagList items={project.tags} />`.
 **StatusBadge** — `tone` `neutral|accent|success|signal`.
 **MonoLabel** — `<span>` with `mono-label`; `tone` `muted|accent|ink`.
 **StatusDot** — live dot; `tone` `success|accent|muted`, `pulse`.
+
 ```tsx
-<MonoLabel className="flex items-center gap-2"><StatusDot /> Available · <LocalTime timeZone="Asia/Dhaka" /></MonoLabel>
+<MonoLabel className="flex items-center gap-2">
+	<StatusDot /> Available · <LocalTime timeZone="Asia/Dhaka" />
+</MonoLabel>
 ```
-**Kbd** — key cap. **ActionRow** — wrapping row of actions (`mt-8 gap-3`).
-**ButtonLink** — `<a>` with `buttonVariants` (external links). For internal
-routes: `<Link className={buttonVariants({ variant: "outline" })} to="/work" search={{ group: "all" }}>`.
-**Rule**, **EmptyState** (`title`, `description`, `level`, children actions).
+
+**Kbd** — key cap. For links styled as buttons, use
+`<Link className={buttonVariants({ variant: "outline" })} to="/work" search={{ group: "all" }}>`.
+**EmptyState** (`title`, `description`, `level`, children actions).
 **MenuSurface** (glass panel) / **MenuIndicator** (sliding pill; give siblings
 one `layoutId`).
 
@@ -171,12 +193,21 @@ one `layoutId`).
 `secondary` (tinted), `ghost`, `destructive`, `link`. Sizes: `default` 44px,
 `sm` 36px (dense desktop only), `lg` 52px, `xs`, `icon` 44px, `icon-sm`,
 `icon-lg`. All pills with press scale and accent focus outline.
+
 ```tsx
-<Magnetic><Link className={buttonVariants({ size: "lg" })} to="/work" search={{ group: "all" }}>See the work</Link></Magnetic>
+<Magnetic>
+	<Link
+		className={buttonVariants({ size: "lg" })}
+		to="/work"
+		search={{ group: "all" }}
+	>
+		See the work
+	</Link>
+</Magnetic>
 ```
 
-Other shadcn primitives (`badge`, `card`, `input`, `textarea`, `label`,
-`field`, `popover`, `toggle`, `toggle-group`, `separator`, `alert`, `empty`)
+Other shadcn primitives (`badge`, `card`, `popover`, `toggle-group`,
+`separator`, `empty`)
 keep their APIs and are restyled to the tokens (pill toggles, 28px cards,
 glass-ready popovers).
 
@@ -188,24 +219,42 @@ decorative parts are `aria-hidden`.
 **Reveal** — fade + 14px rise + 6px blur clearing, once, on scroll-in. Only
 elements below the fold at hydration are hidden first, so no flash or stuck
 content. Props: `as` (`div|section|article|li|ul|p|span|…`), `delay` ms, `y` px.
+
 ```tsx
-<Reveal as="section" delay={60}>…</Reveal>
+<Reveal as="section" delay={60}>
+	…
+</Reveal>
 ```
 
 **Stagger** — reveals direct children in sequence. Props: `as`, `step` ms
 (default 55), `maxSteps` (10), `delay`, `y`.
+
 ```tsx
-<Stagger as="ul" className="grid gap-4 md:grid-cols-3">{items.map((i) => <li key={i.id}>…</li>)}</Stagger>
+<Stagger as="ul" className="grid gap-4 md:grid-cols-3">
+	{items.map((i) => (
+		<li key={i.id}>…</li>
+	))}
+</Stagger>
 ```
+
 Don't nest Reveal inside Stagger children; don't wrap whole pages.
 
 **SpotlightCard / useSpotlight** — cursor-following glow + border light,
 mouse/trackpad only. `SpotlightCard` props: `as`, `variant`
 (`surface` 28px | `tile` 32px | `plain`), `size` px. Or spread `useSpotlight()`
 onto your own element (needs a border-radius).
+
 ```tsx
 <SpotlightCard as="article" className="relative p-7">
-  <h3 className="text-headline"><Link to="/work" search={{ group: "all" }} className="after:absolute after:inset-0">Kuno</Link></h3>
+	<h3 className="text-headline">
+		<Link
+			to="/work"
+			search={{ group: "all" }}
+			className="after:absolute after:inset-0"
+		>
+			Kuno
+		</Link>
+	</h3>
 </SpotlightCard>
 ```
 
@@ -237,11 +286,13 @@ around them.
 omit for the looping travel), `duration` s (3.2), `delay` s, `restAt` (0–1, the
 reduced-motion rest point), `track` (hairline, default true). Size via classes
 (`h-full w-3` / `w-full h-3` defaults). Pauses off-screen.
+
 ```tsx
 const { scrollYProgress } = useScroll({ target: ref });
 <TraceLine progress={scrollYProgress} className="absolute inset-y-0 left-4" />
 <TraceLine orientation="horizontal" duration={5} />
 ```
+
 Use sparingly: hero, story rail, section boundaries, transitions.
 
 **LocalTime / useLocalTime** — live clock for an IANA zone. Props:
@@ -253,14 +304,16 @@ Renders `--:--` on the server, real time after mount. Use
 check, announces via a polite live region. Props: `value`, `label` (`null` =
 icon only, then pass `aria-label`), `copiedLabel`, `failedLabel`,
 `announcement`, `onCopied`, `variant`, `size`, `className`.
-```tsx
-<CopyButton value="npx expo install expo-in-app-updates" label={null} aria-label="Copy install command" variant="ghost" size="icon-sm" />
-```
 
-**Marquee** — infinite strip; pauses on hover, focus, and off-screen; static
-swipeable row under reduced motion. Props: `duration` s (40), `gap` CSS length,
-`reverse`, `pauseOnHover`, `fade`, `aria-label`. Content must be wider than
-the viewport (repeat items if short).
+```tsx
+<CopyButton
+	value="npx expo install expo-in-app-updates"
+	label={null}
+	aria-label="Copy install command"
+	variant="ghost"
+	size="icon-sm"
+/>
+```
 
 Hooks: `useHydrated`, `useMediaQuery(query, serverValue)`,
 `usePrefersReducedMotion`, `usePointerFine`, `useOffscreenPause(ref)`
@@ -276,12 +329,12 @@ reducedMotion="user"` is set at the root.
   the provider). Projects open `/work/$slug` via `linkableProjects` /
   `projectSlug`; typed-query rows show right-aligned kind tags (`Page`,
   `Project`, `Profile`, `Setting`, `Action`).
-- **SiteFooter**, **StatusScene** (`lost` | `paused` trace illustration),
+- **SiteFooter**, **TraceStack** (`StatusScene.tsx`; layered trace illustration),
   **icons.tsx** (20px stroke icons + `Monogram`), `useRoutePublicContent()`
   (published content from the current public route's loader; never CMS data).
 - Appearance API (`@/components/AccentSwitcher`): `useAppearance()` →
   `{ theme, resolvedTheme, accent, transitioning }`, `applyThemeMode(mode,
-  originEl?)`, `applyAccent(id)`, `accentOptions`, `themeColors`.
+originEl?)`, `applyAccent(id)`, `accentOptions`, `themeColors`.
 
 ## 7. Do / don't
 

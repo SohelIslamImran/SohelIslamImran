@@ -2,6 +2,7 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { m } from "motion/react";
 import { cn } from "@/lib/utils";
+import { useOffscreenPause } from "../motion/hooks";
 import { Badge } from "./badge";
 import { Card } from "./card";
 import {
@@ -12,8 +13,6 @@ import {
 	EmptyTitle,
 	type EmptyTitleLevel,
 } from "./empty";
-import { Separator } from "./separator";
-import { buttonVariants } from "./button";
 
 /*
  * Portfolio layout and typography primitives. Every export here is shared by
@@ -155,6 +154,9 @@ export function StatusDot({
 }: React.ComponentProps<"span"> & { tone?: "success" | "accent" | "muted"; pulse?: boolean }) {
 	const color =
 		tone === "success" ? "bg-success" : tone === "accent" ? "bg-primary" : "bg-muted-foreground";
+	// An endless pulse keeps the page producing frames; stop it while off-screen.
+	const pulseRef = React.useRef<HTMLSpanElement>(null);
+	useOffscreenPause(pulseRef, pulse);
 	return (
 		<span
 			data-slot="status-dot"
@@ -164,8 +166,9 @@ export function StatusDot({
 		>
 			{pulse ? (
 				<span
+					ref={pulseRef}
 					className={cn(
-						"absolute inset-0 rounded-full motion-safe:animate-ping-soft motion-reduce:hidden",
+						"absolute inset-0 rounded-full motion-safe:animate-ping-soft motion-reduce:hidden data-paused:[animation-play-state:paused]!",
 						color,
 					)}
 				/>
@@ -343,43 +346,6 @@ export function Section({
 	);
 }
 
-/** Legacy two-column section intro. Prefer `SectionHeading` in new code. */
-export function SectionIntro({
-	eyebrow,
-	title,
-	description,
-	className,
-	...props
-}: {
-	eyebrow?: React.ReactNode;
-	title: React.ReactNode;
-	description?: React.ReactNode;
-	className?: string;
-} & Omit<React.ComponentProps<"div">, "children" | "title">) {
-	const resolvedTitle = hasRenderableContent(title) ? title : "Untitled section";
-	const resolvedDescription = hasRenderableContent(description) ? description : undefined;
-	return (
-		<div
-			data-slot="section-intro"
-			className={cn(
-				"mb-[clamp(40px,6vw,64px)] grid min-w-0 grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-x-[clamp(28px,6vw,72px)] gap-y-4 max-md:block",
-				className,
-			)}
-			{...props}
-		>
-			{eyebrow ? <Eyebrow className="pt-3">{eyebrow}</Eyebrow> : <span aria-hidden="true" />}
-			<div className="min-w-0">
-				<h2 className="m-0 min-w-0 text-title text-balance wrap-anywhere">{resolvedTitle}</h2>
-				{resolvedDescription ? (
-					<p className="mt-5 min-w-0 max-w-[54ch] text-lead text-muted-foreground wrap-anywhere">
-						{resolvedDescription}
-					</p>
-				) : null}
-			</div>
-		</div>
-	);
-}
-
 const surfaceVariants = cva(
 	"min-w-0 rounded-card border transition-[background-color,border-color,box-shadow,transform,translate,scale,rotate] duration-300 ease-trace",
 	{
@@ -440,35 +406,6 @@ export function TagList({ items, className }: { items: readonly string[]; classN
 	);
 }
 
-export function ActionRow({ className, ...props }: React.ComponentProps<"div">) {
-	return (
-		<div
-			data-slot="action-row"
-			className={cn("mt-8 flex min-w-0 max-w-full flex-wrap items-center gap-3", className)}
-			{...props}
-		/>
-	);
-}
-
-/** An `<a>` styled as a button. For internal routes use `<Link className={buttonVariants()}>`. */
-export function ButtonLink({
-	className,
-	variant,
-	size,
-	...props
-}: React.ComponentProps<"a"> & VariantProps<typeof buttonVariants>) {
-	return (
-		<a
-			className={cn(
-				buttonVariants({ variant, size }),
-				"min-w-0 max-w-full whitespace-normal text-left wrap-anywhere",
-				className,
-			)}
-			{...props}
-		/>
-	);
-}
-
 type StatusBadgeProps = React.ComponentProps<typeof Badge> & {
 	tone?: "neutral" | "signal" | "accent" | "success";
 };
@@ -487,10 +424,6 @@ export function StatusBadge({ className, tone = "neutral", ...props }: StatusBad
 			{...props}
 		/>
 	);
-}
-
-export function Rule({ className, ...props }: React.ComponentProps<typeof Separator>) {
-	return <Separator data-slot="section-rule" className={cn("bg-line", className)} {...props} />;
 }
 
 export function EmptyState({
