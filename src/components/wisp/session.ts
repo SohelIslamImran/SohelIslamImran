@@ -54,8 +54,10 @@ import { TurnClient, type TurnBody, type TurnOutcome } from "./link";
  * speech recognition listens where it exists (`browser-ears.ts`). Wisp always
  * says whose service hears the visitor.
  *
- * While Wisp talks, nothing is sent unless the detector hears the visitor
- * clearly over Wisp's own voice (barge-in), so Wisp never answers itself.
+ * From the moment a reply is committed until it is over (thinking, the
+ * pauses between sentences, chirps), nothing is sent unless the detector
+ * hears the visitor clearly over Wisp's own voice (barge-in), so Wisp never
+ * answers itself or a noise in the room.
  *
  * Voices: once a capable device has fetched it (in the background, after the
  * first tap), the on-device voice (`local-voice.ts`) speaks everything at no
@@ -138,7 +140,7 @@ interface Reply {
 	slowLocal?: boolean;
 }
 
-const PREROLL_FRAMES = 30; // 600 ms before the detector was sure, so first words aren't lost
+const PREROLL_FRAMES = 50; // 1 s before the detector was sure, so first words aren't lost
 const KEEP_SILENCE_MS = 200; // trailing silence kept on an utterance
 const DEAF_AFTER_SPEECH_MS = 280; // the room's echo of Wisp's last word
 const LISTEN_TIMEOUT_MS = 40_000;
@@ -657,7 +659,7 @@ export class WispSession {
 
 	#createAudio(): WispAudio {
 		const audio = new WispAudio();
-		audio.onFrame = (frame) => this.#onFrame(frame);
+		audio.onFrame = (frame, output) => this.#onFrame(frame, output);
 		audio.onSentence = (id, index) => {
 			if (this.#reply?.id === id) this.#showSentence(index);
 		};
@@ -668,9 +670,18 @@ export class WispSession {
 		return audio;
 	}
 
+	/**
+	 * Wisp's turn: from the moment a reply is committed (thinking, the pauses
+	 * between sentences, its chirps) until it is over. Noise then has to pass
+	 * the stricter test for talking over Wisp, not the one for starting to talk.
+	 */
 	#wispTalking(): boolean {
+		const reply = this.#reply;
 		return (
-			!!this.#audio?.speaking || !!this.#device?.speaking || performance.now() < this.#deafUntil
+			(!!reply?.committed && !reply.finished) ||
+			!!this.#audio?.speaking ||
+			!!this.#device?.speaking ||
+			performance.now() < this.#deafUntil
 		);
 	}
 
@@ -751,7 +762,7 @@ export class WispSession {
 		this.#listenTimer = undefined;
 	}
 
-	#onFrame(frame: Float32Array) {
+	#onFrame(frame: Float32Array, output: Float32Array | undefined) {
 		const ears = this.#ears;
 		const vad = this.#vad;
 		if (!ears || !vad) return;
@@ -761,13 +772,12 @@ export class WispSession {
 		this.#preroll.push(frame);
 		if (this.#preroll.length > PREROLL_FRAMES) this.#preroll.shift();
 
+		// What Wisp is playing, on the microphone's clock; the browser's own voice only by level.
+		const playback = this.#device?.speaking
+			? DEVICE_VOICE_DB
+			: (output ?? (this.#audio?.speaking ? this.#audio.levelDb() : -120));
 		if (this.#wispTalking() && !this.#bargedIn) {
-			const playbackDb = this.#audio?.speaking
-				? this.#audio.levelDb()
-				: this.#device?.speaking
-					? DEVICE_VOICE_DB
-					: -120;
-			const event = vad.process(frame, playbackDb, true);
+			const event = vad.process(frame, playback, true);
 			// Maybe someone talking over Wisp: it lowers its voice while the detector makes sure.
 			if (event?.type === "duck" || event?.type === "unduck") {
 				this.#audio?.duck(event.type === "duck");
@@ -776,7 +786,7 @@ export class WispSession {
 				// starting from a moment before the detector was sure.
 				this.#bargedIn = true;
 				this.interrupt(true);
-				this.#utterance = [...this.#preroll];
+				this.#utterance = this.#preroll.slice(-event.preRollFrames);
 				this.#hearing();
 			}
 			// Wisp's own voice is never sent anywhere.
@@ -784,7 +794,7 @@ export class WispSession {
 		}
 
 		this.#utterance?.push(frame);
-		const event = vad.process(frame, -120, false);
+		const event = vad.process(frame, playback, false);
 		if (!event) return;
 		switch (event.type) {
 			case "start":

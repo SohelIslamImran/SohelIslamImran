@@ -14,7 +14,7 @@ src/lib/wisp/            pure, tested logic shared by client and server
   markup.ts              sentence splitting, mood and action cues, echo and noise filters
   fallback.ts            browser offline notes when the server can't be reached (own chunk, fetched with the first question)
   palette.ts             mood colours derived from the site accent
-  vad.ts                 voice detector: pitch check, near/far voices, turn start, eager pause, end, duck and barge-in
+  vad.ts                 voice detector: echo path, pitch check, near/far voices, turn start, eager pause, end, duck and barge-in
   wav.ts                 16 kHz PCM16 WAV encoding for one utterance
   spatial.ts             perch scoring
   motion.ts              springs, noise, blink/saccade scheduling
@@ -228,15 +228,19 @@ speech recognition; it was quicker by a few hundred milliseconds, but it cost
 about 15 times more per voiced turn, and long-lived sockets are a poor fit for
 the Free plan.
 
-1. **Listening happens in the browser.** An AudioWorklet feeds 20 ms frames to
-   the voice detector (`vad.ts`): an adaptive noise floor, then a pitch check,
-   because a voice is periodic and knocks, keys, rustling, fans, and traffic
-   are not. Once the visitor has spoken it also knows how loud they are at the
-   microphone, so a voice 15 dB quieter (someone across the room, a TV) doesn't
-   open a turn, and a whole turn 11 dB quieter is discarded. Only the utterance
-   itself, from up to 600 ms before the detector was sure to 200 ms after the
-   last word, is used: sent as a 16 kHz WAV, at most 15 s, or, on a day the
-   server can't listen, transcribed on the device (only the words are sent).
+1. **Listening happens in the browser.** An AudioWorklet feeds 20 ms frames of
+   the microphone, and of what Wisp played in the same 20 ms, to the voice
+   detector (`vad.ts`): an adaptive noise floor, then a pitch check, because a
+   voice is periodic and knocks, keys, rustling, fans, and traffic are not
+   (and beeps, whistles, and squeals repeat faster than any voice). Once the
+   visitor has spoken it also knows how loud they are at the microphone, so a
+   voice 15 dB quieter (someone across the room, a TV) doesn't open a turn,
+   and a whole turn 11 dB quieter is discarded. The microphone runs without
+   automatic gain, so those levels hold. Only the utterance itself, from up to
+   600 ms before the detector was sure to 200 ms after the last word, is used:
+   sent as a 16 kHz WAV, at most 15 s, or, on a day the server can't listen,
+   transcribed on the device (only the words are sent, after a quiet
+   utterance is brought up to a steady level).
 2. **Eager turns.** After 320 ms of silence the utterance is sent at once and its
    reply is held. If the visitor carries on talking, that request is cancelled;
    when the full pause (760 ms, 1.1 s after a short burst) confirms the turn,
@@ -271,7 +275,8 @@ One `AudioContext`, created inside the visitor's tap:
 ```
 studio PCM ─▶ voice in ─▶ low-shelf −4 dB ─▶ presence +2.5 dB ─▶ air ─▶ compressor ─┐
 sounds ─▶ palette out (volume) ───────────────────────────────────────────────────┼─▶ master ─▶ analyser ─▶ speakers
-mic ─▶ capture worklet ─▶ silent sink ─▶ speakers (gain 0)                         │
+mic ─▶ capture worklet (input 0) ─▶ silent sink ─▶ speakers (gain 0)              │
+master ─▶ capture worklet (input 1): what Wisp plays, on the microphone's clock ◀──┘
 ```
 
 The analyser drives the mouth and aurora from the real output level. On iOS a
@@ -280,23 +285,54 @@ audio session, so Wisp is heard with the ring switch off.
 
 ## Self-hearing
 
-While Wisp speaks (and for 280 ms after) nothing is sent. The detector learns
-how loud Wisp's own voice arrives at the microphone and needs the visitor
-clearly louder than that, pitched like a voice, and no more than 8 dB below
-their usual level. Noise never interrupts Wisp, and neither does someone
-talking nearby. The first moment of such speech (6 frames) ducks Wisp's voice
-to 30%, as a person pauses when someone starts to speak; 15 frames of it within
-0.6 s stop playback (about half a second after the visitor starts), and the
-600 ms before the detector was sure starts the next utterance. If the speech
-goes away instead, Wisp's voice comes back up. The server also drops a
+From the moment a reply is committed until it is over (thinking, every
+sentence, the pauses while the next one is made, chirps, and 280 ms after),
+it is Wisp's turn: nothing is sent unless the detector hears the visitor
+clearly talking over it. Noise in those pauses used to start a new turn by the
+easier rule for starting to talk, and cut the reply off.
+
+The capture worklet hears Wisp's own output (voice and chirps) in the same
+render quantum as the microphone. Every half second of Wisp's sound, the
+detector finds the delay at which the microphone's level follows the output
+(speaker and microphone latency: about 60 ms on a laptop, up to half a second
+on Bluetooth) and how loud it comes back, and from then on expects that echo,
+with the room's reverberation fading after it (2 dB per frame). Until it has
+measured, it expects the echo as loud as the voice, so the first words of the
+first reply can't cut themselves off. When nothing follows (echo cancellation
+or headphones), what the microphone hears while Wisp talks is the echo to
+expect. A frame whose pitch is the pitch Wisp was making when that sound left
+the speaker is its own echo, however loud.
+
+Talking over Wisp needs clear speech: above the expected echo (5 dB once
+measured, 9 before), pitched like a voice, no more than 8 dB below the
+visitor's usual level frame by frame and within 2 dB of it on average, with a
+pitch that moves (a horn, a beep, or a hum holds one note), and in syllables:
+its loudness rises and falls at least 8 dB from its first clear frame on (an
+engine, a vacuum, or music drones on). The first moment of it (6 frames) ducks
+Wisp's voice to 30%, as a person pauses when someone starts to speak; 15
+frames within 0.8 s stop playback (about 0.7 s after the visitor starts), and
+the next utterance starts a moment before their first clear frame. Before the
+visitor's level is known it takes 20 frames. If the speech goes away, Wisp's
+voice comes back up within a quarter second. The server also drops a
 transcript that matches what Wisp just said.
 
-Measured on recorded clips (Indian, British, and American English voices, and
-brown, pink, and white noise with clicks): no noise frame counted as voice
-(68–92% of speech frames did); rumble and clicks at full volume never opened a
-turn or interrupted Wisp, where the previous energy-only detector opened a turn
-at 0.1 s and interrupted at 0.3 s; the visitor still interrupts about 0.5 s
-into speaking.
+Measured in a simulated room (`vad.test.ts` holds the cases as unit tests):
+Wisp's real studio and on-device voices through four echo paths (headphones,
+a laptop, loud speakers without echo cancellation, a Bluetooth speaker at
+260 ms), with 24 sounds and nobody talking to Wisp: a quiet room, TV voices 6
+and 10 dB under the visitor, a car horn, microwave beeps, a whistle, music, a
+dog, clattering dishes, a cough, knocking, a fan, a phone buzzing, a ringtone,
+a vacuum, typing, paper rustling, footsteps, running water, a door slam,
+birds, cutlery, and a motorbike passing (twice, the second louder). The
+previous detector cut Wisp off in 123 of 192 runs, even in a quiet room with
+loud speakers (its own echo, about 0.7 s in); this one in 2 (TV voices 6 dB
+under the visitor over Bluetooth, and a phone buzzing at the pitch of the
+on-device voice), and in 1–4 with the visitor or Wisp 6 dB louder or quieter.
+The visitor still interrupts in 0.5–0.8 s in most runs, unless they speak 6 dB
+softer than usual over loud speakers. In Chromium with a fake microphone, TV
+voices, a horn, beeps, and clatter during a reply never cut it off, and "Wait,
+wait, can you tell me about his work at Kuno instead?" stopped Wisp 0.8 s in
+and was heard from its first word.
 
 ## Grounding and actions
 
@@ -417,7 +453,8 @@ Not yet verified, and needed before calling voice done:
   real neurons per turn against the estimates.
 - A live microphone conversation in Chrome, Safari, Firefox, iOS Safari, and
   Android Chrome: permission prompt, turn ending, eager turns, barge-in, echo on
-  laptop speakers.
+  laptop speakers and Bluetooth, real background noise (the echo path and
+  noise were measured in a simulated room and a fake microphone).
 - The device voice on each platform, and the sound palette through phone speakers.
 - Turnstile with the production widget (it should stay invisible).
 - Screen reader announcements for captions.

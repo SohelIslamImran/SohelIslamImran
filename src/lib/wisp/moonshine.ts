@@ -61,6 +61,18 @@ const NAME_FIXES: [RegExp, string][] = [
 	[/\b(?:cloud ?flare|cloudfla|cloud fla)\b/gi, "Cloudflare"],
 ];
 
+/**
+ * Brings a quiet utterance up to a steady level (peak 0.7, at most +24 dB):
+ * the microphone runs without automatic gain, and Moonshine hears raw
+ * samples, unlike Whisper, which normalises its own input.
+ */
+export function normalizeLevel(samples: Float32Array): Float32Array {
+	let peak = 0;
+	for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+	const gain = peak > 0 ? Math.min(16, 0.7 / peak) : 1;
+	return gain > 1 ? samples.map((sample) => sample * gain) : samples;
+}
+
 export function fixNames(text: string): string {
 	return NAME_FIXES.reduce((out, [pattern, name]) => out.replace(pattern, name), text);
 }

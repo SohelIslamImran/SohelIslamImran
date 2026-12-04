@@ -5,6 +5,7 @@ import {
 	fixNames,
 	localEarsAllowed,
 	maxTokensFor,
+	normalizeLevel,
 	readLocalEarsManifest,
 } from "./moonshine";
 
@@ -87,5 +88,14 @@ describe("Moonshine ears", () => {
 			}),
 		).toBeNull();
 		expect(readLocalEarsManifest(null)).toBeNull();
+	});
+	it("lifts a quiet utterance to a steady level and leaves a loud one alone", () => {
+		const quiet = new Float32Array([0.05, -0.1, 0.02]);
+		const lifted = normalizeLevel(quiet);
+		expect(Math.max(...lifted.map(Math.abs))).toBeCloseTo(0.7, 5);
+		// At most +24 dB, so silence and hiss aren't blown up.
+		expect(normalizeLevel(new Float32Array([0.001]))[0]).toBeCloseTo(0.016, 5);
+		const loud = new Float32Array([0.9, -0.2]);
+		expect(normalizeLevel(loud)).toBe(loud);
 	});
 });

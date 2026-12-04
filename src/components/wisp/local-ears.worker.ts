@@ -1,5 +1,11 @@
 import type * as Ort from "onnxruntime-web";
-import { MOONSHINE, detokenize, maxTokensFor, type MoonshineShape } from "../../lib/wisp/moonshine";
+import {
+	MOONSHINE,
+	detokenize,
+	maxTokensFor,
+	normalizeLevel,
+	type MoonshineShape,
+} from "../../lib/wisp/moonshine";
 
 /**
  * Moonshine in a worker: an encoder over the utterance, then greedy
@@ -67,7 +73,7 @@ async function hear(samples: Float32Array): Promise<string | null> {
 	const { layers, heads, headDim } = shape;
 	const { bos, eos } = MOONSHINE;
 	const encoded = await encoder.run({
-		input_values: new Tensor("float32", samples, [1, samples.length]),
+		input_values: new Tensor("float32", normalizeLevel(samples), [1, samples.length]),
 	});
 	const hidden = encoded.last_hidden_state!;
 	const empty = () => new Tensor("float32", new Float32Array(0), [1, heads, 0, headDim]);

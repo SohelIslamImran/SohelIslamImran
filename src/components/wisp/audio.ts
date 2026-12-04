@@ -69,6 +69,7 @@ export class WispAudio {
 	#voice: VoiceChain;
 	/** Studio-voice playback rate: pitch and formants rise together, like a smaller vocal tract. */
 	voiceRate = VOICE_RATE;
+	#master: GainNode;
 	#analyser: AnalyserNode;
 	#samples: Float32Array<ArrayBuffer>;
 	#sources = new Set<AudioBufferSourceNode>();
@@ -88,8 +89,11 @@ export class WispAudio {
 	onSentence?: (turn: number, index: number) => void;
 	/** Everything scheduled has finished playing. */
 	onIdle?: () => void;
-	/** 20 ms of microphone audio at 16 kHz. */
-	onFrame?: (frame: Float32Array) => void;
+	/**
+	 * 20 ms of microphone audio at 16 kHz, with what Wisp played in the same
+	 * 20 ms on the same clock (missing from a worklet cached before it sent both).
+	 */
+	onFrame?: (mic: Float32Array, output: Float32Array | undefined) => void;
 
 	/** Must run inside a user gesture so the context starts unlocked. */
 	constructor() {
@@ -100,6 +104,7 @@ export class WispAudio {
 		const ctx = this.ctx;
 
 		const master = ctx.createGain();
+		this.#master = master;
 		this.#analyser = ctx.createAnalyser();
 		this.#analyser.fftSize = 512;
 		this.#samples = new Float32Array(this.#analyser.fftSize);
@@ -284,7 +289,9 @@ export class WispAudio {
 			audio: {
 				echoCancellation: true,
 				noiseSuppression: true,
-				autoGainControl: true,
+				// A steady gain, so the visitor's voice and Wisp's echo keep the levels the
+				// detector learned (automatic gain lifts the room and the echo in every pause).
+				autoGainControl: false,
 				channelCount: 1,
 			},
 		});
@@ -300,17 +307,19 @@ export class WispAudio {
 		this.#stream = stream;
 		this.#source = this.ctx.createMediaStreamSource(stream);
 		this.#capture = new AudioWorkletNode(this.ctx, "wisp-capture", {
-			numberOfInputs: 1,
+			numberOfInputs: 2,
 			numberOfOutputs: 1,
 			channelCount: 1,
 			channelCountMode: "explicit",
 		});
-		this.#capture.port.onmessage = (event: MessageEvent<Float32Array>) =>
-			this.onFrame?.(event.data);
+		this.#capture.port.onmessage = ({ data }: MessageEvent<Float32Array>) =>
+			this.onFrame?.(data.subarray(0, 320), data.length > 320 ? data.subarray(320) : undefined);
 		// Some engines only process nodes that reach the destination; this one is silent.
 		this.#sink = this.ctx.createGain();
 		this.#sink.gain.value = 0;
-		this.#source.connect(this.#capture).connect(this.#sink).connect(this.ctx.destination);
+		this.#source.connect(this.#capture, 0, 0).connect(this.#sink).connect(this.ctx.destination);
+		// Everything Wisp plays (voice and chirps), so it can recognise its own echo.
+		this.#master.connect(this.#capture, 0, 1);
 		for (const track of stream.getAudioTracks()) {
 			track.addEventListener("ended", () => this.stopMic());
 		}
@@ -320,6 +329,7 @@ export class WispAudio {
 	stopMic() {
 		if (this.#capture) this.#capture.port.onmessage = null;
 		this.#source?.disconnect();
+		if (this.#capture) this.#master.disconnect(this.#capture);
 		this.#capture?.disconnect();
 		this.#sink?.disconnect();
 		for (const track of this.#stream?.getTracks() ?? []) track.stop();
