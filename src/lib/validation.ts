@@ -1,4 +1,5 @@
 import { INITIAL_PORTFOLIO_CONTENT } from "../content/initial";
+import { readWispSettings } from "./wisp/settings";
 import {
 	CONTENT_SCHEMA_VERSION,
 	type AboutContent,
@@ -1606,6 +1607,8 @@ function readPortfolioContent(value: unknown, stored: boolean): PortfolioContent
 		story: readStory(object.story, issues, stored),
 		travel: readTravel(object.travel, issues),
 		media: readMediaArray(object.media, issues),
+		// Stored documents are read leniently: a bad Wisp setting never takes the site down.
+		wisp: readWispSettings(object.wisp, stored ? undefined : issues),
 	};
 
 	// Existing publications predate these constraints. Validate them on the

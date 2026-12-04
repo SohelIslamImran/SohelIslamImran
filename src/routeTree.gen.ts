@@ -32,6 +32,9 @@ import { Route as LinksLinkIdRouteImport } from './routes/links/$linkId'
 import { Route as MediaAssetIdRouteImport } from './routes/media/$assetId'
 import { Route as ResumeEditRouteImport } from './routes/resume.edit'
 import { Route as WorkSlugRouteImport } from './routes/work_.$slug'
+import { Route as ApiWispConfigRouteImport } from './routes/api/wisp/config'
+import { Route as ApiWispPassRouteImport } from './routes/api/wisp/pass'
+import { Route as ApiWispTurnRouteImport } from './routes/api/wisp/turn'
 import { Route as CmsContentSectionRouteImport } from './routes/cms/content.$section'
 
 const IndexRoute = IndexRouteImport.update({
@@ -149,6 +152,21 @@ const WorkSlugRoute = WorkSlugRouteImport.update({
   path: '/work/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWispConfigRoute = ApiWispConfigRouteImport.update({
+  id: '/api/wisp/config',
+  path: '/api/wisp/config',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWispPassRoute = ApiWispPassRouteImport.update({
+  id: '/api/wisp/pass',
+  path: '/api/wisp/pass',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWispTurnRoute = ApiWispTurnRouteImport.update({
+  id: '/api/wisp/turn',
+  path: '/api/wisp/turn',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CmsContentSectionRoute = CmsContentSectionRouteImport.update({
   id: '/content/$section',
   path: '/content/$section',
@@ -179,6 +197,9 @@ export interface FileRoutesByFullPath {
   '/resume/edit': typeof ResumeEditRoute
   '/work/$slug': typeof WorkSlugRoute
   '/cms/': typeof CmsIndexRoute
+  '/api/wisp/config': typeof ApiWispConfigRoute
+  '/api/wisp/pass': typeof ApiWispPassRoute
+  '/api/wisp/turn': typeof ApiWispTurnRoute
   '/cms/content/$section': typeof CmsContentSectionRoute
 }
 export interface FileRoutesByTo {
@@ -204,6 +225,9 @@ export interface FileRoutesByTo {
   '/resume/edit': typeof ResumeEditRoute
   '/work/$slug': typeof WorkSlugRoute
   '/cms': typeof CmsIndexRoute
+  '/api/wisp/config': typeof ApiWispConfigRoute
+  '/api/wisp/pass': typeof ApiWispPassRoute
+  '/api/wisp/turn': typeof ApiWispTurnRoute
   '/cms/content/$section': typeof CmsContentSectionRoute
 }
 export interface FileRoutesById {
@@ -231,6 +255,9 @@ export interface FileRoutesById {
   '/resume/edit': typeof ResumeEditRoute
   '/work_/$slug': typeof WorkSlugRoute
   '/cms/': typeof CmsIndexRoute
+  '/api/wisp/config': typeof ApiWispConfigRoute
+  '/api/wisp/pass': typeof ApiWispPassRoute
+  '/api/wisp/turn': typeof ApiWispTurnRoute
   '/cms/content/$section': typeof CmsContentSectionRoute
 }
 export interface FileRouteTypes {
@@ -259,6 +286,9 @@ export interface FileRouteTypes {
     | '/resume/edit'
     | '/work/$slug'
     | '/cms/'
+    | '/api/wisp/config'
+    | '/api/wisp/pass'
+    | '/api/wisp/turn'
     | '/cms/content/$section'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -284,6 +314,9 @@ export interface FileRouteTypes {
     | '/resume/edit'
     | '/work/$slug'
     | '/cms'
+    | '/api/wisp/config'
+    | '/api/wisp/pass'
+    | '/api/wisp/turn'
     | '/cms/content/$section'
   id:
     | '__root__'
@@ -310,6 +343,9 @@ export interface FileRouteTypes {
     | '/resume/edit'
     | '/work_/$slug'
     | '/cms/'
+    | '/api/wisp/config'
+    | '/api/wisp/pass'
+    | '/api/wisp/turn'
     | '/cms/content/$section'
   fileRoutesById: FileRoutesById
 }
@@ -328,6 +364,9 @@ export interface RootRouteChildren {
   DraftMediaAssetIdRoute: typeof DraftMediaAssetIdRoute
   MediaAssetIdRoute: typeof MediaAssetIdRoute
   WorkSlugRoute: typeof WorkSlugRoute
+  ApiWispConfigRoute: typeof ApiWispConfigRoute
+  ApiWispPassRoute: typeof ApiWispPassRoute
+  ApiWispTurnRoute: typeof ApiWispTurnRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -493,6 +532,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/wisp/config': {
+      id: '/api/wisp/config'
+      path: '/api/wisp/config'
+      fullPath: '/api/wisp/config'
+      preLoaderRoute: typeof ApiWispConfigRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/wisp/pass': {
+      id: '/api/wisp/pass'
+      path: '/api/wisp/pass'
+      fullPath: '/api/wisp/pass'
+      preLoaderRoute: typeof ApiWispPassRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/wisp/turn': {
+      id: '/api/wisp/turn'
+      path: '/api/wisp/turn'
+      fullPath: '/api/wisp/turn'
+      preLoaderRoute: typeof ApiWispTurnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cms/content/$section': {
       id: '/cms/content/$section'
       path: '/content/$section'
@@ -563,6 +623,9 @@ const rootRouteChildren: RootRouteChildren = {
   DraftMediaAssetIdRoute: DraftMediaAssetIdRoute,
   MediaAssetIdRoute: MediaAssetIdRoute,
   WorkSlugRoute: WorkSlugRoute,
+  ApiWispConfigRoute: ApiWispConfigRoute,
+  ApiWispPassRoute: ApiWispPassRoute,
+  ApiWispTurnRoute: ApiWispTurnRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

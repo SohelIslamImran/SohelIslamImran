@@ -253,6 +253,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 		<div
 			ref={rootRef}
 			data-slot="stack-trace"
+			data-wisp-target="stack-trace"
 			className={cn("st relative min-w-0", className)}
 			data-open={open ? "" : undefined}
 			data-pinned={pinned ? "" : undefined}

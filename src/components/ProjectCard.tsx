@@ -185,6 +185,7 @@ export function ProjectCard({
 		<SpotlightCard
 			as="article"
 			data-slot="project-card"
+			data-wisp-target={`project:${slug}`}
 			data-variant={variant}
 			data-poster-host=""
 			className={cn(

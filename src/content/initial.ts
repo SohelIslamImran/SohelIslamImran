@@ -1,3 +1,4 @@
+import { DEFAULT_WISP_SETTINGS } from "../lib/wisp/settings";
 import type { PortfolioContent } from "../types/content";
 
 /**
@@ -680,4 +681,5 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 		entries: [],
 	},
 	media: [],
+	wisp: DEFAULT_WISP_SETTINGS,
 };

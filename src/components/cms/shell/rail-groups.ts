@@ -1,11 +1,11 @@
 import { SECTIONS, SECTION_GROUPS, type SectionGroup } from "../sections/registry";
 
-export type FoldableGroup = Exclude<SectionGroup, "links">;
+export type FoldableGroup = Exclude<SectionGroup, "links" | "assistant">;
 
 export const RAIL_GROUPS_STORAGE_KEY = "cms:rail-open-groups";
 
 export function isFoldableGroup(group: SectionGroup): group is FoldableGroup {
-	return group !== "links";
+	return group !== "links" && group !== "assistant";
 }
 
 export function initialOpenGroups(pathname: string): ReadonlySet<FoldableGroup> {

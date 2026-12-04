@@ -20,6 +20,7 @@ import {
 	StoryEditor,
 } from "./object-editors";
 import type { SectionId } from "./registry";
+import { WispEditor } from "./wisp-editor";
 
 export const SECTION_EDITORS: Record<SectionId, ComponentType<EditorProps>> = {
 	site: SiteEditor,
@@ -37,4 +38,5 @@ export const SECTION_EDITORS: Record<SectionId, ComponentType<EditorProps>> = {
 	story: StoryEditor,
 	travel: TravelEditor,
 	links: LinksEditor,
+	wisp: WispEditor,
 };

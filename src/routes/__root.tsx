@@ -11,6 +11,7 @@ import {
 	useRouterState,
 } from "@tanstack/react-router";
 import { LazyMotion, MotionConfig } from "motion/react";
+import { Wisp, wispBootScript } from "../components/wisp/Wisp";
 import { Beacon } from "../components/analytics/Beacon";
 import { railBootScript } from "../components/cms/shell/rail-preference";
 import { accentBootScript, themeColors } from "../components/appearance";
@@ -101,6 +102,9 @@ function RootComponent() {
 		select: (state) => resolveCommittedRouteKey(state.matches, state.location.pathname),
 	});
 	const focusOnClientNavigation = hasHydratedRootRoute;
+	const isResumeEditor = useRouterState({
+		select: (state) => state.matches.some((match) => match.routeId === "/resume/edit"),
+	});
 
 	// The CMS (`/cms/*`, served at the root of the CMS host) brings its own
 	// dashboard shell. It skips the public dock, footer, and command palette.
@@ -149,6 +153,7 @@ function RootComponent() {
 							/>
 						</div>
 						<SiteFooter />
+						{!isResumeEditor && <Wisp />}
 					</CommandPaletteProvider>
 				</RootDocument>
 			</LazyMotion>
@@ -399,7 +404,11 @@ function RootDocument({ children, cms }: Readonly<{ children: ReactNode; cms?: b
 			<head>
 				<HeadContent />
 				<script dangerouslySetInnerHTML={{ __html: accentBootScript }} />
-				{cms ? <script dangerouslySetInnerHTML={{ __html: railBootScript }} /> : null}
+				{cms ? (
+					<script dangerouslySetInnerHTML={{ __html: railBootScript }} />
+				) : (
+					<script dangerouslySetInnerHTML={{ __html: wispBootScript }} />
+				)}
 			</head>
 			<body className="bg-background font-sans text-foreground">
 				{children}

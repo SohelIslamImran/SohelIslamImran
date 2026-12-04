@@ -14,13 +14,13 @@ const runs = smoke ? 1 : Number(process.env.PERF_RUNS ?? 5);
 // This baseline includes complete utility CSS and offline-capable shared controls.
 const target = { js: 150_000, routeJs: 50_000, css: 20_000 };
 const budgets = {
-	"/": { js: 294_000, routeJs: 96_000, css: 43_000 },
-	"/work": { js: 262_000, routeJs: 64_000, css: 37_000 },
-	"/work/kuno": { js: 262_000, routeJs: 65_000, css: 38_000 },
-	"/story": { js: 248_000, routeJs: target.routeJs, css: 36_000 },
-	"/resume": { js: 252_000, routeJs: 55_000, css: 37_000 },
-	"/links": { js: 253_000, routeJs: 55_000, css: 37_000 },
-	"/field-notes": { js: 235_000, routeJs: target.routeJs, css: 36_000 },
+	"/": { js: 298_000, routeJs: 96_000, css: 44_000 },
+	"/work": { js: 266_000, routeJs: 64_000, css: 37_000 },
+	"/work/kuno": { js: 266_000, routeJs: 65_000, css: 39_000 },
+	"/story": { js: 251_000, routeJs: target.routeJs, css: 36_000 },
+	"/resume": { js: 256_000, routeJs: 55_000, css: 38_000 },
+	"/links": { js: 257_000, routeJs: 55_000, css: 38_000 },
+	"/field-notes": { js: 239_000, routeJs: target.routeJs, css: 36_000 },
 };
 const manifest =
 	baseline || smoke

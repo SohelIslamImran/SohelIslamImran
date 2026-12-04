@@ -4,6 +4,8 @@
  * loaders, editor forms, and lightweight client components.
  */
 
+import { DEFAULT_WISP_SETTINGS, type WispSettings } from "../lib/wisp/settings";
+
 export const CONTENT_SCHEMA_VERSION = 3 as const;
 
 export type ContentSchemaVersion = typeof CONTENT_SCHEMA_VERSION;
@@ -235,6 +237,8 @@ export interface PortfolioContent {
 	story: StoryContent;
 	travel: TravelContent;
 	media: MediaAsset[];
+	/** Wisp, the site's companion. Missing in documents saved before it existed (defaults apply). */
+	wisp: WispSettings;
 }
 
 export const EMPTY_PORTFOLIO_CONTENT: PortfolioContent = {
@@ -303,4 +307,5 @@ export const EMPTY_PORTFOLIO_CONTENT: PortfolioContent = {
 		entries: [],
 	},
 	media: [],
+	wisp: DEFAULT_WISP_SETTINGS,
 };

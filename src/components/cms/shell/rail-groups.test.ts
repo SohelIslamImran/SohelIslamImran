@@ -9,6 +9,7 @@ describe("initial rail disclosures", () => {
 		["/content/travel", ["writing"]],
 		["/cms/content/hero/", ["identity"]],
 		["/cms/content/links", []],
+		["/cms/content/wisp", []],
 		["/cms/content/unknown", []],
 	] as const)("%s opens only its foldable group", (pathname, expected) => {
 		expect([...initialOpenGroups(pathname)]).toEqual([...expected]);

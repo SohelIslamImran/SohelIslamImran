@@ -2,6 +2,7 @@ import { INITIAL_PORTFOLIO_CONTENT } from "../content/initial";
 import { and, desc, eq, exists, inArray, like, lt, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { publicWispSettings, type WispSettings } from "../lib/wisp/settings";
 import { CONTENT_SCHEMA_VERSION, type MediaAsset, type PortfolioContent } from "../types/content";
 import {
 	MAX_CONTENT_BYTES,
@@ -284,6 +285,8 @@ export function toPublicPortfolioContent(content: PortfolioContent): PortfolioCo
 		media: content.media
 			.filter((asset) => mediaIds.has(asset.id))
 			.map((asset) => ({ ...asset, key: "" })),
+		// Wisp's guidance, extra knowledge, and spending limits are for the Worker only.
+		wisp: publicWispSettings(content.wisp),
 	};
 }
 
@@ -408,6 +411,41 @@ export async function getPublicContent(env: CmsEnvironment): Promise<PortfolioCo
 
 export async function getPublishedContent(env: CmsEnvironment): Promise<PortfolioContent> {
 	return getPublicContent(env);
+}
+
+export interface WispPublication {
+	/** Changes on every publish; use it to memoise derived data. */
+	revision: number;
+	/** Public portfolio content (what visitors may see). */
+	content: PortfolioContent;
+	/** Wisp's full settings, including the Worker-only parts. */
+	wisp: WispSettings;
+}
+
+let wispPublication: WispPublication | undefined;
+
+/**
+ * Published content for Wisp's Worker routes. Unlike public page reads, it
+ * keeps Wisp's private settings (guidance, knowledge, limits). Parsed once per
+ * published revision per isolate, so a conversation does not re-validate the
+ * whole document on every turn.
+ */
+export async function getWispPublication(env: CmsEnvironment): Promise<WispPublication> {
+	if (!env.DB) {
+		return {
+			revision: 0,
+			content: toPublicPortfolioContent(INITIAL_PORTFOLIO_CONTENT),
+			wisp: INITIAL_PORTFOLIO_CONTENT.wisp,
+		};
+	}
+	const stored = await readPublishedDocument(env.DB);
+	const revision = integerColumn(stored.publishedRevision);
+	if (wispPublication?.revision === revision && revision > 0) return wispPublication;
+	const published = parseContentColumn(stored.publishedJson, stored.publishedRevision);
+	const content =
+		revision <= 1 && published.hero.title.trim() === "" ? INITIAL_PORTFOLIO_CONTENT : published;
+	wispPublication = { revision, content: toPublicPortfolioContent(content), wisp: content.wisp };
+	return wispPublication;
 }
 
 export async function getAdminSnapshot(env: CmsEnvironment): Promise<CmsDocumentSnapshot> {

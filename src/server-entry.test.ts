@@ -19,6 +19,7 @@ describe("CMS host routing", () => {
 		const response = await worker.fetch(new Request("https://cms.sohelislamimran.com/"), env);
 		expect(response.status).toBe(200);
 		expect(await response.text()).toBe("/");
+		expect(response.headers.get("Permissions-Policy")).toContain("microphone=()");
 		expect(response.headers.get("Cache-Control")).toBe("private, no-store");
 		expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow, noarchive");
 	});
@@ -60,10 +61,21 @@ describe("CMS host routing", () => {
 		expect(await response.text()).toContain("Disallow: /");
 	});
 
-	it("leaves public pages alone on the public host", async () => {
+	it("allows visitor-initiated microphone use on public HTML pages", async () => {
+		startFetch.mockResolvedValueOnce(
+			new Response("/work", { headers: { "content-type": "text/html" } }),
+		);
 		const response = await worker.fetch(new Request("https://sohelislamimran.com/work"), env);
 		expect(response.status).toBe(200);
 		expect(await response.text()).toBe("/work");
+		expect(response.headers.get("Permissions-Policy")).toContain("microphone=(self)");
+		// Wisp's invisible bot check (Turnstile) loads a script and an iframe.
+		const csp = response.headers.get("Content-Security-Policy") ?? "";
+		expect(csp).toMatch(/script-src [^;]*https:\/\/challenges\.cloudflare\.com/);
+		expect(csp).toContain("frame-src https://challenges.cloudflare.com");
+		// Wisp's on-device voice compiles ONNX Runtime's WebAssembly (served from this origin).
+		expect(csp).toMatch(/script-src [^;]*'wasm-unsafe-eval'/);
+		expect(csp).toMatch(/connect-src 'self'[^;]*;/);
 	});
 });
 

@@ -1,0 +1,180 @@
+import { NEURON_RATES, WISP_BUDGET } from "./config.server";
+
+/**
+ * Wisp's daily spending, kept in D1 so every Worker instance sees the same
+ * totals. Each turn reads two rows, then writes two rows twice (charge, correction).
+ */
+
+export interface Usage {
+	turns: number;
+	neurons: number;
+	studioChars: number;
+	studioNeurons: number;
+}
+
+export interface Spend {
+	neurons: number;
+	studioChars: number;
+	studioNeurons: number;
+}
+
+export type TurnPlan =
+	| {
+			ok: true;
+			/** Studio-voice characters this turn may use (0 = device voice or captions). */
+			studioChars: number;
+	  }
+	| { ok: false; code: "budget" | "visitor_limit" };
+
+const EMPTY: Usage = { turns: 0, neurons: 0, studioChars: 0, studioNeurons: 0 };
+const SITE = "all";
+
+export function utcDay(now: number): string {
+	return new Date(now).toISOString().slice(0, 10);
+}
+
+export async function readUsage(
+	db: D1Database,
+	day: string,
+	visitor: string,
+): Promise<{ site: Usage; visitor: Usage }> {
+	const { results } = await db
+		.prepare(
+			`SELECT scope, turns, neurons, studio_chars, studio_neurons
+			 FROM wisp_usage WHERE day = ?1 AND scope IN (?2, ?3)`,
+		)
+		.bind(day, SITE, visitor)
+		.all<{
+			scope: string;
+			turns: number;
+			neurons: number;
+			studio_chars: number;
+			studio_neurons: number;
+		}>();
+	const toUsage = (scope: string): Usage => {
+		const row = results.find((r) => r.scope === scope);
+		return row
+			? {
+					turns: row.turns,
+					neurons: row.neurons,
+					studioChars: row.studio_chars,
+					studioNeurons: row.studio_neurons,
+				}
+			: EMPTY;
+	};
+	return { site: toUsage(SITE), visitor: toUsage(visitor) };
+}
+
+/** Whether today's site-wide allowance is spent (Wisp's budget, or marked spent after a 4006). */
+export async function siteResting(
+	db: D1Database,
+	day: string,
+	budget: typeof WISP_BUDGET = WISP_BUDGET,
+): Promise<boolean> {
+	const { site } = await readUsage(db, day, SITE);
+	return site.neurons + budget.turnReserve > budget.dailyNeurons;
+}
+
+/** Decides whether a turn may run and how much studio voice it may use. */
+export function planTurn(
+	site: Usage,
+	visitor: Usage,
+	wantsVoice: boolean,
+	budget: typeof WISP_BUDGET = WISP_BUDGET,
+): TurnPlan {
+	// The visitor's share comes first: it still holds once the day is spent and the backup brains answer.
+	if (
+		visitor.turns >= budget.visitorTurns ||
+		visitor.neurons + budget.turnReserve > budget.visitorNeurons
+	) {
+		return { ok: false, code: "visitor_limit" };
+	}
+	if (site.neurons + budget.turnReserve > budget.dailyNeurons) return { ok: false, code: "budget" };
+	if (!wantsVoice) return { ok: true, studioChars: 0 };
+	const bySite = (budget.studioNeurons - site.studioNeurons) / NEURON_RATES.speechPerChar;
+	const byDaily =
+		(budget.dailyNeurons - site.neurons - budget.turnReserve) / NEURON_RATES.speechPerChar;
+	const byVisitorNeurons =
+		(budget.visitorNeurons - visitor.neurons - budget.turnReserve) / NEURON_RATES.speechPerChar;
+	const byVisitor = budget.visitorStudioChars - visitor.studioChars;
+	const studioChars = Math.floor(
+		Math.max(0, Math.min(bySite, byDaily, byVisitorNeurons, byVisitor)),
+	);
+	return { ok: true, studioChars };
+}
+
+/** Pessimistic token estimate from characters (English averages ~4 chars per token). */
+export function estimateTokens(chars: number): number {
+	return Math.ceil(chars / 3.2);
+}
+
+export function chatNeurons(inputTokens: number, outputTokens: number): number {
+	return (
+		inputTokens * NEURON_RATES.chatInputPerToken + outputTokens * NEURON_RATES.chatOutputPerToken
+	);
+}
+
+export function listenNeurons(seconds: number): number {
+	return seconds * NEURON_RATES.listenPerSecond;
+}
+
+export function speechNeurons(chars: number): number {
+	return chars * NEURON_RATES.speechPerChar;
+}
+
+/**
+ * Adds spend to the site's and the visitor's totals for the day. A turn is
+ * charged up front (`countTurn`), so parallel or abandoned turns still count,
+ * then corrected once it knows what it actually used.
+ */
+export async function recordUsage(
+	db: D1Database,
+	day: string,
+	visitor: string,
+	spend: Spend,
+	countTurn: boolean,
+): Promise<void> {
+	const turns = countTurn ? 1 : 0;
+	const upsert = db.prepare(
+		`INSERT INTO wisp_usage (day, scope, turns, neurons, studio_chars, studio_neurons)
+		 VALUES (?1, ?2, ?3, MAX(?4, 0), ?5, ?6)
+		 ON CONFLICT (day, scope) DO UPDATE SET
+		   turns = turns + excluded.turns,
+		   neurons = MAX(neurons + ?4, 0),
+		   studio_chars = studio_chars + excluded.studio_chars,
+		   studio_neurons = studio_neurons + excluded.studio_neurons`,
+	);
+	const values = [
+		turns,
+		Math.round(spend.neurons * 100) / 100,
+		spend.studioChars,
+		Math.round(spend.studioNeurons * 100) / 100,
+	];
+	await db.batch([upsert.bind(day, SITE, ...values), upsert.bind(day, visitor, ...values)]);
+}
+
+/**
+ * Workers AI said the account's daily allocation is gone (something else may
+ * share the account). Mark the day spent so later turns skip the AI entirely.
+ */
+export async function markExhausted(
+	db: D1Database,
+	day: string,
+	budget: typeof WISP_BUDGET = WISP_BUDGET,
+): Promise<void> {
+	await db
+		.prepare(
+			`INSERT INTO wisp_usage (day, scope, neurons) VALUES (?1, ?2, ?3)
+			 ON CONFLICT (day, scope) DO UPDATE SET neurons = MAX(neurons, excluded.neurons)`,
+		)
+		.bind(day, SITE, budget.dailyNeurons)
+		.run();
+}
+
+/** Keeps only today and yesterday. Run from the daily cron. */
+export async function pruneUsage(db: D1Database, now: number): Promise<void> {
+	await db
+		.prepare("DELETE FROM wisp_usage WHERE day < ?1")
+		.bind(utcDay(now - 86_400_000))
+		.run();
+}

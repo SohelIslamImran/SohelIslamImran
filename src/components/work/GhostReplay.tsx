@@ -123,7 +123,7 @@ export function GhostReplay() {
 						: "Ready";
 
 	return (
-		<div data-slot="ghost-replay" className="grid min-w-0 gap-4">
+		<div id="ghosttime-replay" data-slot="ghost-replay" className="grid min-w-0 gap-4">
 			<div
 				ref={rootRef}
 				className="min-w-0 overflow-hidden rounded-tile border border-line bg-surface-solid shadow-surface"

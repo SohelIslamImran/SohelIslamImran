@@ -26,6 +26,8 @@ deployed on Cloudflare Workers.
   changing routes, loading, offline behavior, asset budgets, or React Doctor.
 - [Lighthouse guide](docs/DEVELOPMENT.md#lighthouse) for running mobile and
   desktop audits against a local production build.
+- [Wisp](docs/AGENT-GUIDE.md#wisp) before changing the site companion
+  (`src/*/wisp/`, its CMS section, or `/api/wisp/*`).
 - [CI reliability](docs/AGENT-GUIDE.md#ci-reliability) before changing tests or
   workflows. See [Development](docs/DEVELOPMENT.md) for commands and architecture.
 

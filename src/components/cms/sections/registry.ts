@@ -5,13 +5,14 @@
  */
 import type { PortfolioContent } from "../../../types/content";
 
-export type SectionGroup = "identity" | "work" | "writing" | "links";
+export type SectionGroup = "identity" | "work" | "writing" | "links" | "assistant";
 
 export const SECTION_GROUPS: readonly { id: SectionGroup; label: string }[] = [
 	{ id: "identity", label: "Identity" },
 	{ id: "work", label: "Work" },
 	{ id: "writing", label: "Writing and story" },
 	{ id: "links", label: "Links" },
+	{ id: "assistant", label: "Assistant" },
 ];
 
 export interface SectionMeta {
@@ -156,6 +157,14 @@ export const SECTIONS = [
 		summary: "The /links page and the social links on the résumé.",
 		collection: true,
 		livePath: "/links",
+	},
+	{
+		id: "wisp",
+		label: "Wisp",
+		group: "assistant",
+		paths: ["wisp"],
+		summary: "The companion's personality, knowledge, voice, look, sounds, and daily limits.",
+		livePath: "/",
 	},
 ] as const satisfies readonly SectionMeta[];
 

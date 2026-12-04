@@ -1,0 +1,698 @@
+import type * as Offers from "../../lib/wisp/offers";
+import {
+	INTRO_LINES,
+	LOOK_INTRO_LINES,
+	MOMENTS,
+	RETURNING_INTRO_LINES,
+	TYPING_INTRO_LINES,
+} from "../../lib/wisp/persona";
+import type { WispAction, WispContext } from "../../lib/wisp/protocol";
+import type { WispClientSettings } from "../../lib/wisp/settings";
+import type { Point } from "../../lib/wisp/spatial";
+import type { DirectorHooks, WispDirector } from "./director";
+import type * as Haptics from "./haptics";
+import type { Haptic } from "./haptics";
+import { WispLife, type LifeElements } from "./life";
+import { WispSession, type WispPhase } from "./session";
+import type * as Tricks from "./tricks";
+
+/**
+ * Everything the companion does that isn't rendering: it owns the session,
+ * the director, and the life engine, and wires them to the page (keys,
+ * clicks, visibility, the intro, offers, thoughts). React creates one per
+ * companion, feeds it settings and the current path, and reads its state.
+ */
+
+const OFFER_GAP_S = 45;
+/** Offer lines load lazily, a little before Wisp's first calm moment (at 9 s) can ask for one. */
+const OFFERS_LOAD_MS = 6000;
+/** Page tricks load a little after Wisp settles in. */
+const TRICKS_LOAD_MS = 5000;
+const IDLE_CLOSE_MS = 22_000;
+/** Look-to-talk: how long the pointer rests on Wisp, and the pause before trying again. */
+/** The director chunk: before the hello's sparkles (the intro waits about 2 s). */
+const DIRECTOR_LOAD_MS = 800;
+const LOOK_DWELL_MS = 1000;
+const LOOK_RETRY_MS = 15_000;
+
+const TARGET_NAME = /^[a-z0-9:-]{1,80}$/i;
+
+export interface Thought {
+	line: string;
+	/** Asked out loud on the visitor's behalf when they tap it; otherwise a tap starts listening. */
+	question?: string;
+	intro?: boolean;
+}
+
+export interface CompanionElements extends LifeElements {
+	/** The caption bubble, while a conversation is open. */
+	bubble: () => HTMLElement | null;
+}
+
+export function readStored(key: string, store: "local" | "session" = "local"): string | null {
+	try {
+		return (store === "local" ? localStorage : sessionStorage).getItem(key);
+	} catch {
+		return null;
+	}
+}
+
+export function writeStored(
+	key: string,
+	value: string | null,
+	store: "local" | "session" = "local",
+) {
+	try {
+		const target = store === "local" ? localStorage : sessionStorage;
+		if (value === null) target.removeItem(key);
+		else target.setItem(key, value);
+	} catch {
+		// Preferences are conveniences; private modes may refuse storage.
+	}
+}
+
+const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]!;
+
+/** What Wisp can point at on this page, so the model only offers real things. */
+function pageTargets(): string[] {
+	const names = new Set<string>();
+	for (const element of document.querySelectorAll<HTMLElement>("[data-wisp-target]")) {
+		const name = element.dataset.wispTarget;
+		if (name && TARGET_NAME.test(name)) names.add(name);
+	}
+	for (const element of document.querySelectorAll<HTMLElement>("main section[id]")) {
+		if (TARGET_NAME.test(element.id)) names.add(element.id);
+	}
+	return [...names].slice(0, 40);
+}
+
+/**
+ * The director (page actions, spotlight, sparkles, confetti) is its own chunk,
+ * fetched a moment after Wisp appears or at its first job. Calls made before
+ * it arrives wait for it; a cancel drops them.
+ */
+class LazyDirector {
+	#hooks: DirectorHooks;
+	#real: WispDirector | undefined;
+	#load: Promise<WispDirector | null> | undefined;
+	#generation = 0;
+
+	constructor(hooks: DirectorHooks) {
+		this.#hooks = hooks;
+	}
+
+	load(): Promise<WispDirector | null> {
+		this.#load ??= import("./director").then(
+			({ WispDirector }) => (this.#real = new WispDirector(this.#hooks)),
+			() => {
+				this.#load = undefined;
+				return null;
+			},
+		);
+		return this.#load;
+	}
+
+	#with(job: (director: WispDirector) => void) {
+		if (this.#real) return job(this.#real);
+		const generation = this.#generation;
+		void this.load().then((director) => {
+			if (director && generation === this.#generation) job(director);
+		});
+	}
+
+	run(actions: readonly WispAction[]) {
+		if (actions.length) this.#with((director) => director.run(actions));
+	}
+
+	sparkle() {
+		this.#with((director) => director.sparkle());
+	}
+
+	cancel() {
+		this.#generation++;
+		this.#real?.cancel();
+	}
+
+	dispose() {
+		this.#generation++;
+		this.#real?.dispose();
+	}
+}
+
+export class WispController {
+	readonly session: WispSession;
+	readonly director: LazyDirector;
+	#settings: WispClientSettings;
+	#path: string;
+	#navigate: (href: string) => Promise<void> = async () => {};
+	#onHide: () => void = () => {};
+	#el: CompanionElements | undefined;
+	#life: WispLife | null = null;
+	#offers = { shown: 0, lastAt: -Infinity };
+	#offerLines: typeof Offers | null = null;
+	#hideAfterReply = false;
+	#wasBusy = false;
+	#idleKey = "";
+	#idleTimer = 0;
+	#pageTimer = 0;
+	#thought: Thought | null = null;
+	#thoughtListeners = new Set<() => void>();
+	#thoughtTimer = 0;
+	#thoughtScrolls = 0;
+	#tricks: typeof Tricks | null = null;
+	#introTimer = 0;
+	/** The haptics chunk: undefined until asked for, false while loading (or if it failed). */
+	#haptics?: typeof Haptics | false;
+	#stopTricks: (() => void) | undefined;
+	#micGranted = false;
+	#phase: WispPhase = "closed";
+	#lookTimer = 0;
+	#lookTried = -Infinity;
+	#tapHinted = false;
+
+	/** The ember was showing: Wisp wakes where it was instead of rising from the edge. */
+	#awaken: boolean;
+
+	constructor(settings: WispClientSettings, path: string, awaken = false) {
+		this.#settings = settings;
+		this.#path = path;
+		this.#awaken = awaken;
+		this.director = new LazyDirector({
+			life: () => this.#life,
+			origin: () => this.#el?.button ?? null,
+			path: () => this.#path,
+			navigate: (href) => this.#navigate(href),
+			onHide: () => {
+				this.#hideAfterReply = true;
+			},
+			effects: () => this.#settings.motion.celebrations,
+		});
+		this.session = new WispSession({
+			context: () => this.#context(),
+			onActions: (actions) => this.director.run(actions),
+			onHeard: () => this.director.cancel(),
+		});
+	}
+
+	// ── Inputs from React ──────────────────────────────────────────────────
+
+	configure(settings: WispClientSettings) {
+		this.#settings = settings;
+		this.session.configure(settings);
+	}
+
+	setNavigate(navigate: (href: string) => Promise<void>) {
+		this.#navigate = navigate;
+	}
+
+	setOnHide(onHide: () => void) {
+		this.#onHide = onHide;
+	}
+
+	/** A new page: drop stale thoughts, then rescan sections and tell Wisp where the visitor is. */
+	setPath(path: string) {
+		this.#path = path;
+		if (this.#thought && !this.#thought.intro) this.#setThought(null);
+		window.clearTimeout(this.#pageTimer);
+		this.#pageTimer = window.setTimeout(() => {
+			this.#life?.observeSections();
+			this.session.updateContext();
+		}, 350);
+	}
+
+	/** Where captions anchor: the conversation bubble, a thought, or nothing. */
+	anchor(element: HTMLElement | null) {
+		this.#life?.refreshStage();
+		this.#life?.setBubble(element);
+	}
+
+	// ── Thoughts (a tiny external store) ───────────────────────────────────
+
+	subscribeThought = (listener: () => void) => {
+		this.#thoughtListeners.add(listener);
+		return () => this.#thoughtListeners.delete(listener);
+	};
+
+	getThought = () => this.#thought;
+
+	dismissThought() {
+		this.#setThought(null);
+	}
+
+	/** Thoughts fade on their own, and whenever the visitor scrolls on. */
+	#setThought(thought: Thought | null) {
+		this.#thought = thought;
+		window.clearTimeout(this.#thoughtTimer);
+		this.#thoughtScrolls = 0;
+		if (thought) {
+			this.#thoughtTimer = window.setTimeout(
+				() => this.#setThought(null),
+				thought.intro ? 11_000 : 9000,
+			);
+		}
+		for (const listener of this.#thoughtListeners) listener();
+	}
+
+	#onScroll = () => {
+		if (this.#thought && ++this.#thoughtScrolls > 8) this.#setThought(null);
+	};
+
+	// ── Lifecycle ──────────────────────────────────────────────────────────
+
+	/** Bring Wisp to life in the rendered elements. Returns the cleanup. */
+	attach(elements: CompanionElements): () => void {
+		this.#el = elements;
+		const life = new WispLife(
+			elements,
+			{
+				phase: () => this.session.getSnapshot().phase,
+				mood: () => this.session.getSnapshot().mood,
+				outputLevel: () => this.session.outputLevel,
+				inputLevel: () => this.session.inputLevel,
+				onReact: (reaction) => {
+					this.session.react(reaction);
+					this.#buzz(reaction);
+				},
+				onFace: (face) => this.session.express(face),
+				onLongPress: () => this.hide(),
+				onOfferMoment: (section) => this.#offer(section),
+				onCarry: (point) => this.#onCarry(point),
+				onDrop: (point) => this.#onDrop(point),
+			},
+			this.#settings,
+			this.#awaken,
+		);
+		this.#life = life;
+		elements.root.dataset.ready = "true";
+		// Development aid (stripped from production): the session, for sound and phase checks.
+		if (import.meta.env.DEV) {
+			(window as unknown as { __wispSession?: WispSession }).__wispSession = this.session;
+		}
+
+		const unsubscribe = this.session.subscribe(this.#onSnapshot);
+		window.addEventListener("scroll", this.#onScroll, { passive: true });
+		window.addEventListener("keydown", this.#onKey);
+		document.addEventListener("pointerdown", this.#onPointer);
+		document.addEventListener("visibilitychange", this.#onVisibility);
+		const stopPermission = this.#watchMicrophone();
+		this.#scheduleIntro();
+		const offersTimer = window.setTimeout(() => this.#loadOffers(), OFFERS_LOAD_MS);
+		const tricksTimer = window.setTimeout(() => this.#loadTricks(), TRICKS_LOAD_MS);
+		const directorTimer = window.setTimeout(() => void this.director.load(), DIRECTOR_LOAD_MS);
+		if (matchMedia("(pointer: coarse)").matches) this.#loadHaptics();
+		const button = elements.button;
+		button.addEventListener("pointerenter", this.#onLookStart);
+		button.addEventListener("pointerleave", this.#onLookEnd);
+		button.addEventListener("pointerdown", this.#onPress);
+
+		return () => {
+			unsubscribe();
+			window.removeEventListener("scroll", this.#onScroll);
+			window.removeEventListener("keydown", this.#onKey);
+			document.removeEventListener("pointerdown", this.#onPointer);
+			document.removeEventListener("visibilitychange", this.#onVisibility);
+			stopPermission();
+			window.clearTimeout(this.#introTimer);
+			window.clearTimeout(offersTimer);
+			window.clearTimeout(tricksTimer);
+			window.clearTimeout(directorTimer);
+			button.removeEventListener("pointerenter", this.#onLookStart);
+			button.removeEventListener("pointerleave", this.#onLookEnd);
+			button.removeEventListener("pointerdown", this.#onPress);
+			this.#onLookEnd();
+			this.#stopTricks?.();
+			this.#stopTricks = undefined;
+			window.clearTimeout(this.#idleTimer);
+			window.clearTimeout(this.#pageTimer);
+			window.clearTimeout(this.#thoughtTimer);
+			life.dispose();
+			this.#life = null;
+		};
+	}
+
+	dispose() {
+		this.session.dispose();
+		this.director.dispose();
+		if (this.#haptics) this.#haptics.disposeHaptics();
+	}
+
+	// ── Visitor actions ────────────────────────────────────────────────────
+
+	/** A tap on Wisp: talk, interrupt, or rest the microphone, depending on the moment. */
+	tap() {
+		if (this.#life?.consumeClickSuppression()) return;
+		this.#onLookEnd();
+		this.#buzz("tap", true);
+		this.#setThought(null);
+		const phase = this.session.getSnapshot().phase;
+		if (phase === "speaking" || phase === "thinking") {
+			this.session.interrupt();
+			this.director.cancel();
+			return;
+		}
+		if (phase === "listening" || phase === "hearing") {
+			this.session.stopListening();
+			return;
+		}
+		if (phase === "waking") return;
+		if (phase === "idle" && !this.session.getSnapshot().canUseMic) {
+			this.#input()?.focus();
+			return;
+		}
+		writeStored("wisp:met", "1");
+		this.#life?.react("happy", 1.2);
+		void this.session.talk().then(() => {
+			// On a day without AI the tap opens (or returns to) the text box. On touch screens it
+			// stays a tap away, so the keyboard doesn't jump up over the page unasked.
+			if (this.session.getSnapshot().typing && !window.matchMedia?.("(pointer: coarse)").matches) {
+				this.#input()?.focus({ preventScroll: true });
+			}
+		});
+	}
+
+	/** Typing on a focused Wisp opens the text box; the companion keeps the draft. */
+	startTyping() {
+		this.#setThought(null);
+		this.session.showTyping();
+		this.#input()?.focus({ preventScroll: true });
+	}
+
+	accept(thought: Thought) {
+		const hadSound = this.session.getSnapshot().voiceOn;
+		this.#setThought(null);
+		writeStored("wisp:met", "1");
+		this.#life?.react("happy", 1);
+		if (thought.question) void this.session.ask(thought.question, { voice: true });
+		else void this.session.talk();
+		// The thought bubble pops (the first tap gets Wisp's hello instead).
+		if (hadSound) this.session.chirp("pop");
+	}
+
+	ask(text: string) {
+		this.director.cancel();
+		void this.session.ask(text);
+	}
+
+	prepare() {
+		this.session.prepare();
+	}
+
+	hide() {
+		this.session.close();
+		this.director.cancel();
+		this.#onHide();
+	}
+
+	// ── Wiring ─────────────────────────────────────────────────────────────
+
+	#context(): WispContext {
+		const section = this.#life?.section;
+		return {
+			path: this.#path.slice(0, 200) || "/",
+			...(section && /^[a-z0-9-]{1,80}$/i.test(section) && { section }),
+			title: document.title.slice(0, 160),
+			targets: pageTargets(),
+		};
+	}
+
+	#input() {
+		return this.#el?.bubble()?.querySelector<HTMLInputElement>("input") ?? null;
+	}
+
+	#onSnapshot = () => {
+		const { phase, typing, captionId } = this.session.getSnapshot();
+		if (phase !== this.#phase) {
+			// The ears opened: remember the opt-in (it unlocks look-to-talk on later visits).
+			if (phase === "listening" && this.#phase !== "hearing") {
+				writeStored("wisp:voice", "1");
+				this.#buzz("listen");
+			}
+			this.#phase = phase;
+		}
+		// "Bye!" hides Wisp once it has finished saying goodbye.
+		const busy = phase === "thinking" || phase === "speaking";
+		if (this.#wasBusy && !busy && this.#hideAfterReply) {
+			this.#hideAfterReply = false;
+			this.hide();
+		}
+		this.#wasBusy = busy;
+		// A quiet conversation closes by itself and Wisp goes back to wandering.
+		const idleKey = phase === "idle" && !typing ? `idle:${captionId}` : "";
+		if (idleKey !== this.#idleKey) {
+			this.#idleKey = idleKey;
+			window.clearTimeout(this.#idleTimer);
+			if (idleKey) this.#idleTimer = window.setTimeout(() => this.session.close(), IDLE_CLOSE_MS);
+		}
+	};
+
+	/** Escape: first stop Wisp talking, then close the conversation. */
+	#onKey = (event: KeyboardEvent) => {
+		if (event.key !== "Escape" || event.defaultPrevented) return;
+		if (this.session.getSnapshot().phase === "closed") return;
+		if (this.session.interrupt()) {
+			this.director.cancel();
+			return;
+		}
+		const active = document.activeElement;
+		const hadFocus = this.#el?.root.contains(active) || this.#el?.bubble()?.contains(active);
+		this.session.close();
+		this.director.cancel();
+		if (hadFocus) this.#el?.button.focus();
+	};
+
+	/** Clicking elsewhere closes a resting conversation (not while Wisp is listening or talking). */
+	#onPress = (event: PointerEvent) => {
+		this.#onLookEnd();
+		if (event.pointerType !== "mouse") this.#loadHaptics();
+	};
+
+	#onPointer = (event: PointerEvent) => {
+		if (event.pointerType !== "mouse") this.#loadHaptics();
+		const snapshot = this.session.getSnapshot();
+		if (snapshot.phase !== "idle") return;
+		const target = event.target as Node | null;
+		const bubble = this.#el?.bubble();
+		if (!target || this.#el?.root.contains(target) || bubble?.contains(target)) return;
+		if (snapshot.typing && this.#input()?.value) return;
+		this.session.close();
+	};
+
+	/** Hidden tab: stop sound and microphone immediately. */
+	#onVisibility = () => {
+		if (!document.hidden) return;
+		this.session.pause();
+		this.director.cancel();
+	};
+
+	/** Keep the microphone state honest: denied means typing from the start. */
+	#watchMicrophone(): () => void {
+		let status: PermissionStatus | undefined;
+		let stopped = false;
+		void navigator.permissions
+			?.query({ name: "microphone" as PermissionName })
+			.then((result) => {
+				if (stopped) return;
+				status = result;
+				const read = () => {
+					this.#micGranted = result.state === "granted";
+					this.session.setMicPermission(result.state);
+				};
+				read();
+				result.onchange = read;
+			})
+			.catch(() => {});
+		return () => {
+			stopped = true;
+			if (status) status.onchange = null;
+		};
+	}
+
+	/**
+	 * First visit: after a moment, Wisp does a flip to catch the eye and, as it
+	 * lands, says hello silently so people know it's there.
+	 */
+	#scheduleIntro() {
+		const { intro, introDelay, introLines } = this.#settings.proactive;
+		if (!intro || readStored("wisp:intro", "session") === "1") return;
+		const returning = readStored("wisp:met") === "1";
+		if (returning && Math.random() < 0.5) return;
+		this.#introTimer = window.setTimeout(() => {
+			if (this.session.getSnapshot().phase !== "closed") return;
+			writeStored("wisp:intro", "1", "session");
+			writeStored("wisp:met", "1");
+			this.#offers.lastAt = performance.now() / 1000;
+			// No talking today (no ears can listen, or no microphone): don't invite speech.
+			const typingOnly = !this.session.canListen();
+			const lines = introLines.length
+				? introLines
+				: returning
+					? this.#canLook()
+						? LOOK_INTRO_LINES
+						: RETURNING_INTRO_LINES
+					: typingOnly
+						? TYPING_INTRO_LINES
+						: INTRO_LINES;
+			const line = pick(lines);
+			const hello = () => {
+				if (this.session.getSnapshot().phase !== "closed") return;
+				this.#setThought({ line, intro: true });
+				this.director.sparkle();
+			};
+			// Wait for Wisp to reach its perch (its first flight can take up to 3 s),
+			// so the flip starts from a standstill: it arrives, then flips.
+			const flip = (tries: number) => {
+				if (this.session.getSnapshot().phase !== "closed") return;
+				const life = this.#life;
+				if (!life) return;
+				const landsIn = life.debut(tries === 0);
+				if (landsIn === null) this.#introTimer = window.setTimeout(() => flip(tries - 1), 150);
+				else this.#introTimer = window.setTimeout(hello, landsIn);
+			};
+			flip(25);
+		}, introDelay * 1000);
+	}
+
+	/**
+	 * Haptics are their own chunk, fetched on touch devices only: as Wisp
+	 * appears on a phone, or at the first touch on a laptop's touch screen.
+	 */
+	#loadHaptics() {
+		if (!this.#settings.motion.haptics || this.#haptics !== undefined) return;
+		this.#haptics = false;
+		import("./haptics").then(
+			(haptics) => (this.#haptics = haptics),
+			() => {},
+		);
+	}
+
+	#buzz(kind: Haptic, inTap = false) {
+		if (this.#haptics && this.#life?.touch) this.#haptics.buzz(kind, inTap);
+	}
+
+	#owns(node: Node): boolean {
+		const element = node instanceof Element ? node : node.parentElement;
+		return (
+			!!this.#el?.root.contains(node) ||
+			!!this.#el?.bubble()?.contains(node) ||
+			!!element?.closest(".wisp-thought")
+		);
+	}
+
+	// ── Look-to-talk ───────────────────────────────────────────────────────
+
+	/**
+	 * Whether resting on Wisp may open its ears: the CMS allows it, the browser
+	 * already granted the microphone, and this visitor opted in with a tap on an
+	 * earlier visit (the ears opened then). Keyboard focus never counts: a screen
+	 * reader resting on Wisp to read its label must not open a microphone.
+	 */
+	#canLook(): boolean {
+		return (
+			this.#settings.features.lookToTalk &&
+			this.#micGranted &&
+			this.session.canListenByLook() &&
+			readStored("wisp:voice") === "1"
+		);
+	}
+
+	#onLookStart = (event: PointerEvent) => {
+		if (event.pointerType !== "mouse" || this.session.getSnapshot().phase !== "closed") return;
+		if (!this.#canLook() || performance.now() - this.#lookTried < LOOK_RETRY_MS) return;
+		window.clearTimeout(this.#lookTimer);
+		this.#life?.anticipate(true);
+		this.#lookTimer = window.setTimeout(() => {
+			this.#life?.anticipate(false);
+			this.#lookTried = performance.now();
+			this.#setThought(null);
+			void this.session.listenByLook().then((listening) => {
+				if (listening || this.#tapHinted || this.session.getSnapshot().phase !== "closed") return;
+				// The browser wants a tap before sound: say so, once.
+				this.#tapHinted = true;
+				this.#setThought({ line: MOMENTS.tapToTalk });
+			});
+		}, LOOK_DWELL_MS);
+	};
+
+	#onLookEnd = () => {
+		window.clearTimeout(this.#lookTimer);
+		this.#life?.anticipate(false);
+	};
+
+	// ── Tricks ─────────────────────────────────────────────────────────────
+
+	#loadTricks() {
+		if (!this.#settings.proactive.tricks || this.#tricks) return;
+		import("./tricks").then(
+			(tricks) => {
+				if (!this.#life || this.#tricks) return;
+				this.#tricks = tricks;
+				this.#stopTricks = tricks.startTricks({
+					life: () => this.#life,
+					closed: () => this.session.getSnapshot().phase === "closed",
+					owns: (node) => this.#owns(node),
+					think: (thought) => this.#setThought(thought),
+					celebrate: () => this.director.run([{ kind: "celebrate" }]),
+					sparkle: () => this.director.sparkle(),
+				});
+			},
+			// Offline or a new deploy: no tricks this visit.
+			() => {},
+		);
+	}
+
+	/** Carried over the page: outline what a drop would ask about. */
+	#onCarry(point: Point | null) {
+		const tricks = this.#tricks;
+		if (!tricks) return;
+		tricks.markDrop(
+			point ? (tricks.dropTarget(point, (node) => this.#owns(node))?.element ?? null) : null,
+		);
+	}
+
+	/** Set down on something: ask about it (the drop is a touch on Wisp, so it may answer aloud). */
+	#onDrop(point: Point): boolean {
+		const tricks = this.#tricks;
+		if (!tricks) return false;
+		tricks.markDrop(null);
+		const target = tricks.dropTarget(point, (node) => this.#owns(node));
+		if (!target) return false;
+		this.#setThought(null);
+		writeStored("wisp:met", "1");
+		this.director.cancel();
+		void this.session.ask(target.question, { voice: true });
+		return true;
+	}
+
+	#loadOffers() {
+		const { offers: offersOn, maxOffers } = this.#settings.proactive;
+		if (!offersOn || maxOffers < 1 || this.#offerLines) return;
+		import("../../lib/wisp/offers").then(
+			(lines) => {
+				this.#offerLines = lines;
+			},
+			// Offline or a new deploy: Wisp simply makes no offers this visit.
+			() => {},
+		);
+	}
+
+	/** A calm moment over a section: maybe a silent one-line offer. */
+	#offer(section: string | undefined): boolean {
+		const lines = this.#offerLines;
+		if (!lines || this.session.getSnapshot().phase !== "closed") return false;
+		const { offers: offersOn, maxOffers } = this.#settings.proactive;
+		const now = performance.now() / 1000;
+		if (!offersOn || this.#offers.shown >= maxOffers || now - this.#offers.lastAt < OFFER_GAP_S) {
+			return false;
+		}
+		const key = lines.offerKeyFor(this.#path, section);
+		const seen = new Set((readStored("wisp:offers", "session") ?? "").split("|").filter(Boolean));
+		const memo = key === "project" ? `project:${this.#path}` : key;
+		if (seen.has(memo)) return false;
+		seen.add(memo);
+		writeStored("wisp:offers", [...seen].join("|"), "session");
+		this.#offers = { shown: this.#offers.shown + 1, lastAt: now };
+		const offer = pick(lines.offersFor(key));
+		this.#setThought({ line: offer.line, question: offer.question });
+		return true;
+	}
+}

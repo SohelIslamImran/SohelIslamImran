@@ -48,10 +48,19 @@ export default defineConfig({
 		react(),
 		reactCompiler(),
 		renderer === "redact" && redact({ environments: ["client"] }),
-		cloudflare({ viteEnvironment: { name: "ssr" } }),
+		cloudflare({
+			viteEnvironment: { name: "ssr" },
+			// Workers AI (Wisp) only runs remotely and needs a Cloudflare login. CI has none, so its
+			// previews run fully local; Wisp then answers from its notes.
+			remoteBindings: !process.env.CI,
+		}),
 		tailwindcss(),
 	],
 	resolve: {
 		tsconfigPaths: true,
 	},
+	// Pocket TTS starts its own module worker (`new URL("./worker.js", import.meta.url)`);
+	// pre-bundling would move the module and break that URL in development.
+	optimizeDeps: { exclude: ["pocket-tts-js"] },
+	worker: { format: "es" },
 });
