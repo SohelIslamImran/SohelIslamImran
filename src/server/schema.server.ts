@@ -41,5 +41,3 @@ export const mediaAssets = sqliteTable("media_assets", {
 	updatedAt: text("updated_at").notNull(),
 	createdBy: text("created_by").notNull(),
 });
-
-export type PortfolioDocumentRow = typeof portfolioDocuments.$inferSelect;

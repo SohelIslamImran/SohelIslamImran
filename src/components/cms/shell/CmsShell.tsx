@@ -772,31 +772,6 @@ function NavigationProgress() {
 	);
 }
 
-/** Save state in words, never color alone. */
-export function useStatusLine(): { label: string; tone: "ok" | "busy" | "warn" | "error" } {
-	return useDraftSelector((state) => {
-		if (state.authExpired) return SIGNED_OUT;
-		if (state.status === "conflict") return CONFLICT;
-		if (state.status === "error") return ERROR;
-		if (state.status === "saving") return SAVING;
-		if (state.status === "publishing") return PUBLISHING;
-		if (state.issues.all.length) return INVALID;
-		if (state.dirty) return UNSAVED;
-		if (state.ahead) return AHEAD;
-		return LIVE;
-	});
-}
-
-const SIGNED_OUT = { label: "Signed out", tone: "error" } as const;
-const CONFLICT = { label: "Conflict: changed elsewhere", tone: "error" } as const;
-const ERROR = { label: "Not saved", tone: "error" } as const;
-const SAVING = { label: "Saving…", tone: "busy" } as const;
-const PUBLISHING = { label: "Publishing…", tone: "busy" } as const;
-const INVALID = { label: "Unsaved · fix errors", tone: "warn" } as const;
-const UNSAVED = { label: "Unsaved changes", tone: "busy" } as const;
-const AHEAD = { label: "Draft ahead of live", tone: "warn" } as const;
-const LIVE = { label: "Live is up to date", tone: "ok" } as const;
-
 type SessionNotice = { kind: "expired" } | { kind: "publish" } | { kind: "save"; message: string };
 
 /**

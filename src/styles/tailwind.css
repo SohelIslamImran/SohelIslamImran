@@ -174,7 +174,6 @@
 	--animate-rise-in: rise-in 600ms var(--theme-ease) both;
 	--animate-trace-y: trace-travel-y var(--trace-duration, 3.2s) var(--ease-in-out-soft) infinite;
 	--animate-trace-x: trace-travel-x var(--trace-duration, 3.2s) var(--ease-in-out-soft) infinite;
-	--animate-marquee: marquee var(--marquee-duration, 40s) linear infinite;
 	--animate-shimmer: shimmer 2.4s var(--ease-in-out-soft) infinite;
 	--animate-ping-soft: ping-soft 2.4s var(--theme-ease) infinite;
 	--animate-status-draw: status-draw 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -263,14 +262,6 @@
 		100% {
 			translate: 0 0;
 			opacity: 0;
-		}
-	}
-	@keyframes marquee {
-		from {
-			translate: 0 0;
-		}
-		to {
-			translate: calc(-50% - var(--marquee-gap, 0px) / 2) 0;
 		}
 	}
 	@keyframes shimmer {
@@ -882,7 +873,7 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	border-radius: var(--radius-inner-sm);
 }
 
-/* Fade the edges of a horizontally scrolling or marquee strip. */
+/* Fade the edges of a horizontally scrolling strip. */
 @utility mask-fade-x {
 	-webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
 	mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
@@ -1040,7 +1031,9 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	[data-slot="trace-line"][data-mode="progress"] [data-trace-part="runner"] {
 		background: none;
 	}
-	[data-slot="trace-line"][data-paused] [data-trace-part="runner"] {
+	/* Outranks the travel rules above: their `animation` shorthand resets the play state. */
+	[data-slot="trace-line"][data-mode="travel"][data-orientation][data-paused]
+		[data-trace-part="runner"] {
 		animation-play-state: paused;
 	}
 	@media (prefers-reduced-motion: reduce) {
@@ -1056,32 +1049,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 		[data-slot="trace-line"][data-mode="travel"][data-orientation="horizontal"]
 			[data-trace-part="runner"] {
 			translate: calc((var(--trace-rest, 0.5) - 1) * 100%) 0;
-		}
-	}
-
-	/* Marquee */
-	[data-slot="marquee"] [data-marquee-part="track"] {
-		animation: var(--animate-marquee);
-		will-change: translate;
-	}
-	[data-slot="marquee"][data-reverse] [data-marquee-part="track"] {
-		animation-direction: reverse;
-	}
-	[data-slot="marquee"][data-paused] [data-marquee-part="track"],
-	[data-slot="marquee"][data-pause-on-hover]:hover [data-marquee-part="track"],
-	[data-slot="marquee"]:focus-within [data-marquee-part="track"] {
-		animation-play-state: paused;
-	}
-	@media (prefers-reduced-motion: reduce) {
-		[data-slot="marquee"] [data-marquee-part="track"] {
-			animation: none !important;
-		}
-		[data-slot="marquee"] [data-marquee-part="clone"] {
-			display: none;
-		}
-		[data-slot="marquee"] [data-marquee-part="viewport"] {
-			overflow-x: auto;
-			scrollbar-width: none;
 		}
 	}
 

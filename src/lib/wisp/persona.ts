@@ -1,12 +1,4 @@
 /**
- * Wisp's authored lines: things it may say before anyone asks, so they stay
- * hand-written and reviewed. Everything said in conversation comes from the
- * model, grounded in published portfolio content.
- */
-
-export const WISP_NAME = "Wisp";
-
-/**
  * Wisp introduces itself silently a few seconds after a first visit, so people
  * know it's there and that they can simply talk to it. Never with sound.
  */

@@ -104,36 +104,3 @@ export function TraceStack({
 		</div>
 	);
 }
-
-/** @deprecated Kept for older imports; the status pages use `TraceStack`. */
-export function StatusScene({
-	variant,
-	className,
-}: {
-	variant: "lost" | "paused";
-	className?: string;
-}) {
-	return variant === "lost" ? (
-		<TraceStack
-			className={cn("h-[240px] w-full", className)}
-			lostAt={1}
-			layers={[
-				{ label: "Interface", note: "✓" },
-				{ label: "Router", note: "no route", tone: "error" },
-				{ label: "API", tone: "muted" },
-				{ label: "Data", tone: "muted" },
-			]}
-		/>
-	) : (
-		<TraceStack
-			className={cn("h-[240px] w-full", className)}
-			pausedAt={2}
-			layers={[
-				{ label: "Interface", note: "✓" },
-				{ label: "Router", note: "✓" },
-				{ label: "Loader", note: "paused", tone: "accent" },
-				{ label: "Data", tone: "muted" },
-			]}
-		/>
-	);
-}

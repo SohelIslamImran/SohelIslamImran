@@ -143,11 +143,3 @@ export const uploadMedia = createServerFn({ method: "POST" })
 		});
 	})
 	.handler(({ data }) => uploadStored(getRequest(), data));
-
-export type CmsServerFunctions = {
-	getPublishedContent: typeof getPublishedContent;
-	getCmsSnapshot: typeof getCmsSnapshot;
-	saveDraft: typeof saveDraft;
-	publishDraft: typeof publishDraft;
-	uploadMedia: typeof uploadMedia;
-};

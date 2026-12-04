@@ -527,44 +527,6 @@ export function RankedList({
 	);
 }
 
-/**
- * One quiet line for an empty or informational state: an icon, a sentence, and
- * an optional inline action. Used instead of stacked empty cards.
- */
-export function QuietNote({
-	children,
-	action,
-	className,
-}: {
-	children: ReactNode;
-	action?: ReactNode;
-	className?: string;
-}) {
-	return (
-		<div
-			className={cn(
-				"cms-enter flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[12px] border border-line bg-surface-solid px-4 py-3 text-[13.5px] text-muted-foreground shadow-[0_1px_2px_var(--theme-shadow-soft),inset_0_1px_var(--theme-highlight)]",
-				className,
-			)}
-		>
-			<span
-				aria-hidden="true"
-				className="grid size-6 shrink-0 place-items-center rounded-full border border-line-strong bg-surface-raised text-muted-foreground"
-			>
-				<svg
-					viewBox="0 0 20 20"
-					className="size-3.5 fill-none stroke-current stroke-[1.7] [stroke-linecap:round] [stroke-linejoin:round]"
-				>
-					<path d="M3.25 14.5h13.5" />
-					<path d="M4.5 10.5h11" strokeDasharray="2.5 2.5" />
-				</svg>
-			</span>
-			<span className="min-w-0 flex-1">{children}</span>
-			{action ? <span className="shrink-0">{action}</span> : null}
-		</div>
-	);
-}
-
 /** Standard CMS panel heading typography. */
 export const panelHeadingClass = "m-0 text-[16px] font-semibold tracking-[-0.01em] text-foreground";
 

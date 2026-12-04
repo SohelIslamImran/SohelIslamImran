@@ -1418,10 +1418,6 @@ const artById: Record<string, (props: PosterArtProps) => PosterLayers> = {
 	"expo-import-cost": ImportCostArt,
 };
 
-export function hasCustomArt(id: string) {
-	return Object.hasOwn(artById, id);
-}
-
 /** The three planes of a project's poster. Called as a function (not a component) so each plane can live in its own SVG. */
 export function posterLayers(props: PosterArtProps): PosterLayers {
 	const art = artById[props.id] ?? GenericArt;

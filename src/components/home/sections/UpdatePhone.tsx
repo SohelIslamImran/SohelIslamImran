@@ -412,21 +412,6 @@ function PhoneSpinner() {
 	);
 }
 
-export function UpdatePhone({ className }: { className?: string }) {
-	return (
-		<UpdatePhoneProvider className={cn("gap-6", className)}>
-			<UpdatePhoneDevice stageClassName="place-items-center pt-2 pb-1" />
-			<div className="grid min-w-0 gap-4">
-				<div className="flex flex-wrap items-center gap-1">
-					<UpdatePhonePlatformToggle />
-					<UpdatePhoneReplayButton />
-				</div>
-				<UpdatePhoneStages className="gap-x-1.5" showConnectors />
-			</div>
-		</UpdatePhoneProvider>
-	);
-}
-
 /** Compact 3D phone update flow variant for bento tiles. */
 export function CompactUpdatePhone({ className }: { className?: string }) {
 	return (
