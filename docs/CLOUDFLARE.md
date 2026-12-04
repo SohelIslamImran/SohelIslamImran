@@ -6,24 +6,24 @@ This guide describes the deployment shape represented by `wrangler.jsonc` and th
 
 `wrangler.jsonc` names the Worker `portfolio` and points its main entry at `src/server-entry.ts`. It configures these routes:
 
-| Hostname | Configured intent |
-| --- | --- |
-| `sohelislamimran.com` | Canonical public origin. |
-| `www.sohelislamimran.com` | Redirect to the configured public origin. |
+| Hostname                  | Configured intent                                                                 |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| `sohelislamimran.com`     | Canonical public origin.                                                          |
+| `www.sohelislamimran.com` | Redirect to the configured public origin.                                         |
 | `cms.sohelislamimran.com` | Redirect the root to `/cms` and redirect other public paths to the public origin. |
 
 The Worker also keeps `workers.dev` and preview URLs disabled. The `DB` binding targets the D1 database named `portfolio-content-production`. The R2 binding is commented out, so media uploads are unavailable in this configuration.
 
 The public origin variables are:
 
-| Variable | Value in `wrangler.jsonc` |
-| --- | --- |
-| `APP_ORIGIN` | `https://sohelislamimran.com` |
-| `CMS_ORIGIN` | `https://cms.sohelislamimran.com` |
-| `OWNER_EMAIL` | `sohelislamimran@gmail.com` |
-| `ENVIRONMENT` | `production` |
-| `ACCESS_TEAM_DOMAIN` | `https://bitter-breeze-2001.cloudflareaccess.com` |
-| `ACCESS_AUDIENCE` | Application Audience (AUD) tag of the CMS Access application |
+| Variable             | Value in `wrangler.jsonc`                                    |
+| -------------------- | ------------------------------------------------------------ |
+| `APP_ORIGIN`         | `https://sohelislamimran.com`                                |
+| `CMS_ORIGIN`         | `https://cms.sohelislamimran.com`                            |
+| `OWNER_EMAIL`        | `sohelislamimran@gmail.com`                                  |
+| `ENVIRONMENT`        | `production`                                                 |
+| `ACCESS_TEAM_DOMAIN` | `https://bitter-breeze-2001.cloudflareaccess.com`            |
+| `ACCESS_AUDIENCE`    | Application Audience (AUD) tag of the CMS Access application |
 
 These values are configuration, not proof of remote deployment.
 
@@ -77,7 +77,7 @@ The application keeps uploads owner-only and draft-only. `/media/:assetId` retur
 
 ## Deploys
 
-Workers Builds deploys `main`. Its build command is `bun run build` and its deploy command is `bun run deploy:ci`, which runs `wrangler deploy` with the commit as the version tag and the commit subject as the version message. Builds do not apply D1 migrations: run `bunx wrangler d1 migrations apply DB --remote` before merging a change that adds one.
+Workers Builds deploys `main`. Its build command is `bun run build` and its deploy command is `bun run deploy:ci`, which runs `wrangler deploy` with the commit as the version tag and the commit subject as the version message. Before deploying, `deploy:ci` applies pending D1 migrations with `wrangler d1 migrations apply DB --remote`. If that fails, the deploy stops and the previous version keeps serving. The Workers Builds API token therefore needs **D1 Edit** in addition to the default Workers permissions. Keep migrations additive (new tables, columns, and indexes), because the old Worker version runs against the new schema until the deploy completes. `bun scripts/deploy-ci.ts --dry-run` skips the migration step.
 
 ## Infrastructure metrics
 
