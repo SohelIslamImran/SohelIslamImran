@@ -307,7 +307,6 @@ export function SiteFooter() {
 					<p className="m-0" suppressHydrationWarning>
 						© {new Date().getUTCFullYear()} {name}
 					</p>
-					<p className="m-0">Built with TanStack Start. Served by Cloudflare Workers.</p>
 				</div>
 			</div>
 		</footer>
