@@ -184,7 +184,7 @@ class Spotlight {
 		cancelAnimationFrame(this.#raf);
 		const node = this.#node;
 		node.dataset.on = "false";
-		setTimeout(() => node.remove(), reducedMotion() ? 0 : 520);
+		setTimeout(() => node.remove(), reducedMotion() ? 0 : 440);
 	}
 }
 

@@ -343,6 +343,8 @@ export class WispLife {
 	#bubble: HTMLElement | undefined;
 	// The bubble's border box, kept by an observer so a frame never forces layout to read it.
 	#bubbleSize = { w: 0, h: 0 };
+	/** Where the caption is anchored now, gliding towards where Wisp is headed. */
+	#bubbleAt: Point | undefined;
 	#bubbleObserver: ResizeObserver | undefined;
 	#bubbleSide: BubbleSide | "" = "";
 	#bubbleSideAt = 0;
@@ -1489,7 +1491,12 @@ export class WispLife {
 					y: u * u * b.from.y + 2 * u * e * b.ctrl.y + e * e * b.to.y,
 				};
 				if (t >= 1) {
-					this.#squash.kick(3); // landing
+					// Landing follows through on the way it arrived: coming down it
+					// squashes, coming up it stretches on, sideways it settles a little.
+					const tx = b.to.x - b.ctrl.x;
+					const ty = b.to.y - b.ctrl.y;
+					const down = ty / Math.max(1, Math.hypot(tx, ty));
+					this.#squash.kick(-2.6 * down - 0.8 * (1 - Math.abs(down)));
 					if (talking) this.#behaviour = { kind: "stage" };
 					else this.#behaviour = { kind: "settle", until: now + exponential(9, 4, 22, random) };
 				}
@@ -1998,7 +2005,7 @@ export class WispLife {
 		glass.style.transform = `rotate(${(-tilt).toFixed(3)}rad) scale(${(sx * (1 + breath)).toFixed(3)}, ${(sy * (1 + breath)).toFixed(3)})`;
 		zzz.dataset.on = this.#behaviour.kind === "nap" ? "true" : "false";
 		root.dataset.phase = phase;
-		if (this.#bubble) this.#placeBubble(pos);
+		if (this.#bubble) this.#placeBubble(pos, this.#bubbleAnchor(pos, dt));
 
 		const glint = clamp((now - this.#glintStart) / 0.7, 0, 1);
 		const uniforms: WispUniforms = {
@@ -2095,7 +2102,37 @@ export class WispLife {
 		return { x: (dx / Math.max(1, distance)) * reach, y: (-dy / Math.max(1, distance)) * reach };
 	}
 
-	#placeBubble(pos: Point) {
+	/**
+	 * Where the caption sits: beside where Wisp is headed, not where it is.
+	 * Flying, that is where it will land; talking, its spot (without the idle
+	 * bob, so the words hold still while Wisp floats). So a caption opens in
+	 * place and Wisp flies to it, instead of riding along and switching sides
+	 * mid-flight. The anchor glides when that point changes (and follows a
+	 * drag closely), so it never jumps; a new caption starts right there.
+	 */
+	#bubbleAnchor(pos: Point, dt: number): Point {
+		const b = this.#behaviour;
+		// Drift and scroll sway: what moves Wisp besides its position springs.
+		const extra = { x: pos.x - this.#x.value, y: pos.y - this.#y.value };
+		const goal =
+			b.kind === "flight"
+				? { x: b.to.x + extra.x, y: b.to.y + extra.y }
+				: b.kind === "stage" && this.#stage
+					? { x: this.#stage.x + extra.x, y: this.#stage.y + extra.y }
+					: pos;
+		const at = this.#bubbleAt;
+		if (!at || !this.#bubbleSide) {
+			this.#bubbleAt = { ...goal };
+			return goal;
+		}
+		const rate = b.kind === "drag" || b.kind === "thrown" ? 22 : 7;
+		at.x = approach(at.x, goal.x, rate, dt);
+		at.y = approach(at.y, goal.y, rate, dt);
+		return at;
+	}
+
+	/** `pos` is Wisp itself (the tail points at it); `anchor` is what the caption sits beside. */
+	#placeBubble(pos: Point, anchor: Point) {
 		const bubble = this.#bubble!;
 		const { w, h } = this.#bubbleSize;
 		if (!w || !h) return;
@@ -2105,7 +2142,7 @@ export class WispLife {
 		}
 		const { side, rect } = chooseBubbleSide({
 			viewport: { w: window.innerWidth, h: window.innerHeight },
-			anchor: pos,
+			anchor,
 			body: this.#size * 0.22,
 			gap: 12,
 			size: { w, h },

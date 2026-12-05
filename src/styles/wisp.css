@@ -167,6 +167,35 @@
 		0 4px 14px var(--theme-shadow);
 	will-change: transform;
 }
+/* The pop grows out of the tail, where Wisp is, not out of the bubble's middle. */
+.wisp-bubble[data-side="left"],
+.wisp-thought[data-side="left"] {
+	transform-origin: 100% var(--tail);
+}
+.wisp-bubble[data-side="right"],
+.wisp-thought[data-side="right"] {
+	transform-origin: 0 var(--tail);
+}
+.wisp-bubble[data-side="top"],
+.wisp-thought[data-side="top"] {
+	transform-origin: var(--tail) 100%;
+}
+.wisp-bubble[data-side="bottom"],
+.wisp-thought[data-side="bottom"] {
+	transform-origin: var(--tail) 0;
+}
+/* Closing: a quick fade toward the tail, quicker than the pop in. */
+.wisp-bubble[data-leaving],
+.wisp-thought[data-leaving] {
+	pointer-events: none;
+	animation: wisp-leave 160ms var(--theme-ease) both;
+}
+@keyframes wisp-leave {
+	to {
+		opacity: 0;
+		scale: 0.96;
+	}
+}
 .wisp-bubble::after,
 .wisp-thought::after {
 	content: "";
@@ -216,12 +245,12 @@
 	border-radius: 22px;
 	font-size: 14.5px;
 	line-height: 1.45;
-	animation: wisp-pop 320ms var(--theme-ease) both;
+	animation: wisp-pop 240ms var(--theme-ease) both;
 }
 @keyframes wisp-pop {
 	from {
 		opacity: 0;
-		scale: 0.9;
+		scale: 0.92;
 	}
 }
 
@@ -411,7 +440,8 @@
 	line-height: 1.42;
 	text-align: left;
 	cursor: pointer;
-	animation: wisp-pop 420ms var(--theme-ease) both;
+	/* Unasked, so a touch softer than the bubble a tap opens. */
+	animation: wisp-pop 300ms var(--theme-ease) both;
 	transition:
 		border-color var(--motion-control) var(--theme-ease),
 		scale var(--motion-control) var(--theme-ease);
@@ -457,20 +487,17 @@
 	z-index: calc(var(--z-dock) - 1);
 	border-radius: var(--wisp-spot-radius);
 	pointer-events: none;
+	/* The dimmed page and the glow fade in as one, on opacity alone: a
+	   screen-wide shadow that changes colour would repaint the whole page each frame. */
 	opacity: 0;
-	box-shadow:
-		0 0 0 200vmax color-mix(in srgb, var(--theme-paper) 0%, transparent),
-		0 0 36px 4px color-mix(in srgb, var(--theme-accent) 0%, transparent);
-	transition:
-		opacity 500ms var(--theme-ease),
-		box-shadow 700ms var(--theme-ease);
-	will-change: translate, width, height;
-}
-.wisp-spotlight[data-on="true"] {
-	opacity: 1;
 	box-shadow:
 		0 0 0 200vmax color-mix(in srgb, var(--theme-paper) 52%, transparent),
 		0 0 36px 4px color-mix(in srgb, var(--theme-accent) 45%, transparent);
+	transition: opacity 400ms var(--theme-ease);
+	will-change: opacity, translate;
+}
+.wisp-spotlight[data-on="true"] {
+	opacity: 1;
 }
 .wisp-spotlight__ring {
 	position: absolute;
@@ -554,6 +581,11 @@
 	.wisp-bubble__line {
 		animation: none;
 	}
+	/* Reduced motion keeps the fades, without the scale. */
+	.wisp-bubble[data-leaving],
+	.wisp-thought[data-leaving] {
+		animation: wisp-fade-out 160ms var(--theme-ease) both;
+	}
 	.wisp__zzz span,
 	.wisp-bubble__thinking span,
 	.wisp-bubble__ears span,
@@ -571,6 +603,12 @@
 	}
 	.wisp-spotlight {
 		transition: none;
+	}
+}
+
+@keyframes wisp-fade-out {
+	to {
+		opacity: 0;
 	}
 }
 
