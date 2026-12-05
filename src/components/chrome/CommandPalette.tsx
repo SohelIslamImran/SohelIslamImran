@@ -55,6 +55,7 @@ import {
 	WorkIcon,
 } from "./icons";
 import { usePublicContent } from "./public-content";
+import { useSheetDrag } from "./useSheetDrag";
 import { paletteProjects } from "./palette-projects";
 
 type PaletteGroup = "Terminal" | "Pages" | "Projects" | "Profiles" | "Appearance" | "Actions";
@@ -143,12 +144,23 @@ export default function CommandPalette({
 	const [mode, setMode] = useState<"search" | "terminal">("search");
 	const [log, setLog] = useState<TerminalEntry[]>([]);
 	const inputRef = useRef<HTMLInputElement>(null);
+	const sheetRef = useRef<HTMLDivElement>(null);
+	const backdropRef = useRef<HTMLDivElement>(null);
 	const listRef = useRef<HTMLDivElement>(null);
 	const logRef = useRef<HTMLDivElement>(null);
 	const history = useRef<string[]>([]);
 	const historyCursor = useRef(-1);
 	const navigateTimer = useRef<number | undefined>(undefined);
 	const movedFocusByNavigation = useRef(false);
+	// Phones: pull the sheet down by its handle or header to close it.
+	const sheetDrag = useSheetDrag({
+		sheetRef,
+		backdropRef,
+		onDismiss: () => {
+			movedFocusByNavigation.current = false;
+			onOpenChange(false);
+		},
+	});
 	const listboxId = useId();
 	const optionPrefix = useId();
 	const terminal = mode === "terminal";
@@ -671,10 +683,12 @@ export default function CommandPalette({
 		>
 			<Dialog.Portal>
 				<Dialog.Backdrop
+					ref={backdropRef}
 					data-slot="command-palette-backdrop"
 					className="fixed inset-0 z-(--z-palette) bg-[rgb(0_0_0/0.2)] dark:bg-[rgb(0_0_0/0.5)]"
 				/>
 				<Dialog.Popup
+					ref={sheetRef}
 					data-slot="command-palette"
 					data-material="glass"
 					data-mode={mode}
@@ -702,11 +716,18 @@ export default function CommandPalette({
 							? "Type a command and press Enter. Type help for the list. Up and down recall earlier commands, Tab completes, Escape goes back to search."
 							: "Type to filter pages, projects, profiles, and actions. Use the up and down arrow keys to choose, and Enter to open. Start with a greater-than sign for the terminal."}
 					</Dialog.Description>
+					{/* Grab handle: a full-width strip, so the pill is easy to catch. */}
 					<div
-						className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-line-strong md:hidden"
 						aria-hidden="true"
-					/>
-					<div className="relative flex shrink-0 items-center gap-3 border-b border-line px-5 py-1">
+						className="flex h-5 shrink-0 cursor-grab touch-none justify-center pt-2 md:hidden"
+						{...sheetDrag}
+					>
+						<span className="h-1 w-9 rounded-full bg-line-strong" />
+					</div>
+					<div
+						className="relative flex shrink-0 items-center gap-3 border-b border-line px-5 py-1 max-md:touch-none"
+						{...sheetDrag}
+					>
 						<span className="relative grid size-5 shrink-0 place-items-center" aria-hidden="true">
 							<SearchIcon
 								className={cn(

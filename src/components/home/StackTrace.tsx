@@ -220,12 +220,12 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 		const rect = event.currentTarget.getBoundingClientRect();
 		const x = (event.clientX - rect.left) / rect.width - 0.5;
 		const y = (event.clientY - rect.top) / rect.height - 0.5;
-		setRigVar("--tilt-z", x * 10);
-		setRigVar("--tilt-x", y * -8);
+		setRigVar("--st-tilt-z", x * 10);
+		setRigVar("--st-tilt-x", y * -8);
 	};
 	const resetTilt = () => {
-		setRigVar("--tilt-z", 0);
-		setRigVar("--tilt-x", 0);
+		setRigVar("--st-tilt-z", 0);
+		setRigVar("--st-tilt-x", 0);
 	};
 
 	// A sideways drag spins the stack and pulls it apart; vertical stays scroll.
@@ -243,7 +243,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			event.currentTarget.setPointerCapture(event.pointerId);
 			setDragging(true);
 		}
-		setRigVar("--spin", rubberbandSpin(dx * 0.3));
+		setRigVar("--st-spin", rubberbandSpin(dx * 0.3));
 	};
 	const endDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
 		const current = drag.current;
@@ -261,7 +261,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			rig.style.transitionDuration = "420ms";
 			window.setTimeout(() => rig.style.removeProperty("transition-duration"), 420);
 		}
-		setRigVar("--spin", 0);
+		setRigVar("--st-spin", 0);
 		setDragging(false);
 	};
 

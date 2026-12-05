@@ -501,6 +501,23 @@
 .st[data-open] .st-glow {
 	opacity: 1;
 }
+/* Written on every pointer move and drag frame. Registered as non-inheriting
+   so a change restyles the rig alone, not the ~280 elements inside it. */
+@property --st-tilt-x {
+	syntax: "<angle>";
+	inherits: false;
+	initial-value: 0deg;
+}
+@property --st-tilt-z {
+	syntax: "<angle>";
+	inherits: false;
+	initial-value: 0deg;
+}
+@property --st-spin {
+	syntax: "<angle>";
+	inherits: false;
+	initial-value: 0deg;
+}
 .st-rig {
 	position: absolute;
 	left: 50%;
@@ -508,8 +525,8 @@
 	width: 0;
 	height: 0;
 	transform-style: preserve-3d;
-	transform: rotateX(calc(var(--rx) * 1deg + var(--tilt-x, 0deg)))
-		rotateZ(calc(-45deg + var(--tilt-z, 0deg) + var(--spin, 0deg)));
+	transform: rotateX(calc(var(--rx) * 1deg + var(--st-tilt-x)))
+		rotateZ(calc(-45deg + var(--st-tilt-z) + var(--st-spin)));
 	transition: transform 700ms var(--ease);
 }
 /* While the finger is down the stack is the finger: no easing to trail behind it. */
