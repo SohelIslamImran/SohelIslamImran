@@ -3,8 +3,9 @@
    so the page never reflows because of Wisp. */
 
 .wisp {
-	--wisp-a: #8fb8ff;
-	--wisp-b: #d4a8ff;
+	/* Until the life engine paints its first frame: the ember's colours, from the accent. */
+	--wisp-a: color-mix(in oklab, var(--theme-accent) 62%, white);
+	--wisp-b: color-mix(in oklab, var(--theme-accent) 40%, #c9a2ff);
 	--wisp-open: 1;
 	--wisp-gx: 0px;
 	--wisp-gy: 0px;
@@ -150,7 +151,12 @@
 	/* Tail offset along the bubble edge, set every frame by life.ts. It moves
 	   the tail with translate, never top/left, so following Wisp costs no layout. */
 	--tail: 16px;
-	--wisp-surface: color-mix(in srgb, var(--theme-surface-solid) 82%, transparent);
+	/* Frosted glass with a breath of the accent, like the dock and cards. */
+	--wisp-surface: color-mix(
+		in srgb,
+		color-mix(in oklab, var(--theme-accent) 4%, var(--theme-surface-solid)) 82%,
+		transparent
+	);
 	position: fixed;
 	left: 0;
 	top: 0;
@@ -510,7 +516,8 @@
 		color-mix(in srgb, var(--theme-accent) 30%, white),
 		transparent 40%,
 		var(--theme-accent) 60%,
-		#ffd36e 75%,
+		/* A warm glint that leans towards the accent, so it sparkles without clashing. */
+		color-mix(in oklch, #ffd36e 70%, var(--theme-accent)) 75%,
 		var(--theme-accent)
 	);
 	-webkit-mask:
@@ -563,8 +570,13 @@
 	width: 10px;
 	height: 10px;
 	border-radius: 50%;
-	background: radial-gradient(circle at 35% 30%, white, #8fb8ff 45%, #d4a8ff);
-	box-shadow: 0 0 10px #8fb8ff;
+	background: radial-gradient(
+		circle at 35% 30%,
+		white,
+		color-mix(in oklab, var(--theme-accent) 62%, white) 45%,
+		color-mix(in oklab, var(--theme-accent) 40%, #c9a2ff)
+	);
+	box-shadow: 0 0 10px color-mix(in srgb, var(--theme-accent) 55%, transparent);
 }
 
 /* What Wisp is being carried over: dropping it there asks about this. */

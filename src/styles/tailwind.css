@@ -324,7 +324,7 @@
 @property --theme-muted {
 	syntax: "<color>";
 	inherits: true;
-	initial-value: #6e6e73;
+	initial-value: #6b6b70;
 }
 @property --theme-muted-surface {
 	syntax: "<color>";
@@ -438,14 +438,22 @@
 }
 
 :root {
-	/* Light canvas — truly neutral, no blue cast. */
+	/* Light canvas — the paper and ink stay truly neutral (the browser chrome
+	   matches the paper, and ink keeps full contrast). The accent reaches
+	   everything around them in small doses, mixed in oklab so every hue
+	   weighs the same: muted text (8%), the muted surface (2%), hairlines,
+	   and shadows, which take on the accent's hue the way a coloured light
+	   tints the shade it casts. Muted text clears 4.6:1 on paper and on the
+	   muted surface for every accent. */
 	--theme-paper: #fbfbfd;
 	--theme-ink: #1d1d1f;
 	--theme-ink-soft: #424245;
-	--theme-muted: #6e6e73;
-	--theme-muted-surface: #f2f2f4;
-	--theme-line: #00000017;
-	--theme-line-strong: #00000029;
+	--theme-muted: color-mix(in oklab, var(--theme-accent) 8%, #6b6b70);
+	--theme-muted-surface: color-mix(in oklab, var(--theme-accent) 2%, #f2f2f4);
+	/* Near-black with a little of the accent: the base of hairlines and shadows. */
+	--theme-shade: color-mix(in oklab, var(--theme-accent) 22%, #05050a);
+	--theme-line: color-mix(in srgb, var(--theme-shade) 9%, transparent);
+	--theme-line-strong: color-mix(in srgb, var(--theme-shade) 16%, transparent);
 	--theme-control-border: #8e8e93;
 	--theme-surface: #ffffffe6;
 	--theme-surface-solid: #ffffff;
@@ -457,9 +465,11 @@
 	);
 	--theme-glass-border: #ffffff99;
 	--theme-highlight: #ffffffcc;
-	--theme-shadow: #0000000f;
-	--theme-shadow-soft: #0000000a;
-	--theme-shadow-strong: #0000001a;
+	--theme-shadow: color-mix(in srgb, var(--theme-shade) 6%, transparent);
+	--theme-shadow-soft: color-mix(in srgb, var(--theme-shade) 4%, transparent);
+	--theme-shadow-strong: color-mix(in srgb, var(--theme-shade) 10%, transparent);
+	/* The light that falls from the top of the page: a breath of the accent. */
+	--theme-ambient: color-mix(in srgb, var(--theme-accent) 7%, transparent);
 	--theme-signal: #b4361e;
 	--theme-success: #18733e;
 	--theme-destructive: #c4211a;
@@ -539,17 +549,28 @@
 }
 
 html[data-theme-resolved="dark"] {
+	/* In the dark the accent is the light: hairlines catch it, raised cards hold
+	   a faint cast of it, and muted text warms towards it (7.7:1 or better). */
 	--theme-paper: #0a0a0c;
 	--theme-ink: #f5f5f7;
 	--theme-ink-soft: #d2d2d7;
-	--theme-muted: #a1a1a6;
-	--theme-muted-surface: #1c1c1f;
-	--theme-line: #ffffff1a;
-	--theme-line-strong: #ffffff2e;
+	--theme-muted: color-mix(in oklab, var(--theme-accent) 10%, #a1a1a6);
+	--theme-muted-surface: color-mix(in oklab, var(--theme-accent) 3%, #1c1c1f);
+	--theme-shade: color-mix(in oklab, var(--theme-accent) 10%, #000);
+	--theme-line: color-mix(
+		in srgb,
+		color-mix(in oklab, var(--theme-accent) 18%, #fff) 10%,
+		transparent
+	);
+	--theme-line-strong: color-mix(
+		in srgb,
+		color-mix(in oklab, var(--theme-accent) 18%, #fff) 18%,
+		transparent
+	);
 	--theme-control-border: #6e6e73;
 	--theme-surface: #161618eb;
 	--theme-surface-solid: #161618;
-	--theme-surface-raised: #1c1c1f;
+	--theme-surface-raised: color-mix(in oklab, var(--theme-accent) 3%, #1c1c1f);
 	--theme-glass: color-mix(
 		in srgb,
 		color-mix(in srgb, var(--theme-accent) 6%, var(--theme-surface-raised)) 80%,
@@ -557,9 +578,10 @@ html[data-theme-resolved="dark"] {
 	);
 	--theme-glass-border: #ffffff14;
 	--theme-highlight: #ffffff0f;
-	--theme-shadow: #0000004d;
-	--theme-shadow-soft: #00000033;
-	--theme-shadow-strong: #00000080;
+	--theme-shadow: color-mix(in srgb, var(--theme-shade) 30%, transparent);
+	--theme-shadow-soft: color-mix(in srgb, var(--theme-shade) 20%, transparent);
+	--theme-shadow-strong: color-mix(in srgb, var(--theme-shade) 50%, transparent);
+	--theme-ambient: color-mix(in srgb, var(--theme-accent) 9%, transparent);
 	--theme-signal: #ff9f84;
 	--theme-success: #4cd387;
 	--theme-destructive: #ff8a80;
@@ -657,6 +679,9 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	}
 	html {
 		color-scheme: light dark;
+		/* Native checkboxes, radios, ranges and the text caret follow the accent too. */
+		accent-color: var(--theme-accent);
+		caret-color: var(--theme-accent);
 		/* No gray flash on tap for anything clickable (summary, label, role="button"),
 		   not only a and button; every control brings its own :active state. */
 		-webkit-tap-highlight-color: transparent;
@@ -707,7 +732,11 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 		min-width: 0;
 		min-height: 100dvh;
 		margin: 0;
-		background: var(--theme-paper);
+		/* A soft wash of the accent at the top of the page, scrolling away with it. */
+		background:
+			radial-gradient(120% 100% at 50% 0%, var(--theme-ambient), transparent 70%) top / 100%
+				min(1100px, 130svh) no-repeat,
+			var(--theme-paper);
 		color: var(--theme-ink);
 		font-size: 1rem;
 		line-height: 1.5;

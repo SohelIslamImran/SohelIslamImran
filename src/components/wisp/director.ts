@@ -1,5 +1,6 @@
 import { applyAccent, applyThemeMode } from "../appearance";
 import { easeInOut, glideDuration } from "../../lib/wisp/motion";
+import { hexToRgb, hslToRgb, hueOf, type Rgb } from "../../lib/wisp/palette";
 import type { WispAction } from "../../lib/wisp/protocol";
 import type { WispLife } from "./life";
 
@@ -120,6 +121,35 @@ async function bringIntoView(element: HTMLElement) {
 	await glideTo(top);
 }
 
+/** The one warm note in Wisp's effects, nudged towards the accent in CSS. */
+const WARM_GLINT = "#ffd36e";
+
+const css = ([r, g, b]: Rgb) =>
+	`rgb(${Math.round(r * 255)} ${Math.round(g * 255)} ${Math.round(b * 255)})`;
+
+/**
+ * Colours that belong to the accent, as plain rgb() for the canvas (which
+ * can't be trusted with color-mix): the accent, a light tint of it, and its
+ * analogous neighbours 40° to either side.
+ */
+function accentFamily() {
+	const value = accentColor();
+	const channels = value.match(/[\d.]+/g)?.map(Number);
+	// `--theme-accent` is a registered colour, so it computes to rgb(); hex is the fallback.
+	const rgb: Rgb =
+		!value.startsWith("#") && channels && channels.length >= 3
+			? [channels[0]! / 255, channels[1]! / 255, channels[2]! / 255]
+			: hexToRgb(value.startsWith("#") ? value : "#4c9aff");
+	const hue = hueOf(rgb);
+	const neighbour = (shift: number) => css(hslToRgb(hue + shift, 0.7, 0.62));
+	return {
+		accent: css(rgb),
+		light: css(rgb.map((c) => c + (1 - c) * 0.5) as Rgb),
+		before: neighbour(-40),
+		after: neighbour(40),
+	};
+}
+
 function accentColor(): string {
 	const value = getComputedStyle(document.documentElement)
 		.getPropertyValue("--theme-accent")
@@ -233,8 +263,8 @@ class Sparkles {
 	}
 
 	#palette(): string[] {
-		const accent = accentColor();
-		return [accent, accent, "#ffffff", "#ffd36e", `color-mix(in srgb, ${accent} 50%, white)`];
+		const { accent, light } = accentFamily();
+		return [accent, accent, "#ffffff", WARM_GLINT, light];
 	}
 
 	/** A few twinkles trailing behind Wisp as it flies. */
@@ -289,8 +319,9 @@ class Sparkles {
 	confetti(x: number, y: number) {
 		if (reducedMotion()) return;
 		this.#ensure();
-		const accent = accentColor();
-		const colors = [accent, "#ffd36e", "#ff7aa8", "#7ce3c4", "#ffffff", "#a98bff"];
+		// Festive but in key: the accent, its neighbours either side, a warm glint, white.
+		const { accent, light, before, after } = accentFamily();
+		const colors = [accent, light, before, after, WARM_GLINT, "#ffffff"];
 		for (let i = 0; i < 90; i++) {
 			const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
 			const speed = 260 + Math.random() * 420;
