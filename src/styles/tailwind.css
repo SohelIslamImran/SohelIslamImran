@@ -1747,15 +1747,24 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 	/* Route changes (see useRouteViewTransitions in __root.tsx). The old page
 	   recedes, the new one rises; the dock stays put above both. */
 	@supports (view-transition-name: none) {
-		html[data-route-vt] [data-slot="nav-dock"] {
+		html[data-route-vt] [data-slot="dock-surface"] {
 			view-transition-name: nav-dock;
 		}
-		html[data-route-vt] [data-slot="dock-surface"] {
-			background-color: color-mix(in srgb, var(--theme-surface-solid) 92%, transparent);
-		}
+		/* The dock's snapshot has nothing behind it to blur, so the glass would
+		   go flat for the length of the transition. The group carries the blur
+		   instead, over the receding and rising pages, and the dock keeps its
+		   look rather than blinking to a solid fill. */
 		html[data-route-vt]::view-transition-group(nav-dock) {
 			z-index: 5;
 			animation: none;
+			border-radius: 9999px;
+			-webkit-backdrop-filter: var(--theme-glass-filter, blur(22px) saturate(180%));
+			backdrop-filter: var(--theme-glass-filter, blur(22px) saturate(180%));
+		}
+		@media (width < 48rem) {
+			html[data-route-vt]::view-transition-group(nav-dock) {
+				border-radius: 24px;
+			}
 		}
 		html[data-route-vt]::view-transition-old(nav-dock) {
 			display: none;
