@@ -38,8 +38,12 @@ export function animateDisclosure(
 	if (opening) details.open = true;
 	const to = opening ? content.scrollHeight : 0;
 	const animation = content.animate(
+		// Height is the one layout property a disclosure has to animate: the content
+		// below must move with it, and no transform does that. 250ms, one element.
 		[
+			// react-doctor-disable-next-line react-doctor/no-layout-property-animation
 			{ height: `${from}px`, opacity: fromOpacity },
+			// react-doctor-disable-next-line react-doctor/no-layout-property-animation
 			{ height: `${to}px`, opacity: opening ? 1 : 0 },
 		],
 		{ duration: opening ? OPEN_MS : CLOSE_MS, easing: EASE },
