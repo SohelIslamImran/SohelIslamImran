@@ -5,7 +5,7 @@ import { cn } from "../lib/utils";
 import { EMPTY_PORTFOLIO_CONTENT, type ProjectContent } from "../types/content";
 import { ProjectExternalLinks, ProjectStatus } from "../components/ProjectCard";
 import { ArrowRightIcon } from "../components/chrome/icons";
-import { Reveal, useHydrated } from "../components/motion";
+import { CountUp, Reveal, useHydrated } from "../components/motion";
 import { PageShell, TagList } from "../components/ui/portfolio";
 import { LayerStrip } from "../components/work/LayerStrip";
 import { ProjectPoster } from "../components/work/ProjectPoster";
@@ -198,7 +198,7 @@ function ProjectDetail({
 						>
 							<dt className="order-2 text-caption text-muted-foreground">{metric.label}</dt>
 							<dd className="order-1 m-0 text-[clamp(2rem,4vw,2.75rem)] leading-none font-[620] tracking-[-0.04em] text-foreground">
-								{metric.value}
+								<CountUp value={metric.value} />
 							</dd>
 						</div>
 					))}

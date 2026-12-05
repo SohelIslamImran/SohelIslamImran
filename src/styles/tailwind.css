@@ -2148,10 +2148,14 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		}
 	}
 
-	/* Rows are swept by the cursor: hover is a border color only; press scales. */
+	/* Hover lifts the row a pixel onto a raised shadow; press scales. The hover
+	   is read from the row's list item, which never moves, so a cursor resting
+	   on the bottom edge can't fall off the lifted card and flicker it. */
 	.link-row-motion {
 		transition:
-			border-color 150ms var(--theme-ease),
+			border-color 200ms var(--theme-ease),
+			box-shadow 200ms var(--theme-ease),
+			translate 200ms var(--theme-ease),
 			scale 160ms var(--theme-ease);
 	}
 

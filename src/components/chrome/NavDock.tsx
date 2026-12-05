@@ -157,7 +157,7 @@ export function NavDock() {
 			<span className="relative z-1 grid place-items-center md:hidden" aria-hidden="true">
 				{icon}
 			</span>
-			<span className="relative z-1 text-[10.5px] leading-none font-medium tracking-[0.005em] md:text-[length:inherit] md:leading-[inherit] md:tracking-[inherit]">
+			<span className="relative z-1 text-[10.5px] leading-none font-medium tracking-[0.005em] transition-transform duration-200 ease-trace md:text-[length:inherit] md:leading-[inherit] md:tracking-[inherit] motion-safe:pointer-fine:group-hover/link:-translate-y-px">
 				{content ?? label}
 			</span>
 		</>

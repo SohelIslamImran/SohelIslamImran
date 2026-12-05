@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { ProjectContent } from "../types/content";
 import { cn } from "../lib/utils";
 import { ArrowRightIcon, ExternalIcon } from "./chrome/icons";
-import { SpotlightCard } from "./motion";
+import { CountUp, SpotlightCard } from "./motion";
 import { buttonVariants } from "./ui/button";
 import { DatedLabel, StatusBadge, Tag } from "./ui/portfolio";
 import { LayerStrip, type LayerStripCaption } from "./work/LayerStrip";
@@ -110,7 +110,7 @@ function CardMetrics({ project, compact }: { project: ProjectContent; compact: b
 		const [first] = metrics;
 		return (
 			<p className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-2 text-caption text-muted-foreground">
-				<span className="text-[15px] font-semibold text-foreground">{first.value}</span>
+				<CountUp value={first.value} className="text-[15px] font-semibold text-foreground" />
 				<span className="min-w-0">
 					<DatedLabel label={first.label} />
 				</span>
@@ -136,7 +136,7 @@ function CardMetrics({ project, compact }: { project: ProjectContent; compact: b
 						<DatedLabel label={metric.label} />
 					</dt>
 					<dd className="order-1 m-0 shrink-0 text-[1.375rem] leading-none font-semibold tracking-[-0.03em] text-foreground">
-						{metric.value}
+						<CountUp value={metric.value} />
 					</dd>
 				</div>
 			))}

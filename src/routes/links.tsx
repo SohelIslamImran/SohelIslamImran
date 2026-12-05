@@ -68,7 +68,7 @@ function LinkListItem({
 	return (
 		<m.li
 			ref={ref}
-			className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)]"
+			className="group/row grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)]"
 			layout="position"
 			initial={{ opacity: 0, y: reducedMotion ? 0 : 8 }}
 			animate={{ opacity: 1, y: 0 }}
@@ -83,7 +83,7 @@ function LinkListItem({
 		>
 			<article
 				data-slot="link-row"
-				className="link-row-motion group relative grid min-h-[72px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 rounded-[20px] border border-line bg-surface-solid py-3 pr-2 pl-3 has-[[data-slot=link-item]:active]:scale-[0.985] has-[[data-slot=link-item]:focus-visible]:outline-2 has-[[data-slot=link-item]:focus-visible]:outline-offset-[3px] has-[[data-slot=link-item]:focus-visible]:outline-ring pointer-fine:hover:border-line-strong motion-reduce:transition-none"
+				className="link-row-motion group relative grid min-h-[72px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 rounded-[20px] border border-line bg-surface-solid py-3 pr-2 pl-3 has-[[data-slot=link-item]:active]:scale-[0.985] has-[[data-slot=link-item]:focus-visible]:outline-2 has-[[data-slot=link-item]:focus-visible]:outline-offset-[3px] has-[[data-slot=link-item]:focus-visible]:outline-ring pointer-fine:group-hover/row:border-line-strong pointer-fine:group-hover/row:shadow-raised motion-safe:pointer-fine:group-hover/row:-translate-y-px motion-reduce:transition-none"
 			>
 				<LinkIcon platform={platform} />
 				<div className="min-w-0">
