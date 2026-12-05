@@ -305,7 +305,7 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 						event.preventDefault();
 						setOpen(!details.open || isDisclosureClosing(contentRef.current));
 					}}
-					className="sd-bar-summary relative flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-4 select-none"
+					className="sd-bar-summary relative flex min-h-[52px] focus-visible:-outline-offset-3 focus-visible:rounded-[21px] cursor-pointer list-none items-center gap-3 px-4 select-none"
 				>
 					<span className="font-mono text-[13px] text-primary-text" data-numeric="">
 						<RollingNumber value={activeIndex} pad={2} />

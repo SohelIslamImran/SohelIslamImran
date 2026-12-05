@@ -76,13 +76,16 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 	const afterTitle = WORD_START_MS + Math.min(wordCount, MAX_STAGGERED_WORDS) * WORD_STEP_MS;
 	const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
+	// The glow behind the stack trace spills sideways, so the section clips it.
+	// The clip sits at the page column's outer edge (out through the gutter),
+	// not at the content edge, so the buttons' hover motion and shadows fit.
 	return (
 		<section
 			ref={sectionRef}
 			aria-labelledby="hero-title"
 			data-slot="home-hero"
 			data-wisp-target="hero"
-			className="relative min-w-0 overflow-x-clip pt-[clamp(16px,3vw,40px)] pb-[calc(var(--section-space)/2)] lg:flex lg:min-h-[min(calc(100svh-var(--dock-space-top)),980px)] lg:flex-col lg:justify-center lg:pb-[clamp(72px,8vw,112px)]"
+			className="relative -mr-[max(var(--page-gutter),env(safe-area-inset-right))] -ml-[max(var(--page-gutter),env(safe-area-inset-left))] min-w-0 overflow-x-clip pr-[max(var(--page-gutter),env(safe-area-inset-right))] pl-[max(var(--page-gutter),env(safe-area-inset-left))] pt-[clamp(16px,3vw,40px)] pb-[calc(var(--section-space)/2)] lg:flex lg:min-h-[min(calc(100svh-var(--dock-space-top)),980px)] lg:flex-col lg:justify-center lg:pb-[clamp(72px,8vw,112px)]"
 		>
 			<div className="grid min-w-0 items-center gap-x-[clamp(32px,5vw,72px)] gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
 				<div className="hero-copy min-w-0">
