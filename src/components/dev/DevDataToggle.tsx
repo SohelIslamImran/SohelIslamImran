@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { DEV_DATASETS, type DevDataset } from "../../content/worst-case";
 
 const LABELS: Record<DevDataset, string> = {
@@ -9,8 +9,11 @@ const LABELS: Record<DevDataset, string> = {
 	huge: "100 rows",
 };
 
+function subscribe() {
+	return () => {};
+}
+
 function current(): DevDataset {
-	if (typeof window === "undefined") return "demo";
 	const fromUrl = new URL(window.location.href).searchParams.get("data");
 	const fromCookie = /(?:^|;\s*)dev-data=([a-z]+)/u.exec(document.cookie)?.[1];
 	const value = fromUrl ?? fromCookie ?? "demo";
@@ -28,8 +31,8 @@ function choose(name: DevDataset) {
 
 /** Dev-only stress-data switch. Plain chrome on purpose: not part of the design. */
 export default function DevDataToggle() {
-	const [active, setActive] = useState<DevDataset | null>(null);
-	useEffect(() => setActive(current()), []);
+	// Null on the server, so the toggle renders only after hydration.
+	const active = useSyncExternalStore(subscribe, current, () => null);
 	if (!active) return null;
 	return (
 		<div
