@@ -157,7 +157,8 @@
 	stroke-dashoffset: 1;
 }
 .rmap [data-armed] .rmap-destination {
-	scale: 0;
+	scale: 0.4;
+	opacity: 0;
 }
 .rmap-destination,
 .rmap-ping {
@@ -222,11 +223,14 @@
 	}
 }
 @keyframes rmap-arrive {
+	/* The pin lands as a shrunken dot, never from nothing. */
 	from {
-		scale: 0;
+		scale: 0.4;
+		opacity: 0;
 	}
 	to {
 		scale: 1;
+		opacity: 1;
 	}
 }
 @keyframes rmap-packet {
@@ -266,7 +270,13 @@
 }
 .hero-word {
 	display: inline-block;
-	white-space: nowrap;
+	/* A word longer than the column (German compounds, package names) breaks
+	   inside itself instead of running off the page. */
+	max-width: 100%;
+	white-space: normal;
+	-webkit-hyphens: auto;
+	hyphens: auto;
+	overflow-wrap: anywhere;
 }
 #hero-title {
 	text-wrap: balance;
@@ -277,8 +287,10 @@
 
 @media (prefers-reduced-motion: no-preference) {
 	.hero-word {
-		animation: hero-word 1000ms var(--theme-ease) both;
-		animation-delay: calc(160ms + var(--w, 0) * 60ms);
+		/* The stagger stops growing after ten words, so a long CMS headline is
+		   still fully readable within about 1.4s. */
+		animation: hero-word 800ms var(--theme-ease) both;
+		animation-delay: calc(160ms + min(var(--w, 0), 10) * 50ms);
 	}
 	.hero-fade {
 		animation: hero-fade 900ms var(--theme-ease) both;
@@ -295,7 +307,7 @@
 	from {
 		opacity: 0;
 		translate: 0 0.42em;
-		filter: blur(14px);
+		filter: blur(10px);
 	}
 	55% {
 		filter: blur(0);
@@ -489,6 +501,23 @@
 .st[data-open] .st-glow {
 	opacity: 1;
 }
+/* Written on every pointer move and drag frame. Registered as non-inheriting
+   so a change restyles the rig alone, not the ~280 elements inside it. */
+@property --st-tilt-x {
+	syntax: "<angle>";
+	inherits: false;
+	initial-value: 0deg;
+}
+@property --st-tilt-z {
+	syntax: "<angle>";
+	inherits: false;
+	initial-value: 0deg;
+}
+@property --st-spin {
+	syntax: "<angle>";
+	inherits: false;
+	initial-value: 0deg;
+}
 .st-rig {
 	position: absolute;
 	left: 50%;
@@ -496,12 +525,13 @@
 	width: 0;
 	height: 0;
 	transform-style: preserve-3d;
-	transform: rotateX(calc(var(--rx) * 1deg + var(--tilt-x, 0deg)))
-		rotateZ(calc(-45deg + var(--tilt-z, 0deg) + var(--spin, 0deg)));
+	transform: rotateX(calc(var(--rx) * 1deg + var(--st-tilt-x)))
+		rotateZ(calc(-45deg + var(--st-tilt-z) + var(--st-spin)));
 	transition: transform 700ms var(--ease);
 }
+/* While the finger is down the stack is the finger: no easing to trail behind it. */
 .st-rig[data-dragging] {
-	transition-duration: 140ms;
+	transition: none;
 }
 
 /* Planes, their cast shadows, the wire, the pulse */

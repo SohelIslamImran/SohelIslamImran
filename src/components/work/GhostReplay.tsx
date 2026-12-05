@@ -193,7 +193,7 @@ export function GhostReplay() {
 						autoCapitalize="off"
 						spellCheck={false}
 						enterKeyHint="go"
-						className="min-h-11 min-w-0 flex-1 bg-transparent text-[16px] text-foreground outline-hidden placeholder:text-muted-foreground sm:text-[14px]"
+						className="min-h-11 min-w-0 flex-1 bg-transparent text-[16px] text-foreground outline-hidden placeholder:text-muted-foreground sm:pointer-fine:text-[14px]"
 					/>
 				</form>
 			</div>

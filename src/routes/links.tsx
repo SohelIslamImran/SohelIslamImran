@@ -83,7 +83,7 @@ function LinkListItem({
 		>
 			<article
 				data-slot="link-row"
-				className="link-row-motion group relative grid min-h-[72px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 rounded-[20px] border border-line bg-surface-solid py-3 pr-2 pl-3 has-[[data-slot=link-item]:active]:scale-[0.985] has-[[data-slot=link-item]:focus-visible]:outline-2 has-[[data-slot=link-item]:focus-visible]:outline-offset-[3px] has-[[data-slot=link-item]:focus-visible]:outline-ring pointer-fine:hover:-translate-y-px pointer-fine:hover:border-line-strong pointer-fine:hover:shadow-raised motion-reduce:transition-none"
+				className="link-row-motion group relative grid min-h-[72px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 rounded-[20px] border border-line bg-surface-solid py-3 pr-2 pl-3 has-[[data-slot=link-item]:active]:scale-[0.985] has-[[data-slot=link-item]:focus-visible]:outline-2 has-[[data-slot=link-item]:focus-visible]:outline-offset-[3px] has-[[data-slot=link-item]:focus-visible]:outline-ring pointer-fine:hover:border-line-strong motion-reduce:transition-none"
 			>
 				<LinkIcon platform={platform} />
 				<div className="min-w-0">
@@ -97,19 +97,25 @@ function LinkListItem({
 							rel={opensNewTab ? "noopener noreferrer" : undefined}
 							tabIndex={isPresent ? undefined : -1}
 							aria-describedby={description ? `${link.id}-description` : undefined}
-							className="min-w-0 truncate rounded-[inherit] after:absolute after:inset-0 after:z-1 after:rounded-[inherit] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+							className="min-w-0 rounded-[inherit] wrap-break-word after:absolute after:inset-0 after:z-1 after:rounded-[inherit] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 						>
 							{title}
 							{opensNewTab ? <span className="sr-only">, opens in a new tab</span> : null}
 						</Link>
 						{detail ? (
-							<span className="hidden min-w-0 truncate font-mono text-[11.5px] font-normal text-muted-foreground sm:inline">
+							<span
+								title={detail}
+								className="hidden min-w-0 truncate font-mono text-[11.5px] font-normal text-muted-foreground sm:inline"
+							>
 								{detail}
 							</span>
 						) : null}
 					</h3>
 					{detail ? (
-						<p className="m-0 truncate font-mono text-[11.5px] text-muted-foreground sm:hidden">
+						<p
+							title={detail}
+							className="m-0 truncate font-mono text-[11.5px] text-muted-foreground sm:hidden"
+						>
 							{detail}
 						</p>
 					) : null}

@@ -43,7 +43,12 @@ function Tile({ link, kind }: { link: ProfileLinkContent; kind: LinkKind }) {
 				</Link>
 			</h3>
 			{detail ? (
-				<p className="m-0 mt-1 truncate font-mono text-[11.5px] text-muted-foreground">{detail}</p>
+				<p
+					title={detail}
+					className="m-0 mt-1 truncate font-mono text-[11.5px] text-muted-foreground"
+				>
+					{detail}
+				</p>
 			) : null}
 			{description ? (
 				<p

@@ -58,7 +58,7 @@ export function LinksFilter({
 	return (
 		<div
 			data-slot="links-filter"
-			className="glass w-full max-w-full overflow-hidden rounded-full border border-glass-border p-1"
+			className="glass w-full max-w-full overflow-hidden rounded-full border border-glass-border"
 		>
 			<span id="links-filter-label" className="sr-only">
 				Filter links by category
@@ -70,7 +70,7 @@ export function LinksFilter({
 					if (kind && linkKinds.includes(kind as LinkKind)) onChange(kind as LinkKind);
 				}}
 				aria-labelledby="links-filter-label"
-				className="flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar"
+				className="flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain rounded-full p-1 no-scrollbar"
 				spacing={0}
 			>
 				{kinds.map((kind) => (
@@ -83,7 +83,7 @@ export function LinksFilter({
 					>
 						{value === kind ? (
 							<m.span
-								className="pointer-events-none absolute inset-0 -z-1 rounded-full bg-primary shadow-[0_8px_18px_var(--theme-accent-glow)]"
+								className="pointer-events-none absolute inset-0 -z-1 rounded-full bg-primary shadow-[0_2px_6px_-2px_var(--theme-accent-glow)]"
 								aria-hidden="true"
 								layoutId="links-filter-indicator"
 								transition={{ type: "spring", duration: 0.32, bounce: 0.06 }}

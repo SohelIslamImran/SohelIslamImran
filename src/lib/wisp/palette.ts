@@ -31,9 +31,11 @@ export interface Palette {
 type Stop = [number | `${number}`, number, number];
 
 const MOODS: Record<PaletteKey, [Stop, Stop]> = {
+	// At rest (most of the time) a close, analogous pair: 40° keeps every accent
+	// in its own family (55° turned tangerine chartreuse and mint teal-blue).
 	rest: [
 		[0, 0.85, 0.62],
-		[55, 0.8, 0.66],
+		[40, 0.78, 0.66],
 	],
 	listening: [
 		[-25, 0.9, 0.62],
@@ -49,7 +51,7 @@ const MOODS: Record<PaletteKey, [Stop, Stop]> = {
 	],
 	speaking: [
 		[20, 0.88, 0.66],
-		[70, 0.85, 0.7],
+		[55, 0.85, 0.7],
 	],
 	happy: [
 		[35, 0.9, 0.7],

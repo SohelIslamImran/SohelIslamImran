@@ -11,7 +11,7 @@ import {
 	type ReactNode,
 } from "react";
 import { useStuckAttribute } from "@/components/motion";
-import { cn } from "@/lib/utils";
+import { cn, pluralize } from "@/lib/utils";
 import {
 	eraAt,
 	markSkill,
@@ -215,10 +215,6 @@ function LayerGlyph({
 	);
 }
 
-function pluralize(count: number, word: string) {
-	return `${count} ${word}${count === 1 ? "" : "s"}`;
-}
-
 function Readout() {
 	const state = useSkills();
 	const slotRef = useRef<HTMLDivElement>(null);
@@ -276,7 +272,7 @@ function Readout() {
 					) : null}
 				</div>
 				{pinned && active && targets.length ? (
-					<ul className="no-scrollbar m-0 flex list-none gap-1.5 overflow-x-auto p-0 pb-0.5 lg:hidden">
+					<ul className="no-scrollbar m-0 flex list-none gap-1.5 overflow-x-auto overscroll-x-contain p-0 pb-0.5 lg:hidden">
 						{targets.map((target) => (
 							<li key={target.id} className="shrink-0">
 								<a
@@ -377,7 +373,10 @@ export function YearScrubber() {
 									href={`#${target.id}`}
 									className="pressable inline-flex min-h-8 max-w-full min-w-0 items-center rounded-full border border-line bg-surface-solid px-2.5 text-caption font-medium text-ink-soft pointer-coarse:min-h-11 pointer-fine:hover:border-line-strong pointer-fine:hover:text-foreground"
 								>
-									<span className="truncate">
+									<span
+										className="truncate"
+										title={[target.title, target.subtitle].filter(Boolean).join(" · ")}
+									>
 										{[target.title, target.subtitle].filter(Boolean).join(" · ")}
 									</span>
 								</a>

@@ -99,8 +99,9 @@ void main() {
 	vec2 warp = vec2(fbm(aq * 1.3 + ft), fbm(aq * 1.3 - ft + 3.1));
 	float f = fbm(aq * 1.6 + warp * 1.8 + vec2(0.0, -ft));
 	vec3 aur = mix(uColA, uColB, smoothstep(0.28, 0.75, f));
-	// A third, cooler hue swirls through so the soul never reads as one flat colour.
-	vec3 third = mix(vec3(0.35, 0.92, 1.0), uColA.zxy, 0.35);
+	// A third hue swirls through so the soul never reads as one flat colour: a pale,
+	// airy tint of the accent itself, so every accent gets its own (no fixed cyan).
+	vec3 third = mix(mix(uAccent, vec3(1.0), 0.45), uColB, 0.25);
 	aur = mix(aur, third, 0.45 * smoothstep(0.55, 0.95, warp.y));
 	aur = mix(aur, uAccent, 0.18 * smoothstep(0.45, 0.9, warp.x));
 	float coreMask = smoothstep(1.1, 0.05, length(q - vec2(0.0, -0.18)));
@@ -109,7 +110,8 @@ void main() {
 
 	// On a light page plain glass reads as grey, so it borrows the soul's colour and more light.
 	vec3 glassLight = mix(vec3(0.97, 0.97, 1.0), aur, 0.4);
-	vec3 glass = mix(glassLight, vec3(0.5, 0.54, 0.75), uDark);
+	// Dark glass is smoked with the accent rather than a fixed blue.
+	vec3 glass = mix(glassLight, mix(vec3(0.52), uAccent, 0.32), uDark);
 	vec3 col = glass * mix(0.6 + 0.3 * h, 0.32 + 0.3 * h, uDark);
 	col = mix(col, aur * (0.8 + 0.55 * f), clamp(coreMask * coreI * 1.15, 0.0, 1.0));
 	// Emissive heart: the aurora glows from inside, brighter while talking.
@@ -139,7 +141,7 @@ void main() {
 	float dHappy = min(arcEye(eL), arcEye(eR));
 	float dEye = mix(dOpen, dHappy, uHappy);
 	float eyeMask = (1.0 - smoothstep(-px, px, dEye)) * inside;
-	vec3 ink = vec3(0.07, 0.06, 0.15);
+	vec3 ink = mix(vec3(0.06, 0.06, 0.08), uAccent, 0.07);
 	col = mix(col, ink, eyeMask);
 	float lit = (1.0 - uHappy) * smoothstep(0.25, 0.6, uOpen);
 	float spark = 1.0 - smoothstep(0.034 - px, 0.034 + px, min(length(eL - vec2(-0.035, 0.07)), length(eR - vec2(-0.035, 0.07))));

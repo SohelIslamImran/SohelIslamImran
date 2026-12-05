@@ -117,7 +117,7 @@ export function FilterStrip<T extends string>({
 					) : null}
 				</p>
 			</div>
-			<div className="relative w-full max-w-full overflow-hidden rounded-full bg-ink/5 p-1 inset-ring inset-ring-line">
+			<div className="relative w-full max-w-full overflow-hidden rounded-full bg-ink/5 inset-ring inset-ring-line">
 				<div
 					aria-hidden="true"
 					data-visible={edges.canScrollLeft || undefined}
@@ -139,7 +139,7 @@ export function FilterStrip<T extends string>({
 					aria-describedby={hintId}
 					aria-labelledby={labelId}
 					ref={stripRef}
-					className="flex w-full min-w-0 max-w-full flex-nowrap gap-0.5 overflow-x-auto overscroll-x-contain rounded-full no-scrollbar"
+					className="flex w-full min-w-0 max-w-full flex-nowrap gap-0.5 overflow-x-auto overscroll-x-contain rounded-full p-1 no-scrollbar"
 					spacing={0}
 				>
 					{options.map((option) => {
@@ -155,7 +155,7 @@ export function FilterStrip<T extends string>({
 								className={cn(
 									"relative isolate h-auto min-h-11 min-w-fit flex-1 basis-auto scroll-mx-6 rounded-full! border-0 bg-transparent px-4! text-center text-[14px] font-medium whitespace-nowrap text-ink-soft shadow-none",
 									"transition-[color,transform,translate,scale,rotate] duration-200 ease-trace hover:bg-transparent hover:text-foreground active:scale-[.97]",
-									"aria-pressed:bg-transparent aria-pressed:text-foreground aria-pressed:shadow-none data-[pressed]:bg-transparent",
+									"aria-pressed:bg-transparent aria-pressed:text-foreground aria-pressed:shadow-none! data-[pressed]:bg-transparent",
 									"focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
 								)}
 								onKeyDown={(event) => moveFocus(event, options.indexOf(option))}
@@ -164,7 +164,7 @@ export function FilterStrip<T extends string>({
 									<m.span
 										aria-hidden="true"
 										layoutId={indicatorId}
-										className="pointer-events-none absolute inset-0 z-0 rounded-full bg-surface-solid shadow-[0_1px_2px_var(--theme-shadow-soft),0_4px_14px_var(--theme-shadow),inset_0_0_0_1px_var(--theme-line)] dark:bg-[color-mix(in_srgb,var(--theme-ink)_14%,var(--theme-surface-solid))]"
+										className="pointer-events-none absolute inset-0 z-0 rounded-full bg-surface-solid shadow-[0_1px_2px_var(--theme-shadow-soft),0_2px_5px_-1px_var(--theme-shadow),inset_0_0_0_1px_var(--theme-line)] dark:bg-[color-mix(in_srgb,var(--theme-ink)_14%,var(--theme-surface-solid))]"
 										transition={
 											reduceMotion
 												? { duration: 0 }

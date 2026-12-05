@@ -97,7 +97,8 @@ export function ProfileCard({
 				className="relative isolate rounded-tile border border-line bg-surface-solid p-[clamp(20px,5vw,28px)] shadow-card-lg"
 			>
 				<span aria-hidden="true" data-card-light="" />
-				<div className="flex items-center gap-4">
+				{/* The name column wraps under the portrait when it would be narrower than 12rem. */}
+				<div className="flex flex-wrap items-center gap-4">
 					<div data-depth="" className="shrink-0">
 						<PortfolioImage
 							src={mediaHref(content.identity.avatar) ?? "/images/sohel-linkedin-400.webp"}
@@ -109,11 +110,13 @@ export function ProfileCard({
 							className="block size-[76px] rounded-[20px] border border-line object-cover object-[center_16%] sm:size-[88px] sm:rounded-[22px]"
 						/>
 					</div>
-					<div className="min-w-0">
-						<p className="mono-label m-0 text-primary-text">Links{handle ? ` · @${handle}` : ""}</p>
+					<div className="min-w-0 grow basis-48">
+						<p className="mono-label m-0 text-primary-text wrap-anywhere">
+							Links{handle ? ` · @${handle}` : ""}
+						</p>
 						<h1
 							id="links-title"
-							className="m-0 mt-1.5 text-[clamp(1.6rem,4.6vw,2rem)] font-[640] leading-[1.05] tracking-[-0.035em] wrap-anywhere"
+							className="m-0 mt-1.5 text-[clamp(1.6rem,4.6vw,2rem)] font-[640] leading-[1.05] tracking-[-0.035em] text-balance wrap-break-word"
 						>
 							{name}
 						</h1>
@@ -125,13 +128,13 @@ export function ProfileCard({
 				</p>
 				<ul className="m-0 mt-4 grid list-none gap-1.5 p-0 text-caption text-muted-foreground">
 					{availability ? (
-						<li className="flex items-center gap-2">
-							<StatusDot />
+						<li className="flex items-start gap-2">
+							<StatusDot className="mt-[calc((1lh-0.5rem)/2)]" />
 							{availability}
 						</li>
 					) : null}
 				</ul>
-				<div className="mt-6 grid grid-cols-2 gap-2.5">
+				<div className="mt-6 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2">
 					{email ? (
 						<CopyButton
 							value={email}

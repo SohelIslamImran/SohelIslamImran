@@ -11,8 +11,10 @@ const EARS_NOTES: Record<WispSnapshot["heardBy"], string> = {
 };
 
 interface BubbleProps {
-	ref: Ref<HTMLDivElement>;
+	ref?: Ref<HTMLDivElement> | undefined;
 	snapshot: WispSnapshot;
+	/** Closed, and fading out with its last words. */
+	leaving?: boolean;
 	/** The text box's value, owned by the companion so typing on Wisp itself can start it. */
 	draft: string;
 	onDraftChange: (draft: string) => void;
@@ -25,28 +27,27 @@ interface BubbleProps {
  * tapping) Wisp itself. A small text box appears only when typing is the way
  * in (no microphone, or the visitor started typing).
  */
-export function WispBubble({ ref, snapshot, draft, onDraftChange, onAsk }: BubbleProps) {
-	const { phase, caption, captionId, visitorLine, typing } = snapshot;
-	const inputRef = useRef<HTMLInputElement>(null);
-	const listening = phase === "listening" || phase === "hearing";
-	const thinking = phase === "thinking" || phase === "waking";
-
-	useEffect(() => {
-		if (!typing) return;
-		// On touch screens focus would throw up the keyboard unasked; the box is there to tap.
-		if (window.matchMedia?.("(pointer: coarse)").matches) return;
-		inputRef.current?.focus({ preventScroll: true });
-	}, [typing]);
-
-	const submit = () => {
-		const value = draft.trim();
-		if (!value) return;
-		onAsk(value);
-		onDraftChange("");
-	};
-
+/** What the bubble shows for one moment of the conversation. */
+function bubbleView({ phase, caption, visitorLine }: WispSnapshot) {
 	const showVisitor = !!visitorLine && phase !== "idle";
-	const showCaption = !!caption && !(phase === "thinking" && showVisitor);
+	return {
+		showVisitor,
+		showCaption: !!caption && !(phase === "thinking" && showVisitor),
+		listening: phase === "listening" || phase === "hearing",
+		thinking: phase === "thinking" || phase === "waking",
+	};
+}
+
+export function WispBubble({
+	ref,
+	snapshot,
+	leaving = false,
+	draft,
+	onDraftChange,
+	onAsk,
+}: BubbleProps) {
+	const { phase, caption, captionId, visitorLine, typing } = snapshot;
+	const { showVisitor, showCaption, listening, thinking } = bubbleView(snapshot);
 
 	return (
 		<div
@@ -56,6 +57,8 @@ export function WispBubble({ ref, snapshot, draft, onDraftChange, onAsk }: Bubbl
 			role="group"
 			aria-label="Wisp"
 			data-phase={phase}
+			data-leaving={leaving || undefined}
+			inert={leaving}
 		>
 			{showVisitor ? (
 				<p className="wisp-bubble__you" data-live={phase === "hearing" ? "true" : undefined}>
@@ -77,7 +80,20 @@ export function WispBubble({ ref, snapshot, draft, onDraftChange, onAsk }: Bubbl
 				</p>
 			) : null}
 
-			{listening && !visitorLine ? (
+			{listening ? <ListeningCues snapshot={snapshot} /> : null}
+
+			{typing ? (
+				<AskForm draft={draft} focus={!leaving} onDraftChange={onDraftChange} onAsk={onAsk} />
+			) : null}
+		</div>
+	);
+}
+
+/** While Wisp listens: an equaliser until words arrive, and who hears them, said once. */
+function ListeningCues({ snapshot }: { snapshot: WispSnapshot }) {
+	return (
+		<>
+			{snapshot.visitorLine ? null : (
 				<span className="wisp-bubble__ears" aria-hidden="true">
 					<span />
 					<span />
@@ -85,45 +101,68 @@ export function WispBubble({ ref, snapshot, draft, onDraftChange, onAsk }: Bubbl
 					<span />
 					<span />
 				</span>
-			) : null}
-
-			{listening && caption === LISTEN_FIRST ? (
+			)}
+			{snapshot.caption === LISTEN_FIRST ? (
 				<p className="wisp-bubble__note">
 					{EARS_NOTES[snapshot.heardBy]} Tap me to stop listening.
 				</p>
 			) : null}
+		</>
+	);
+}
 
-			{typing ? (
-				<form
-					className="wisp-bubble__form"
-					onSubmit={(event) => {
-						event.preventDefault();
-						submit();
-					}}
-				>
-					<input
-						ref={inputRef}
-						className="wisp-bubble__input"
-						value={draft}
-						maxLength={500}
-						enterKeyHint="send"
-						autoComplete="off"
-						aria-label="Ask Wisp about Sohel"
-						placeholder="Ask me anything…"
-						onChange={(event) => onDraftChange(event.target.value)}
-					/>
-					<button
-						type="submit"
-						className="wisp-bubble__send"
-						aria-label="Send"
-						disabled={!draft.trim()}
-					>
-						<svg viewBox="0 0 16 16" aria-hidden="true">
-							<path d="M2.5 8h10M9 4.5 12.5 8 9 11.5" />
-						</svg>
-					</button>
-				</form>
-			) : null}
-		</div>
+/** The text box, shown only when typing is the way in. */
+function AskForm({
+	draft,
+	focus,
+	onDraftChange,
+	onAsk,
+}: Pick<BubbleProps, "draft" | "onDraftChange" | "onAsk"> & { focus: boolean }) {
+	const inputRef = useRef<HTMLInputElement>(null);
+
+	useEffect(() => {
+		if (!focus) return;
+		// On touch screens focus would throw up the keyboard unasked; the box is there to tap.
+		if (window.matchMedia?.("(pointer: coarse)").matches) return;
+		inputRef.current?.focus({ preventScroll: true });
+	}, [focus]);
+
+	const submit = () => {
+		const value = draft.trim();
+		if (!value) return;
+		onAsk(value);
+		onDraftChange("");
+	};
+
+	return (
+		<form
+			className="wisp-bubble__form"
+			onSubmit={(event) => {
+				event.preventDefault();
+				submit();
+			}}
+		>
+			<input
+				ref={inputRef}
+				className="wisp-bubble__input"
+				value={draft}
+				maxLength={500}
+				enterKeyHint="send"
+				autoComplete="off"
+				aria-label="Ask Wisp about Sohel"
+				placeholder="Ask me anything…"
+				onChange={(event) => onDraftChange(event.target.value)}
+			/>
+			<button
+				type="submit"
+				className="wisp-bubble__send"
+				aria-label="Send"
+				disabled={!draft.trim()}
+			>
+				<svg viewBox="0 0 16 16" aria-hidden="true">
+					<path d="M2.5 8h10M9 4.5 12.5 8 9 11.5" />
+				</svg>
+			</button>
+		</form>
 	);
 }

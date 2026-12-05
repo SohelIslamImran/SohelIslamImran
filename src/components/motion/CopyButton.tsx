@@ -118,7 +118,6 @@ export function CopyButton({
 	"aria-label": ariaLabel,
 }: CopyButtonProps) {
 	const { status, copy } = useCopyToClipboard();
-	const text = status === "copied" ? copiedLabel : status === "failed" ? failedLabel : label;
 	return (
 		<>
 			<button
@@ -138,7 +137,26 @@ export function CopyButton({
 				}}
 			>
 				<CopyGlyph status={status} />
-				{label === null ? null : <span className="min-w-0">{text}</span>}
+				{label === null ? null : (
+					// Every label sits in one grid cell, so the button keeps the width of the
+					// widest and nothing beside it moves when "Copy email" becomes "Copied".
+					<span className="grid min-w-0 justify-items-center">
+						{(
+							[
+								["idle", label],
+								["copied", copiedLabel],
+								["failed", failedLabel],
+							] as const
+						).map(([key, node]) => (
+							<span
+								key={key}
+								className={cn("col-start-1 row-start-1 min-w-0", key !== status && "invisible")}
+							>
+								{node}
+							</span>
+						))}
+					</span>
+				)}
 			</button>
 			<span role="status" aria-live="polite" className="sr-only">
 				{status === "copied"

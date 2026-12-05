@@ -266,9 +266,11 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 						</span>
 						<span className="inline-flex min-w-0 items-center gap-2 text-[13px] whitespace-nowrap text-ink-soft">
 							<span className="hw-plate-dot relative size-[7px] flex-none rounded-full" />
-							<span className="hw-plate-ok">Everything works</span>
-							<span className="hw-plate-wait">Not ready yet</span>
-							<span className="hw-plate-bad">Something’s wrong</span>
+							<span className="hw-plate-label grid justify-items-end *:col-start-1 *:row-start-1">
+								<span className="hw-plate-ok">Everything works</span>
+								<span className="hw-plate-wait">Not ready yet</span>
+								<span className="hw-plate-bad">Something’s wrong</span>
+							</span>
 						</span>
 						<span className="hw-sweep pointer-events-none absolute inset-0 overflow-clip rounded-[inherit]" />
 						<svg className="hw-crack" viewBox="0 0 24 40" preserveAspectRatio="none">

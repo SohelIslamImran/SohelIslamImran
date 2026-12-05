@@ -1,6 +1,15 @@
 import geistLatin from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import geistMonoLatin from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+	lazy,
+	Suspense,
+	useEffect,
+	useId,
+	useLayoutEffect,
+	useRef,
+	useState,
+	type ReactNode,
+} from "react";
 import {
 	HeadContent,
 	Link,
@@ -37,6 +46,10 @@ import { cn } from "../lib/utils";
 import type { createPublishedContentCache } from "../server/content";
 import "../styles/tailwind.css";
 
+const DevDataToggle = import.meta.env.DEV
+	? lazy(() => import("../components/dev/DevDataToggle"))
+	: null;
+
 // Flipped from a client effect once the root route has hydrated. Module scope is
 // safe because it is never written during SSR, and unlike context it stays
 // readable from the not-found and error pages, which render in place of this
@@ -49,7 +62,11 @@ export const Route = createRootRouteWithContext<{
 	head: ({ matches }) => ({
 		meta: [
 			{ charSet: "utf-8" },
-			{ name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+			{
+				name: "viewport",
+				content:
+					"width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
+			},
 			{ title: "Sohel Islam Imran" },
 			// Fallbacks for routes without their own head; public pages override them.
 			{
@@ -154,6 +171,11 @@ function RootComponent() {
 						</div>
 						<SiteFooter />
 						{!isResumeEditor && <Wisp />}
+						{DevDataToggle && (
+							<Suspense>
+								<DevDataToggle />
+							</Suspense>
+						)}
 					</CommandPaletteProvider>
 				</RootDocument>
 			</LazyMotion>

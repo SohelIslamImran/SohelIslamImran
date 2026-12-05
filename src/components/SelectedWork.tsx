@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import type { ProjectContent } from "../types/content";
-import { cn } from "../lib/utils";
+import { cn, pluralize } from "../lib/utils";
 import { ArrowRightIcon } from "./chrome/icons";
 import { ProjectCard } from "./ProjectCard";
 import { buttonVariants } from "./ui/button";
@@ -121,7 +121,7 @@ export function SelectedWork({
 							className={cn(buttonVariants({ variant: "outline" }), "no-underline")}
 						>
 							All work
-							<span className="sr-only">, {visible.length} projects</span>
+							<span className="sr-only">, {pluralize(visible.length, "project")}</span>
 							<ArrowRightIcon aria-hidden="true" className="size-4" />
 						</Link>
 					) : null
