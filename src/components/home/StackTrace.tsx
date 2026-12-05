@@ -13,6 +13,7 @@ import { Tag } from "@/components/ui/portfolio";
 import { cn } from "@/lib/utils";
 import { LayerMini } from "./hero/LayerMinis";
 import { initialRun, runReducer } from "./hero/request-run";
+import { useFirstView } from "./hero/use-first-view";
 import { useRunVisibility } from "./hero/use-run-visibility";
 import { traceLineFor } from "./request-trace";
 import { STACK_LAYERS, type StackLayer } from "./stack-layers";
@@ -69,11 +70,20 @@ const SEND_STEP_MS = 760;
 const SEND_LAND_MS = 1500;
 /** Reduced motion: the selection steps on this beat with nothing travelling. */
 const STILL_STEP_MS = 260;
+/**
+ * The first run plays by itself once the stack is in view. On load it waits
+ * for the headline to settle; scrolled into view later, it starts sooner.
+ */
+const AUTO_RUN_LOAD_MS = 900;
+const AUTO_RUN_SCROLL_MS = 350;
 
 /**
  * The Stack Trace: six isometric glass planes, one per layer of his work,
  * stacked in real CSS 3D with a trace line through their centres.
  *
+ * - It opens by itself: once the stack is first in view, one request runs
+ *   down the planes (silently for screen readers), then the calm tour takes
+ *   over from where it landed. The pause button stops both.
  * - A calm tour: each layer stays for a few seconds while the depth rail's
  *   thumb fills like a timer, then the pulse drops to the next plane and the
  *   card crossfades to it (old copy leaves toward where it now sits, new copy
@@ -108,6 +118,8 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 	const [hovered, setHovered] = useState<number | null>(null);
 	/** The calm tour; off for good once the visitor picks a layer. */
 	const [touring, setTouring] = useState(true);
+	/** The first run plays by itself; the tour waits for it, and any choice cancels it. */
+	const [autoRun, setAutoRun] = useState<"pending" | "playing" | "off">("pending");
 	/** Pointer or keyboard focus inside: the tour holds while someone reads. */
 	const [pointerInside, setPointerInside] = useState(false);
 	const [focusWithin, setFocusWithin] = useState(false);
@@ -120,13 +132,15 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 	const suppressClick = useRef(false);
 	useOffscreenPause(rootRef, count > 0);
 	const runVisible = useRunVisibility(rootRef, count > 0);
+	const firstView = useFirstView(rootRef, hydrated && autoRun === "pending" && count > 1);
 
 	const last = count - 1;
 	const lastLayerName = layers[last]?.name ?? "the last layer";
 	const sending = run.status === "running" || run.status === "paused";
 	const active = Math.min(sending ? run.layer : selected, Math.max(0, last));
 	const runPaused = run.status === "paused" || (sending && !runVisible);
-	const tourOn = hydrated && touring && !sending && !reducedMotion && count > 1;
+	const autoWaiting = autoRun === "pending" && !reducedMotion;
+	const tourOn = hydrated && touring && !sending && !autoWaiting && !reducedMotion && count > 1;
 	const stepMs = sending
 		? reducedMotion
 			? STILL_STEP_MS
@@ -135,6 +149,9 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 				: SEND_STEP_MS
 		: TOUR_MS;
 	const moving = (sending && !reducedMotion) || tourOn;
+	/** Playing by itself (the opening run, then the tour): the pause button stops both. */
+	const autoplaying =
+		hydrated && touring && !reducedMotion && count > 1 && (sending ? autoRun === "playing" : true);
 
 	useEffect(() => {
 		if (!sending || runPaused || count === 0) return;
@@ -145,19 +162,38 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			} else {
 				setSelected(last);
 				dispatch({ type: "finish" });
-				setAnnouncement(`The request reached ${lastLayerName}.`);
+				// The visitor didn't ask for the opening run, so it plays silently.
+				if (autoRun !== "playing") setAnnouncement(`The request reached ${lastLayerName}.`);
+				setAutoRun("off");
 			}
 		}, stepMs);
 		return () => window.clearTimeout(timer);
-	}, [sending, runPaused, count, active, last, lastLayerName, run.key, stepMs]);
+	}, [sending, runPaused, count, active, last, lastLayerName, run.key, stepMs, autoRun]);
+
+	// The opening run: once the stack is first in view, and only while nobody is
+	// reading it (pointer or keyboard inside). Under reduced motion nothing plays.
+	const holding = pointerInside || focusWithin;
+	useEffect(() => {
+		if (!firstView || autoRun !== "pending" || reducedMotion || holding || !runVisible) return;
+		const timer = window.setTimeout(
+			() => {
+				setAutoRun("playing");
+				dispatch({ type: "send" });
+			},
+			firstView === "load" ? AUTO_RUN_LOAD_MS : AUTO_RUN_SCROLL_MS,
+		);
+		return () => window.clearTimeout(timer);
+	}, [firstView, autoRun, reducedMotion, holding, runVisible]);
 
 	if (count === 0) return null;
 
-	const open = pinned || hovering || dragging;
+	// A run eases the stack apart so the pulse has room to travel between planes.
+	const open = pinned || hovering || dragging || (sending && !reducedMotion);
 
 	const select = (index: number, { focus = false } = {}) => {
 		const next = Math.max(0, Math.min(count - 1, index));
 		dispatch({ type: "cancel" });
+		setAutoRun("off");
 		setTouring(false);
 		setSelected(next);
 		if (focus) tabRefs.current[next]?.focus();
@@ -174,7 +210,8 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			);
 			return;
 		}
-		setTouring(false);
+		// The tour waits out the run and picks up again from where it lands.
+		setAutoRun("off");
 		dispatch({ type: "send" });
 		setAnnouncement("Tracing a request through the stack.");
 	};
@@ -488,18 +525,20 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 							className="st-play"
 							disabled={hydrated && reducedMotion}
 							onClick={() => {
-								if (tourOn) {
+								if (sending) setSelected(active);
+								setAutoRun("off");
+								if (autoplaying) {
+									dispatch({ type: "cancel" });
 									setTouring(false);
 									return;
 								}
-								if (sending) setSelected(active);
 								dispatch({ type: "cancel" });
 								setPointerInside(false);
 								setFocusWithin(false);
 								setTouring(true);
 							}}
 						>
-							{tourOn ? (
+							{autoplaying ? (
 								<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
 									<path
 										d="M3.5 2.5v7M8.5 2.5v7"
@@ -514,7 +553,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 								</svg>
 							)}
 							<span className="sr-only">
-								{tourOn ? "Pause the layer tour" : "Play the layer tour"}
+								{autoplaying ? "Pause the layer tour" : "Play the layer tour"}
 							</span>
 						</button>
 					) : null}
