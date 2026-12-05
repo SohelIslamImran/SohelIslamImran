@@ -512,8 +512,9 @@
 		rotateZ(calc(-45deg + var(--tilt-z, 0deg) + var(--spin, 0deg)));
 	transition: transform 700ms var(--ease);
 }
+/* While the finger is down the stack is the finger: no easing to trail behind it. */
 .st-rig[data-dragging] {
-	transition-duration: 140ms;
+	transition: none;
 }
 
 /* Planes, their cast shadows, the wire, the pulse */

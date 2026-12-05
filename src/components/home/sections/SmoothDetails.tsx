@@ -74,7 +74,7 @@ export function SmoothDetails({
 				{ height: `${from}px`, opacity: from === 0 ? 0 : 1 },
 				{ height: `${to}px`, opacity: opening ? 1 : 0 },
 			],
-			{ duration: opening ? 520 : 380, easing: EASE },
+			{ duration: opening ? 250 : 200, easing: EASE },
 		);
 		content.style.overflow = "clip";
 		animation.current = run;

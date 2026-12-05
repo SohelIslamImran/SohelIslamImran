@@ -147,7 +147,7 @@ type Behaviour =
 	| { kind: "spin"; until: number }
 	| { kind: "stretch"; start: number }
 	| { kind: "nap" }
-	| { kind: "drag"; grab: Point }
+	| { kind: "drag"; /** Body centre minus the finger, kept for the whole drag. */ grab: Point }
 	| { kind: "thrown"; vx: number; vy: number }
 	| { kind: "dizzy"; until: number; giggly?: boolean }
 	| { kind: "meander"; anchor: Point; start: number; until: number; seed: number }
@@ -972,8 +972,8 @@ export class WispLife {
 		this.#activity();
 
 		if (this.#behaviour.kind === "drag") {
-			this.#x.target = point.x;
-			this.#y.target = point.y;
+			this.#x.target = point.x + this.#behaviour.grab.x;
+			this.#y.target = point.y + this.#behaviour.grab.y;
 			this.#hooks.onCarry?.(point);
 			return;
 		}
@@ -1056,11 +1056,18 @@ export class WispLife {
 			const moved = Math.hypot(ev.clientX - this.#press.start.x, ev.clientY - this.#press.start.y);
 			if (moved > 8 && this.#behaviour.kind !== "drag" && !this.#reduced) {
 				clearTimeout(this.#longPress);
-				this.#behaviour = { kind: "drag", grab: { x: ev.clientX, y: ev.clientY } };
+				// Held where it was grabbed, not re-centred under the finger.
+				const grab = {
+					x: this.#x.value - this.#press.start.x,
+					y: this.#y.value - this.#press.start.y,
+				};
+				this.#behaviour = { kind: "drag", grab };
 				// Carried somewhere by the visitor: that's its place now.
 				this.#centred = false;
-				this.#x.stiffness = this.#y.stiffness = 220;
-				this.#x.damping = this.#y.damping = 20;
+				// Critically damped and stiff: it stays under the finger (about 20ms
+				// behind) with no overshoot, while its velocity still drives the lean.
+				this.#x.stiffness = this.#y.stiffness = 2000;
+				this.#x.damping = this.#y.damping = 89;
 				this.#transientMood = { mood: "surprised", until: this.#now() + 0.5 };
 				this.#hooks.onReact?.("grab");
 				try {

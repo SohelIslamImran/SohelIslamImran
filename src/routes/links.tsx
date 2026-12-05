@@ -83,7 +83,7 @@ function LinkListItem({
 		>
 			<article
 				data-slot="link-row"
-				className="link-row-motion group relative grid min-h-[72px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 rounded-[20px] border border-line bg-surface-solid py-3 pr-2 pl-3 has-[[data-slot=link-item]:active]:scale-[0.985] has-[[data-slot=link-item]:focus-visible]:outline-2 has-[[data-slot=link-item]:focus-visible]:outline-offset-[3px] has-[[data-slot=link-item]:focus-visible]:outline-ring pointer-fine:hover:-translate-y-px pointer-fine:hover:border-line-strong pointer-fine:hover:shadow-raised motion-reduce:transition-none"
+				className="link-row-motion group relative grid min-h-[72px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 rounded-[20px] border border-line bg-surface-solid py-3 pr-2 pl-3 has-[[data-slot=link-item]:active]:scale-[0.985] has-[[data-slot=link-item]:focus-visible]:outline-2 has-[[data-slot=link-item]:focus-visible]:outline-offset-[3px] has-[[data-slot=link-item]:focus-visible]:outline-ring pointer-fine:hover:border-line-strong motion-reduce:transition-none"
 			>
 				<LinkIcon platform={platform} />
 				<div className="min-w-0">

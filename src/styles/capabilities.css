@@ -52,12 +52,14 @@
 		background: var(--theme-signal);
 		box-shadow: 0 0 0 4px color-mix(in srgb, var(--theme-signal) 18%, transparent);
 	}
+	/* The three states share one grid cell (see .hw-plate-label), so swapping
+	   them never changes the plate's width or moves the dot. */
 	.hw-plate-bad,
 	.hw[data-broken] .hw-plate-ok {
-		display: none;
+		visibility: hidden;
 	}
 	.hw[data-broken] .hw-plate-bad {
-		display: inline;
+		visibility: visible;
 	}
 	.hw-crack {
 		position: absolute;
@@ -222,10 +224,10 @@
 	}
 	.hw-plate-wait,
 	.hw[data-building] .hw-plate-ok {
-		display: none;
+		visibility: hidden;
 	}
 	.hw[data-building] .hw-plate-wait {
-		display: inline;
+		visibility: visible;
 		color: var(--theme-muted);
 	}
 	.hw[data-building] .hw-plate-dot {

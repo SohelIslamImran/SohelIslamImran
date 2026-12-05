@@ -175,7 +175,8 @@
 	--animate-trace-y: trace-travel-y var(--trace-duration, 3.2s) var(--ease-in-out-soft) infinite;
 	--animate-trace-x: trace-travel-x var(--trace-duration, 3.2s) var(--ease-in-out-soft) infinite;
 	--animate-shimmer: shimmer 2.4s var(--ease-in-out-soft) infinite;
-	--animate-ping-soft: ping-soft 2.4s var(--theme-ease) infinite;
+	/* A few pulses to say "live", then still: an endless loop on a persistent dot is noise. */
+	--animate-ping-soft: ping-soft 2.4s var(--theme-ease) 3;
 	--animate-status-draw: status-draw 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 	--animate-progress-indeterminate: progress-indeterminate 1.1s var(--ease-in-out-soft) infinite;
 
@@ -2118,11 +2119,10 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		}
 	}
 
+	/* Rows are swept by the cursor: hover is a border color only; press scales. */
 	.link-row-motion {
 		transition:
-			border-color 220ms var(--theme-ease),
-			box-shadow 220ms var(--theme-ease),
-			translate 220ms var(--theme-ease),
+			border-color 150ms var(--theme-ease),
 			scale 160ms var(--theme-ease);
 	}
 

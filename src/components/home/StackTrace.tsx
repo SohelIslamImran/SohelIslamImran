@@ -48,6 +48,18 @@ function RunGlyph({ status }: { status: keyof typeof RUN_LABELS }) {
 	);
 }
 
+/**
+ * Spin follows the finger up to 30°, then resists: each extra degree of drag
+ * turns it less, approaching 50°, instead of stopping dead at a wall.
+ */
+function rubberbandSpin(raw: number): number {
+	const free = 30;
+	const give = 20;
+	const over = Math.abs(raw) - free;
+	if (over <= 0) return raw;
+	return Math.sign(raw) * (free + (over * give * 0.55) / (give + 0.55 * over));
+}
+
 const pad = (value: number) => String(value).padStart(2, "0");
 
 /** The calm tour: how long each layer stays before the pulse moves on. */
@@ -231,7 +243,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			event.currentTarget.setPointerCapture(event.pointerId);
 			setDragging(true);
 		}
-		setRigVar("--spin", Math.max(-40, Math.min(40, dx * 0.3)));
+		setRigVar("--spin", rubberbandSpin(dx * 0.3));
 	};
 	const endDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
 		const current = drag.current;
@@ -242,6 +254,13 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 		window.setTimeout(() => {
 			suppressClick.current = false;
 		}, 0);
+		// The stack springs back quicker than a tour step turns: a slow return
+		// reads as the UI disagreeing with the drag.
+		const rig = rigRef.current;
+		if (rig) {
+			rig.style.transitionDuration = "420ms";
+			window.setTimeout(() => rig.style.removeProperty("transition-duration"), 420);
+		}
 		setRigVar("--spin", 0);
 		setDragging(false);
 	};
