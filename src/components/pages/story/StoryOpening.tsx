@@ -5,6 +5,7 @@ import { useDepthTilt } from "../../work/useDepthTilt";
 import { mediaHref } from "../../../lib/media";
 import type { IdentityContent, StoryContent, WritingContent } from "../../../types/content";
 import { formatVisibleDate, splitStoryTitle, type StoryChapterItem } from "./chapters";
+import { pluralize } from "@/lib/utils";
 
 /**
  * The opening: the title on the left, and on the right the story itself as a
@@ -52,7 +53,7 @@ export function StoryOpening({
 					<span>{eyebrow}</span>
 					{chapters.length > 0 ? (
 						<span className="text-muted-foreground">
-							{chapters.length} chapters · surface to now
+							{pluralize(chapters.length, "chapter")} · surface to now
 						</span>
 					) : null}
 				</p>

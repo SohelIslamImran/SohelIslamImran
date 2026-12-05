@@ -147,7 +147,7 @@ type Behaviour =
 	| { kind: "spin"; until: number }
 	| { kind: "stretch"; start: number }
 	| { kind: "nap" }
-	| { kind: "drag"; grab: Point }
+	| { kind: "drag"; /** Body centre minus the finger, kept for the whole drag. */ grab: Point }
 	| { kind: "thrown"; vx: number; vy: number }
 	| { kind: "dizzy"; until: number; giggly?: boolean }
 	| { kind: "meander"; anchor: Point; start: number; until: number; seed: number }
@@ -256,6 +256,8 @@ export class WispLife {
 	#lowPower = false;
 	#dark = 0;
 	#accent: Rgb = DEFAULT_ACCENT;
+	/** The accent as drawn: glides to `#accent`, so a new accent washes through Wisp. */
+	#accentShown: Rgb = [...DEFAULT_ACCENT];
 	#palettes: Record<PaletteKey, Palette> = palettesFor(DEFAULT_ACCENT);
 
 	#x = new Spring(0, 26, 8.5);
@@ -343,6 +345,8 @@ export class WispLife {
 	#bubble: HTMLElement | undefined;
 	// The bubble's border box, kept by an observer so a frame never forces layout to read it.
 	#bubbleSize = { w: 0, h: 0 };
+	/** Where the caption is anchored now, gliding towards where Wisp is headed. */
+	#bubbleAt: Point | undefined;
 	#bubbleObserver: ResizeObserver | undefined;
 	#bubbleSide: BubbleSide | "" = "";
 	#bubbleSideAt = 0;
@@ -793,15 +797,23 @@ export class WispLife {
 			this.#hooks.onReact?.("theme");
 		}
 		this.#dark = dark;
-		const fixed = accentOptions.find((option) => option.id === this.#options.appearance.color);
-		const accent = fixed
-			? this.#dark
-				? fixed.darkColor
-				: fixed.color
-			: getComputedStyle(root).getPropertyValue("--theme-accent").trim();
-		if (/^#[0-9a-f]{3,8}$/i.test(accent)) {
-			this.#accent = hexToRgb(accent);
-			this.#palettes = palettesFor(this.#accent);
+		// A colour from the CMS, or the site's accent, looked up by id. Not read from
+		// `--theme-accent`: that is a registered colour, so it computes to rgb()
+		// (never hex), and mid-transition it still holds the old accent.
+		const chosen = this.#options.appearance.color;
+		const id = chosen === "accent" ? root.dataset.accent : chosen;
+		const option =
+			accentOptions.find((entry) => entry.id === id) ??
+			accentOptions.find((entry) => entry.id === "cobalt");
+		if (!option) return;
+		const first = !this.#raf;
+		this.#accent = hexToRgb(this.#dark ? option.darkColor : option.color);
+		this.#palettes = palettesFor(this.#accent);
+		if (first) {
+			// Before the first frame: start in the accent's colours, not a fade from blue.
+			this.#accentShown = [...this.#accent];
+			this.#colorA = [...this.#palettes.rest.a];
+			this.#colorB = [...this.#palettes.rest.b];
 		}
 	}
 
@@ -972,8 +984,8 @@ export class WispLife {
 		this.#activity();
 
 		if (this.#behaviour.kind === "drag") {
-			this.#x.target = point.x;
-			this.#y.target = point.y;
+			this.#x.target = point.x + this.#behaviour.grab.x;
+			this.#y.target = point.y + this.#behaviour.grab.y;
 			this.#hooks.onCarry?.(point);
 			return;
 		}
@@ -1056,11 +1068,18 @@ export class WispLife {
 			const moved = Math.hypot(ev.clientX - this.#press.start.x, ev.clientY - this.#press.start.y);
 			if (moved > 8 && this.#behaviour.kind !== "drag" && !this.#reduced) {
 				clearTimeout(this.#longPress);
-				this.#behaviour = { kind: "drag", grab: { x: ev.clientX, y: ev.clientY } };
+				// Held where it was grabbed, not re-centred under the finger.
+				const grab = {
+					x: this.#x.value - this.#press.start.x,
+					y: this.#y.value - this.#press.start.y,
+				};
+				this.#behaviour = { kind: "drag", grab };
 				// Carried somewhere by the visitor: that's its place now.
 				this.#centred = false;
-				this.#x.stiffness = this.#y.stiffness = 220;
-				this.#x.damping = this.#y.damping = 20;
+				// Critically damped and stiff: it stays under the finger (about 20ms
+				// behind) with no overshoot, while its velocity still drives the lean.
+				this.#x.stiffness = this.#y.stiffness = 2000;
+				this.#x.damping = this.#y.damping = 89;
 				this.#transientMood = { mood: "surprised", until: this.#now() + 0.5 };
 				this.#hooks.onReact?.("grab");
 				try {
@@ -1482,7 +1501,12 @@ export class WispLife {
 					y: u * u * b.from.y + 2 * u * e * b.ctrl.y + e * e * b.to.y,
 				};
 				if (t >= 1) {
-					this.#squash.kick(3); // landing
+					// Landing follows through on the way it arrived: coming down it
+					// squashes, coming up it stretches on, sideways it settles a little.
+					const tx = b.to.x - b.ctrl.x;
+					const ty = b.to.y - b.ctrl.y;
+					const down = ty / Math.max(1, Math.hypot(tx, ty));
+					this.#squash.kick(-2.6 * down - 0.8 * (1 - Math.abs(down)));
 					if (talking) this.#behaviour = { kind: "stage" };
 					else this.#behaviour = { kind: "settle", until: now + exponential(9, 4, 22, random) };
 				}
@@ -1887,6 +1911,7 @@ export class WispLife {
 		const palette = this.#palettes[paletteKey as PaletteKey] ?? this.#palettes.rest;
 		const kc = 1 - Math.exp(-dt * 3);
 		for (let i = 0; i < 3; i++) {
+			this.#accentShown[i]! += (this.#accent[i]! - this.#accentShown[i]!) * kc;
 			this.#colorA[i]! += (palette.a[i]! - this.#colorA[i]!) * kc;
 			this.#colorB[i]! += (palette.b[i]! - this.#colorB[i]!) * kc;
 		}
@@ -1991,13 +2016,13 @@ export class WispLife {
 		glass.style.transform = `rotate(${(-tilt).toFixed(3)}rad) scale(${(sx * (1 + breath)).toFixed(3)}, ${(sy * (1 + breath)).toFixed(3)})`;
 		zzz.dataset.on = this.#behaviour.kind === "nap" ? "true" : "false";
 		root.dataset.phase = phase;
-		if (this.#bubble) this.#placeBubble(pos);
+		if (this.#bubble) this.#placeBubble(pos, this.#bubbleAnchor(pos, dt));
 
 		const glint = clamp((now - this.#glintStart) / 0.7, 0, 1);
 		const uniforms: WispUniforms = {
 			time: this.#time,
 			dark: this.#dark,
-			accent: this.#accent,
+			accent: this.#accentShown,
 			colorA: this.#colorA,
 			colorB: this.#colorB,
 			squash: [sx, sy],
@@ -2088,7 +2113,37 @@ export class WispLife {
 		return { x: (dx / Math.max(1, distance)) * reach, y: (-dy / Math.max(1, distance)) * reach };
 	}
 
-	#placeBubble(pos: Point) {
+	/**
+	 * Where the caption sits: beside where Wisp is headed, not where it is.
+	 * Flying, that is where it will land; talking, its spot (without the idle
+	 * bob, so the words hold still while Wisp floats). So a caption opens in
+	 * place and Wisp flies to it, instead of riding along and switching sides
+	 * mid-flight. The anchor glides when that point changes (and follows a
+	 * drag closely), so it never jumps; a new caption starts right there.
+	 */
+	#bubbleAnchor(pos: Point, dt: number): Point {
+		const b = this.#behaviour;
+		// Drift and scroll sway: what moves Wisp besides its position springs.
+		const extra = { x: pos.x - this.#x.value, y: pos.y - this.#y.value };
+		const goal =
+			b.kind === "flight"
+				? { x: b.to.x + extra.x, y: b.to.y + extra.y }
+				: b.kind === "stage" && this.#stage
+					? { x: this.#stage.x + extra.x, y: this.#stage.y + extra.y }
+					: pos;
+		const at = this.#bubbleAt;
+		if (!at || !this.#bubbleSide) {
+			this.#bubbleAt = { ...goal };
+			return goal;
+		}
+		const rate = b.kind === "drag" || b.kind === "thrown" ? 22 : 7;
+		at.x = approach(at.x, goal.x, rate, dt);
+		at.y = approach(at.y, goal.y, rate, dt);
+		return at;
+	}
+
+	/** `pos` is Wisp itself (the tail points at it); `anchor` is what the caption sits beside. */
+	#placeBubble(pos: Point, anchor: Point) {
 		const bubble = this.#bubble!;
 		const { w, h } = this.#bubbleSize;
 		if (!w || !h) return;
@@ -2098,7 +2153,7 @@ export class WispLife {
 		}
 		const { side, rect } = chooseBubbleSide({
 			viewport: { w: window.innerWidth, h: window.innerHeight },
-			anchor: pos,
+			anchor,
 			body: this.#size * 0.22,
 			gap: 12,
 			size: { w, h },

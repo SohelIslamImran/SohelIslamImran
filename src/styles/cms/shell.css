@@ -221,6 +221,11 @@
 		scale: 0.96;
 	}
 
+	/* Once one rail tooltip is open, the next opens with no delay and no fade. */
+	.cms-rail-tooltip-popup[data-instant] {
+		transition-duration: 0ms;
+	}
+
 	.cms-drawer-popup .cms-rail-badge-dot {
 		display: none;
 	}

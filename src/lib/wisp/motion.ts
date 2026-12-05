@@ -82,13 +82,19 @@ export function nextGlance(random: Random, energy: number): number {
 	return exponential(0.9 + (1 - energy) * 1.6, 0.25, 5, random);
 }
 
-/** Lid openness for a blink that started `t` seconds ago (0 = closed). */
+/**
+ * Lid openness for a blink that started `t` seconds ago (0 = closed). Like a
+ * real blink: the lid drops fast and gathers speed, rests shut for a beat (so
+ * even a 30 fps frame catches it closed), then lifts more slowly, easing open.
+ */
 export function blinkLid(t: number): number {
 	if (t < 0) return 1;
-	const close = 0.06;
-	const open = 0.13;
-	if (t < close) return 1 - t / close;
-	if (t < close + open) return (t - close) / open;
+	const close = 0.07;
+	const shut = 0.03;
+	const open = 0.15;
+	if (t < close) return 1 - (t / close) ** 2;
+	if (t < close + shut) return 0;
+	if (t < close + shut + open) return 1 - (1 - (t - close - shut) / open) ** 3;
 	return 1;
 }
 

@@ -2,6 +2,7 @@ import "@/styles/story-notes.css";
 import { Link } from "@tanstack/react-router";
 import type { PortfolioContent } from "../../../types/content";
 import { DraftStack } from "./DraftStack";
+import { pluralize } from "@/lib/utils";
 
 /** Written once, on the draft itself; the page around it never repeats it. */
 const HEADLINE = "The first note is still ahead.";
@@ -40,7 +41,7 @@ export function NotesEmpty({
 	const linkCount = content.profileLinks.length;
 
 	const wayClass =
-		"group/way flex min-h-[76px] items-center justify-between gap-4 px-1 py-3.5 text-foreground focus-visible:rounded-[14px]";
+		"group/way pressable flex min-h-[76px] items-center justify-between gap-4 px-1 py-3.5 text-foreground focus-visible:rounded-[14px]";
 
 	return (
 		<div className="fn-empty grid grid-cols-[minmax(0,1fr)] items-center gap-[clamp(48px,7vw,104px)] min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
@@ -72,7 +73,9 @@ export function NotesEmpty({
 								<span className="grid min-w-0 gap-[3px]">
 									<span className="text-[17px] font-[560] tracking-[-0.012em]">See the work</span>
 									<span className="text-[14px] text-muted-foreground wrap-anywhere">
-										{projectCount > 0 ? `${projectCount} projects` : "Projects and experiments"}
+										{projectCount > 0
+											? pluralize(projectCount, "project")
+											: "Projects and experiments"}
 									</span>
 								</span>
 								<Arrow />
@@ -85,7 +88,7 @@ export function NotesEmpty({
 										Find me elsewhere
 									</span>
 									<span className="text-[14px] text-muted-foreground wrap-anywhere">
-										{linkCount > 0 ? `${linkCount} links` : "Profiles and contact"}
+										{linkCount > 0 ? pluralize(linkCount, "link") : "Profiles and contact"}
 									</span>
 								</span>
 								<Arrow />

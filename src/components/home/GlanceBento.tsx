@@ -1,5 +1,5 @@
 import { withListKeys } from "../list-keys";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type {
 	CapabilityContent,
 	ExperienceContent,
@@ -139,6 +139,16 @@ function splitDated(label: string) {
 }
 
 /**
+ * A long figure ("12,345,678") in a half-width tile shrinks to the tile instead
+ * of running past it. Figures are never truncated or wrapped. Digits in this
+ * face run about 0.6em wide, so this caps the size at what fits.
+ */
+function fitFigure(value: string, size = "clamp(2rem, 3.6vw, 3rem)"): CSSProperties | undefined {
+	if (value.length <= 5) return undefined;
+	return { fontSize: `min(${size}, ${(100 / (0.6 * value.length)).toFixed(1)}cqi)` };
+}
+
+/**
  * A single number. The figure and its label sit together at the foot of the
  * tile; a dated metric keeps its date as a quiet stamp at the top.
  */
@@ -155,10 +165,11 @@ function MetricTile({ metric, className }: { metric: MetricContent; className?: 
 				<span aria-hidden="true" className="h-px w-4 bg-primary-line" />
 				{date ? <span>As of {date}</span> : <span>So far</span>}
 			</TileLabel>
-			<div>
+			<div className="@container">
 				<p
 					data-par="3"
-					className="m-0 text-[clamp(2rem,3.6vw,3rem)] leading-none font-[620] tracking-[-0.045em] text-foreground"
+					className="m-0 text-[clamp(2rem,3.6vw,3rem)] leading-none font-[620] tracking-[-0.045em] whitespace-nowrap text-foreground"
+					style={fitFigure(value)}
 				>
 					<CountUp value={value} />
 				</p>
@@ -226,8 +237,11 @@ function OpenSourceTile({
 				{metrics.length > 0 ? (
 					<dl className="m-0 mt-6 grid grid-cols-2 gap-x-5 gap-y-5">
 						{withListKeys(metrics, (metric) => metric.label).map(({ item: metric, key }) => (
-							<div key={key} className="min-w-0">
-								<dd className="m-0 text-[clamp(1.5rem,2.4vw,2rem)] leading-none font-[620] tracking-[-0.04em] text-foreground">
+							<div key={key} className="@container min-w-0">
+								<dd
+									className="m-0 text-[clamp(1.5rem,2.4vw,2rem)] leading-none font-[620] tracking-[-0.04em] whitespace-nowrap text-foreground"
+									style={fitFigure(metric.value.trim(), "clamp(1.5rem, 2.4vw, 2rem)")}
+								>
 									<CountUp value={metric.value.trim() || "—"} />
 								</dd>
 								<dt className="mt-2 text-[13px] leading-[1.4] text-muted-foreground">

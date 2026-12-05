@@ -157,7 +157,7 @@ export function NavDock() {
 			<span className="relative z-1 grid place-items-center md:hidden" aria-hidden="true">
 				{icon}
 			</span>
-			<span className="relative z-1 text-[10.5px] leading-none font-medium tracking-[0.005em] transition-transform duration-200 ease-trace md:text-[length:inherit] md:leading-[inherit] md:tracking-[inherit] pointer-fine:group-hover/link:-translate-y-px">
+			<span className="relative z-1 text-[10.5px] leading-none font-medium tracking-[0.005em] transition-transform duration-200 ease-trace md:text-[length:inherit] md:leading-[inherit] md:tracking-[inherit] motion-safe:pointer-fine:group-hover/link:-translate-y-px">
 				{content ?? label}
 			</span>
 		</>
@@ -190,7 +190,10 @@ export function NavDock() {
 				}}
 				className={cn(
 					"glass relative isolate flex items-center rounded-full p-1 transition-[box-shadow,background-color,scale,translate] duration-300 ease-trace supports-[view-transition-name:none]:in-data-[route-vt]:bg-surface-solid/92",
-					"max-md:h-(--dock-height-mobile) max-md:gap-0.5 max-md:rounded-[24px] max-md:p-[5px]",
+					// Phones: fixed tracks (Home, four pages, Search). Each item owns its
+					// slot even while the streamed HTML is still arriving, so nothing in
+					// the dock resizes as its later items land.
+					"max-md:grid max-md:h-(--dock-height-mobile) max-md:grid-cols-[minmax(0,1fr)_minmax(0,4fr)_minmax(0,1fr)] max-md:gap-0.5 max-md:rounded-[24px] max-md:p-[5px]",
 					"max-md:group-data-[scroll-dir=down]/dock:translate-y-1 max-md:group-data-[scroll-dir=down]/dock:scale-[.96]",
 					"md:h-(--dock-height) md:gap-0.5",
 					"md:group-data-[condensed]/dock:scale-[.97] md:group-data-[condensed]/dock:shadow-[0_1px_1px_var(--theme-shadow-soft),0_16px_44px_var(--theme-shadow-strong),inset_0_1px_var(--theme-highlight),inset_0_0_0_1px_var(--theme-glass-border)]",
@@ -200,7 +203,7 @@ export function NavDock() {
 				<span
 					aria-hidden="true"
 					data-slot="dock-light"
-					className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 ease-trace max-md:hidden pointer-fine:group-hover/dock:opacity-100"
+					className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-200 ease-trace max-md:hidden pointer-fine:group-hover/dock:opacity-100"
 				/>
 				{/* Reading progress: a trace with a lit head along the dock's edge. */}
 				<span
@@ -234,12 +237,12 @@ export function NavDock() {
 						Home
 					</span>
 					<span className="relative grid place-items-center max-md:hidden" aria-hidden="true">
-						<span className="absolute inset-0 rounded-full bg-primary opacity-0 transition-[translate,opacity] duration-300 ease-trace group-hover/mark:translate-x-[3px] group-hover/mark:translate-y-[2px] group-hover/mark:opacity-60 group-focus-visible/mark:translate-x-[3px] group-focus-visible/mark:translate-y-[2px] group-focus-visible/mark:opacity-60" />
-						<Monogram className="transition-transform duration-300 ease-trace group-hover/mark:-translate-x-px group-hover/mark:-translate-y-px" />
+						<span className="absolute inset-0 rounded-full bg-primary opacity-0 transition-[translate,opacity] duration-200 ease-trace group-hover/mark:translate-x-[3px] group-hover/mark:translate-y-[2px] group-hover/mark:opacity-60 group-focus-visible/mark:translate-x-[3px] group-focus-visible/mark:translate-y-[2px] group-focus-visible/mark:opacity-60" />
+						<Monogram className="transition-transform duration-200 ease-trace group-hover/mark:-translate-x-px group-hover/mark:-translate-y-px" />
 					</span>
 				</Link>
 				<span aria-hidden="true" className="mx-1.5 h-5 w-px bg-line-strong max-md:hidden" />
-				<ul className="m-0 flex min-w-0 flex-[4] list-none items-center gap-0.5 p-0 md:flex-none">
+				<ul className="m-0 grid min-w-0 list-none grid-cols-4 items-center gap-0.5 p-0 md:flex md:flex-none">
 					<li className="min-w-0 flex-1 md:flex-none">
 						<Link
 							to="/work"

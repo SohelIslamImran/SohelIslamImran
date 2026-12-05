@@ -19,6 +19,14 @@ describe("palette", () => {
 		expect(blue.listening).not.toEqual(orange.listening);
 	});
 
+	it("rests in the accent's own family: an analogous pair, not a clashing hue", () => {
+		for (const accent of ["#0066d6", "#c2410c", "#047857", "#7c3aed"]) {
+			const { rest } = palettesFor(hexToRgb(accent));
+			const gap = Math.abs(((hueOf(rest.b) - hueOf(rest.a) + 540) % 360) - 180);
+			expect(gap).toBeLessThanOrEqual(45);
+		}
+	});
+
 	it("keeps a few moods recognisable whatever the accent", () => {
 		for (const accent of ["#4c9aff", "#ff7a1a", "#22c55e"]) {
 			const palette = palettesFor(hexToRgb(accent));

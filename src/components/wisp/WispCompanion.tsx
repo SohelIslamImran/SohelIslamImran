@@ -11,6 +11,7 @@ import type { WispClientSettings } from "../../lib/wisp/settings";
 import { WispBubble } from "./WispBubble";
 import { WispController, readStored, writeStored } from "./controller";
 import type { WispSnapshot } from "./session";
+import { useLeaving } from "./use-leaving";
 import "../../styles/wisp.css";
 
 interface CompanionProps {
@@ -129,6 +130,9 @@ function Companion({
 		controller.getThought,
 	);
 	const open = snapshot.phase !== "closed";
+	// Both fade out instead of vanishing; accepting a thought crossfades it into the bubble.
+	const bubble = useLeaving(open ? snapshot : null);
+	const shownThought = useLeaving(open ? null : thought);
 
 	// Stage and caption anchoring follow the conversation.
 	useEffect(() => {
@@ -171,26 +175,32 @@ function Companion({
 					onFocus={() => controller.prepare()}
 				/>
 			</div>
-			{open ? (
+			{bubble.item ? (
 				<WispBubble
-					ref={bubbleRef}
-					snapshot={snapshot}
+					ref={bubble.leaving ? undefined : bubbleRef}
+					snapshot={bubble.item}
+					leaving={bubble.leaving}
 					draft={draft}
 					onDraftChange={setDraft}
 					onAsk={(text) => controller.ask(text)}
 				/>
-			) : thought ? (
+			) : null}
+			{shownThought.item ? (
 				<button
-					ref={thoughtRef}
+					ref={shownThought.leaving ? undefined : thoughtRef}
 					type="button"
 					className="wisp-thought"
 					data-side="left"
-					data-intro={thought.intro ? "true" : undefined}
-					onClick={() => controller.accept(thought)}
+					data-intro={shownThought.item.intro ? "true" : undefined}
+					data-leaving={shownThought.leaving ? "" : undefined}
+					inert={shownThought.leaving}
+					onClick={() => {
+						if (thought) controller.accept(thought);
+					}}
 					onPointerEnter={() => controller.prepare()}
 					onFocus={() => controller.prepare()}
 				>
-					{thought.line}
+					{shownThought.item.line}
 				</button>
 			) : null}
 		</>

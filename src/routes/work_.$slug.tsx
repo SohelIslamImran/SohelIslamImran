@@ -414,7 +414,8 @@ function NextProject({
 			onClick={primeWorkTransition}
 			className={cn(
 				"group/next surface-card relative grid min-w-0 overflow-hidden p-2 text-foreground no-underline",
-				"transition-[box-shadow,translate,scale] duration-500 ease-trace active:scale-[.99]",
+				// The hover lift eases over 300ms; the press answers in 150ms.
+				"transition-[box-shadow,translate,scale] duration-300 ease-trace active:scale-[.99] active:duration-150",
 				"pointer-fine:hover:-translate-y-1 pointer-fine:hover:shadow-surface",
 				"md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:items-center",
 			)}

@@ -55,6 +55,7 @@ import {
 	WorkIcon,
 } from "./icons";
 import { usePublicContent } from "./public-content";
+import { useSheetDrag } from "./useSheetDrag";
 import { paletteProjects } from "./palette-projects";
 
 type PaletteGroup = "Terminal" | "Pages" | "Projects" | "Profiles" | "Appearance" | "Actions";
@@ -143,12 +144,23 @@ export default function CommandPalette({
 	const [mode, setMode] = useState<"search" | "terminal">("search");
 	const [log, setLog] = useState<TerminalEntry[]>([]);
 	const inputRef = useRef<HTMLInputElement>(null);
+	const sheetRef = useRef<HTMLDivElement>(null);
+	const backdropRef = useRef<HTMLDivElement>(null);
 	const listRef = useRef<HTMLDivElement>(null);
 	const logRef = useRef<HTMLDivElement>(null);
 	const history = useRef<string[]>([]);
 	const historyCursor = useRef(-1);
 	const navigateTimer = useRef<number | undefined>(undefined);
 	const movedFocusByNavigation = useRef(false);
+	// Phones: pull the sheet down by its handle or header to close it.
+	const sheetDrag = useSheetDrag({
+		sheetRef,
+		backdropRef,
+		onDismiss: () => {
+			movedFocusByNavigation.current = false;
+			onOpenChange(false);
+		},
+	});
 	const listboxId = useId();
 	const optionPrefix = useId();
 	const terminal = mode === "terminal";
@@ -510,10 +522,11 @@ export default function CommandPalette({
 
 	useEffect(() => {
 		if (!activeItem) return;
-		const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		// Instant: the active row mostly moves by arrow key, and a keyboard action
+		// that animates reads as lag.
 		document
 			.getElementById(`${optionPrefix}-${activeItem.id}`)
-			?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+			?.scrollIntoView({ block: "nearest", behavior: "auto" });
 	}, [activeItem, optionPrefix]);
 
 	const run = (item: PaletteItem, origin?: Element | null) => {
@@ -670,10 +683,12 @@ export default function CommandPalette({
 		>
 			<Dialog.Portal>
 				<Dialog.Backdrop
+					ref={backdropRef}
 					data-slot="command-palette-backdrop"
 					className="fixed inset-0 z-(--z-palette) bg-[rgb(0_0_0/0.2)] dark:bg-[rgb(0_0_0/0.5)]"
 				/>
 				<Dialog.Popup
+					ref={sheetRef}
 					data-slot="command-palette"
 					data-material="glass"
 					data-mode={mode}
@@ -701,11 +716,18 @@ export default function CommandPalette({
 							? "Type a command and press Enter. Type help for the list. Up and down recall earlier commands, Tab completes, Escape goes back to search."
 							: "Type to filter pages, projects, profiles, and actions. Use the up and down arrow keys to choose, and Enter to open. Start with a greater-than sign for the terminal."}
 					</Dialog.Description>
+					{/* Grab handle: a full-width strip, so the pill is easy to catch. */}
 					<div
-						className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-line-strong md:hidden"
 						aria-hidden="true"
-					/>
-					<div className="relative flex shrink-0 items-center gap-3 border-b border-line px-5 py-1">
+						className="flex h-5 shrink-0 cursor-grab touch-none justify-center pt-2 md:hidden"
+						{...sheetDrag}
+					>
+						<span className="h-1 w-9 rounded-full bg-line-strong" />
+					</div>
+					<div
+						className="relative flex shrink-0 items-center gap-3 border-b border-line px-5 py-1 max-md:touch-none"
+						{...sheetDrag}
+					>
 						<span className="relative grid size-5 shrink-0 place-items-center" aria-hidden="true">
 							<SearchIcon
 								className={cn(
@@ -745,7 +767,7 @@ export default function CommandPalette({
 							className={cn(
 								"h-14 min-w-0 flex-1 border-0 bg-transparent text-[17px] text-foreground outline-hidden placeholder:text-muted-foreground",
 								terminal
-									? "font-mono text-[16px] caret-primary-line md:text-[15px]"
+									? "font-mono text-[16px] caret-primary-line md:pointer-fine:text-[15px]"
 									: "tracking-[-0.01em]",
 							)}
 						/>
@@ -908,12 +930,24 @@ export default function CommandPalette({
 }
 
 /**
- * One highlight that glides to the active option, instead of each row fading
- * its own background in and out, so arrowing through results or sweeping the
- * pointer over them reads as a single moving selection. It jumps without
- * animating when the rendered rows change (a new query or mode, or remote
- * results arriving) and when the list is resized.
+ * One highlight that glides to the active option as the pointer sweeps over
+ * the results, instead of each row fading its own background in and out. It
+ * jumps without animating on arrow keys (keyboard actions never animate), when
+ * the rendered rows change (a new query or mode, or remote results arriving),
+ * and when the list is resized.
  */
+let lastInput: "keyboard" | "pointer" = "keyboard";
+if (typeof window !== "undefined") {
+	window.addEventListener("keydown", () => (lastInput = "keyboard"), {
+		capture: true,
+		passive: true,
+	});
+	window.addEventListener("pointermove", () => (lastInput = "pointer"), {
+		capture: true,
+		passive: true,
+	});
+}
+
 function SelectionHighlight({ targetId, resetKey }: { targetId: string | null; resetKey: string }) {
 	const ref = useRef<HTMLDivElement>(null);
 	const lastResetKey = useRef(resetKey);
@@ -937,7 +971,7 @@ function SelectionHighlight({ targetId, resetKey }: { targetId: string | null; r
 		};
 		const replaced = lastResetKey.current !== resetKey;
 		lastResetKey.current = resetKey;
-		place(!replaced && box.style.opacity === "1");
+		place(!replaced && box.style.opacity === "1" && lastInput === "pointer");
 
 		// Only a real width change (rows rewrap) re-places it; the observer's
 		// first call would otherwise cancel the glide that just started.

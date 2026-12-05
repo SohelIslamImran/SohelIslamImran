@@ -3,8 +3,9 @@
    so the page never reflows because of Wisp. */
 
 .wisp {
-	--wisp-a: #8fb8ff;
-	--wisp-b: #d4a8ff;
+	/* Until the life engine paints its first frame: the ember's colours, from the accent. */
+	--wisp-a: color-mix(in oklab, var(--theme-accent) 62%, white);
+	--wisp-b: color-mix(in oklab, var(--theme-accent) 40%, #c9a2ff);
 	--wisp-open: 1;
 	--wisp-gx: 0px;
 	--wisp-gy: 0px;
@@ -147,8 +148,15 @@
 
 .wisp-bubble,
 .wisp-thought {
-	--tail: 50%;
-	--wisp-surface: color-mix(in srgb, var(--theme-surface-solid) 82%, transparent);
+	/* Tail offset along the bubble edge, set every frame by life.ts. It moves
+	   the tail with translate, never top/left, so following Wisp costs no layout. */
+	--tail: 16px;
+	/* Frosted glass with a breath of the accent, like the dock and cards. */
+	--wisp-surface: color-mix(
+		in srgb,
+		color-mix(in oklab, var(--theme-accent) 4%, var(--theme-surface-solid)) 82%,
+		transparent
+	);
 	position: fixed;
 	left: 0;
 	top: 0;
@@ -165,6 +173,35 @@
 		0 4px 14px var(--theme-shadow);
 	will-change: transform;
 }
+/* The pop grows out of the tail, where Wisp is, not out of the bubble's middle. */
+.wisp-bubble[data-side="left"],
+.wisp-thought[data-side="left"] {
+	transform-origin: 100% var(--tail);
+}
+.wisp-bubble[data-side="right"],
+.wisp-thought[data-side="right"] {
+	transform-origin: 0 var(--tail);
+}
+.wisp-bubble[data-side="top"],
+.wisp-thought[data-side="top"] {
+	transform-origin: var(--tail) 100%;
+}
+.wisp-bubble[data-side="bottom"],
+.wisp-thought[data-side="bottom"] {
+	transform-origin: var(--tail) 0;
+}
+/* Closing: a quick fade toward the tail, quicker than the pop in. */
+.wisp-bubble[data-leaving],
+.wisp-thought[data-leaving] {
+	pointer-events: none;
+	animation: wisp-leave 160ms var(--theme-ease) both;
+}
+@keyframes wisp-leave {
+	to {
+		opacity: 0;
+		scale: 0.96;
+	}
+}
 .wisp-bubble::after,
 .wisp-thought::after {
 	content: "";
@@ -180,29 +217,29 @@
 .wisp-bubble[data-side="left"]::after,
 .wisp-thought[data-side="left"]::after {
 	right: -7px;
-	top: var(--tail);
-	translate: 0 -50%;
+	top: 0;
+	translate: 0 calc(var(--tail) - 50%);
 	rotate: -45deg;
 }
 .wisp-bubble[data-side="right"]::after,
 .wisp-thought[data-side="right"]::after {
 	left: -7px;
-	top: var(--tail);
-	translate: 0 -50%;
+	top: 0;
+	translate: 0 calc(var(--tail) - 50%);
 	rotate: 135deg;
 }
 .wisp-bubble[data-side="top"]::after,
 .wisp-thought[data-side="top"]::after {
 	bottom: -7px;
-	left: var(--tail);
-	translate: -50% 0;
+	left: 0;
+	translate: calc(var(--tail) - 50%) 0;
 	rotate: 45deg;
 }
 .wisp-bubble[data-side="bottom"]::after,
 .wisp-thought[data-side="bottom"]::after {
 	top: -7px;
-	left: var(--tail);
-	translate: -50% 0;
+	left: 0;
+	translate: calc(var(--tail) - 50%) 0;
 	rotate: -135deg;
 }
 
@@ -214,12 +251,12 @@
 	border-radius: 22px;
 	font-size: 14.5px;
 	line-height: 1.45;
-	animation: wisp-pop 320ms var(--theme-ease) both;
+	animation: wisp-pop 240ms var(--theme-ease) both;
 }
 @keyframes wisp-pop {
 	from {
 		opacity: 0;
-		scale: 0.9;
+		scale: 0.92;
 	}
 }
 
@@ -240,8 +277,9 @@
 }
 .wisp-bubble__line {
 	margin: 0;
-	max-height: 40vh;
+	max-height: 40dvh;
 	overflow-y: auto;
+	overscroll-behavior: contain;
 	overflow-wrap: anywhere;
 	text-wrap: pretty;
 	animation: wisp-line 280ms var(--theme-ease) both;
@@ -368,8 +406,10 @@
 		opacity var(--motion-control) var(--theme-ease),
 		scale var(--motion-control) var(--theme-ease);
 }
-.wisp-bubble__send:hover {
-	background: color-mix(in srgb, var(--theme-accent) 88%, black);
+@media (hover: hover) and (pointer: fine) {
+	.wisp-bubble__send:hover {
+		background: color-mix(in srgb, var(--theme-accent) 88%, black);
+	}
 }
 .wisp-bubble__send:active {
 	scale: 0.92;
@@ -406,13 +446,16 @@
 	line-height: 1.42;
 	text-align: left;
 	cursor: pointer;
-	animation: wisp-pop 420ms var(--theme-ease) both;
+	/* Unasked, so a touch softer than the bubble a tap opens. */
+	animation: wisp-pop 300ms var(--theme-ease) both;
 	transition:
 		border-color var(--motion-control) var(--theme-ease),
 		scale var(--motion-control) var(--theme-ease);
 }
-.wisp-thought:hover {
-	border-color: color-mix(in srgb, var(--theme-accent) 55%, var(--theme-glass-border));
+@media (hover: hover) and (pointer: fine) {
+	.wisp-thought:hover {
+		border-color: color-mix(in srgb, var(--theme-accent) 55%, var(--theme-glass-border));
+	}
 }
 .wisp-thought:active {
 	scale: 0.98;
@@ -450,20 +493,17 @@
 	z-index: calc(var(--z-dock) - 1);
 	border-radius: var(--wisp-spot-radius);
 	pointer-events: none;
+	/* The dimmed page and the glow fade in as one, on opacity alone: a
+	   screen-wide shadow that changes colour would repaint the whole page each frame. */
 	opacity: 0;
-	box-shadow:
-		0 0 0 200vmax color-mix(in srgb, var(--theme-paper) 0%, transparent),
-		0 0 36px 4px color-mix(in srgb, var(--theme-accent) 0%, transparent);
-	transition:
-		opacity 500ms var(--theme-ease),
-		box-shadow 700ms var(--theme-ease);
-	will-change: translate, width, height;
-}
-.wisp-spotlight[data-on="true"] {
-	opacity: 1;
 	box-shadow:
 		0 0 0 200vmax color-mix(in srgb, var(--theme-paper) 52%, transparent),
 		0 0 36px 4px color-mix(in srgb, var(--theme-accent) 45%, transparent);
+	transition: opacity 400ms var(--theme-ease);
+	will-change: opacity, translate;
+}
+.wisp-spotlight[data-on="true"] {
+	opacity: 1;
 }
 .wisp-spotlight__ring {
 	position: absolute;
@@ -476,7 +516,8 @@
 		color-mix(in srgb, var(--theme-accent) 30%, white),
 		transparent 40%,
 		var(--theme-accent) 60%,
-		#ffd36e 75%,
+		/* A warm glint that leans towards the accent, so it sparkles without clashing. */
+		color-mix(in oklch, #ffd36e 70%, var(--theme-accent)) 75%,
 		var(--theme-accent)
 	);
 	-webkit-mask:
@@ -497,8 +538,6 @@
 .wisp-sparkles {
 	position: fixed;
 	inset: 0;
-	width: 100vw;
-	height: 100vh;
 	z-index: calc(var(--z-dock) + 3);
 	pointer-events: none;
 }
@@ -531,8 +570,13 @@
 	width: 10px;
 	height: 10px;
 	border-radius: 50%;
-	background: radial-gradient(circle at 35% 30%, white, #8fb8ff 45%, #d4a8ff);
-	box-shadow: 0 0 10px #8fb8ff;
+	background: radial-gradient(
+		circle at 35% 30%,
+		white,
+		color-mix(in oklab, var(--theme-accent) 62%, white) 45%,
+		color-mix(in oklab, var(--theme-accent) 40%, #c9a2ff)
+	);
+	box-shadow: 0 0 10px color-mix(in srgb, var(--theme-accent) 55%, transparent);
 }
 
 /* What Wisp is being carried over: dropping it there asks about this. */
@@ -548,6 +592,11 @@
 	.wisp-thought,
 	.wisp-bubble__line {
 		animation: none;
+	}
+	/* Reduced motion keeps the fades, without the scale. */
+	.wisp-bubble[data-leaving],
+	.wisp-thought[data-leaving] {
+		animation: wisp-fade-out 160ms var(--theme-ease) both;
 	}
 	.wisp__zzz span,
 	.wisp-bubble__thinking span,
@@ -566,6 +615,12 @@
 	}
 	.wisp-spotlight {
 		transition: none;
+	}
+}
+
+@keyframes wisp-fade-out {
+	to {
+		opacity: 0;
 	}
 }
 

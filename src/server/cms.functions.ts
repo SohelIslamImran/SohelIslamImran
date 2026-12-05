@@ -33,6 +33,11 @@ export const getPublishedContent = createServerFn({ method: "GET" }).handler(() 
 	if (getRequest().headers.get("x-tsr-serverfn") === "true") {
 		setResponseHeader("Cache-Control", "no-store");
 	}
+	if (import.meta.env.DEV) {
+		return import("./dev-fixtures.server").then(
+			({ devFixtureFor }) => devFixtureFor(getRequest()) ?? readPublished(),
+		);
+	}
 	return readPublished();
 });
 

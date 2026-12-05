@@ -83,7 +83,14 @@ describe("motion", () => {
 
 	it("blinks close and reopen quickly", () => {
 		expect(blinkLid(-1)).toBe(1);
-		expect(blinkLid(0.06)).toBeCloseTo(0, 1);
+		// The lid gathers speed as it drops: less than halfway down at half the closing time.
+		expect(blinkLid(0.035)).toBeGreaterThan(0.5);
+		// Shut long enough for a 30 fps frame to land on it.
+		expect(blinkLid(0.07)).toBe(0);
+		expect(blinkLid(0.099)).toBe(0);
+		// It lifts slower than it fell, easing open, and is done well under a third of a second.
+		expect(blinkLid(0.15)).toBeGreaterThan(0.6);
+		expect(blinkLid(0.25)).toBe(1);
 		expect(blinkLid(0.5)).toBe(1);
 	});
 

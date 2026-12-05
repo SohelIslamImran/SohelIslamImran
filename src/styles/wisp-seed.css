@@ -208,7 +208,12 @@ html[data-wisp-away] .wisp-seed {
 	position: absolute;
 	inset: 8%;
 	border-radius: 50%;
-	background: conic-gradient(var(--a), var(--b), #ffb3dc, var(--a));
+	background: conic-gradient(
+		var(--a),
+		var(--b),
+		color-mix(in oklch, #ffb3dc 60%, var(--theme-accent, #4c9aff)),
+		var(--a)
+	);
 	mask: radial-gradient(circle, #000 30%, transparent 70%);
 	opacity: 0.55;
 	animation: wisp-seed-swirl 7s linear infinite;

@@ -7,7 +7,7 @@ import { PortfolioImage } from "../components/PortfolioImage";
 import { CopyButton } from "../components/motion/CopyButton";
 import { PageShell, StatusDot } from "../components/ui/portfolio";
 import { buttonVariants } from "../components/ui/button";
-import { cn } from "../lib/utils";
+import { cn, pluralize } from "../lib/utils";
 import { buildSkillIndex, buildSkillTimeline } from "../components/pages/resume/skill-map";
 import { SkillLayers, SkillProvider } from "../components/pages/resume/skills";
 import { PrintButton, ResumeDesk } from "../components/pages/resume/desk";
@@ -134,7 +134,7 @@ function Resume() {
 			? {
 					label: "Shipping since",
 					value: String(since),
-					detail: `${content.experience.length} roles · ${companies} ${companies === 1 ? "company" : "companies"}`,
+					detail: `${pluralize(content.experience.length, "role")} · ${pluralize(companies, "company", "companies")}`,
 				}
 			: null,
 		location
@@ -228,13 +228,20 @@ function Resume() {
 							]
 								.filter((item) => item !== null)
 								.map((item, position, all) => (
-									<li key={item.key} className="flex items-center whitespace-nowrap">
+									<li
+										key={item.key}
+										// An address too long for the line (a long company domain) breaks instead of running off it.
+										className={cn(
+											"flex min-w-0 max-w-full items-center",
+											item.external ? "whitespace-nowrap" : "wrap-anywhere",
+										)}
+									>
 										<a
 											href={item.href}
 											target={item.external ? "_blank" : undefined}
 											rel={item.external ? "noopener noreferrer" : undefined}
 											className={cn(
-												"pressable inline-flex min-h-11 items-center rounded-full px-2 print:min-h-0 print:px-0",
+												"pressable inline-flex min-h-11 min-w-0 items-center rounded-full px-2 print:min-h-0 print:px-0",
 												item.external
 													? "text-ink-soft hover:text-foreground"
 													: "font-semibold text-primary-text",
