@@ -157,7 +157,7 @@ export function NavDock() {
 			<span className="relative z-1 grid place-items-center md:hidden" aria-hidden="true">
 				{icon}
 			</span>
-			<span className="relative z-1 text-[10.5px] leading-none font-medium tracking-[0.005em] transition-transform duration-200 ease-trace md:text-[length:inherit] md:leading-[inherit] md:tracking-[inherit] motion-safe:pointer-fine:group-hover/link:-translate-y-px">
+			<span className="relative z-1 text-[10.5px] leading-none font-medium tracking-[0.005em] md:text-[length:inherit] md:leading-[inherit] md:tracking-[inherit]">
 				{content ?? label}
 			</span>
 		</>
@@ -189,7 +189,7 @@ export function NavDock() {
 					event.currentTarget.style.setProperty("--dock-x", `${event.clientX - rect.left}px`);
 				}}
 				className={cn(
-					"glass relative isolate flex items-center rounded-full p-1 transition-[box-shadow,background-color,scale,translate] duration-300 ease-trace supports-[view-transition-name:none]:in-data-[route-vt]:bg-surface-solid/92",
+					"glass relative isolate flex items-center rounded-full p-1 transition-[box-shadow,background-color,scale,translate] duration-300 ease-trace",
 					// Phones: fixed tracks (Home, four pages, Search). Each item owns its
 					// slot even while the streamed HTML is still arriving, so nothing in
 					// the dock resizes as its later items land.
