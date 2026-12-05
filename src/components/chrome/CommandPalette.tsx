@@ -510,10 +510,11 @@ export default function CommandPalette({
 
 	useEffect(() => {
 		if (!activeItem) return;
-		const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		// Instant: the active row mostly moves by arrow key, and a keyboard action
+		// that animates reads as lag.
 		document
 			.getElementById(`${optionPrefix}-${activeItem.id}`)
-			?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+			?.scrollIntoView({ block: "nearest", behavior: "auto" });
 	}, [activeItem, optionPrefix]);
 
 	const run = (item: PaletteItem, origin?: Element | null) => {
@@ -745,7 +746,7 @@ export default function CommandPalette({
 							className={cn(
 								"h-14 min-w-0 flex-1 border-0 bg-transparent text-[17px] text-foreground outline-hidden placeholder:text-muted-foreground",
 								terminal
-									? "font-mono text-[16px] caret-primary-line md:text-[15px]"
+									? "font-mono text-[16px] caret-primary-line md:pointer-fine:text-[15px]"
 									: "tracking-[-0.01em]",
 							)}
 						/>
@@ -908,12 +909,24 @@ export default function CommandPalette({
 }
 
 /**
- * One highlight that glides to the active option, instead of each row fading
- * its own background in and out, so arrowing through results or sweeping the
- * pointer over them reads as a single moving selection. It jumps without
- * animating when the rendered rows change (a new query or mode, or remote
- * results arriving) and when the list is resized.
+ * One highlight that glides to the active option as the pointer sweeps over
+ * the results, instead of each row fading its own background in and out. It
+ * jumps without animating on arrow keys (keyboard actions never animate), when
+ * the rendered rows change (a new query or mode, or remote results arriving),
+ * and when the list is resized.
  */
+let lastInput: "keyboard" | "pointer" = "keyboard";
+if (typeof window !== "undefined") {
+	window.addEventListener("keydown", () => (lastInput = "keyboard"), {
+		capture: true,
+		passive: true,
+	});
+	window.addEventListener("pointermove", () => (lastInput = "pointer"), {
+		capture: true,
+		passive: true,
+	});
+}
+
 function SelectionHighlight({ targetId, resetKey }: { targetId: string | null; resetKey: string }) {
 	const ref = useRef<HTMLDivElement>(null);
 	const lastResetKey = useRef(resetKey);
@@ -937,7 +950,7 @@ function SelectionHighlight({ targetId, resetKey }: { targetId: string | null; r
 		};
 		const replaced = lastResetKey.current !== resetKey;
 		lastResetKey.current = resetKey;
-		place(!replaced && box.style.opacity === "1");
+		place(!replaced && box.style.opacity === "1" && lastInput === "pointer");
 
 		// Only a real width change (rows rewrap) re-places it; the observer's
 		// first call would otherwise cancel the glide that just started.

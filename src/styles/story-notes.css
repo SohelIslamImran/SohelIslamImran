@@ -22,9 +22,14 @@
 		);
 		transition: transform 800ms var(--theme-ease);
 	}
-	.sd-opening:hover .sd-plate,
 	.sd-opening:focus-within .sd-plate {
 		--spread: 1.22;
+	}
+	/* Gated: a tap on a phone would leave the stack spread until the next tap elsewhere. */
+	@media (hover: hover) and (pointer: fine) {
+		.sd-opening:hover .sd-plate {
+			--spread: 1.22;
+		}
 	}
 	@keyframes sd-plate-in {
 		from {
@@ -195,9 +200,13 @@
 			rotateZ(calc(var(--d) * 1.4deg * var(--spread)));
 		transition: transform 800ms var(--theme-ease);
 	}
-	.fn-empty:hover .fn-sheet,
 	.fn-empty:focus-within .fn-sheet {
 		--spread: 1.35;
+	}
+	@media (hover: hover) and (pointer: fine) {
+		.fn-empty:hover .fn-sheet {
+			--spread: 1.35;
+		}
 	}
 	@media (max-width: 599px) {
 		.fn-empty:hover .fn-sheet,

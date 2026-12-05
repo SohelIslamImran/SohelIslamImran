@@ -200,7 +200,7 @@ export function NavDock() {
 				<span
 					aria-hidden="true"
 					data-slot="dock-light"
-					className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 ease-trace max-md:hidden pointer-fine:group-hover/dock:opacity-100"
+					className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-200 ease-trace max-md:hidden pointer-fine:group-hover/dock:opacity-100"
 				/>
 				{/* Reading progress: a trace with a lit head along the dock's edge. */}
 				<span
@@ -234,8 +234,8 @@ export function NavDock() {
 						Home
 					</span>
 					<span className="relative grid place-items-center max-md:hidden" aria-hidden="true">
-						<span className="absolute inset-0 rounded-full bg-primary opacity-0 transition-[translate,opacity] duration-300 ease-trace group-hover/mark:translate-x-[3px] group-hover/mark:translate-y-[2px] group-hover/mark:opacity-60 group-focus-visible/mark:translate-x-[3px] group-focus-visible/mark:translate-y-[2px] group-focus-visible/mark:opacity-60" />
-						<Monogram className="transition-transform duration-300 ease-trace group-hover/mark:-translate-x-px group-hover/mark:-translate-y-px" />
+						<span className="absolute inset-0 rounded-full bg-primary opacity-0 transition-[translate,opacity] duration-200 ease-trace group-hover/mark:translate-x-[3px] group-hover/mark:translate-y-[2px] group-hover/mark:opacity-60 group-focus-visible/mark:translate-x-[3px] group-focus-visible/mark:translate-y-[2px] group-focus-visible/mark:opacity-60" />
+						<Monogram className="transition-transform duration-200 ease-trace group-hover/mark:-translate-x-px group-hover/mark:-translate-y-px" />
 					</span>
 				</Link>
 				<span aria-hidden="true" className="mx-1.5 h-5 w-px bg-line-strong max-md:hidden" />

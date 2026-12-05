@@ -13,7 +13,9 @@ import { StackTrace } from "./StackTrace";
 
 const FALLBACK_PORTRAIT = "/images/sohel-linkedin-400.webp";
 const WORD_START_MS = 160;
-const WORD_STEP_MS = 60;
+const WORD_STEP_MS = 50;
+/** Matches the `min(var(--w), 10)` cap on the word stagger in home.css. */
+const MAX_STAGGERED_WORDS = 10;
 
 /**
  * The CMS headline, word by word, for a CSS-only rise. The text is final in
@@ -71,7 +73,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 	const actions = hero.actions.filter((action) => action.href.trim()).slice(0, 2);
 	const availability = identity.availability.trim();
 	const wordCount = hero.title.split(/\s+/u).filter(Boolean).length;
-	const afterTitle = WORD_START_MS + wordCount * WORD_STEP_MS;
+	const afterTitle = WORD_START_MS + Math.min(wordCount, MAX_STAGGERED_WORDS) * WORD_STEP_MS;
 	const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
 	return (
@@ -103,20 +105,23 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 							/>
 						</span>
 						<span className="grid min-w-0 gap-0.5 leading-tight">
-							<span className="truncate text-[16px] font-semibold tracking-[-0.015em] text-foreground">
+							<span className="text-[16px] font-semibold tracking-[-0.015em] text-pretty text-foreground [overflow-wrap:anywhere]">
 								{identity.name}
 							</span>
-							<span className="truncate text-[14px] text-muted-foreground">{hero.eyebrow}</span>
+							<span className="line-clamp-2 text-[14px] text-muted-foreground" title={hero.eyebrow}>
+								{hero.eyebrow}
+							</span>
 						</span>
 					</div>
 
 					{availability ? (
 						<MonoLabel
 							tone="muted"
-							className="hero-fade mt-8 flex min-w-0 items-center gap-2.5 text-ink-soft"
+							className="hero-fade mt-8 flex min-w-0 items-start gap-2.5 text-ink-soft"
 							style={delay(70)}
 						>
-							<StatusDot />
+							{/* Top-aligned to the first line, so a long status that wraps keeps its dot. */}
+							<StatusDot className="mt-[calc((1lh-0.5rem)/2)]" />
 							{availability}
 						</MonoLabel>
 					) : null}

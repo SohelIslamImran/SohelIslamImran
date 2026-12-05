@@ -3,7 +3,7 @@ import { useScroll } from "motion/react";
 import type { ExperienceContent } from "../types/content";
 import { dateTimeFromPeriod } from "../lib/content-dates";
 import { groupExperienceByCompany } from "../lib/experience";
-import { cn } from "../lib/utils";
+import { cn, pluralize } from "../lib/utils";
 import { CAREER_LAYERS, layersTouched, type CareerLayerId } from "./home/sections/career-layers";
 import { SmoothDetails } from "./home/sections/SmoothDetails";
 import { TraceLine } from "./motion/TraceLine";
@@ -238,7 +238,7 @@ export function CareerTimeline({
 										{group.roles.length > 1 ? (
 											<span>
 												{" · "}
-												{group.roles.length} roles
+												{pluralize(group.roles.length, "role")}
 											</span>
 										) : null}
 									</MonoLabel>

@@ -4,6 +4,7 @@ import { SpotlightCard } from "../../motion/SpotlightCard";
 import { buttonVariants } from "../../ui/button";
 import type { PortfolioContent } from "../../../types/content";
 import { classifySource, formatVisibleDate } from "./chapters";
+import { pluralize } from "@/lib/utils";
 
 /**
  * The bottom of the descent. The site's own line closes the story, then it
@@ -62,7 +63,7 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 				<li className="min-w-0">
 					<SpotlightCard as="article" className={cardClass}>
 						<span className="mono-label pr-[52px] text-muted-foreground">
-							Next · Work{projectCount > 0 ? ` · ${projectCount} projects` : ""}
+							Next · Work{projectCount > 0 ? ` · ${pluralize(projectCount, "project")}` : ""}
 						</span>
 						<h3 className="mt-1.5 mb-0 pr-[52px] text-headline">
 							<Link to="/work" search={{ group: "all" }} className={handoffLinkClass}>

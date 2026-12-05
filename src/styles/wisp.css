@@ -147,7 +147,9 @@
 
 .wisp-bubble,
 .wisp-thought {
-	--tail: 50%;
+	/* Tail offset along the bubble edge, set every frame by life.ts. It moves
+	   the tail with translate, never top/left, so following Wisp costs no layout. */
+	--tail: 16px;
 	--wisp-surface: color-mix(in srgb, var(--theme-surface-solid) 82%, transparent);
 	position: fixed;
 	left: 0;
@@ -180,29 +182,29 @@
 .wisp-bubble[data-side="left"]::after,
 .wisp-thought[data-side="left"]::after {
 	right: -7px;
-	top: var(--tail);
-	translate: 0 -50%;
+	top: 0;
+	translate: 0 calc(var(--tail) - 50%);
 	rotate: -45deg;
 }
 .wisp-bubble[data-side="right"]::after,
 .wisp-thought[data-side="right"]::after {
 	left: -7px;
-	top: var(--tail);
-	translate: 0 -50%;
+	top: 0;
+	translate: 0 calc(var(--tail) - 50%);
 	rotate: 135deg;
 }
 .wisp-bubble[data-side="top"]::after,
 .wisp-thought[data-side="top"]::after {
 	bottom: -7px;
-	left: var(--tail);
-	translate: -50% 0;
+	left: 0;
+	translate: calc(var(--tail) - 50%) 0;
 	rotate: 45deg;
 }
 .wisp-bubble[data-side="bottom"]::after,
 .wisp-thought[data-side="bottom"]::after {
 	top: -7px;
-	left: var(--tail);
-	translate: -50% 0;
+	left: 0;
+	translate: calc(var(--tail) - 50%) 0;
 	rotate: -135deg;
 }
 
@@ -240,8 +242,9 @@
 }
 .wisp-bubble__line {
 	margin: 0;
-	max-height: 40vh;
+	max-height: 40dvh;
 	overflow-y: auto;
+	overscroll-behavior: contain;
 	overflow-wrap: anywhere;
 	text-wrap: pretty;
 	animation: wisp-line 280ms var(--theme-ease) both;
@@ -368,8 +371,10 @@
 		opacity var(--motion-control) var(--theme-ease),
 		scale var(--motion-control) var(--theme-ease);
 }
-.wisp-bubble__send:hover {
-	background: color-mix(in srgb, var(--theme-accent) 88%, black);
+@media (hover: hover) and (pointer: fine) {
+	.wisp-bubble__send:hover {
+		background: color-mix(in srgb, var(--theme-accent) 88%, black);
+	}
 }
 .wisp-bubble__send:active {
 	scale: 0.92;
@@ -411,8 +416,10 @@
 		border-color var(--motion-control) var(--theme-ease),
 		scale var(--motion-control) var(--theme-ease);
 }
-.wisp-thought:hover {
-	border-color: color-mix(in srgb, var(--theme-accent) 55%, var(--theme-glass-border));
+@media (hover: hover) and (pointer: fine) {
+	.wisp-thought:hover {
+		border-color: color-mix(in srgb, var(--theme-accent) 55%, var(--theme-glass-border));
+	}
 }
 .wisp-thought:active {
 	scale: 0.98;
@@ -497,8 +504,6 @@
 .wisp-sparkles {
 	position: fixed;
 	inset: 0;
-	width: 100vw;
-	height: 100vh;
 	z-index: calc(var(--z-dock) + 3);
 	pointer-events: none;
 }

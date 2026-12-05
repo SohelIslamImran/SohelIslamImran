@@ -134,9 +134,14 @@ function EmptyWork({
 			animate={{ opacity: 1 }}
 			exit={{ opacity: 0 }}
 		>
+			{/* With no filter to undo, there is no other group to try. */}
 			<EmptyState
-				title="No projects in this view yet."
-				description="Try another group to see more of my work."
+				title={showAll ? "No projects in this view yet." : "Projects are on their way."}
+				description={
+					showAll
+						? "Try another group to see more of my work."
+						: "Case studies will appear here once they are published."
+				}
 			>
 				{showAll ? (
 					<Button type="button" size="lg" onClick={showAll}>

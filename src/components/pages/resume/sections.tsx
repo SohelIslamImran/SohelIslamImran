@@ -7,7 +7,7 @@ import type {
 	TestimonialContent,
 } from "@/types/content";
 import { EmptyState, StatusDot } from "@/components/ui/portfolio";
-import { cn } from "@/lib/utils";
+import { cn, pluralize } from "@/lib/utils";
 import { Marked, TokenLine, useSkillTarget } from "./skills";
 
 export function SectionTitle({
@@ -152,7 +152,7 @@ export function ExperienceSection({
 									) : null}
 									{span ? (
 										<span className="mono-label text-muted-foreground">
-											{group.roles.length} roles · {span}
+											{pluralize(group.roles.length, "role")} · {span}
 										</span>
 									) : null}
 								</div>

@@ -316,7 +316,7 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 						style={{ scaleX: fill }}
 					/>
 				</summary>
-				<ol className="m-0 max-h-[46vh] list-none overflow-auto border-t border-line p-1.5">
+				<ol className="m-0 max-h-[46dvh] list-none overflow-auto overscroll-contain border-t border-line p-1.5">
 					{chapters.map((chapter) => (
 						<li key={chapter.domId}>
 							<a

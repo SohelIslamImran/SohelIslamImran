@@ -121,7 +121,10 @@ function CardMetrics({ project, compact }: { project: ProjectContent; compact: b
 		<dl
 			className={cn(
 				"m-0 grid min-w-0 gap-x-4 gap-y-3 rounded-inner bg-ink/3 px-4 py-3.5",
-				metrics.length >= 3 ? "grid-cols-1 min-[420px]:grid-cols-3" : "grid-cols-2",
+				// Below 420px each metric is a value-then-label row, so it needs the full width.
+				metrics.length >= 3
+					? "grid-cols-1 min-[420px]:grid-cols-3"
+					: "grid-cols-1 min-[420px]:grid-cols-2",
 			)}
 		>
 			{metrics.map((metric) => (
@@ -132,7 +135,7 @@ function CardMetrics({ project, compact }: { project: ProjectContent; compact: b
 					<dt className="order-2 min-w-0 text-[12px] leading-[1.35] text-muted-foreground">
 						<DatedLabel label={metric.label} />
 					</dt>
-					<dd className="order-1 m-0 text-[1.375rem] leading-none font-semibold tracking-[-0.03em] text-foreground">
+					<dd className="order-1 m-0 shrink-0 text-[1.375rem] leading-none font-semibold tracking-[-0.03em] text-foreground">
 						<CountUp value={metric.value} />
 					</dd>
 				</div>
@@ -189,7 +192,9 @@ export function ProjectCard({
 			data-variant={variant}
 			data-poster-host=""
 			className={cn(
-				"group/card relative flex h-full min-w-0 flex-col p-2 transition-[box-shadow,border-color] duration-500 ease-trace",
+				"group/card relative flex h-full min-w-0 flex-col p-2 transition-[box-shadow,border-color,scale] duration-500 ease-trace",
+				// The whole card is one link: it presses in like a button, quickly.
+				"has-[[data-card-link]:active]:scale-[0.99] has-[[data-card-link]:active]:duration-150",
 				"pointer-fine:hover:shadow-surface",
 				"has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-4 has-[[data-card-link]:focus-visible]:outline-ring",
 				split && "lg:grid lg:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)] lg:gap-2",

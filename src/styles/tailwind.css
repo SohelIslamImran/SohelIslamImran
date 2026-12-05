@@ -656,6 +656,9 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	}
 	html {
 		color-scheme: light dark;
+		/* No gray flash on tap for anything clickable (summary, label, role="button"),
+		   not only a and button; every control brings its own :active state. */
+		-webkit-tap-highlight-color: transparent;
 		font-family: var(--font-sans);
 		font-optical-sizing: auto;
 		-webkit-font-smoothing: antialiased;
@@ -735,9 +738,21 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	}
 	a,
 	button {
-		touch-action: manipulation;
-		-webkit-tap-highlight-color: transparent;
 		overflow-wrap: anywhere;
+	}
+	a,
+	button,
+	summary,
+	[role="button"] {
+		touch-action: manipulation;
+	}
+	/* A long press on a control shouldn't select its label. Content stays selectable. */
+	button,
+	summary,
+	[role="button"],
+	[role="tab"] {
+		-webkit-user-select: none;
+		user-select: none;
 	}
 	code,
 	kbd,
@@ -1670,7 +1685,7 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 
 /* depth pass: chrome */
 [data-route-enter] {
-	animation: route-outlet-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	animation: route-outlet-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 	--route-enter-distance: 8px;
 }
 
@@ -1724,7 +1739,7 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		}
 		html[data-route-vt]:not([data-theme-transitioning])::view-transition-new(root) {
 			z-index: 2;
-			animation: chrome-route-rise 420ms var(--theme-ease) 30ms both;
+			animation: chrome-route-rise 280ms var(--theme-ease) 30ms both;
 		}
 		html[data-route-vt="back"]:not([data-theme-transitioning])::view-transition-old(root) {
 			animation-name: chrome-route-sink;
@@ -1742,7 +1757,7 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 	@keyframes chrome-route-rise {
 		from {
 			opacity: 0;
-			transform: translateY(14px);
+			transform: translateY(8px);
 		}
 	}
 	@keyframes chrome-route-sink {
@@ -2066,65 +2081,41 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 	/*
 	 * Command palette motion. Desktop: Spotlight spring; phones: iOS sheet.
 	 */
+	/*
+	 * Desktop: no open or close motion. The palette opens from ⌘K, a shortcut
+	 * people repeat; any animation there reads as lag. Phones: a bottom sheet
+	 * opened by a tap, so it slides like one (iOS drawer curve, both ways).
+	 */
 	[data-slot="command-palette-backdrop"] {
 		backdrop-filter: blur(3px);
-		transition:
-			opacity 320ms var(--ease-trace),
-			backdrop-filter 320ms var(--ease-trace);
 	}
-	[data-slot="command-palette-backdrop"]:is([data-starting-style], [data-ending-style]) {
-		opacity: 0;
-		backdrop-filter: blur(0);
-	}
-	[data-slot="command-palette-backdrop"][data-ending-style] {
-		transition-duration: 220ms;
-	}
-	[data-slot="command-palette"] {
-		transition: translate 480ms cubic-bezier(0.32, 0.72, 0, 1);
-	}
-	[data-slot="command-palette"]:is([data-starting-style], [data-ending-style]) {
-		translate: 0 100%;
-	}
-	[data-slot="command-palette"][data-ending-style] {
-		transition: translate 280ms cubic-bezier(0.4, 0, 1, 1);
+	@media (max-width: 47.999rem) {
+		[data-slot="command-palette-backdrop"] {
+			transition:
+				opacity 320ms var(--ease-trace),
+				backdrop-filter 320ms var(--ease-trace);
+		}
+		[data-slot="command-palette-backdrop"]:is([data-starting-style], [data-ending-style]) {
+			opacity: 0;
+			backdrop-filter: blur(0);
+		}
+		[data-slot="command-palette-backdrop"][data-ending-style] {
+			transition-duration: 220ms;
+		}
+		[data-slot="command-palette"] {
+			transition: translate 480ms cubic-bezier(0.32, 0.72, 0, 1);
+		}
+		[data-slot="command-palette"]:is([data-starting-style], [data-ending-style]) {
+			translate: 0 100%;
+		}
+		[data-slot="command-palette"][data-ending-style] {
+			transition-duration: 280ms;
+		}
 	}
 	@media (min-width: 48rem) {
 		[data-slot="command-palette"] {
 			transform-origin: 50% 0;
-			transition:
-				opacity 220ms var(--ease-trace),
-				scale 600ms var(--ease-spring),
-				translate 600ms var(--ease-spring);
 		}
-		[data-slot="command-palette"][data-starting-style] {
-			opacity: 0;
-			scale: 0.93;
-			translate: 0 -14px;
-		}
-		[data-slot="command-palette"][data-ending-style] {
-			opacity: 0;
-			scale: 0.96;
-			translate: 0 -6px;
-			transition:
-				opacity 170ms cubic-bezier(0.4, 0, 1, 1),
-				scale 210ms cubic-bezier(0.4, 0, 1, 1),
-				translate 210ms cubic-bezier(0.4, 0, 1, 1);
-		}
-	}
-	@keyframes palette-part-in {
-		from {
-			opacity: 0;
-			translate: 0 8px;
-		}
-	}
-	[data-slot="command-palette"] > :not(.sr-only, [role="status"]) {
-		animation: palette-part-in 460ms var(--ease-trace) both;
-	}
-	[data-slot="command-palette"] > :nth-child(5) {
-		animation-delay: 60ms;
-	}
-	[data-slot="command-palette"] > :nth-child(n + 6) {
-		animation-delay: 110ms;
 	}
 
 	.link-row-motion {
@@ -2142,12 +2133,7 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 			transition: opacity 120ms linear !important;
 		}
 		[data-slot="command-palette"]:is([data-starting-style], [data-ending-style]) {
-			scale: none;
 			translate: none;
-			filter: none;
-		}
-		[data-slot="command-palette"] > * {
-			animation: none;
 		}
 	}
 }
@@ -2157,31 +2143,30 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
  * overrides PopoverContent's utility transition classes.
  */
 @layer utilities {
+	/* A small popover from its trigger: 200ms in, a faster 150ms out, both ease-out. */
 	.appearance-pop {
 		transform-origin: var(--transform-origin);
 		transition:
-			scale 560ms var(--ease-spring),
-			translate 560ms var(--ease-spring);
+			scale 200ms var(--ease-trace),
+			translate 200ms var(--ease-trace);
 	}
 	.appearance-pop [data-slot="menu-surface"] {
-		transition: opacity 200ms var(--ease-trace);
+		transition: opacity 160ms var(--ease-trace);
 	}
 	.appearance-pop[data-starting-style] {
-		scale: 0.86;
-		translate: 0 -10px;
+		scale: 0.95;
+		translate: 0 -4px;
 	}
 	.appearance-pop:is([data-starting-style], [data-ending-style]) [data-slot="menu-surface"] {
 		opacity: 0;
 	}
 	.appearance-pop[data-ending-style] {
-		scale: 0.94;
-		translate: 0 -6px;
-		transition:
-			scale 200ms cubic-bezier(0.4, 0, 1, 1),
-			translate 200ms cubic-bezier(0.4, 0, 1, 1);
+		scale: 0.97;
+		translate: 0 -2px;
+		transition-duration: 150ms;
 	}
 	.appearance-pop[data-ending-style] [data-slot="menu-surface"] {
-		transition: opacity 170ms cubic-bezier(0.4, 0, 1, 1);
+		transition-duration: 120ms;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.appearance-pop [data-slot="menu-surface"],

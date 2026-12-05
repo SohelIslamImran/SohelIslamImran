@@ -70,7 +70,7 @@ export function LinksFilter({
 					if (kind && linkKinds.includes(kind as LinkKind)) onChange(kind as LinkKind);
 				}}
 				aria-labelledby="links-filter-label"
-				className="flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar"
+				className="flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain no-scrollbar"
 				spacing={0}
 			>
 				{kinds.map((kind) => (

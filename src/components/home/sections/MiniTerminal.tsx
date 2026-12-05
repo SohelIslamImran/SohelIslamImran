@@ -310,7 +310,7 @@ export function MiniTerminal({ facts, className }: { facts: TerminalFacts; class
 						spellCheck={false}
 						enterKeyHint="send"
 						placeholder={typing ? "" : "help"}
-						className="terminal-input min-h-7 min-w-0 flex-1 bg-transparent text-[16px] text-foreground caret-primary-line outline-hidden placeholder:text-muted-foreground/70 sm:text-[12.5px]"
+						className="terminal-input min-h-7 min-w-0 flex-1 bg-transparent text-[16px] text-foreground caret-primary-line outline-hidden placeholder:text-muted-foreground/70 sm:pointer-fine:text-[12.5px]"
 					/>
 				</form>
 			</div>
