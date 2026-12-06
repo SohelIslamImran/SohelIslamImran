@@ -2,25 +2,25 @@ import { SPEECH_SAMPLE_RATE, type WispMood } from "../../lib/wisp/protocol";
 import type { WispVoiceCharacter } from "../../lib/wisp/settings";
 import type * as Sounds from "./sounds";
 import type { SoundKind } from "./sounds";
+import { SpeechPlayer, type SpeechTrack } from "./speech-player";
 import { VoiceChain } from "./voice-chain";
 
 /**
  * Wisp's sound: one AudioContext, created inside the visitor's gesture, that
  * plays streamed speech, synthesises chirps, and captures the microphone.
  *
- * Speech arrives as raw 24 kHz PCM chunks while it is still being generated.
- * Each chunk is scheduled back to back on the audio clock, so playback starts
- * on the first chunk with no decoding wait. Voice: playbackRate (pitch and
+ * Speech arrives in chunks while it is still being made (24 kHz PCM16 from
+ * the server, or float samples from the on-device voice). `SpeechPlayer`
+ * (`speech-player.ts`) turns each sentence into a track that starts once it
+ * can play through and never ends early. Voice: playbackRate (pitch and
  * formants rise together, like a smaller vocal tract) → the character's
- * shaping (`voice-chain.ts`: natural or tiny creature) → analyser (mouth and
+ * shaping (`voice-chain.ts`: natural or tiny creature) → duck (someone may be
+ * talking over Wisp) → hush (Wisp mirrors a whisper) → analyser (mouth and
  * aurora react to the real output level).
  */
 
 /** Default studio-voice playback rate; the CMS can set 1–1.25 (`voice.pitch`). */
 export const VOICE_RATE = 1.12;
-/** Audio buffered before a sentence starts, so network jitter doesn't cause gaps. */
-const START_BUFFER_S = 0.12;
-const REFILL_BUFFER_S = 0.06;
 /** Wisp's voice while the visitor may be starting to talk over it: lower, not stopped. */
 const DUCKED_GAIN = 0.3;
 
@@ -62,22 +62,20 @@ export class WispAudio {
 	#voiceIn: GainNode;
 	/** Lowers Wisp's voice (only its voice) while someone may be talking over it. */
 	#duck: GainNode;
+	/** Wisp's speaking volume: softer when the visitor whispers. */
+	#hush: GainNode;
+	/** Plays every sentence of speech. */
+	readonly player: SpeechPlayer;
 	sounds: Sounds.WispSounds | undefined;
 	/** Resolves once the sound palette is loaded (or failed to load). */
 	readonly soundsReady: Promise<unknown>;
 	#volume = 50;
 	#voice: VoiceChain;
-	/** Studio-voice playback rate: pitch and formants rise together, like a smaller vocal tract. */
-	voiceRate = VOICE_RATE;
 	#master: GainNode;
 	#analyser: AnalyserNode;
 	#samples: Float32Array<ArrayBuffer>;
-	#sources = new Set<AudioBufferSourceNode>();
-	#nextTime = 0;
-	#started = new Set<string>();
-	#timers = new Set<ReturnType<typeof setTimeout>>();
-	#carry = new Map<string, number>();
-	#generation = 0;
+	/** A studio chunk can end halfway through a sample: its odd byte waits for the next chunk. */
+	#carry = new WeakMap<SpeechTrack, number>();
 	#stream: MediaStream | undefined;
 	#source: MediaStreamAudioSourceNode | undefined;
 	#capture: AudioWorkletNode | undefined;
@@ -85,10 +83,6 @@ export class WispAudio {
 	#workletLoaded = false;
 	#disposed = false;
 
-	/** A sentence's first audio is about to be heard. */
-	onSentence?: (turn: number, index: number) => void;
-	/** Everything scheduled has finished playing. */
-	onIdle?: () => void;
 	/**
 	 * 20 ms of microphone audio at 16 kHz, with what Wisp played in the same
 	 * 20 ms on the same clock (missing from a worklet cached before it sent both).
@@ -110,10 +104,14 @@ export class WispAudio {
 		this.#samples = new Float32Array(this.#analyser.fftSize);
 		master.connect(this.#analyser).connect(ctx.destination);
 
+		this.#hush = ctx.createGain();
+		this.#hush.connect(master);
 		this.#duck = ctx.createGain();
-		this.#duck.connect(master);
+		this.#duck.connect(this.#hush);
 		this.#voice = new VoiceChain(ctx, this.#duck, "natural");
 		this.#voiceIn = this.#voice.input;
+		this.player = new SpeechPlayer(ctx, this.#voiceIn);
+		this.player.rate = VOICE_RATE;
 
 		this.soundsReady = prefetchSounds().then((sounds) => {
 			if (!sounds || this.#disposed) return;
@@ -137,7 +135,18 @@ export class WispAudio {
 	/** The studio voice's character and playback rate (from the CMS). */
 	setVoice(character: WispVoiceCharacter, rate: number) {
 		this.#voice.setCharacter(character);
-		this.voiceRate = rate;
+		this.player.rate = rate;
+	}
+
+	/**
+	 * How loud Wisp speaks, 0–1: a visitor who whispers is answered softly,
+	 * one who calls out gets Wisp's full voice. Glides, never jumps.
+	 */
+	setHush(level: number) {
+		const gain = this.#hush.gain;
+		const now = this.ctx.currentTime;
+		gain.cancelScheduledValues(now);
+		gain.setTargetAtTime(Math.min(1, Math.max(0.35, level)), now, 0.25);
 	}
 
 	resume(): Promise<void> {
@@ -158,26 +167,25 @@ export class WispAudio {
 		return rms > 1e-6 ? 20 * Math.log10(rms) : -120;
 	}
 
-	/** True while speech is scheduled or playing. */
+	/** True while a sentence is playing or waiting for its audio. */
 	get speaking(): boolean {
-		return this.#sources.size > 0;
+		return this.player.speaking;
 	}
 
-	/** Schedules one streamed chunk of 24 kHz PCM16 speech right after what is already queued. */
-	push(turn: number, index: number, pcm: Uint8Array) {
+	/** Adds one streamed chunk of 24 kHz PCM16 studio speech to a sentence's track. */
+	pushPcm(track: SpeechTrack, pcm: Uint8Array) {
 		if (this.#disposed) return;
-		const key = `${turn}:${index}`;
 		// Chunks can split a sample in two; carry the odd byte over.
 		let bytes = pcm;
-		const carried = this.#carry.get(key);
+		const carried = this.#carry.get(track);
 		if (carried !== undefined) {
 			bytes = new Uint8Array(pcm.length + 1);
 			bytes[0] = carried;
 			bytes.set(pcm, 1);
-			this.#carry.delete(key);
+			this.#carry.delete(track);
 		}
 		if (bytes.length % 2) {
-			this.#carry.set(key, bytes[bytes.length - 1]!);
+			this.#carry.set(track, bytes[bytes.length - 1]!);
 			bytes = bytes.subarray(0, bytes.length - 1);
 		}
 		const count = bytes.length / 2;
@@ -186,54 +194,15 @@ export class WispAudio {
 		const buffer = this.ctx.createBuffer(1, count, SPEECH_SAMPLE_RATE);
 		const channel = buffer.getChannelData(0);
 		for (let i = 0; i < count; i++) channel[i] = view.getInt16(i * 2, true) / 32768;
-		this.#schedule(turn, key, index, buffer);
+		track.push(buffer);
 	}
 
-	/**
-	 * Schedules one chunk of float speech (the on-device voice) exactly like a
-	 * studio chunk: same queue, character, playback rate, and analyser.
-	 */
-	pushSamples(turn: number, index: number, samples: Float32Array, sampleRate: number) {
+	/** Adds one chunk of float speech (the on-device voice) to a sentence's track. */
+	pushSamples(track: SpeechTrack, samples: Float32Array, sampleRate: number) {
 		if (this.#disposed || !samples.length) return;
 		const buffer = this.ctx.createBuffer(1, samples.length, sampleRate);
 		buffer.getChannelData(0).set(samples);
-		this.#schedule(turn, `${turn}:${index}`, index, buffer);
-	}
-
-	#schedule(turn: number, key: string, index: number, buffer: AudioBuffer) {
-		const source = this.ctx.createBufferSource();
-		source.buffer = buffer;
-		source.playbackRate.value = this.voiceRate;
-		source.connect(this.#voiceIn);
-
-		const now = this.ctx.currentTime;
-		const first = !this.#started.has(key);
-		if (this.#nextTime < now + 0.02) {
-			this.#nextTime = now + (first ? START_BUFFER_S : REFILL_BUFFER_S);
-		}
-		if (first) {
-			this.#started.add(key);
-			const generation = this.#generation;
-			const timer = setTimeout(
-				() => {
-					this.#timers.delete(timer);
-					if (generation === this.#generation) this.onSentence?.(turn, index);
-				},
-				Math.max(0, (this.#nextTime - now) * 1000),
-			);
-			this.#timers.add(timer);
-		}
-		source.start(this.#nextTime);
-		this.#nextTime += buffer.duration / this.voiceRate;
-		this.#sources.add(source);
-		source.onended = () => {
-			source.disconnect();
-			if (!this.#sources.delete(source)) return;
-			if (!this.#sources.size) {
-				this.duck(false);
-				this.onIdle?.();
-			}
-		};
+		track.push(buffer);
 	}
 
 	/**
@@ -247,33 +216,9 @@ export class WispAudio {
 		gain.setTargetAtTime(on ? DUCKED_GAIN : 1, now, on ? 0.04 : 0.12);
 	}
 
-	/** Seconds of speech still queued to play. */
-	get queuedSeconds(): number {
-		return Math.max(0, this.#nextTime - this.ctx.currentTime);
-	}
-
-	/**
-	 * Stops speech now and drops everything queued (barge-in, close, new turn).
-	 * Does not call `onIdle`: the caller decides what happens next.
-	 */
+	/** Stops speech now and drops every sentence (a real interruption, close, new turn). */
 	stop() {
-		this.#generation++;
-		for (const timer of this.#timers) clearTimeout(timer);
-		this.#timers.clear();
-		const sources = [...this.#sources];
-		this.#sources.clear();
-		for (const source of sources) {
-			source.onended = null;
-			try {
-				source.stop();
-			} catch {
-				// Not started yet.
-			}
-			source.disconnect();
-		}
-		this.#started.clear();
-		this.#carry.clear();
-		this.#nextTime = 0;
+		this.player.stop();
 		this.#duck.gain.cancelScheduledValues(this.ctx.currentTime);
 		this.#duck.gain.setValueAtTime(1, this.ctx.currentTime);
 	}

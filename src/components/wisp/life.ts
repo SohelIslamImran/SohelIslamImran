@@ -44,6 +44,7 @@ import {
 	type Point,
 	type Rect,
 } from "../../lib/wisp/spatial";
+import { Habitat } from "./habitat";
 import { createRenderer, type Renderer, type WispUniforms } from "./renderer";
 import type { WispPhase } from "./session";
 
@@ -65,6 +66,10 @@ import type { WispPhase } from "./session";
  *   jostle, waking up, a pointer lingering or circling, a visitor coming back,
  *   an email link or project under the pointer, a tap elsewhere on the page.
  * - Conversation: settles in a spot with room for captions and faces the visitor.
+ * - Light: Wisp is a will-o'-the-wisp. Its tail flame streams behind its
+ *   flight, its heart beats faster when excited, and its glow falls on the
+ *   page around it (`habitat.ts`): rings where it lands, motes in its wake,
+ *   fireflies after dark. When the visitor stops to read, it reads along.
  * - Arrival: rises at the bottom centre and plays on the spot there; the first
  *   scroll (or a conversation, a drag, a game of tag) sends it to its perches.
  */
@@ -214,7 +219,7 @@ export interface LifeHooks {
 export type LifeOptions = Pick<WispClientSettings, "appearance" | "motion">;
 
 const DEFAULT_LIFE_OPTIONS: LifeOptions = {
-	appearance: { color: "accent", size: "medium" },
+	appearance: { color: "accent", size: "medium", light: true, fireflies: true },
 	motion: { energy: "lively", roam: true, celebrations: true, playful: true, haptics: true },
 };
 
@@ -250,6 +255,14 @@ export class WispLife {
 	#dpr = 1;
 	#raf = 0;
 	#lastRender = 0;
+	/** The light Wisp casts on the page, and what it leaves there. */
+	#habitat: Habitat | undefined;
+	/** Velocity as the tail feels it: trails the body's, so the flame lags behind turns. */
+	#flowX = 0;
+	#flowY = 0;
+	#beatPhase = 0;
+	/** Reading along with the visitor: which line of the sweep the eyes are on. */
+	#readLine: { n: number; step: number } | undefined;
 	#time = random() * 100;
 	#disposed = false;
 	#reduced = false;
@@ -268,6 +281,8 @@ export class WispLife {
 	#squash = new Spring(1, 260, 11);
 	#scrollSway = new ScrollSway();
 	#tilt = new Spring(0, 90, 10);
+	/** Head cocked to one side (a question, a puzzle): kicked, then springs back. */
+	#cock = new Spring(0, 55, 7);
 	#spin = new Spring(0, 40, 9);
 	#gazeX = new Spring(0, 900, 48);
 	#gazeY = new Spring(0, 900, 48);
@@ -281,6 +296,7 @@ export class WispLife {
 	/** Look-to-talk is about to open the ears: the listening ripples start to rise. */
 	#anticipating = false;
 	#inLevel = 0;
+	#ringOn = false;
 	#level = 0;
 	#sleep = 0;
 	/** Waking from the ember: keeps the ember's colour through the yawn instead of going grey. */
@@ -299,6 +315,8 @@ export class WispLife {
 	#faceNext: Face = "neutral";
 	#faceNextAt = 0;
 	#energy = 0.8;
+	/** How sleepy the hour makes Wisp (0 by day, up to 0.6 in the small hours). */
+	#drowsy = 0;
 	#boredom = 0;
 	#lastActivity = 0;
 	#lastApproach = -100;
@@ -390,6 +408,11 @@ export class WispLife {
 			!!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
 		this.#readTheme();
 		this.#bindInputs();
+		this.#habitat = new Habitat({
+			light: options.appearance.light,
+			fireflies: options.appearance.fireflies,
+		});
+		this.#habitat.reduced = this.#reduced;
 		this.#resize();
 		const now = performance.now() / 1000;
 		this.#mountedAt = now;
@@ -431,6 +454,10 @@ export class WispLife {
 					reading: this.#reading(this.#now()),
 					section: this.#section,
 				}),
+				debugNap: () => {
+					this.#behaviour = { kind: "nap" };
+				},
+				debugCelebrate: () => this.celebrate(),
 				debugPlay: (play: Play) => {
 					if (this.#hooks.phase() === "closed" && !this.#reduced)
 						this.#startPlay(play, this.#now());
@@ -563,11 +590,65 @@ export class WispLife {
 		this.#wobble.kick(5);
 	}
 
+	/** "Mm-hm": a small nod while the visitor pauses, to show Wisp is following. */
+	nod() {
+		if (this.#reduced) return;
+		this.#driftY.kick(85);
+		this.#squash.kick(0.9);
+		this.#cock.kick(random() < 0.5 ? 0.35 : -0.35);
+	}
+
+	/**
+	 * Body language for a line Wisp starts to say: a cocked head for a
+	 * question, a little hop for an exclamation, a bounce for good news.
+	 */
+	gesture(text: string, mood: WispMood) {
+		this.#wake();
+		if (this.#reduced) return;
+		const line = text.trim();
+		if (line.endsWith("?")) {
+			this.#cock.kick(random() < 0.5 ? 1.6 : -1.6);
+			this.#feel("curious", 1.2);
+		} else if (line.endsWith("!")) {
+			this.#driftY.kick(-150);
+			this.#squash.kick(-1.6);
+		} else if (mood === "happy" || mood === "proud" || mood === "laugh") {
+			this.#driftY.kick(-70);
+			this.#wobble.kick(2.5);
+		}
+	}
+
+	/**
+	 * Wisp stopped mid-sentence for the visitor: a startled little lean back.
+	 * If it was nothing (`resumed`), a sheepish nod before carrying on.
+	 */
+	yieldTo(resumed: boolean) {
+		if (resumed) {
+			this.#feel("shy", 1);
+			if (!this.#reduced) this.#cock.kick(0.8);
+			return;
+		}
+		this.#feel("surprised", 0.9);
+		if (this.#reduced) return;
+		this.#squash.kick(1.4);
+		this.#driftY.kick(-40);
+	}
+
+	/**
+	 * The visitor's local hour: late at night Wisp's energy settles lower,
+	 * so it yawns and naps more; mornings and evenings are livelier.
+	 */
+	setDrowsiness(level: number) {
+		this.#drowsy = clamp(level, 0, 0.6);
+	}
+
 	/** A happy spin with a bounce, for celebrations and tricks. */
 	celebrate() {
 		this.#wake();
 		this.react("laugh", 2);
 		this.#hooks.onReact?.("celebrate");
+		this.#habitat?.flash(0.7);
+		this.#habitat?.sparkle(14);
 		if (this.#reduced) return;
 		this.#spin.target += Math.PI * 2 * (random() < 0.5 ? 1 : -1);
 		this.#squash.kick(-3.5);
@@ -657,6 +738,7 @@ export class WispLife {
 		this.#bubbleObserver?.disconnect();
 		for (const fn of this.#cleanup) fn();
 		this.#renderer?.dispose();
+		this.#habitat?.dispose();
 	}
 
 	#now() {
@@ -733,6 +815,7 @@ export class WispLife {
 		const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 		const onMotion = () => {
 			this.#reduced = motion.matches;
+			if (this.#habitat) this.#habitat.reduced = this.#reduced;
 			if (this.#reduced) {
 				this.#scrollSway.reset();
 				this.#placeStill();
@@ -795,6 +878,16 @@ export class WispLife {
 			this.#feel(dark ? "surprised" : "happy", 1.4);
 			this.glint();
 			this.#hooks.onReact?.("theme");
+			// Lights out: Wisp gasps, then its own light blooms out over the dark page.
+			// Lights on: a squint at the brightness, then a blink.
+			if (dark) {
+				this.#habitat?.flash(1.2);
+				const at = this.position;
+				setTimeout(() => this.#habitat?.ring(at.x, at.y, 1.2), 450);
+			} else {
+				this.#blinkStart = this.#now();
+				this.#doubleBlink = true;
+			}
 		}
 		this.#dark = dark;
 		// A colour from the CMS, or the site's accent, looked up by id. Not read from
@@ -1043,6 +1136,10 @@ export class WispLife {
 				this.react("happy", 2.4);
 				this.#squash.kick(-1.2);
 				this.#hooks.onReact?.("purr");
+				// A purr is felt: warm rings through the page, and the light glows.
+				const at = this.position;
+				this.#habitat?.ring(at.x, at.y, 0.55);
+				this.#habitat?.flash(0.45);
 			} else {
 				this.react("laugh", 1.8);
 				this.#squash.kick(-2.5);
@@ -1507,6 +1604,9 @@ export class WispLife {
 					const ty = b.to.y - b.ctrl.y;
 					const down = ty / Math.max(1, Math.hypot(tx, ty));
 					this.#squash.kick(-2.6 * down - 0.8 * (1 - Math.abs(down)));
+					// A real journey ends in a ring of light where Wisp touches down.
+					const far = Math.hypot(b.to.x - b.from.x, b.to.y - b.from.y);
+					if (far > 160) this.#habitat?.ring(b.to.x, b.to.y, clamp(far / 700, 0.4, 1));
 					if (talking) this.#behaviour = { kind: "stage" };
 					else this.#behaviour = { kind: "settle", until: now + exponential(9, 4, 22, random) };
 				}
@@ -1850,7 +1950,9 @@ export class WispLife {
 		const idleFor = now - this.#lastActivity;
 
 		// Drives.
-		const energyTarget = talking ? 0.95 : idleFor > 70 ? 0.12 : idleFor > 35 ? 0.4 : 0.78;
+		const awake = talking ? 0.95 : idleFor > 70 ? 0.12 : idleFor > 35 ? 0.4 : 0.78;
+		// Small hours: even awake, Wisp runs a little lower (but perks up to talk).
+		const energyTarget = awake * (1 - this.#drowsy * (talking ? 0.3 : 1));
 		this.#energy = approach(this.#energy, energyTarget, idleFor > 35 && !talking ? 0.05 : 0.6, dt);
 		this.#boredom = Math.min(2, this.#boredom + dt * 0.02);
 
@@ -1988,6 +2090,7 @@ export class WispLife {
 		}
 		this.#tilt.target = lean * hover;
 		this.#tilt.step(dt);
+		this.#cock.step(dt);
 		this.#spin.step(dt);
 		this.#wobble.target = this.#expr.wobble * hover;
 		this.#wobble.step(dt);
@@ -2012,11 +2115,61 @@ export class WispLife {
 		const { root, glass, zzz } = this.#el;
 		const half = this.#size / 2;
 		root.style.transform = `translate3d(${(pos.x - half).toFixed(1)}px, ${(pos.y - half).toFixed(1)}px, 0)`;
-		const tilt = this.#tilt.value + this.#spin.value;
+		const tilt = this.#tilt.value + this.#spin.value + this.#cock.value;
 		glass.style.transform = `rotate(${(-tilt).toFixed(3)}rad) scale(${(sx * (1 + breath)).toFixed(3)}, ${(sy * (1 + breath)).toFixed(3)})`;
 		zzz.dataset.on = this.#behaviour.kind === "nap" ? "true" : "false";
 		root.dataset.phase = phase;
+		// The microphone ring breathes with the visitor's voice (written only while it shows).
+		const live = phase === "listening" || phase === "hearing";
+		if (live || this.#ringOn) {
+			this.#ringOn = live;
+			root.style.setProperty("--wisp-in", live ? this.#inLevel.toFixed(2) : "0");
+		}
 		if (this.#bubble) this.#placeBubble(pos, this.#bubbleAnchor(pos, dt));
+
+		// The tail trails the motion (lagging behind turns), and the heart keeps time.
+		const flowK = 1 - Math.exp(-dt * 5);
+		const flowSpeed = clamp(speed / 1100, 0, 1);
+		const fx = speed > 1 ? (vx / speed) * flowSpeed : 0;
+		const fy = speed > 1 ? (-vy / speed) * flowSpeed : 0;
+		this.#flowX += (fx * hover - this.#flowX) * flowK;
+		this.#flowY += (fy * hover - this.#flowY) * flowK;
+		const excite = Math.max(this.#expr.surprise, this.#expr.happy * 0.6, this.#level);
+		const bpm = 54 + 40 * this.#energy + 45 * excite - 16 * this.#sleep;
+		this.#beatPhase = (this.#beatPhase + (dt * bpm) / 60) % 1;
+		const beat = calm ? 0 : heartbeat(this.#beatPhase);
+		const tail =
+			(0.55 + 0.45 * this.#expr.energy) * (1 - 0.55 * this.#sleep) * (mood === "sad" ? 0.7 : 1);
+		const wag = calm
+			? 0
+			: clamp(this.#expr.happy + this.#expr.smile * 0.5 + (this.#hovering ? 0.3 : 0), 0, 1);
+		const radius = this.#size * 0.2;
+		const reach = radius * (0.62 + 1.5 * flowSpeed * tail);
+		const pointer = this.#pointer && now - this.#pointerAt < 2 ? this.#pointer : null;
+		this.#habitat?.frame({
+			now,
+			dt,
+			x: pos.x,
+			y: pos.y,
+			vx,
+			vy,
+			radius,
+			tip: {
+				x: pos.x - (speed > 1 ? vx / speed : 0) * reach,
+				y: pos.y - (speed > 1 ? vy / speed : 1) * reach,
+			},
+			energy: this.#expr.energy * (0.6 + 0.4 * this.#energy),
+			level: this.#level,
+			voice: this.#inLevel * this.#listen,
+			sleep: this.#sleep,
+			beat,
+			napping: kind === "nap",
+			dark: this.#dark > 0.5,
+			colorA: this.#colorA,
+			colorB: this.#colorB,
+			accent: this.#accentShown,
+			pointer,
+		});
 
 		const glint = clamp((now - this.#glintStart) / 0.7, 0, 1);
 		const uniforms: WispUniforms = {
@@ -2043,6 +2196,10 @@ export class WispLife {
 			sleep: this.#sleep,
 			glint: glint > 0 && glint < 1 ? glint : 0,
 			calm,
+			flow: [this.#flowX, this.#flowY],
+			tail,
+			wag,
+			beat,
 		};
 		if (this.#renderer && !this.#renderer.lost) this.#renderer.render(uniforms);
 		else this.#renderFallback(uniforms);
@@ -2069,12 +2226,55 @@ export class WispLife {
 			this.#glanceAt = now + 0.35 + random() * 0.4;
 			return;
 		}
+		if (this.#readAlong(now)) return;
 		// A moving pointer is the most interesting thing on the page: the eyes follow it
 		// (smooth pursuit), with the odd glance at the visitor or somewhere else.
 		const r = random();
 		if (pointerFresh && r < 0.88) this.#look = "pointer";
 		else if (r < 0.95) this.#look = "visitor";
 		else this.#look = { x: random() * window.innerWidth, y: random() * window.innerHeight };
+	}
+
+	/**
+	 * The visitor stopped to read (no scrolling, no pointer for a few seconds):
+	 * Wisp reads along, its eyes sweeping line by line across the text beside
+	 * it, with a little nod at the end of a paragraph. Stops the moment the
+	 * visitor moves, and gives way to dozing once they've been away a while.
+	 */
+	#readAlong(now: number): boolean {
+		const idle = now - this.#lastActivity;
+		if (this.#behaviour.kind !== "settle" || idle < 4 || idle > 32 || this.#reduced) {
+			this.#readLine = undefined;
+			return false;
+		}
+		const here = this.position;
+		// The text is towards the middle of the page, whichever side Wisp sits on.
+		const toward = here.x > window.innerWidth / 2 ? -1 : 1;
+		const near = here.x + toward * 110;
+		const far = here.x + toward * 400;
+		const from = Math.min(near, far);
+		const to = Math.max(near, far);
+		const line = this.#readLine ?? { n: 0, step: 0 };
+		const steps = 4;
+		this.#look = {
+			x: from + ((to - from) * line.step) / (steps - 1),
+			y: here.y - 50 + line.n * 22,
+		};
+		line.step++;
+		let pause = 0.2 + random() * 0.14;
+		if (line.step >= steps) {
+			line.step = 0;
+			line.n++;
+			pause = 0.32;
+			if (line.n >= 5) {
+				line.n = 0;
+				pause = 1.4 + random() * 1.2;
+				if (random() < 0.6) this.nod();
+			}
+		}
+		this.#readLine = line;
+		this.#glanceAt = now + pause;
+		return true;
 	}
 
 	#gazeVector(phase: WispPhase): Point {
@@ -2189,4 +2389,11 @@ export class WispLife {
 		root.style.setProperty("--wisp-gy", `${(-u.gaze[1] * 4).toFixed(1)}px`);
 		root.style.setProperty("--wisp-glow", (0.35 + u.energy * 0.4 + u.level * 0.5).toFixed(2));
 	}
+}
+
+/** Lub-dub: two soft pulses per beat, 0–1, for a phase in [0, 1). */
+function heartbeat(phase: number): number {
+	const lub = Math.exp(-(((phase - 0.05) / 0.045) ** 2));
+	const dub = 0.6 * Math.exp(-(((phase - 0.24) / 0.05) ** 2));
+	return Math.min(1, lub + dub);
 }

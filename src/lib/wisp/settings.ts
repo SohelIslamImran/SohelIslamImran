@@ -105,6 +105,12 @@ export interface WispSettings {
 		 */
 		lookToTalk: boolean;
 		/**
+		 * Wisp's words show as captions beside it. Voice works the same either
+		 * way; each visitor can hide or show them with one tap (remembered), and
+		 * screen readers always hear every line.
+		 */
+		captions: boolean;
+		/**
 		 * Listening on the visitor's own device on days the server can't
 		 * (Moonshine Base, open source, ~47 MB once): speech becomes text there,
 		 * so audio never leaves the device and costs no AI. Otherwise Whisper on
@@ -166,6 +172,10 @@ export interface WispSettings {
 	appearance: {
 		color: WispColor;
 		size: WispSize;
+		/** Wisp's glow spills onto the page around it, and its landings leave rings of light. */
+		light: boolean;
+		/** After dark (dark theme), a few fireflies drift about and gather round Wisp when it naps. */
+		fireflies: boolean;
 	};
 	motion: {
 		energy: WispEnergy;
@@ -221,7 +231,7 @@ export interface WispClientSettings {
 	enabled: boolean;
 	features: Pick<
 		WispSettings["features"],
-		"voiceInput" | "lookToTalk" | "deviceEars" | "browserEars"
+		"voiceInput" | "lookToTalk" | "captions" | "deviceEars" | "browserEars"
 	>;
 	hiddenOn: string[];
 	voice: Pick<WispSettings["voice"], "pitch" | "character" | "fallback" | "local" | "localSpeaker">;
@@ -271,6 +281,7 @@ export const DEFAULT_WISP_SETTINGS: WispSettings = {
 	features: {
 		voiceInput: true,
 		lookToTalk: true,
+		captions: true,
 		deviceEars: true,
 		browserEars: true,
 		backupBrains: true,
@@ -289,7 +300,7 @@ export const DEFAULT_WISP_SETTINGS: WispSettings = {
 		speaker: "luna",
 		pitch: 1.12,
 	},
-	appearance: { color: "accent", size: "medium" },
+	appearance: { color: "accent", size: "medium", light: true, fireflies: true },
 	motion: { energy: "lively", roam: true, celebrations: true, playful: true, haptics: true },
 	sounds: {
 		enabled: true,
@@ -501,6 +512,7 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 				"wisp.features.lookToTalk",
 				issues,
 			),
+			captions: bool(features.captions, d.features.captions, "wisp.features.captions", issues),
 			deviceEars: bool(
 				features.deviceEars,
 				d.features.deviceEars,
@@ -585,6 +597,13 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 				issues,
 			),
 			size: choice(appearance.size, WISP_SIZES, d.appearance.size, "wisp.appearance.size", issues),
+			light: bool(appearance.light, d.appearance.light, "wisp.appearance.light", issues),
+			fireflies: bool(
+				appearance.fireflies,
+				d.appearance.fireflies,
+				"wisp.appearance.fireflies",
+				issues,
+			),
 		},
 		motion: {
 			energy: choice(motion.energy, WISP_ENERGIES, d.motion.energy, "wisp.motion.energy", issues),
@@ -671,6 +690,7 @@ export function clientWispSettings(settings: WispSettings): WispClientSettings {
 		features: {
 			voiceInput: settings.features.voiceInput,
 			lookToTalk: settings.features.lookToTalk,
+			captions: settings.features.captions,
 			deviceEars: settings.features.deviceEars,
 			browserEars: settings.features.browserEars,
 		},

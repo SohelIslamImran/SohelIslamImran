@@ -1,6 +1,11 @@
+import { checkProof } from "../../lib/wisp/proof";
 import type { WispPassConfig, WispPassGrant } from "../../lib/wisp/protocol";
 import { wispPassRequest } from "./schemas.server";
-import { WISP_PASS_TTL_SECONDS } from "./config.server";
+import {
+	WISP_CHALLENGE_TTL_SECONDS,
+	WISP_PASS_TTL_SECONDS,
+	WISP_PROOF_BITS,
+} from "./config.server";
 import {
 	isAllowedOrigin,
 	isRateLimited,
@@ -13,25 +18,28 @@ import {
 } from "./guard.server";
 
 /**
- * Bot protection. Before Wisp spends any AI allowance, the browser proves it
- * is a person with an invisible Turnstile check (free, unlimited) and gets a
- * signed pass for 30 minutes, bound to the visitor's IP. Turns then carry the
- * pass instead of a Turnstile token each time, so a conversation pays the
- * check once.
+ * Bot protection, self-hosted and free. Before Wisp spends any AI allowance,
+ * the browser solves a small proof of work (`lib/wisp/proof.ts`) for a
+ * challenge signed here, and trades it for a pass that lasts 30 minutes,
+ * bound to the visitor's IP. Turns then carry the pass, so a conversation pays
+ * the work once.
  *
- * The pass is `<expiry>.<HMAC>`: the HMAC key is derived from the Turnstile
- * secret (HKDF, separate purpose label), so no extra secret is needed.
+ * Nothing to configure: the signing key is `WISP_PASS_SECRET` when set,
+ * otherwise a random key the Worker creates once and keeps in D1
+ * (`wisp_secret`). No third-party script or iframe is involved, which also
+ * lets the page be cross-origin isolated (multi-threaded on-device voice).
+ *
+ * Challenge: `<expiry>.<random>.<HMAC(challenge|expiry.random.visitor)>`.
+ * Pass: `<expiry>.<HMAC(expiry.visitor)>`. Separate HKDF labels keep a
+ * challenge from ever verifying as a pass.
  */
 
-const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
-/** Turnstile's documented always-pass test secret: it reports hostname "example.com" and no action. */
-const TEST_SECRET_PREFIX = "1x0000000000000000000000000000000";
-const ACTION = "wisp";
 const encoder = new TextEncoder();
 const keys = new Map<string, Promise<CryptoKey>>();
 
-function passKey(secret: string): Promise<CryptoKey> {
-	let key = keys.get(secret);
+function passKey(secret: string, purpose = "v1"): Promise<CryptoKey> {
+	const id = `${purpose}:${secret}`;
+	let key = keys.get(id);
 	if (!key) {
 		key = crypto.subtle
 			.importKey("raw", encoder.encode(secret), "HKDF", false, ["deriveKey"])
@@ -41,7 +49,7 @@ function passKey(secret: string): Promise<CryptoKey> {
 						name: "HKDF",
 						hash: "SHA-256",
 						salt: encoder.encode("wisp-pass"),
-						info: encoder.encode("v1"),
+						info: encoder.encode(purpose),
 					},
 					base,
 					{ name: "HMAC", hash: "SHA-256", length: 256 },
@@ -49,7 +57,7 @@ function passKey(secret: string): Promise<CryptoKey> {
 					["sign", "verify"],
 				),
 			);
-		keys.set(secret, key);
+		keys.set(id, key);
 	}
 	return key;
 }
@@ -104,34 +112,81 @@ export async function verifyPass(
 	);
 }
 
-interface SiteverifyResult {
-	success?: boolean;
-	hostname?: string;
-	action?: string;
+// ── Challenges ─────────────────────────────────────────────────────────────
+
+const CHALLENGE_PURPOSE = "challenge-v1";
+
+export async function issueChallenge(
+	secret: string,
+	visitor: string,
+	now: number,
+): Promise<string> {
+	const expires = Math.floor(now / 1000) + WISP_CHALLENGE_TTL_SECONDS;
+	const random = toBase64Url(crypto.getRandomValues(new Uint8Array(12)).buffer);
+	const signature = await crypto.subtle.sign(
+		"HMAC",
+		await passKey(secret, CHALLENGE_PURPOSE),
+		encoder.encode(`${expires}.${random}.${visitor}`),
+	);
+	return `${expires}.${random}.${toBase64Url(signature)}`;
 }
 
-/** Server-side Turnstile validation. Returns false on any doubt (network errors included). */
-export async function verifyTurnstile(
+/** Whether `challenge` was issued here, to this visitor, and is still fresh. */
+export async function verifyChallenge(
 	secret: string,
-	token: string,
-	request: Request,
-	fetcher: typeof fetch = fetch,
+	challenge: string,
+	visitor: string,
+	now: number,
 ): Promise<boolean> {
-	const body = new FormData();
-	body.set("secret", secret);
-	body.set("response", token);
-	const ip = request.headers.get("CF-Connecting-IP");
-	if (ip) body.set("remoteip", ip);
-	try {
-		const response = await fetcher(SITEVERIFY, { method: "POST", body });
-		if (!response.ok) return false;
-		const result = (await response.json()) as SiteverifyResult;
-		if (!result.success) return false;
-		if (secret.startsWith(TEST_SECRET_PREFIX)) return true;
-		return result.hostname === new URL(request.url).hostname && result.action === ACTION;
-	} catch {
+	const match = /^(\d{10})\.([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{43})$/.exec(challenge);
+	if (!match) return false;
+	const expires = Number(match[1]);
+	if (expires * 1000 <= now || expires * 1000 > now + WISP_CHALLENGE_TTL_SECONDS * 1000 + 60_000) {
 		return false;
 	}
+	const signature = fromBase64Url(match[3]!);
+	if (!signature) return false;
+	return crypto.subtle.verify(
+		"HMAC",
+		await passKey(secret, CHALLENGE_PURPOSE),
+		signature,
+		encoder.encode(`${expires}.${match[2]}.${visitor}`),
+	);
+}
+
+// ── The signing key ────────────────────────────────────────────────────────
+
+let storedSecret: Promise<string | undefined> | undefined;
+
+/**
+ * `WISP_PASS_SECRET` when set; otherwise a random key created once and kept
+ * in D1, so production needs no setup. Undefined only without either.
+ */
+export function passSecret(env: WispEnvironment): Promise<string | undefined> {
+	if (env.WISP_PASS_SECRET) return Promise.resolve(env.WISP_PASS_SECRET);
+	const db = env.DB;
+	if (!db) return Promise.resolve(undefined);
+	storedSecret ??= (async () => {
+		const fresh = toBase64Url(crypto.getRandomValues(new Uint8Array(32)).buffer);
+		// Two isolates may race on the first request: the first insert wins for both.
+		await db
+			.prepare("INSERT OR IGNORE INTO wisp_secret (id, value) VALUES (1, ?)")
+			.bind(fresh)
+			.run();
+		const row = await db
+			.prepare("SELECT value FROM wisp_secret WHERE id = 1")
+			.first<{ value: string }>();
+		return row?.value;
+	})().catch(() => {
+		storedSecret = undefined;
+		return undefined;
+	});
+	return storedSecret;
+}
+
+/** Tests: forget the cached D1 key. */
+export function forgetPassSecret() {
+	storedSecret = undefined;
 }
 
 /** Checks a turn's pass. Resolves true when no pass is required (local development). */
@@ -142,24 +197,30 @@ export async function hasValidPass(
 	now: number,
 ): Promise<boolean> {
 	if (!passRequired(env)) return true;
-	if (!env.TURNSTILE_SECRET_KEY) return false;
-	return verifyPass(
-		env.TURNSTILE_SECRET_KEY,
-		request.headers.get(header),
-		await visitorKey(request),
-		now,
-	);
+	const secret = await passSecret(env);
+	if (!secret) return false;
+	return verifyPass(secret, request.headers.get(header), await visitorKey(request), now);
 }
 
-/** `GET /api/wisp/pass` (site key) and `POST /api/wisp/pass` (Turnstile token → pass). */
+/** `GET /api/wisp/pass` (a challenge) and `POST /api/wisp/pass` (a solved challenge → pass). */
 export async function handleWispPass(
 	request: Request,
 	env: WispEnvironment,
 	deps: WispDependencies = {},
 ): Promise<Response> {
 	const required = passRequired(env);
+	const now = (deps.now ?? Date.now)();
 	if (request.method === "GET") {
-		const config: WispPassConfig = { siteKey: required ? env.TURNSTILE_SITE_KEY || null : null };
+		let config: WispPassConfig = { challenge: null, bits: 0 };
+		if (required) {
+			const secret = await passSecret(env);
+			// Misconfigured: fail closed. Wisp still answers from its offline notes.
+			if (!secret) return jsonError(503, "unavailable");
+			config = {
+				challenge: await issueChallenge(secret, await visitorKey(request), now),
+				bits: WISP_PROOF_BITS,
+			};
+		}
 		return Response.json(config, { headers: noStore });
 	}
 	if (request.method !== "POST") return jsonError(405, "bad_request", { Allow: "GET, POST" });
@@ -172,22 +233,28 @@ export async function handleWispPass(
 	}
 	let parsed;
 	try {
-		parsed = wispPassRequest.safeParse(JSON.parse(await request.text()));
+		// A body sent without a length (chunked) is held to the same limit once read.
+		const text = await request.text();
+		if (text.length > 4096) return jsonError(413, "bad_request");
+		parsed = wispPassRequest.safeParse(JSON.parse(text));
 	} catch {
 		return jsonError(400, "bad_request");
 	}
 	if (!parsed.success) return jsonError(400, "bad_request");
-	const now = (deps.now ?? Date.now)();
 
 	if (!required) {
 		const grant: WispPassGrant = { pass: "development", expiresIn: 3600 };
 		return Response.json(grant, { headers: noStore });
 	}
-	const secret = env.TURNSTILE_SECRET_KEY;
-	// Misconfigured production: fail closed. Wisp still works from its offline notes.
-	if (!secret || !env.TURNSTILE_SITE_KEY) return jsonError(503, "unavailable");
-	const token = parsed.data.token;
-	if (!token || !(await verifyTurnstile(secret, token, request, deps.fetch))) {
+	const secret = await passSecret(env);
+	if (!secret) return jsonError(503, "unavailable");
+	const { challenge, nonce } = parsed.data;
+	if (
+		!challenge ||
+		!nonce ||
+		!(await verifyChallenge(secret, challenge, key, now)) ||
+		!checkProof(challenge, nonce, WISP_PROOF_BITS)
+	) {
 		return jsonError(403, "forbidden");
 	}
 	const grant: WispPassGrant = {

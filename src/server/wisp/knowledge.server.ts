@@ -4,6 +4,7 @@ import {
 	projectMetrics,
 	projectSlug,
 } from "../../components/work/project-utils";
+import { namesFrom } from "../../lib/wisp/names";
 import type { ProjectContent } from "../../types/content";
 import type { PortfolioContent } from "../../types/content";
 
@@ -202,4 +203,13 @@ export function knowledgeFor(content: PortfolioContent): WispKnowledge {
 		cache.set(content, knowledge);
 	}
 	return knowledge;
+}
+
+/** Names a visitor may say aloud, for putting misheard ones right (`names.ts`). */
+export function spokenNames(content: PortfolioContent): string[] {
+	return namesFrom([
+		content.identity.name,
+		...content.experience.map((job) => job.company),
+		...linkableProjects(content.projects).map((project) => project.title),
+	]);
 }

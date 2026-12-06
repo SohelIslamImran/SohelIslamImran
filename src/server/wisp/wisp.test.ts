@@ -31,7 +31,17 @@ import {
 } from "./config.server";
 import type { WispEnvironment } from "./guard.server";
 import { buildKnowledge } from "./knowledge.server";
-import { handleWispPass, issuePass, verifyPass } from "./pass.server";
+import {
+	forgetPassSecret,
+	handleWispPass,
+	issueChallenge,
+	issuePass,
+	passSecret,
+	verifyChallenge,
+	verifyPass,
+} from "./pass.server";
+import { searchProof } from "../../lib/wisp/proof";
+import { createTestD1 } from "../../test-support/d1";
 import {
 	buildMessages,
 	buildSystemPrompt,
@@ -51,7 +61,7 @@ const content = toPublicPortfolioContent({
 const knowledge = buildKnowledge(content);
 const loadContent = async () => content;
 const NOW = Date.UTC(2026, 11, 3, 12);
-const SECRET = "real-turnstile-secret-for-tests";
+const SECRET = "real-pass-secret-for-tests";
 
 function sse(deltas: string[], usage?: { prompt_tokens: number; completion_tokens: number }) {
 	const encoder = new TextEncoder();
@@ -482,53 +492,69 @@ describe("pass", () => {
 		expect(await verifyPass(SECRET, null, "visitor-a", NOW)).toBe(false);
 	});
 
-	function passRequest(token?: string, origin = ORIGIN) {
-		const body = JSON.stringify(token ? { token } : {});
+	function passRequest(body: object = {}, origin = ORIGIN) {
+		const text = JSON.stringify(body);
 		return new Request(`${ORIGIN}/api/wisp/pass`, {
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",
-				"Content-Length": String(body.length),
+				"Content-Length": String(text.length),
 				Origin: origin,
 				"CF-Connecting-IP": "203.0.113.7",
 			},
-			body,
+			body: text,
 		});
 	}
 
-	const production = (overrides: Partial<WispEnvironment> = {}) =>
-		wispEnv(fakeAi(), {
-			ENVIRONMENT: "production",
-			TURNSTILE_SITE_KEY: "site-key",
-			TURNSTILE_SECRET_KEY: SECRET,
-			...overrides,
-		});
+	const challengeRequest = () =>
+		new Request(`${ORIGIN}/api/wisp/pass`, { headers: { "CF-Connecting-IP": "203.0.113.7" } });
 
-	it("publishes the site key only when the check is on", async () => {
-		const off = await handleWispPass(new Request(`${ORIGIN}/api/wisp/pass`), wispEnv(fakeAi()));
-		expect(await off.json()).toEqual({ siteKey: null });
-		const on = await handleWispPass(new Request(`${ORIGIN}/api/wisp/pass`), production());
-		expect(await on.json()).toEqual({ siteKey: "site-key" });
+	const production = (overrides: Partial<WispEnvironment> = {}) =>
+		wispEnv(fakeAi(), { ENVIRONMENT: "production", WISP_PASS_SECRET: SECRET, ...overrides });
+
+	async function solved(env: WispEnvironment) {
+		const config = (await (
+			await handleWispPass(challengeRequest(), env, { now: () => NOW })
+		).json()) as {
+			challenge: string;
+			bits: number;
+		};
+		let nonce: string | undefined;
+		for (let start = 0; !nonce; start += 50_000) {
+			nonce = searchProof(config.challenge, config.bits, start, 50_000);
+		}
+		return { challenge: config.challenge, nonce };
+	}
+
+	it("signs challenges bound to the visitor, fresh for two minutes", async () => {
+		const challenge = await issueChallenge(SECRET, "visitor-a", NOW);
+		expect(await verifyChallenge(SECRET, challenge, "visitor-a", NOW + 60_000)).toBe(true);
+		expect(await verifyChallenge(SECRET, challenge, "visitor-b", NOW)).toBe(false);
+		expect(await verifyChallenge(SECRET, challenge, "visitor-a", NOW + 3 * 60_000)).toBe(false);
+		// A challenge is never a pass, and a pass is never a challenge.
+		expect(await verifyPass(SECRET, challenge, "visitor-a", NOW)).toBe(false);
+		const pass = await issuePass(SECRET, "visitor-a", NOW);
+		expect(await verifyChallenge(SECRET, pass, "visitor-a", NOW)).toBe(false);
 	});
 
-	it("trades a Turnstile token for a pass after checking hostname and action", async () => {
-		const siteverify = vi.fn(async (_url: string, init: RequestInit) => {
-			const form = init.body as FormData;
-			expect(form.get("secret")).toBe(SECRET);
-			expect(form.get("response")).toBe("token-1");
-			expect(form.get("remoteip")).toBe("203.0.113.7");
-			return Response.json({ success: true, hostname: "sohelislamimran.com", action: "wisp" });
-		});
-		const response = await handleWispPass(passRequest("token-1"), production(), {
-			fetch: siteverify as unknown as typeof fetch,
-			now: () => NOW,
-		});
+	it("needs no challenge in development", async () => {
+		const off = await handleWispPass(new Request(`${ORIGIN}/api/wisp/pass`), wispEnv(fakeAi()));
+		expect(await off.json()).toEqual({ challenge: null, bits: 0 });
+		const on = (await (await handleWispPass(challengeRequest(), production())).json()) as {
+			challenge: string;
+			bits: number;
+		};
+		expect(on.challenge).toMatch(/^\d{10}\./);
+		expect(on.bits).toBe(18);
+	});
+
+	it("trades a solved challenge for a pass that opens turns for that visitor only", async () => {
+		const env = production();
+		const response = await handleWispPass(passRequest(await solved(env)), env, { now: () => NOW });
 		expect(response.status).toBe(200);
 		const grant = (await response.json()) as { pass: string; expiresIn: number };
 		expect(grant.expiresIn).toBe(1800);
 
-		// The pass then opens a turn for the same visitor.
-		const env = production();
 		const turn = await handleWispTurn(turnRequest(textTurn(), { pass: grant.pass }), env, deps());
 		expect(turn.status).toBe(200);
 		await turn.arrayBuffer();
@@ -540,30 +566,56 @@ describe("pass", () => {
 		expect(otherIp.status).toBe(401);
 	});
 
-	it("refuses failed checks, tokens for another site, and missing configuration", async () => {
-		const verdict = (body: object) => async () => Response.json(body);
-		const run = (fetcher: () => Promise<Response>, env = production(), token = "t") =>
-			handleWispPass(passRequest(token), env, { fetch: fetcher as unknown as typeof fetch });
-		expect((await run(verdict({ success: false }))).status).toBe(403);
+	it("refuses unsolved, forged, and cross-site proofs, and rate-limits checks", async () => {
+		const env = production();
+		const { challenge, nonce } = await solved(env);
+		const run = (body: object, target = env, origin = ORIGIN) =>
+			handleWispPass(passRequest(body, origin), target, { now: () => NOW });
+		expect((await run({})).status).toBe(403);
+		expect((await run({ challenge, nonce: "zzzzzzzz" })).status).toBe(403);
+		expect((await run({ challenge: `${challenge}x`, nonce })).status).toBe(403);
 		expect(
-			(await run(verdict({ success: true, hostname: "evil.example", action: "wisp" }))).status,
+			(await run({ challenge, nonce }, production({ WISP_PASS_SECRET: "other" }))).status,
 		).toBe(403);
-		expect(
-			(await run(verdict({ success: true, hostname: "sohelislamimran.com", action: "x" }))).status,
-		).toBe(403);
-		expect(await run(async () => Promise.reject(new Error("network")))).toHaveProperty(
-			"status",
-			403,
-		);
-		expect(
-			(await run(verdict({ success: true }), production({ TURNSTILE_SECRET_KEY: undefined })))
-				.status,
-		).toBe(503);
-		expect(
-			(await handleWispPass(passRequest("t", "https://evil.example"), production())).status,
-		).toBe(403);
+		expect((await run({ challenge, nonce }, env, "https://evil.example")).status).toBe(403);
+		expect((await run({ token: "turnstile" })).status).toBe(400);
+		// A body with no declared length is still held to the size limit.
+		const unsized = new Request(`${ORIGIN}/api/wisp/pass`, {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				Origin: ORIGIN,
+				"CF-Connecting-IP": "203.0.113.7",
+			},
+			body: JSON.stringify({ challenge, nonce, pad: "x".repeat(5000) }),
+		});
+		expect((await handleWispPass(unsized, env, { now: () => NOW })).status).toBe(413);
 		const limited = production({ WISP_PASS_LIMITER: { limit: async () => ({ success: false }) } });
-		expect((await run(verdict({ success: true }), limited)).status).toBe(429);
+		expect((await run({ challenge, nonce }, limited)).status).toBe(429);
+	});
+
+	it("fails closed without a key, and otherwise keeps one in D1 with no setup", async () => {
+		forgetPassSecret();
+		const bare = production({ WISP_PASS_SECRET: undefined, DB: undefined });
+		expect((await handleWispPass(challengeRequest(), bare)).status).toBe(503);
+
+		const d1 = await createTestD1();
+		try {
+			forgetPassSecret();
+			const env = production({ WISP_PASS_SECRET: undefined, DB: d1.db });
+			const first = await passSecret(env);
+			forgetPassSecret();
+			expect(first).toMatch(/^[A-Za-z0-9_-]{43}$/);
+			// Another isolate reads the same key back instead of making its own.
+			expect(await passSecret(env)).toBe(first);
+			const response = await handleWispPass(passRequest(await solved(env)), env, {
+				now: () => NOW,
+			});
+			expect(response.status).toBe(200);
+		} finally {
+			forgetPassSecret();
+			await d1.dispose();
+		}
 	});
 });
 
@@ -766,6 +818,45 @@ describe("POST /api/wisp/turn", () => {
 		expect(ai.run).toHaveBeenCalledTimes(WISP_BUDGET.visitorTurns + 1);
 	});
 
+	it("puts misheard names right in heard words, and never in typed ones", async () => {
+		const ai = fakeAi();
+		const env = wispEnv(ai);
+		fakeDb(env).apply("upsert excluded.turns", [
+			"2026-12-03",
+			"all",
+			0,
+			WISP_BUDGET.dailyNeurons,
+			0,
+			0,
+		]);
+		const ask = (heard: boolean) =>
+			handleWispTurn(
+				turnRequest({
+					text: "Tell me about QNO",
+					heard,
+					history: [],
+					context: { path: "/" },
+					voice: true,
+				}),
+				env,
+				deps(),
+			);
+		const { events } = await readTurn(await ask(true));
+		expect(events[0]).toEqual({ type: "transcript", text: "Tell me about Kuno" });
+		const says = events.filter((event) => event.type === "say");
+		expect(says[0]?.text).toStartWith("Kuno");
+		expect(says[0]?.actions).toContainEqual({ kind: "navigate", href: "/work/kuno" });
+		const typed = await readTurn(await ask(false));
+		expect(typed.events.some((event) => event.type === "transcript")).toBe(false);
+		// Heard words are text only.
+		const bad = await handleWispTurn(
+			turnRequest({ audio: AUDIO, heard: true, history: [], context: { path: "/" }, voice: true }),
+			env,
+			deps(),
+		);
+		expect(bad.status).toBe(400);
+	});
+
 	it("marks the day spent and answers from the notes when Workers AI reports its allocation is gone", async () => {
 		const ai = fakeAi({
 			chatError: new Error("AiError: 4006: you have used up your daily free allocation"),
@@ -923,7 +1014,7 @@ describe("POST /api/wisp/turn", () => {
 
 	it("needs a pass in production, and refuses cross-site, rate-limited, oversized, and malformed turns", async () => {
 		const ai = fakeAi();
-		const production = wispEnv(ai, { ENVIRONMENT: "production", TURNSTILE_SECRET_KEY: SECRET });
+		const production = wispEnv(ai, { ENVIRONMENT: "production", WISP_PASS_SECRET: SECRET });
 		expect((await handleWispTurn(turnRequest(textTurn()), production, deps())).status).toBe(401);
 		expect(
 			(
@@ -972,7 +1063,7 @@ describe("POST /api/wisp/turn", () => {
 			(
 				await handleWispTurn(
 					turnRequest(textTurn(), { pass }),
-					{ ...noDb, TURNSTILE_SECRET_KEY: undefined },
+					{ ...noDb, WISP_PASS_SECRET: undefined },
 					deps(),
 				)
 			).status,

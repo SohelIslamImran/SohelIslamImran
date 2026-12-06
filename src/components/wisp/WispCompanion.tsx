@@ -5,7 +5,9 @@ import {
 	useRef,
 	useState,
 	useSyncExternalStore,
+	type CSSProperties,
 	type KeyboardEvent as ReactKeyboardEvent,
+	type Ref,
 } from "react";
 import type { WispClientSettings } from "../../lib/wisp/settings";
 import { WispBubble } from "./WispBubble";
@@ -59,8 +61,9 @@ function labelFor(snapshot: WispSnapshot): string {
 	}
 	if (phase === "thinking" || phase === "speaking") return "Wisp is talking. Press to interrupt.";
 	if (phase === "listening" || phase === "hearing") {
-		return "Wisp is listening. Press to stop listening.";
+		return "Wisp is listening, microphone on. Press to stop listening.";
 	}
+	if (snapshot.consent) return "Wisp is asking to use the microphone. Press to allow.";
 	return canUseMic ? "Wisp. Press and talk." : "Wisp. Type a question below.";
 }
 
@@ -129,6 +132,11 @@ function Companion({
 		controller.getThought,
 		controller.getThought,
 	);
+	const captions = useSyncExternalStore(
+		controller.subscribeCaptions,
+		controller.getCaptions,
+		controller.getCaptions,
+	);
 	const open = snapshot.phase !== "closed";
 	// Both fade out instead of vanishing; accepting a thought crossfades it into the bubble.
 	const bubble = useLeaving(open ? snapshot : null);
@@ -150,7 +158,17 @@ function Companion({
 
 	return (
 		<>
-			<div ref={rootRef} className="wisp" data-phase={snapshot.phase}>
+			<div
+				ref={rootRef}
+				className="wisp"
+				data-phase={snapshot.phase}
+				data-mic={snapshot.micOn ? "on" : undefined}
+				{...voiceLoading(snapshot.voiceLoad)}
+			>
+				{/* Glows, and breathes with the visitor's voice, whenever the microphone is live. */}
+				<div className="wisp__ring" aria-hidden="true" />
+				{/* "Finding my voice": fills while the on-device voice downloads. */}
+				<div className="wisp__halo" aria-hidden="true" />
 				<div ref={glassRef} className="wisp__glass" aria-hidden="true" />
 				<canvas ref={canvasRef} className="wisp__canvas" aria-hidden="true" />
 				<div className="wisp__fallback" aria-hidden="true">
@@ -183,26 +201,64 @@ function Companion({
 					draft={draft}
 					onDraftChange={setDraft}
 					onAsk={(text) => controller.ask(text)}
+					captions={captions}
+					onToggleCaptions={() => controller.toggleCaptions()}
+					onConsent={() => controller.consent()}
+					onDecline={() => controller.declineMic()}
 				/>
 			) : null}
 			{shownThought.item ? (
-				<button
+				<ThoughtButton
 					ref={shownThought.leaving ? undefined : thoughtRef}
-					type="button"
-					className="wisp-thought"
-					data-side="left"
-					data-intro={shownThought.item.intro ? "true" : undefined}
-					data-leaving={shownThought.leaving ? "" : undefined}
-					inert={shownThought.leaving}
-					onClick={() => {
+					line={shownThought.item.line}
+					intro={!!shownThought.item.intro}
+					leaving={shownThought.leaving}
+					onAccept={() => {
 						if (thought) controller.accept(thought);
 					}}
-					onPointerEnter={() => controller.prepare()}
-					onFocus={() => controller.prepare()}
-				>
-					{shownThought.item.line}
-				</button>
+					onPrepare={() => controller.prepare()}
+				/>
 			) : null}
 		</>
+	);
+}
+
+/** While the on-device voice downloads, the halo fills (`--wisp-voice`, 0–1). */
+function voiceLoading(load: number | null) {
+	if (load === null) return {};
+	return { "data-voice-load": "", style: { "--wisp-voice": load } as CSSProperties };
+}
+
+/** One of Wisp's silent thoughts, offered beside it; tapping it starts that conversation. */
+function ThoughtButton({
+	ref,
+	line,
+	intro,
+	leaving,
+	onAccept,
+	onPrepare,
+}: {
+	ref: Ref<HTMLButtonElement> | undefined;
+	line: string;
+	intro: boolean;
+	leaving: boolean;
+	onAccept: () => void;
+	onPrepare: () => void;
+}) {
+	return (
+		<button
+			ref={ref}
+			type="button"
+			className="wisp-thought"
+			data-side="left"
+			data-intro={intro ? "true" : undefined}
+			data-leaving={leaving ? "" : undefined}
+			inert={leaving}
+			onClick={onAccept}
+			onPointerEnter={onPrepare}
+			onFocus={onPrepare}
+		>
+			{line}
+		</button>
 	);
 }

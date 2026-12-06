@@ -271,6 +271,59 @@ const HALLUCINATIONS = new Set([
 	"ah",
 ]);
 
+/**
+ * What a listener says to mean "go on": nods in words. Said over Wisp, they
+ * aren't an interruption, and Wisp carries on from where it paused.
+ */
+const BACKCHANNELS = new Set([
+	"yeah",
+	"yes",
+	"yep",
+	"yup",
+	"ok",
+	"okay",
+	"right",
+	"sure",
+	"cool",
+	"nice",
+	"wow",
+	"oh",
+	"oh wow",
+	"oh nice",
+	"oh cool",
+	"i see",
+	"got it",
+	"uh huh",
+	"mm hmm",
+	"mhm",
+	"aha",
+	"ah",
+	"hmm",
+	"mm",
+	"go on",
+	"interesting",
+	"really",
+	"yeah yeah",
+	"okay okay",
+]);
+
+/**
+ * True when words said over Wisp only mean "go on", one nod or a run of them
+ * ("oh wow okay yeah i see": speech models often leave out the commas).
+ */
+export function isBackchannel(text: string): boolean {
+	const said = words(text.replace(/-/g, " ").replace(/'/g, ""));
+	if (!said.length || said.length > 8) return false;
+	// Every word belongs to a "go on" phrase, longest phrases first.
+	for (let i = 0; i < said.length;) {
+		const two = `${said[i]} ${said[i + 1] ?? ""}`;
+		if (i + 1 < said.length && BACKCHANNELS.has(two)) i += 2;
+		else if (BACKCHANNELS.has(said[i]!)) i += 1;
+		else return false;
+	}
+	return true;
+}
+
 /** True when a transcript carries no words worth answering. */
 export function isNoiseTranscript(text: string): boolean {
 	const plain = words(text).join(" ").replace(/'/g, "");

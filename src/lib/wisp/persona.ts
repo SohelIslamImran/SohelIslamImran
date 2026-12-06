@@ -48,4 +48,8 @@ export const MOMENTS = {
 		"We've chatted so much today that my ears need a rest! Type to me and I'll still answer from my notes.",
 	goodbye: "Okay, I'll hide. Find me in the corner whenever you need me!",
 	typing: "Type away, I'm reading!",
+	/** Before the browser's own microphone prompt: what turns on, and when. */
+	askMic: "Can I listen? Then you can just talk to me.",
+	/** The on-device voice finished downloading (said once, silently, as a thought). */
+	foundVoice: "Ooh, I found my own voice! It lives on your device now, so I can chat for free.",
 } as const;

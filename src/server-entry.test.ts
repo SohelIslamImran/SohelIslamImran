@@ -69,13 +69,30 @@ describe("CMS host routing", () => {
 		expect(response.status).toBe(200);
 		expect(await response.text()).toBe("/work");
 		expect(response.headers.get("Permissions-Policy")).toContain("microphone=(self)");
-		// Wisp's invisible bot check (Turnstile) loads a script and an iframe.
+		// Cross-origin isolated, so the on-device voice runs on several threads.
+		expect(response.headers.get("Cross-Origin-Embedder-Policy")).toBe("credentialless");
+		expect(response.headers.get("Cross-Origin-Opener-Policy")).toBe("same-origin");
+		// Wisp's bot check is a self-hosted proof of work: no third-party script or frame.
 		const csp = response.headers.get("Content-Security-Policy") ?? "";
-		expect(csp).toMatch(/script-src [^;]*https:\/\/challenges\.cloudflare\.com/);
-		expect(csp).toContain("frame-src https://challenges.cloudflare.com");
+		expect(csp).not.toContain("challenges.cloudflare.com");
+		expect(csp).toContain("frame-src 'none'");
 		// Wisp's on-device voice compiles ONNX Runtime's WebAssembly (served from this origin).
 		expect(csp).toMatch(/script-src [^;]*'wasm-unsafe-eval'/);
 		expect(csp).toMatch(/connect-src 'self'[^;]*;/);
+	});
+});
+
+describe("microphone for every public page", () => {
+	it("keeps the microphone for a visitor who sends cookies", async () => {
+		startFetch.mockResolvedValueOnce(
+			new Response("<main>Work</main>", { headers: { "content-type": "text/html" } }),
+		);
+		const response = await worker.fetch(
+			new Request("https://sohelislamimran.com/work", { headers: { Cookie: "a=b" } }),
+			env,
+		);
+		expect(response.headers.get("Permissions-Policy")).toContain("microphone=(self)");
+		expect(response.headers.get("Cache-Control")).toBeNull();
 	});
 });
 

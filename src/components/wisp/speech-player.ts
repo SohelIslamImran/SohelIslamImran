@@ -1,0 +1,335 @@
+import { leadSeconds } from "../../lib/wisp/speech-plan";
+
+/**
+ * Plays Wisp's speech, sentence by sentence, without ever cutting a sentence
+ * short.
+ *
+ * Each sentence is a `SpeechTrack`: audio chunks arrive while it is still
+ * being made (streamed from the server, or generated on the device), and the
+ * track says when it is complete. The player:
+ *
+ * - **Buffers just enough before starting.** A track starts once it can play
+ *   to the end without running dry, given how fast its audio is being made
+ *   (`speech-plan.ts`). Fast sources start almost at once; a slower device
+ *   waits a little longer instead of stuttering.
+ * - **Treats running dry as a pause, never as the end.** If audio still runs
+ *   out (a busy moment on the page, a slow network), the track waits for a
+ *   little more and carries on. Only a complete track that has played its last
+ *   sample ends. (The old player reported "idle" whenever its queue emptied,
+ *   and a reply could finish, and drop the rest of its words, mid-sentence.)
+ * - **Chains tracks gaplessly.** The next queued track is scheduled right
+ *   after the current one's last chunk, on the audio clock, so navigation and
+ *   other main-thread work between sentences can't open a gap.
+ * - **Can pause and resume.** On a possible interruption the session pauses;
+ *   if it was only noise, playback resumes from the start of the sentence it
+ *   was in, so Wisp never loses its thread to a cough.
+ *
+ * Scheduled audio lives on the audio thread, so it keeps playing through
+ * route changes, scrolling, and spotlight animations.
+ */
+
+/** Audio kept in hand after a stall before carrying on, so a stall isn't followed by stutter. */
+const REBUFFER_S = 0.3;
+/** Delay between scheduling a chunk and its playback, so the first samples are never late. */
+const SCHEDULE_AHEAD_S = 0.05;
+
+export interface TrackSource {
+	/** Audio seconds made per wall-clock second (before playback rate), as last measured. */
+	speed: number;
+}
+
+export class SpeechTrack {
+	readonly turn: number;
+	readonly index: number;
+	readonly chunks: AudioBuffer[] = [];
+	/** Expected length in seconds of audio (before playback rate), from the text. */
+	readonly estimate: number;
+	readonly source: TrackSource;
+	complete = false;
+	/** Seconds of audio received. */
+	duration = 0;
+	/** Dropped by the session (it fell back to another voice): never plays. */
+	cancelled = false;
+	/** Chunks handed to the audio clock (reset by a pause). */
+	scheduled = 0;
+	started = false;
+	ended = false;
+	#onChange: () => void;
+
+	constructor(
+		turn: number,
+		index: number,
+		estimate: number,
+		source: TrackSource,
+		onChange: () => void,
+	) {
+		this.turn = turn;
+		this.index = index;
+		this.estimate = estimate;
+		this.source = source;
+		this.#onChange = onChange;
+	}
+
+	get hasAudio(): boolean {
+		return this.chunks.length > 0;
+	}
+
+	/** Every chunk is in and on the audio clock. */
+	get drained(): boolean {
+		return this.complete && this.scheduled >= this.chunks.length;
+	}
+
+	push(buffer: AudioBuffer) {
+		if (this.complete || this.cancelled) return;
+		this.chunks.push(buffer);
+		this.duration += buffer.duration;
+		this.#onChange();
+	}
+
+	/** No more audio is coming for this sentence. */
+	finish() {
+		if (this.complete) return;
+		this.complete = true;
+		this.#onChange();
+	}
+}
+
+interface Scheduled {
+	source: AudioBufferSourceNode;
+	track: SpeechTrack;
+}
+
+export class SpeechPlayer {
+	readonly #ctx: AudioContext;
+	readonly #output: AudioNode;
+	/** Tracks not yet ended, in order: some playing out, one being scheduled, some waiting. */
+	#queue: SpeechTrack[] = [];
+	#rebuffering = false;
+	#nextTime = 0;
+	#live = new Set<Scheduled>();
+	#timers = new Set<ReturnType<typeof setTimeout>>();
+	#paused = false;
+	#rate = 1;
+	#pumping = false;
+	#again = false;
+
+	/** A track's first sample is being heard (again, after a resume). */
+	onTrackStart?: (track: SpeechTrack) => void;
+	/** A complete track has played its last sample. */
+	onTrackEnd?: (track: SpeechTrack) => void;
+	/** Nothing is playing or waiting to play. */
+	onIdle?: () => void;
+
+	constructor(ctx: AudioContext, output: AudioNode) {
+		this.#ctx = ctx;
+		this.#output = output;
+	}
+
+	/** Playback rate of every chunk (the voice's character): pitch and formants rise together. */
+	set rate(rate: number) {
+		this.#rate = rate;
+	}
+
+	get rate(): number {
+		return this.#rate;
+	}
+
+	/** Creates a track for one sentence. It plays only once `play()` queues it. */
+	track(turn: number, index: number, estimate: number, source: TrackSource): SpeechTrack {
+		return new SpeechTrack(turn, index, estimate, source, () => this.#pump());
+	}
+
+	/** Queues a track to play after everything already queued. */
+	play(track: SpeechTrack) {
+		if (track.cancelled || track.ended || this.#queue.includes(track)) return;
+		this.#queue.push(track);
+		this.#pump();
+	}
+
+	/** Whether this track is queued or playing. */
+	has(track: SpeechTrack): boolean {
+		return this.#queue.includes(track);
+	}
+
+	/** Drops one track (it fell back to another voice). Stops it if it was sounding. */
+	cancel(track: SpeechTrack) {
+		track.cancelled = true;
+		const at = this.#queue.indexOf(track);
+		if (at < 0) return;
+		this.#queue.splice(at, 1);
+		for (const entry of [...this.#live]) {
+			if (entry.track === track) this.#kill(entry);
+		}
+		this.#pump();
+	}
+
+	/** Audio is scheduled or playing, or a queued track is waiting for its audio. */
+	get speaking(): boolean {
+		return this.#live.size > 0 || this.#queue.length > 0;
+	}
+
+	/** Audio is actually coming out right now (not waiting or paused). */
+	get sounding(): boolean {
+		return this.#live.size > 0;
+	}
+
+	get paused(): boolean {
+		return this.#paused;
+	}
+
+	/** Seconds until everything scheduled has played. */
+	get queuedSeconds(): number {
+		return Math.max(0, this.#nextTime - this.#ctx.currentTime);
+	}
+
+	/**
+	 * Stops the sound but keeps every unfinished track: `resume()` replays
+	 * from the start of the sentence that was being heard.
+	 */
+	pause() {
+		if (this.#paused) return;
+		this.#paused = true;
+		this.#silence();
+		for (const track of this.#queue) {
+			track.scheduled = 0;
+			track.started = false;
+		}
+		this.#rebuffering = false;
+		this.#nextTime = 0;
+	}
+
+	resume() {
+		if (!this.#paused) return;
+		this.#paused = false;
+		this.#pump();
+	}
+
+	/** Stops and forgets everything (a new turn, a real interruption, close). */
+	stop() {
+		this.#silence();
+		this.#queue = [];
+		this.#rebuffering = false;
+		this.#nextTime = 0;
+		this.#paused = false;
+	}
+
+	#silence() {
+		for (const timer of this.#timers) clearTimeout(timer);
+		this.#timers.clear();
+		for (const entry of [...this.#live]) this.#kill(entry);
+	}
+
+	#kill(entry: Scheduled) {
+		this.#live.delete(entry);
+		entry.source.onended = null;
+		try {
+			entry.source.stop();
+		} catch {
+			// Not started yet.
+		}
+		entry.source.disconnect();
+	}
+
+	#unscheduled(track: SpeechTrack): number {
+		let seconds = 0;
+		for (let i = track.scheduled; i < track.chunks.length; i++)
+			seconds += track.chunks[i]!.duration;
+		return seconds;
+	}
+
+	/** Whether this track may start (or carry on after running dry). */
+	#ready(track: SpeechTrack): boolean {
+		if (track.complete) return true;
+		const waiting = this.#unscheduled(track);
+		if (track.started) return !this.#rebuffering || waiting >= REBUFFER_S;
+		const total = Math.max(track.estimate, track.duration);
+		return waiting >= leadSeconds(total, track.source.speed, this.#rate);
+	}
+
+	#pump() {
+		if (this.#paused) return;
+		// A track's end can queue the next one from inside a pump: run again rather than nest.
+		if (this.#pumping) {
+			this.#again = true;
+			return;
+		}
+		this.#pumping = true;
+		try {
+			do {
+				this.#again = false;
+				this.#pumpOnce();
+			} while (this.#again && !this.#paused);
+		} finally {
+			this.#pumping = false;
+		}
+	}
+
+	#pumpOnce() {
+		for (const track of [...this.#queue]) {
+			if (track.ended) continue;
+			if (track.drained) {
+				// Playing out, or empty: an empty one (no audio ever came) ends now.
+				if (!track.chunks.length) this.#end(track);
+				continue;
+			}
+			// The track being scheduled.
+			const now = this.#ctx.currentTime;
+			if (track.started && !this.#rebuffering && this.#nextTime < now) {
+				// Ran dry mid-sentence: a pause, not the end. Wait for a little more.
+				this.#rebuffering = !track.complete;
+			}
+			if (track.scheduled < track.chunks.length && this.#ready(track)) {
+				this.#rebuffering = false;
+				this.#schedule(track);
+			}
+			if (!track.drained) break;
+			// All of it is on the clock: the next track continues right after, gaplessly when ready.
+		}
+		if (!this.#queue.length && !this.#live.size) this.onIdle?.();
+	}
+
+	#schedule(track: SpeechTrack) {
+		const ctx = this.#ctx;
+		const now = ctx.currentTime;
+		if (this.#nextTime < now + SCHEDULE_AHEAD_S) this.#nextTime = now + SCHEDULE_AHEAD_S;
+		if (!track.started) {
+			track.started = true;
+			const timers = this.#timers;
+			const timer = setTimeout(
+				() => {
+					timers.delete(timer);
+					if (!track.cancelled) this.onTrackStart?.(track);
+				},
+				Math.max(0, (this.#nextTime - now) * 1000),
+			);
+			timers.add(timer);
+		}
+		while (track.scheduled < track.chunks.length) {
+			const buffer = track.chunks[track.scheduled++]!;
+			const source = ctx.createBufferSource();
+			source.buffer = buffer;
+			source.playbackRate.value = this.#rate;
+			source.connect(this.#output);
+			source.start(this.#nextTime);
+			this.#nextTime += buffer.duration / this.#rate;
+			const entry: Scheduled = { source, track };
+			this.#live.add(entry);
+			source.onended = () => {
+				entry.source.disconnect();
+				if (!this.#live.delete(entry)) return;
+				if (track.drained && ![...this.#live].some((other) => other.track === track)) {
+					this.#end(track);
+				}
+				this.#pump();
+			};
+		}
+	}
+
+	#end(track: SpeechTrack) {
+		if (track.ended) return;
+		track.ended = true;
+		const at = this.#queue.indexOf(track);
+		if (at >= 0) this.#queue.splice(at, 1);
+		this.onTrackEnd?.(track);
+	}
+}

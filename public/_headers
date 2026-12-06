@@ -29,3 +29,7 @@
   Cache-Control: public, max-age=31536000, immutable
 /wisp-voice/ort-*
   Cache-Control: public, max-age=31536000, immutable
+# Pages are cross-origin isolated (COEP credentialless, set by the Worker), so
+# the scripts that start Wisp's workers must say the same, or the workers fail.
+/*
+  Cross-Origin-Embedder-Policy: credentialless

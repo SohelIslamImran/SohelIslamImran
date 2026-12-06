@@ -9,6 +9,7 @@ const migrations = [
 	"0004_analytics.sql",
 	"0005_wisp_usage.sql",
 	"0006_query_indexes.sql",
+	"0007_wisp_secret.sql",
 ];
 
 export async function createTestD1(options?: { media?: boolean }) {

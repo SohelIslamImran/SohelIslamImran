@@ -8,3 +8,22 @@ Workers with D1 and R2. Bun only.
 - Repo rules are code: lint rules in `bunfig.toml` and checks in
   `src/repo-policy.test.ts`. Change a rule there, not in prose.
 - Validate: `bun scripts/ci/checks.ts`, `bun scripts/ci/tests.ts`, `bun run build`.
+
+Wisp (the voice companion, `src/components/wisp/`, `src/server/wisp/`):
+
+- Design: Wisp is a little living light that inhabits the page, not an
+  assistant in a box. Its tail flame, heartbeat and glow (`renderer.ts`) and
+  the light it casts on the site (`habitat.ts`) follow its mood, its voice and
+  the visitor's. Keep effects to transforms and opacity, quiet while the
+  visitor reads, and honour reduced motion.
+- Architecture lives in docblocks; start at `session.ts`. Cost stays near $0:
+  the on-device voice speaks for free, Workers AI runs within a D1 daily
+  neuron budget, and free fallbacks (device ears, notes) cover the rest.
+- HTML is served with COEP `credentialless` so the on-device voice gets
+  threads: cross-origin subresources load without cookies, and an iframe
+  would need its own COEP (CSP has `frame-src 'none'` today).
+- The bot check is a self-hosted proof of work (`proof.ts`, `pass.server.ts`),
+  keyed by `WISP_PASS_SECRET` or a key generated once into D1 `wisp_secret`.
+- `vite dev` uses no AI unless `WISP_DEV_AI=1`. Dev builds record the voice
+  timeline in `window.__wispTrace`. Chromium can test speech end to end with
+  `--use-fake-device-for-media-stream --use-file-for-fake-audio-capture=<wav>`.

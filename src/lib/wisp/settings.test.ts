@@ -75,6 +75,7 @@ describe("Wisp settings", () => {
 		expect(client.features).toEqual({
 			voiceInput: true,
 			lookToTalk: false,
+			captions: true,
 			deviceEars: true,
 			browserEars: true,
 		});

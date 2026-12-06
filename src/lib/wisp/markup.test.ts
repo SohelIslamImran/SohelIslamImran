@@ -1,5 +1,12 @@
 import { describe, expect, it } from "bun:test";
-import { CueStream, type CueOutput, cleanSpoken, isLikelyEcho, toSpeechText } from "./markup";
+import {
+	CueStream,
+	type CueOutput,
+	cleanSpoken,
+	isBackchannel,
+	isLikelyEcho,
+	toSpeechText,
+} from "./markup";
 
 function run(chunks: string[]) {
 	const stream = new CueStream();
@@ -115,5 +122,35 @@ describe("echo filter", () => {
 		expect(isLikelyEcho("an open source tool that lets an expo app check", said)).toBe(true);
 		expect(isLikelyEcho("what else did he build", said)).toBe(false);
 		expect(isLikelyEcho("yes", said)).toBe(false);
+	});
+});
+
+describe("isBackchannel", () => {
+	it("hears a nod in words as go on", () => {
+		for (const text of [
+			"Yeah.",
+			"Mm-hmm",
+			"uh huh",
+			"Okay!",
+			"Oh, wow",
+			"I see.",
+			"Got it",
+			"Oh wow, uh-huh, okay.",
+			"Oh wow okay yeah i see",
+		]) {
+			expect(isBackchannel(text)).toBe(true);
+		}
+	});
+
+	it("treats anything with content as a real interruption", () => {
+		for (const text of [
+			"Yeah, but what about Kuno?",
+			"Wait",
+			"Stop",
+			"Okay show me his work",
+			"No",
+		]) {
+			expect(isBackchannel(text)).toBe(false);
+		}
 	});
 });

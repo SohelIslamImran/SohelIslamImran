@@ -12,15 +12,36 @@ import {
 	type WispPassGrant,
 } from "../../lib/wisp/protocol";
 
-let turnstileModule: Promise<typeof import("./turnstile") | null> | undefined;
+/** How long the proof of work may take before the turn gives up on a pass. */
+const PROOF_TIMEOUT_MS = 20_000;
 
-/** The Turnstile loader, fetched once when a visitor is about to talk (or null offline). */
-function loadTurnstile() {
-	turnstileModule ??= import("./turnstile").catch(() => {
-		turnstileModule = undefined;
-		return null;
-	});
-	return turnstileModule;
+/**
+ * Solves a bot-check challenge in a worker (`proof.worker.ts`), or on the
+ * main thread in slices where workers can't start. Resolves the nonce.
+ */
+async function solve(challenge: string, bits: number): Promise<string | undefined> {
+	try {
+		const worker = new Worker(new URL("./proof.worker.ts", import.meta.url), { type: "module" });
+		return await new Promise<string | undefined>((resolve) => {
+			const timer = setTimeout(() => finish(undefined), PROOF_TIMEOUT_MS);
+			const finish = (nonce: string | undefined) => {
+				clearTimeout(timer);
+				worker.terminate();
+				resolve(nonce);
+			};
+			worker.onmessage = ({ data }: MessageEvent<string | null>) => finish(data ?? undefined);
+			worker.onerror = () => finish(undefined);
+			worker.postMessage({ challenge, bits });
+		});
+	} catch {
+		const { searchProof } = await import("../../lib/wisp/proof");
+		for (let start = 0; start < 1 << 26; start += 20_000) {
+			const nonce = searchProof(challenge, bits, start, 20_000);
+			if (nonce !== undefined) return nonce;
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		}
+		return undefined;
+	}
 }
 
 export interface TurnBody {
@@ -31,6 +52,8 @@ export interface TurnBody {
 	voice: boolean;
 	/** This device speaks with its own on-device voice (words only, please). */
 	local?: boolean;
+	/** `text` came from speech recognition: the server may put misheard names right. */
+	heard?: boolean;
 }
 
 export interface TurnHandlers {
@@ -51,25 +74,17 @@ const PASS_MARGIN_MS = 60_000;
 export class TurnClient {
 	#pass: { value: string; expires: number } | undefined;
 	#getting: Promise<string | undefined> | undefined;
-	#config: Promise<WispPassConfig | undefined> | undefined;
 
-	#loadConfig(): Promise<WispPassConfig | undefined> {
-		this.#config ??= fetch("/api/wisp/pass", { headers: { Accept: "application/json" } })
+	/** A fresh challenge: they expire after two minutes, so each pass fetches its own. */
+	#loadChallenge(): Promise<WispPassConfig | undefined> {
+		return fetch("/api/wisp/pass", { headers: { Accept: "application/json" } })
 			.then((response) => (response.ok ? (response.json() as Promise<WispPassConfig>) : undefined))
-			.catch(() => undefined)
-			.then((config) => {
-				if (!config) this.#config = undefined;
-				return config;
-			});
-		return this.#config;
+			.catch(() => undefined);
 	}
 
-	/** Warm up before the first turn: fetch the config, Turnstile, and a pass. */
+	/** Warm up before the first turn: the bot check runs while the visitor reaches for Wisp. */
 	prepare() {
-		void this.#loadConfig().then((config) => {
-			// The Turnstile loader is its own small chunk: only visitors about to talk need it.
-			if (config?.siteKey) void loadTurnstile().then((turnstile) => turnstile?.preloadTurnstile());
-		});
+		void this.ensurePass();
 	}
 
 	/** Resolves a valid pass, or undefined when one can't be had (bot check failed, misconfigured). */
@@ -83,23 +98,19 @@ export class TurnClient {
 	}
 
 	async #fetchPass(): Promise<string | undefined> {
-		const config = await this.#loadConfig();
+		const config = await this.#loadChallenge();
 		if (!config) return undefined;
-		let token: string | undefined;
-		if (config.siteKey) {
-			try {
-				const turnstile = await loadTurnstile();
-				if (!turnstile) return undefined;
-				token = await turnstile.turnstileToken(config.siteKey);
-			} catch {
-				return undefined;
-			}
+		let proof: { challenge: string; nonce: string } | undefined;
+		if (config.challenge) {
+			const nonce = await solve(config.challenge, config.bits);
+			if (!nonce) return undefined;
+			proof = { challenge: config.challenge, nonce };
 		}
 		try {
 			const response = await fetch("/api/wisp/pass", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify(token ? { token } : {}),
+				body: JSON.stringify(proof ?? {}),
 			});
 			if (!response.ok) return undefined;
 			const grant = (await response.json()) as WispPassGrant;
