@@ -60,8 +60,7 @@ export function WispBubble({
 	onConsent,
 	onDecline,
 }: BubbleProps) {
-	const { phase, caption, captionId, visitorLine, typing, consent } = snapshot;
-	const { showVisitor, showCaption, listening, thinking } = bubbleView(snapshot);
+	const { phase, typing, consent } = snapshot;
 	// The consent card and the text box always show in full: they need reading and typing.
 	const quiet = !captions && !consent && !typing;
 
@@ -77,51 +76,66 @@ export function WispBubble({
 			data-leaving={leaving || undefined}
 			inert={leaving}
 		>
-			{consent ? null : (
-				<button
-					type="button"
-					className="wisp-bubble__cc"
-					aria-pressed={captions}
-					aria-label={captions ? "Hide captions" : "Show captions"}
-					title={captions ? "Hide captions" : "Show captions"}
-					onClick={onToggleCaptions}
-				>
-					<svg viewBox="0 0 16 16" aria-hidden="true">
-						<rect x="1.5" y="3" width="13" height="10" rx="2.5" />
-						<path d="M7 6.6a1.8 1.8 0 1 0 0 2.8M11.6 6.6a1.8 1.8 0 1 0 0 2.8" />
-					</svg>
-				</button>
-			)}
+			{consent ? null : <CaptionsSwitch on={captions} onToggle={onToggleCaptions} />}
 			{quiet ? <QuietStatus phase={phase} /> : null}
-			<div className="wisp-bubble__words">
-				{showVisitor ? (
-					<p className="wisp-bubble__you" data-live={phase === "hearing" ? "true" : undefined}>
-						{visitorLine}
-					</p>
-				) : null}
-
-				{thinking ? (
-					<span className="wisp-bubble__thinking" role="status" aria-label="Wisp is thinking">
-						<span />
-						<span />
-						<span />
-					</span>
-				) : null}
-
-				{showCaption ? (
-					<p key={captionId} className="wisp-bubble__line" aria-live="polite">
-						{caption}
-					</p>
-				) : null}
-
-				{listening ? <ListeningCues snapshot={snapshot} /> : null}
-			</div>
+			<BubbleWords snapshot={snapshot} />
 
 			{consent ? <ConsentCard onConsent={onConsent} onDecline={onDecline} /> : null}
 
 			{typing ? (
 				<AskForm draft={draft} focus={!leaving} onDraftChange={onDraftChange} onAsk={onAsk} />
 			) : null}
+		</div>
+	);
+}
+
+/** The switch for captions, remembered per visitor. */
+function CaptionsSwitch({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+	const label = on ? "Hide captions" : "Show captions";
+	return (
+		<button
+			type="button"
+			className="wisp-bubble__cc"
+			aria-pressed={on}
+			aria-label={label}
+			title={label}
+			onClick={onToggle}
+		>
+			<svg viewBox="0 0 16 16" aria-hidden="true">
+				<rect x="1.5" y="3" width="13" height="10" rx="2.5" />
+				<path d="M7 6.6a1.8 1.8 0 1 0 0 2.8M11.6 6.6a1.8 1.8 0 1 0 0 2.8" />
+			</svg>
+		</button>
+	);
+}
+
+/** What was said: the visitor's words, Wisp thinking, Wisp's line, the listening cues. */
+function BubbleWords({ snapshot }: { snapshot: WispSnapshot }) {
+	const { phase, caption, captionId, visitorLine } = snapshot;
+	const { showVisitor, showCaption, listening, thinking } = bubbleView(snapshot);
+	return (
+		<div className="wisp-bubble__words">
+			{showVisitor ? (
+				<p className="wisp-bubble__you" data-live={phase === "hearing" ? "true" : undefined}>
+					{visitorLine}
+				</p>
+			) : null}
+
+			{thinking ? (
+				<span className="wisp-bubble__thinking" role="status" aria-label="Wisp is thinking">
+					<span />
+					<span />
+					<span />
+				</span>
+			) : null}
+
+			{showCaption ? (
+				<p key={captionId} className="wisp-bubble__line" aria-live="polite">
+					{caption}
+				</p>
+			) : null}
+
+			{listening ? <ListeningCues snapshot={snapshot} /> : null}
 		</div>
 	);
 }

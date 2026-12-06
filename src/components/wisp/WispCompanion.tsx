@@ -7,6 +7,7 @@ import {
 	useSyncExternalStore,
 	type CSSProperties,
 	type KeyboardEvent as ReactKeyboardEvent,
+	type Ref,
 } from "react";
 import type { WispClientSettings } from "../../lib/wisp/settings";
 import { WispBubble } from "./WispBubble";
@@ -162,12 +163,7 @@ function Companion({
 				className="wisp"
 				data-phase={snapshot.phase}
 				data-mic={snapshot.micOn ? "on" : undefined}
-				data-voice-load={snapshot.voiceLoad === null ? undefined : ""}
-				style={
-					snapshot.voiceLoad === null
-						? undefined
-						: ({ "--wisp-voice": snapshot.voiceLoad } as CSSProperties)
-				}
+				{...voiceLoading(snapshot.voiceLoad)}
 			>
 				{/* Glows, and breathes with the visitor's voice, whenever the microphone is live. */}
 				<div className="wisp__ring" aria-hidden="true" />
@@ -212,23 +208,57 @@ function Companion({
 				/>
 			) : null}
 			{shownThought.item ? (
-				<button
+				<ThoughtButton
 					ref={shownThought.leaving ? undefined : thoughtRef}
-					type="button"
-					className="wisp-thought"
-					data-side="left"
-					data-intro={shownThought.item.intro ? "true" : undefined}
-					data-leaving={shownThought.leaving ? "" : undefined}
-					inert={shownThought.leaving}
-					onClick={() => {
+					line={shownThought.item.line}
+					intro={!!shownThought.item.intro}
+					leaving={shownThought.leaving}
+					onAccept={() => {
 						if (thought) controller.accept(thought);
 					}}
-					onPointerEnter={() => controller.prepare()}
-					onFocus={() => controller.prepare()}
-				>
-					{shownThought.item.line}
-				</button>
+					onPrepare={() => controller.prepare()}
+				/>
 			) : null}
 		</>
+	);
+}
+
+/** While the on-device voice downloads, the halo fills (`--wisp-voice`, 0–1). */
+function voiceLoading(load: number | null) {
+	if (load === null) return {};
+	return { "data-voice-load": "", style: { "--wisp-voice": load } as CSSProperties };
+}
+
+/** One of Wisp's silent thoughts, offered beside it; tapping it starts that conversation. */
+function ThoughtButton({
+	ref,
+	line,
+	intro,
+	leaving,
+	onAccept,
+	onPrepare,
+}: {
+	ref: Ref<HTMLButtonElement> | undefined;
+	line: string;
+	intro: boolean;
+	leaving: boolean;
+	onAccept: () => void;
+	onPrepare: () => void;
+}) {
+	return (
+		<button
+			ref={ref}
+			type="button"
+			className="wisp-thought"
+			data-side="left"
+			data-intro={intro ? "true" : undefined}
+			data-leaving={leaving ? "" : undefined}
+			inert={leaving}
+			onClick={onAccept}
+			onPointerEnter={onPrepare}
+			onFocus={onPrepare}
+		>
+			{line}
+		</button>
 	);
 }
