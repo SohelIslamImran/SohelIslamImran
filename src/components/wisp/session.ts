@@ -1,5 +1,10 @@
 import type * as Fallback from "../../lib/wisp/fallback";
-import { isLikelyEcho, isNoiseTranscript, toSpeechText } from "../../lib/wisp/markup";
+import {
+	isLikelyEcho,
+	isBackchannel,
+	isNoiseTranscript,
+	toSpeechText,
+} from "../../lib/wisp/markup";
 import { LISTEN_AGAIN, LISTEN_FIRST, MOMENTS } from "../../lib/wisp/persona";
 import {
 	WISP_LIMITS,
@@ -33,6 +38,8 @@ import type { LocalEars } from "./local-ears";
 import type { LocalVoice } from "./local-voice";
 import { voiceRateFor } from "./voice-chain";
 import { TurnClient, type TurnBody, type TurnOutcome } from "./link";
+import type { SpeechTrack } from "./speech-player";
+import { estimateSeconds } from "../../lib/wisp/speech-plan";
 
 /**
  * One conversation with Wisp. Owns the microphone, playback, and the turn
@@ -51,13 +58,29 @@ import { TurnClient, type TurnBody, type TurnOutcome } from "./link";
  * can't, a capable device fetches its own ears (`local-ears.ts`), turns each
  * utterance into words itself, and only the words are sent; an utterance the
  * server turned away is heard again there. Without those, the browser's own
- * speech recognition listens where it exists (`browser-ears.ts`). Wisp always
- * says whose service hears the visitor.
+ * speech recognition listens where it exists (`browser-ears.ts`); where that
+ * API exists without its service (Brave, de-Googled or headless Chromium), it
+ * gives up within seconds and the device's ears take over. Wisp always says
+ * whose service hears the visitor. Words heard on the device are flagged
+ * `heard`, so the server puts misheard names right ("QNO" → "Kuno",
+ * `names.ts`) and shows the visitor what it understood.
+ *
+ * Asking first: before the browser's own prompt, Wisp asks in words (the
+ * consent card) what turns on and what is sent; tapping Wisp means yes.
  *
  * From the moment a reply is committed until it is over (thinking, the
  * pauses between sentences, chirps), nothing is sent unless the detector
  * hears the visitor clearly over Wisp's own voice (barge-in), so Wisp never
- * answers itself or a noise in the room.
+ * answers itself or a noise in the room. A barge-in is soft: Wisp pauses and
+ * keeps its place. If the words turn out to be noise, or only "go on"
+ * ("yeah", "mm-hmm", `isBackchannel`), it nods and carries on from the start
+ * of the sentence it was in; real words drop the paused reply. A hidden tab
+ * pauses the same way (and frees the microphone) and resumes when it's back.
+ *
+ * Playback (`speech-player.ts`) is per sentence: a sentence starts once it
+ * can play to the end at the rate its audio is being made, running dry is a
+ * pause and never its end, and sentences chain on the audio clock, so
+ * navigation and spotlights never cut a word short.
  *
  * Voices: once a capable device has fetched it (in the background, after the
  * first tap), the on-device voice (`local-voice.ts`) speaks everything at no
@@ -96,6 +119,10 @@ export interface WispSnapshot {
 	canUseMic: boolean;
 	/** Who turns the visitor's speech into words, for the privacy note. */
 	heardBy: "device" | "server" | "browser";
+	/** Asking the visitor, in words, whether Wisp may use the microphone (before the browser asks). */
+	consent: boolean;
+	/** Wisp is fetching its own voice: 0–1 while it downloads, null otherwise. */
+	voiceLoad: number | null;
 }
 
 export interface SessionHooks {
@@ -104,24 +131,52 @@ export interface SessionHooks {
 	onChirp?: (kind: ChirpKind) => void;
 	/** The visitor's turn ended and Wisp is about to answer. */
 	onHeard?: () => void;
+	/** Wisp starts saying a line (for gestures that fit it). */
+	onLine?: (text: string, mood: WispMood) => void;
+	/** The visitor paused mid-sentence: a small nod says "I'm following". */
+	onPause?: () => void;
+	/** Wisp stopped to let the visitor talk; `resumed` once it turned out to be nothing. */
+	onYield?: (resumed: boolean) => void;
+	/** What the visitor said or typed (Wisp listens for a name they offer). */
+	onVisitorWords?: (text: string) => void;
+	/** The on-device voice is ready: Wisp speaks in its own voice from now on. */
+	onVoiceReady?: () => void;
+	/**
+	 * Whether the visitor has already agreed to the microphone (on this visit
+	 * or before, or the browser already allows it). Until then a tap asks first.
+	 */
+	consented?: () => boolean;
 }
 
 type SentenceMode = "studio" | "local" | "device" | "caption";
 
+/**
+ * A sentence's place in the reply: waiting for its turn, handed to the
+ * speech player (or the browser's voice, or a caption timer), being heard,
+ * or over.
+ */
+type SentenceStatus = "waiting" | "queued" | "playing" | "done";
+
 interface SentenceState {
+	index: number;
 	text: string;
 	mood: WispMood;
 	actions: WispAction[];
 	mode: SentenceMode;
+	status: SentenceStatus;
+	/** Shown (and its actions run) once; a resumed sentence isn't shown twice. */
 	shown: boolean;
-	gotAudio: boolean;
+	/** Studio or on-device audio for this sentence. */
+	track?: SpeechTrack;
+	/** Falls back to another voice if no audio turns up in time. */
 	timer?: ReturnType<typeof setTimeout>;
 }
 
 interface Reply {
 	id: number;
 	sentences: Map<number, SentenceState>;
-	next: number;
+	/** The first sentence that isn't over. */
+	cursor: number;
 	done: boolean;
 	finished: boolean;
 	trailing: { after: number; actions: WispAction[] }[];
@@ -136,15 +191,31 @@ interface Reply {
 	frames?: Float32Array[];
 	/** A thoughtful "hmm" if the first sentence is slow to arrive. */
 	hmm?: ReturnType<typeof setTimeout>;
-	/** The on-device voice fell behind real time during this reply. */
+	/** The browser voice or a caption timer for the current sentence. */
+	pace?: ReturnType<typeof setTimeout>;
+	/** The on-device voice fell far behind real time during this reply. */
 	slowLocal?: boolean;
+}
+
+/** A reply paused because the visitor may be talking over it. */
+interface Suspended {
+	reply: Reply;
+	/** Gives up on the reply if the visitor's words never settle it. */
+	timer: ReturnType<typeof setTimeout>;
+	/** Paused by a hidden tab rather than by the visitor's voice. */
+	hidden: boolean;
 }
 
 const PREROLL_FRAMES = 100; // 2 s before the detector was sure, so first words aren't lost
 const KEEP_SILENCE_MS = 200; // trailing silence kept on an utterance
 const DEAF_AFTER_SPEECH_MS = 280; // the room's echo of Wisp's last word
 const LISTEN_TIMEOUT_MS = 40_000;
-const AUDIO_GRACE_MS = 4_000;
+/** A sentence whose audio hasn't started this long after its turn falls back to another voice. */
+const AUDIO_GRACE_MS = 5_000;
+/** A paused reply waits this long for the visitor's words to settle whether it resumes. */
+const SUSPEND_MS = 12_000;
+/** After a hidden tab, a reply resumes only if the visitor is back within this. */
+const HIDDEN_RESUME_MS = 90_000;
 const THINKING_HMM_MS = 1_400; // a reply this slow to start gets a "hmm", so the wait feels like thought
 /** Assumed output level of the browser voice, which the page cannot measure. */
 const DEVICE_VOICE_DB = -22;
@@ -167,6 +238,16 @@ function readingMs(text: string) {
 }
 
 const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]!;
+
+/**
+ * Development aid (stripped from production builds): a timeline of what the
+ * conversation did, read by the end-to-end checks as `window.__wispTrace`.
+ */
+function trace(event: string, data: Record<string, unknown> = {}) {
+	if (!import.meta.env.DEV) return;
+	const log = ((window as unknown as { __wispTrace?: unknown[] }).__wispTrace ??= []);
+	log.push({ t: Math.round(performance.now()), event, ...data });
+}
 
 export class WispSession {
 	#hooks: SessionHooks;
@@ -191,12 +272,17 @@ export class WispSession {
 	/** The browser's speech recognition: the ears for a day nothing else can listen. */
 	#browserEars: BrowserEars | undefined;
 	#browserEarsLoad: Promise<BrowserEars | null> | undefined;
+	/** The browser's speech service refused to work this visit: the device's ears listen instead. */
+	#browserEarsBroken = false;
 	/** The hello after the first tap; listening chirps after it, never over it. */
 	#hello: Promise<unknown> = Promise.resolve();
 	/** Bumped per utterance heard on the device, so a stale one is dropped. */
 	#heardTicket = 0;
 	#reply: Reply | undefined;
+	#suspended: Suspended | undefined;
 	#replyIds = 0;
+	/** The visitor's usual speaking level (dBFS), to tell a whisper from a shout. */
+	#voiceDb: number | undefined;
 	#history: WispHistoryItem[] = [];
 	#listening = false;
 	#bargedIn = false;
@@ -205,7 +291,6 @@ export class WispSession {
 	#utterance: Float32Array[] | undefined;
 	#inputDb = -120;
 	#listenTimer: ReturnType<typeof setTimeout> | undefined;
-	#pumpTimer: ReturnType<typeof setTimeout> | undefined;
 	#listenedBefore = false;
 	/** Set when the day's allowance (site-wide or this visitor's) is spent: typed questions, notes only. */
 	#offline: "budget" | "visitor_limit" | undefined;
@@ -213,6 +298,8 @@ export class WispSession {
 	#offlineExplained = false;
 	#explainAfterReply = false;
 	#settings: WispClientSettings = DEFAULT_WISP_CLIENT_SETTINGS;
+	/** Agreed to the microphone on this visit (the consent card). */
+	#consented = false;
 
 	constructor(hooks: SessionHooks) {
 		this.#hooks = hooks;
@@ -227,6 +314,8 @@ export class WispSession {
 			voiceOn: false,
 			canUseMic: micSupported(),
 			heardBy: "server",
+			consent: false,
+			voiceLoad: null,
 		};
 	}
 
@@ -238,6 +327,9 @@ export class WispSession {
 	getSnapshot = () => this.#snapshot;
 
 	#set(patch: Partial<WispSnapshot>) {
+		if (import.meta.env.DEV && patch.phase && patch.phase !== this.#snapshot.phase) {
+			trace("phase", { phase: patch.phase });
+		}
 		this.#snapshot = { ...this.#snapshot, ...patch };
 		for (const listener of this.#listeners) listener();
 	}
@@ -371,7 +463,12 @@ export class WispSession {
 
 	/** Nothing better can listen today, but the browser can. */
 	#useBrowserEars(): boolean {
-		if (this.#serverListens() || this.#localEars?.ready || !this.#browserEarsSupported()) {
+		if (
+			this.#browserEarsBroken ||
+			this.#serverListens() ||
+			this.#localEars?.ready ||
+			!this.#browserEarsSupported()
+		) {
 			return false;
 		}
 		return !this.#earsCached();
@@ -450,8 +547,15 @@ export class WispSession {
 					},
 					onHeard: (text) => this.#heardWords(text),
 					onQuiet: () => this.#listenAgainInBrowser(),
-					onRefused: () => {
+					onRefused: (reason) => {
 						this.#stopListening();
+						trace("browser-ears", { refused: reason });
+						// No speech service here: the device's own ears take over, for good this visit.
+						if (reason === "unavailable" && this.#settings.features.deviceEars && this.#audio) {
+							this.#browserEarsBroken = true;
+							void this.#listenWithMic(false);
+							return;
+						}
 						this.#say(MOMENTS.noMic, { phase: "idle", typing: true, mood: "sad", visitorLine: "" });
 					},
 				})),
@@ -480,6 +584,13 @@ export class WispSession {
 			});
 			return;
 		}
+		// Ask in words before the browser's own prompt, once: what turns on, and what is sent.
+		if (this.#snapshot.canUseMic && !this.#consented && !(this.#hooks.consented?.() ?? true)) {
+			void this.#client.ensurePass();
+			this.#say(MOMENTS.askMic, { phase: "idle", consent: true, typing: false, mood: "shy" });
+			return;
+		}
+		this.#set({ consent: false });
 		// Start the bot check while the permission prompt is open.
 		void this.#client.ensurePass();
 		if (this.#snapshot.canUseMic && this.#useBrowserEars()) {
@@ -488,6 +599,11 @@ export class WispSession {
 			void this.#loadLocalEars();
 			return;
 		}
+		await this.#listenWithMic(first);
+	}
+
+	/** Listens through Wisp's own microphone path: the server's ears, or the device's. */
+	async #listenWithMic(first: boolean) {
 		const audio = this.#audio;
 		if (!this.#snapshot.canUseMic || !audio) {
 			this.#set({ phase: "idle", typing: true });
@@ -519,6 +635,17 @@ export class WispSession {
 		this.#startListening(true);
 	}
 
+	/** The visitor agreed to the microphone on the consent card. Must run inside that tap. */
+	consent(): Promise<void> {
+		this.#consented = true;
+		return this.talk();
+	}
+
+	/** The visitor chose typing on the consent card. */
+	declineMic() {
+		this.showTyping();
+	}
+
 	/**
 	 * Tap while listening: rest the microphone, keep the conversation open, and
 	 * offer the text box, the only way to type on a phone without a keyboard.
@@ -535,16 +662,88 @@ export class WispSession {
 		}
 	}
 
-	/** Cut Wisp off (tap, Escape, or the visitor talking over it). */
-	interrupt(byVoice = false): boolean {
+	/** Cut Wisp off on purpose (a tap, Escape, or a new question). */
+	interrupt(): boolean {
+		this.#discardSuspended();
 		const reply = this.#reply;
 		if (!reply || reply.finished || !reply.committed) return false;
 		this.#dropReply();
-		if (!byVoice) this.chirp("heard");
+		this.chirp("heard");
 		this.#set({ phase: this.#listening ? "listening" : "idle" });
 		if (this.#listening) this.#armListenTimer();
 		this.#listenAgainInBrowser();
 		return true;
+	}
+
+	/**
+	 * Someone may be talking over Wisp: it stops at once, as a person would,
+	 * but keeps its place. Real words drop the reply (`#discardSuspended`);
+	 * a cough, a door, or its own echo resume it (`#resumeSuspended`).
+	 */
+	#suspend(hidden = false): boolean {
+		const reply = this.#reply;
+		if (!reply || reply.finished || !reply.committed) return false;
+		trace("suspend", { turn: reply.id, hidden });
+		this.#discardSuspended();
+		this.#audio?.player.pause();
+		this.#device?.stop();
+		clearTimeout(reply.pace);
+		reply.pace = undefined;
+		// The browser voice and captions can't resume mid-sentence: they start the sentence again.
+		for (const sentence of reply.sentences.values()) {
+			if (
+				sentence.status !== "done" &&
+				(sentence.mode === "device" || sentence.mode === "caption")
+			) {
+				sentence.status = "waiting";
+			}
+		}
+		clearTimeout(reply.hmm);
+		this.#reply = undefined;
+		this.#suspended = {
+			reply,
+			hidden,
+			timer: setTimeout(() => this.#discardSuspended(), hidden ? HIDDEN_RESUME_MS : SUSPEND_MS),
+		};
+		if (!hidden) this.#hooks.onYield?.(false);
+		return true;
+	}
+
+	/** It was nothing: carry on from the start of the sentence Wisp was in. */
+	#resumeSuspended(): boolean {
+		const held = this.#suspended;
+		if (!held || this.#reply) return false;
+		clearTimeout(held.timer);
+		this.#suspended = undefined;
+		const { reply } = held;
+		if (reply.finished) return false;
+		trace("resume", { turn: reply.id });
+		this.#reply = reply;
+		this.#bargedIn = false;
+		// Everything not yet heard goes back in line; the player may have been cleared meanwhile.
+		for (const sentence of reply.sentences.values()) {
+			if (sentence.status === "queued" || sentence.status === "playing")
+				sentence.status = "waiting";
+		}
+		const current = reply.sentences.get(reply.cursor);
+		this.#set({ phase: current?.shown ? "speaking" : "thinking", visitorLine: "" });
+		if (!held.hidden) this.#hooks.onYield?.(true);
+		this.#audio?.player.resume();
+		this.#advance();
+		return true;
+	}
+
+	/** The visitor really did say something new: the paused reply is over. */
+	#discardSuspended() {
+		const held = this.#suspended;
+		if (!held) return;
+		trace("discard", { turn: held.reply.id });
+		clearTimeout(held.timer);
+		this.#suspended = undefined;
+		const current = this.#reply;
+		this.#reply = held.reply;
+		this.#dropReply(true);
+		this.#reply = current;
 	}
 
 	/**
@@ -556,6 +755,7 @@ export class WispSession {
 		if (!question) return;
 		this.interrupt();
 		if (options.voice) this.#enableSound();
+		this.#hooks.onVisitorWords?.(question);
 		this.#remember({ role: "visitor", text: question });
 		this.#fallback ??= import("../../lib/wisp/fallback").catch(() => null);
 		// Even on a day without AI, the server answers from Wisp's notes (published content and
@@ -565,24 +765,39 @@ export class WispSession {
 	}
 
 	showTyping() {
-		if (this.#snapshot.phase === "closed") this.#say(MOMENTS.typing, { phase: "idle" });
-		this.#set({ typing: true });
+		if (this.#snapshot.phase === "closed" || this.#snapshot.consent) {
+			this.#say(MOMENTS.typing, { phase: "idle" });
+		}
+		this.#set({ typing: true, consent: false });
 	}
 
 	/** The page changed. Context travels with each turn, so there is nothing to send. */
 	updateContext() {}
 
-	/** The tab was hidden: stop talking and listening at once. */
+	/**
+	 * The tab was hidden: stop talking and listening at once. The reply keeps
+	 * its place, so a visitor who comes back soon hears the rest.
+	 */
 	pause() {
 		if (this.#snapshot.phase === "closed") return;
-		this.interrupt();
-		this.#dropReply();
+		const kept = this.#suspend(true);
+		if (!kept) this.#dropReply();
 		this.#stopListening();
 		this.#set({ phase: "idle", visitorLine: "" });
 	}
 
+	/** The tab is visible again: finish what Wisp was saying, if it was cut off by the tab. */
+	unpause() {
+		if (this.#suspended?.hidden && this.#snapshot.phase !== "closed") {
+			void this.#audio?.resume().catch(() => {});
+			this.#resumeSuspended();
+		}
+	}
+
 	close() {
+		this.#discardSuspended();
 		this.#dropReply();
+		this.#set({ consent: false });
 		this.#stopListening();
 		this.#set({
 			phase: "closed",
@@ -660,14 +875,40 @@ export class WispSession {
 	#createAudio(): WispAudio {
 		const audio = new WispAudio();
 		audio.onFrame = (frame, output) => this.#onFrame(frame, output);
-		audio.onSentence = (id, index) => {
-			if (this.#reply?.id === id) this.#showSentence(index);
+		const player = audio.player;
+		player.onTrackStart = (track) => {
+			trace("track-start", { turn: track.turn, index: track.index, have: track.duration });
+			const sentence = this.#sentenceFor(track);
+			if (!sentence || sentence.status === "done") return;
+			sentence.status = "playing";
+			this.#showSentence(sentence);
 		};
-		audio.onIdle = () => {
+		player.onTrackEnd = (track) => {
+			trace("track-end", {
+				turn: track.turn,
+				index: track.index,
+				seconds: Number(track.duration.toFixed(2)),
+				complete: track.complete,
+			});
+			const sentence = this.#sentenceFor(track);
+			if (sentence) sentence.status = "done";
 			this.#deafUntil = performance.now() + DEAF_AFTER_SPEECH_MS;
-			this.#pump();
+			this.#advance();
+		};
+		player.onIdle = () => {
+			audio.duck(false);
+			this.#deafUntil = performance.now() + DEAF_AFTER_SPEECH_MS;
+			this.#advance();
 		};
 		return audio;
+	}
+
+	/** The current reply's sentence for a track, if the track still belongs to it. */
+	#sentenceFor(track: SpeechTrack): SentenceState | undefined {
+		const reply = this.#reply;
+		if (!reply || reply.id !== track.turn || reply.finished) return undefined;
+		const sentence = reply.sentences.get(track.index);
+		return sentence?.track === track ? sentence : undefined;
 	}
 
 	/**
@@ -783,9 +1024,11 @@ export class WispSession {
 				this.#audio?.duck(event.type === "duck");
 			} else if (event?.type === "barge-in") {
 				// The visitor is talking over Wisp: stop at once and let them be heard,
-				// starting from a moment before the detector was sure.
+				// starting from a moment before the detector was sure. Wisp keeps its
+				// place until their words show whether it was really them.
 				this.#bargedIn = true;
-				this.interrupt(true);
+				this.#audio?.duck(false);
+				this.#suspend();
 				this.#utterance = this.#preroll.slice(-event.preRollFrames);
 				this.#hearing();
 			}
@@ -802,6 +1045,7 @@ export class WispSession {
 				this.#hearing();
 				return;
 			case "eager": {
+				this.#hooks.onPause?.();
 				// Prepare the reply early, unless Wisp is still busy with the last one, or the
 				// device hears on its own (it only needs the finished utterance).
 				const active = this.#reply;
@@ -833,6 +1077,8 @@ export class WispSession {
 				this.#utterance = undefined;
 				const eager = this.#reply;
 				if (eager && !eager.committed) this.#dropReply();
+				// Too short to be words: whatever Wisp was saying carries on.
+				if (this.#resumeSuspended()) return;
 				if (this.#snapshot.phase === "hearing") {
 					this.#set({ phase: "listening" });
 					this.#armListenTimer();
@@ -894,22 +1140,31 @@ export class WispSession {
 
 	/** Words from the device's or the browser's ears: answered like a typed question, out loud. */
 	#heardWords(text: string) {
+		trace("heard", { text });
 		if (!this.#listening) return;
 		const lastWisp = [...this.#history].reverse().find((item) => item.role === "wisp")?.text ?? "";
 		if (isNoiseTranscript(text) || isLikelyEcho(text, lastWisp)) {
-			// Breath, a cough, or Wisp's own echo: keep listening quietly.
+			// Breath, a cough, or Wisp's own echo: carry on (or keep listening quietly).
+			if (this.#resumeSuspended()) return;
 			this.#set({ phase: "listening", visitorLine: "" });
 			this.#armListenTimer();
 			this.#listenAgainInBrowser();
 			return;
 		}
+		// "Mm-hmm", "yeah", said over Wisp: a nod, and it carries on.
+		if (this.#suspended && isBackchannel(text) && this.#resumeSuspended()) {
+			this.#hooks.onPause?.();
+			return;
+		}
 		const question = text.slice(0, WISP_LIMITS.textChars);
+		this.#discardSuspended();
+		this.#hooks.onVisitorWords?.(question);
 		this.#clearListenTimer();
 		if (this.#snapshot.heardBy === "browser") this.chirp("heard");
 		this.#remember({ role: "visitor", text: question });
 		this.#fallback ??= import("../../lib/wisp/fallback").catch(() => null);
 		this.#set({ phase: "thinking", visitorLine: question, mood: "thinking" });
-		this.#startTurn({ text: question }, true, question);
+		this.#startTurn({ text: question, heard: true }, true, question);
 	}
 
 	/** Nothing can listen any more today: rest the microphone and offer the text box. */
@@ -927,8 +1182,30 @@ export class WispSession {
 
 	// ── Turns ──────────────────────────────────────────────────────────────
 
+	#newReply(committed: boolean, question?: string, frames?: Float32Array[]): Reply {
+		return {
+			id: ++this.#replyIds,
+			sentences: new Map(),
+			cursor: 0,
+			done: false,
+			finished: false,
+			trailing: [],
+			said: [],
+			committed,
+			held: [],
+			abort: new AbortController(),
+			question,
+			frames,
+		};
+	}
+
+	/** The reply is still wanted: current, or paused while the visitor may be talking. */
+	#alive(reply: Reply): boolean {
+		return !reply.finished && (this.#reply === reply || this.#suspended?.reply === reply);
+	}
+
 	#startTurn(
-		input: { text?: string; audio?: string },
+		input: { text?: string; audio?: string; heard?: boolean },
 		committed: boolean,
 		question?: string,
 		frames?: Float32Array[],
@@ -936,21 +1213,9 @@ export class WispSession {
 		this.#dropReply();
 		// The browser's ears never listen while Wisp answers: they would hear Wisp.
 		this.#browserEars?.stop();
-		const reply: Reply = {
-			id: ++this.#replyIds,
-			sentences: new Map(),
-			next: 0,
-			done: false,
-			finished: false,
-			trailing: [],
-			said: [],
-			committed: false,
-			held: [],
-			abort: new AbortController(),
-			question,
-			frames,
-		};
+		const reply = this.#newReply(false, question, frames);
 		this.#reply = reply;
+		if (input.audio && frames) this.#mirror(frames);
 		// A typed question is already the last history item: don't send it twice.
 		const history = input.text ? this.#history.slice(0, -1) : this.#history;
 		const body: TurnBody = {
@@ -961,7 +1226,7 @@ export class WispSession {
 			local: this.#localReady(),
 		};
 		const deliver = (run: () => void) => {
-			if (this.#reply !== reply || reply.finished) return;
+			if (!this.#alive(reply)) return;
 			if (reply.committed) run();
 			else reply.held.push(run);
 		};
@@ -986,7 +1251,7 @@ export class WispSession {
 			this.chirp("heard");
 		}
 		reply.hmm = setTimeout(() => {
-			if (this.#reply === reply && reply.next === 0 && !reply.finished) this.chirp("hmm");
+			if (this.#reply === reply && !reply.said.length && !reply.finished) this.chirp("hmm");
 		}, THINKING_HMM_MS);
 		this.#hooks.onHeard?.();
 		const held = reply.held;
@@ -994,60 +1259,117 @@ export class WispSession {
 		for (const run of held) run();
 	}
 
+	/**
+	 * Mirrors the visitor's loudness: a whisper is answered softly, a normal
+	 * voice at full volume. Levels are relative to how this visitor usually
+	 * sounds, with an absolute floor for the first turn.
+	 */
+	#mirror(frames: Float32Array[]) {
+		const ears = this.#ears;
+		const audio = this.#audio;
+		if (!ears || !audio) return;
+		// The louder half of the frames: the words, not the gaps between them.
+		const levels = frames.map((frame) => ears.frameDb(frame)).sort((a, b) => b - a);
+		const voiced = levels.slice(0, Math.max(1, Math.floor(levels.length / 2)));
+		const db = voiced.reduce((sum, level) => sum + level, 0) / voiced.length;
+		const usual = this.#voiceDb;
+		const whisper = usual === undefined ? db < -46 : db < usual - 9;
+		audio.setHush(whisper ? 0.5 : 1);
+		if (!whisper) this.#voiceDb = usual === undefined ? db : usual + (db - usual) * 0.3;
+	}
+
 	#onOutcome(reply: Reply, outcome: TurnOutcome) {
 		if (outcome === "aborted") return;
 		if (outcome === "ok") {
 			reply.done = true;
-			this.#pump();
+			// Every studio sentence's audio is in by now; one that never got any falls back.
+			for (const sentence of reply.sentences.values()) {
+				if (sentence.mode === "studio") this.#audioComplete(sentence, !!sentence.track?.hasAudio);
+			}
+			this.#advance();
 			return;
 		}
 		this.#onError(reply, outcome);
 	}
 
 	#onEvent(reply: Reply, event: WispEvent) {
+		// Only "go on" ("yeah", "mm-hmm") said over Wisp: leave this turn and carry on talking.
+		if (
+			event.type === "transcript" &&
+			this.#reply === reply &&
+			this.#suspended &&
+			isBackchannel(event.text)
+		) {
+			this.#abandon(reply);
+			if (this.#resumeSuspended()) this.#hooks.onPause?.();
+			return;
+		}
+		// The visitor's new words arrived: whatever Wisp was saying before is over.
+		if (this.#reply === reply) this.#discardSuspended();
 		switch (event.type) {
-			case "transcript":
-				this.#remember({ role: "visitor", text: event.text });
-				this.#set({ phase: "thinking", visitorLine: event.text, mood: "thinking" });
+			case "transcript": {
+				// Heard on the device and put right by the server ("QNO" → "Kuno"): replace, don't add.
+				const last = this.#history.at(-1);
+				if (reply.question !== undefined && last?.role === "visitor") last.text = event.text;
+				else this.#remember({ role: "visitor", text: event.text });
+				reply.question &&= event.text;
+				this.#hooks.onVisitorWords?.(event.text);
+				if (this.#reply === reply) {
+					this.#set({ phase: "thinking", visitorLine: event.text, mood: "thinking" });
+				}
 				return;
-			case "say": {
-				const sentence: SentenceState = {
+			}
+			case "say":
+				this.#addSentence(reply, event.index, {
 					text: event.text,
 					mood: event.mood,
 					actions: event.actions,
 					mode: this.#modeFor(event.voice),
-					shown: false,
-					gotAudio: false,
-				};
-				if (sentence.mode === "studio") {
-					// If no audio turns up, use the free voice instead.
-					sentence.timer = setTimeout(() => this.#degrade(sentence), AUDIO_GRACE_MS);
-				}
-				reply.sentences.set(event.index, sentence);
-				if (sentence.mode === "local") this.#speakLocal(reply, event.index, sentence);
-				this.#pump();
+				});
 				return;
-			}
 			case "spoken": {
 				const sentence = reply.sentences.get(event.index);
-				if (sentence && !sentence.gotAudio) this.#degrade(sentence);
+				if (sentence?.mode === "studio") this.#audioComplete(sentence, event.ok);
 				return;
 			}
 			case "act":
 				reply.trailing.push({ after: event.after, actions: event.actions });
-				this.#pump();
+				this.#advance();
 				return;
 			case "notes":
 				this.#goOffline(event.reason);
 				return;
 			case "done":
 				reply.done = true;
-				this.#pump();
+				this.#advance();
 				return;
 			case "error":
 				this.#onError(reply, event.code);
 				return;
 		}
+	}
+
+	#addSentence(
+		reply: Reply,
+		index: number,
+		line: { text: string; mood: WispMood; actions: WispAction[]; mode: SentenceMode },
+	) {
+		trace("say", { turn: reply.id, index, mode: line.mode, text: line.text });
+		const sentence: SentenceState = { index, ...line, status: "waiting", shown: false };
+		reply.sentences.set(index, sentence);
+		const audio = this.#audio;
+		if ((sentence.mode === "studio" || sentence.mode === "local") && audio) {
+			const local = sentence.mode === "local" ? this.#local : undefined;
+			sentence.track = audio.player.track(
+				reply.id,
+				index,
+				estimateSeconds(toSpeechText(sentence.text), local?.charsPerSecond),
+				// The studio voice streams far faster than real time.
+				local ?? { speed: 4 },
+			);
+			if (local) this.#speakLocal(reply, sentence);
+		}
+		this.#advance();
 	}
 
 	#modeFor(voice: WispVoice): SentenceMode {
@@ -1062,19 +1384,50 @@ export class WispSession {
 		return !!this.#device && this.#snapshot.voiceOn && this.#settings.voice.fallback === "browser";
 	}
 
+	/** A sentence's studio or on-device audio is complete (or never came). */
+	#audioComplete(sentence: SentenceState, ok: boolean) {
+		const track = sentence.track;
+		if (!track || track.complete) return;
+		clearTimeout(sentence.timer);
+		// Whatever audio did arrive is played; only a sentence with none falls back.
+		if (ok || track.hasAudio) track.finish();
+		else this.#degrade(sentence);
+	}
+
 	/** Studio or on-device audio failed for a sentence: read it with the free voice (or show it). */
 	#degrade(sentence: SentenceState) {
+		trace("degrade", { index: sentence.index, had: sentence.track?.duration ?? 0 });
 		clearTimeout(sentence.timer);
-		if ((sentence.mode !== "studio" && sentence.mode !== "local") || sentence.gotAudio) return;
+		const track = sentence.track;
+		if ((sentence.mode !== "studio" && sentence.mode !== "local") || !track) return;
+		if (track.hasAudio) {
+			// Some audio came: never drop words already spoken. Play them and move on.
+			track.finish();
+			return;
+		}
+		this.#audio?.player.cancel(track);
+		sentence.track = undefined;
 		sentence.mode = this.#canUseDeviceVoice() ? "device" : "caption";
-		this.#pump();
+		if (sentence.status !== "done") sentence.status = "waiting";
+		this.#advance();
+	}
+
+	/** Gives a sentence's audio a while to start; after that another voice reads it. */
+	#armGrace(sentence: SentenceState) {
+		if (sentence.track?.hasAudio || sentence.timer) return;
+		sentence.timer = setTimeout(() => {
+			sentence.timer = undefined;
+			if (!sentence.track?.hasAudio) this.#degrade(sentence);
+		}, AUDIO_GRACE_MS);
 	}
 
 	#onError(reply: Reply, code: WispErrorCode) {
+		trace("error", { turn: reply.id, code });
 		const { question, frames } = reply;
 		this.#dropReply();
 		if (code === "no_speech") {
-			// Breath, a cough, or Wisp's own echo: keep listening quietly.
+			// Breath, a cough, or Wisp's own echo: carry on, or keep listening quietly.
+			if (this.#resumeSuspended()) return;
 			if (this.#listening) {
 				this.#set({ phase: "listening", visitorLine: "" });
 				this.#armListenTimer();
@@ -1083,6 +1436,7 @@ export class WispSession {
 			}
 			return;
 		}
+		this.#discardSuspended();
 		if (code === "rate_limited") {
 			this.chirp("oops");
 			this.#say(MOMENTS.rateLimited, {
@@ -1120,6 +1474,12 @@ export class WispSession {
 			this.#answerOffline(question);
 			return;
 		}
+		// Heard but couldn't reach the brain: the device's own ears and the notes still can.
+		if (frames && this.#listening && this.#micCanHear() && this.#settings.features.deviceEars) {
+			this.#offline ??= "budget";
+			void this.#hearOnDevice(frames);
+			return;
+		}
 		this.chirp("oops");
 		this.#stopListening();
 		this.#say(MOMENTS.offline, { phase: "idle", typing: true, mood: "sad", visitorLine: "" });
@@ -1153,18 +1513,7 @@ export class WispSession {
 	/** Answers from the browser's offline notes, through the same playback path as a real reply. */
 	#answerOffline(question: string) {
 		this.#dropReply();
-		const reply: Reply = {
-			id: ++this.#replyIds,
-			sentences: new Map(),
-			next: 0,
-			done: false,
-			finished: false,
-			trailing: [],
-			said: [],
-			committed: true,
-			held: [],
-			abort: new AbortController(),
-		};
+		const reply = this.#newReply(true);
 		this.#reply = reply;
 		this.#set({ phase: "thinking", visitorLine: question, mood: "thinking" });
 		void (this.#fallback ?? Promise.resolve(null)).then((notes) => {
@@ -1176,143 +1525,149 @@ export class WispSession {
 				this.#say(MOMENTS.offline, { phase: "idle", typing: true, mood: "sad", visitorLine: "" });
 				return;
 			}
-			notes.fallbackAnswer(question, this.#hooks.context().path).forEach((line, index) => {
-				const sentence: SentenceState = {
-					...line,
-					mode: this.#modeFor("device"),
-					shown: false,
-					gotAudio: false,
-				};
-				reply.sentences.set(index, sentence);
-				if (sentence.mode === "local") this.#speakLocal(reply, index, sentence);
-			});
 			reply.done = true;
-			this.#pump();
+			notes.fallbackAnswer(question, this.#hooks.context().path).forEach((line, index) => {
+				this.#addSentence(reply, index, { ...line, mode: this.#modeFor("device") });
+			});
+			this.#advance();
 		});
 	}
 
 	#onSpeech(reply: Reply, index: number, pcm: Uint8Array) {
 		const sentence = reply.sentences.get(index);
-		if (!sentence || sentence.mode !== "studio" || !this.#audio) return;
-		if (!sentence.gotAudio && this.#studioBlocked(reply, index)) {
-			// An earlier sentence is being read by another voice: don't talk over it.
-			this.#degrade(sentence);
-			return;
-		}
-		sentence.gotAudio = true;
+		const track = sentence?.track;
+		if (!sentence || sentence.mode !== "studio" || !track || !this.#audio) return;
 		clearTimeout(sentence.timer);
-		this.#audio.push(reply.id, index, pcm);
-	}
-
-	#studioBlocked(reply: Reply, index: number): boolean {
-		if (this.#device?.speaking || this.#pumpTimer) return true;
-		for (let i = reply.next; i < index; i++) {
-			const earlier = reply.sentences.get(i);
-			if (earlier && !earlier.shown && earlier.mode !== "studio" && earlier.mode !== "local") {
-				return true;
-			}
-		}
-		return false;
+		sentence.timer = undefined;
+		this.#audio.pushPcm(track, pcm);
 	}
 
 	/**
 	 * Has the on-device voice make one sentence. Sentences are made in order,
-	 * each streaming into the same audio queue as studio speech, so the audio
-	 * clock shows them as they start. If nothing comes out (or it would talk
-	 * over another voice), the sentence falls back like a failed studio one.
+	 * each streaming into its own track; the player starts a track once it can
+	 * play to the end. If nothing comes out, the sentence falls back like a
+	 * failed studio one.
 	 */
-	#speakLocal(reply: Reply, index: number, sentence: SentenceState) {
+	#speakLocal(reply: Reply, sentence: SentenceState) {
 		const local = this.#local;
 		const audio = this.#audio;
-		if (!local || !audio) {
+		const track = sentence.track;
+		if (!local || !audio || !track) {
 			this.#degrade(sentence);
 			return;
 		}
-		const current = () => this.#reply === reply && !reply.finished && sentence.mode === "local";
+		const current = () => this.#alive(reply) && sentence.track === track;
 		void local
 			.speak(
 				toSpeechText(sentence.text),
 				(samples, sampleRate) => {
 					if (!current()) return;
-					if (!sentence.gotAudio) {
-						if (this.#studioBlocked(reply, index)) {
-							this.#degrade(sentence);
-							return;
-						}
-						sentence.gotAudio = true;
-						clearTimeout(sentence.timer);
-					}
-					audio.pushSamples(reply.id, index, samples, sampleRate);
+					clearTimeout(sentence.timer);
+					sentence.timer = undefined;
+					audio.pushSamples(track, samples, sampleRate);
 				},
 				() => {
 					// Its turn to be made: give it the same grace as studio audio.
-					if (current() && !sentence.gotAudio) {
-						sentence.timer = setTimeout(() => this.#degrade(sentence), AUDIO_GRACE_MS);
-					}
+					if (current()) this.#armGrace(sentence);
 				},
 			)
 			.then(({ ok, behind }) => {
 				if (behind) reply.slowLocal = true;
-				if (current() && !ok) this.#degrade(sentence);
+				if (current()) this.#audioComplete(sentence, ok);
 			});
 	}
 
 	/**
-	 * Moves the reply forward, one sentence at a time. Studio sentences are
-	 * shown by the audio clock as they start playing; device sentences when the
-	 * browser starts reading them; captions are paced by reading time.
+	 * Moves the reply forward. Sentences are heard strictly in order: the
+	 * current one is handed to its voice, and while it is studio or on-device
+	 * audio, the next audio sentences are queued right behind it so the
+	 * player can chain them without a gap. The reply finishes only once every
+	 * sentence has been heard to its end.
 	 */
-	#pump() {
+	#advance() {
 		const reply = this.#reply;
-		if (!reply || reply.finished || !reply.committed || this.#pumpTimer) return;
-		if (this.#device?.speaking) return;
-		const next = reply.sentences.get(reply.next);
-		if (!next) {
-			if (reply.done && !this.#audio?.speaking) this.#finishReply(reply);
+		if (!reply || reply.finished || !reply.committed) return;
+		while (reply.sentences.get(reply.cursor)?.status === "done") reply.cursor++;
+		const current = reply.sentences.get(reply.cursor);
+		if (!current) {
+			const audio = this.#audio;
+			const quiet = !audio?.speaking && !this.#device?.speaking;
+			if (reply.done && quiet) this.#finishReply(reply);
 			return;
 		}
-		if (next.shown) {
-			reply.next++;
-			this.#pump();
+		if (current.status === "waiting") this.#begin(reply, current);
+		// Chain the audio sentences that follow, so the player never waits on the page.
+		let previous = current;
+		for (let i = reply.cursor + 1; ; i++) {
+			const next = reply.sentences.get(i);
+			const audioPair = (sentence: SentenceState) =>
+				(sentence.mode === "studio" || sentence.mode === "local") && !!sentence.track;
+			if (!next || !audioPair(previous) || previous.status === "waiting" || !audioPair(next)) break;
+			if (next.status === "waiting") {
+				next.status = "queued";
+				this.#audio?.player.play(next.track!);
+				if (next.mode === "studio") this.#armGrace(next);
+			}
+			previous = next;
+		}
+	}
+
+	/** Hands the current sentence to its voice. */
+	#begin(reply: Reply, sentence: SentenceState) {
+		const audio = this.#audio;
+		if ((sentence.mode === "studio" || sentence.mode === "local") && sentence.track && audio) {
+			sentence.status = "queued";
+			audio.player.play(sentence.track);
+			if (sentence.mode === "studio") this.#armGrace(sentence);
 			return;
 		}
-		if (next.mode === "studio" || next.mode === "local") return; // its audio will show it
-		if (this.#audio?.speaking) return; // wait for the sentence before it to finish
-		const index = reply.next;
-		if (next.mode === "device" && this.#device) {
+		// Another voice: only once the speech before it has finished playing.
+		if (audio?.speaking) return;
+		sentence.status = "playing";
+		if (sentence.mode === "device" && this.#device) {
 			const device = this.#device;
 			void device
-				.speak(next.text, () => {
-					if (this.#reply === reply) this.#showSentence(index);
+				.speak(sentence.text, () => {
+					if (this.#reply === reply) this.#showSentence(sentence);
 				})
 				.then((ok) => {
-					if (this.#reply !== reply || reply.finished) return;
-					if (!ok && !next.shown) {
-						// The browser could not speak: show the words instead.
-						next.mode = "caption";
-					}
+					if (this.#reply !== reply || reply.finished || sentence.status !== "playing") return;
 					this.#deafUntil = performance.now() + DEAF_AFTER_SPEECH_MS;
-					this.#pump();
+					if (!ok && !sentence.shown) {
+						// The browser could not speak: show the words instead.
+						sentence.mode = "caption";
+						sentence.status = "waiting";
+					} else {
+						sentence.status = "done";
+					}
+					this.#advance();
 				});
 			return;
 		}
-		this.#showSentence(index);
-		this.#pumpTimer = setTimeout(() => {
-			this.#pumpTimer = undefined;
-			this.#pump();
-		}, readingMs(next.text));
+		sentence.mode = "caption";
+		this.#showSentence(sentence);
+		reply.pace = setTimeout(() => {
+			reply.pace = undefined;
+			if (this.#reply !== reply || sentence.status !== "playing") return;
+			sentence.status = "done";
+			this.#advance();
+		}, readingMs(sentence.text));
 	}
 
-	#showSentence(index: number) {
+	#showSentence(sentence: SentenceState) {
 		const reply = this.#reply;
-		const sentence = reply?.sentences.get(index);
-		if (!reply || !sentence || sentence.shown) return;
+		if (!reply || sentence.shown) {
+			// Resumed after a false alarm: just show the line again.
+			if (reply && sentence.shown)
+				this.#say(sentence.text, { phase: "speaking", mood: sentence.mood });
+			return;
+		}
 		sentence.shown = true;
 		clearTimeout(sentence.timer);
-		reply.next = Math.max(reply.next, index + 1);
 		reply.said.push(sentence.text);
 		this.#say(sentence.text, { phase: "speaking", mood: sentence.mood });
-		this.#runTrailing(reply, index - 1);
+		this.#hooks.onLine?.(sentence.text, sentence.mood);
+		this.#runTrailing(reply, sentence.index - 1);
 		if (sentence.actions.length) this.#hooks.onActions(sentence.actions);
 	}
 
@@ -1324,8 +1679,10 @@ export class WispSession {
 	}
 
 	#finishReply(reply: Reply) {
+		trace("finish", { turn: reply.id, sentences: reply.sentences.size, said: reply.said.length });
 		reply.finished = true;
-		// It fell behind real time: this device keeps its other voices from now on.
+		clearTimeout(reply.hmm);
+		// It fell far behind real time: this device keeps its other voices from now on.
 		if (reply.slowLocal) this.#local?.markSlow();
 		this.#runTrailing(reply, Number.POSITIVE_INFINITY);
 		if (reply.said.length) {
@@ -1348,19 +1705,34 @@ export class WispSession {
 		}
 	}
 
-	/** Forget the current reply: cancel its request, stop its audio and timers. */
-	#dropReply() {
-		clearTimeout(this.#pumpTimer);
-		this.#pumpTimer = undefined;
+	/**
+	 * Forget the current reply: cancel its request, stop its audio and timers.
+	 * `paused`: it was suspended, so its tracks are still in the (paused) player.
+	 */
+	/** Lets go of a turn that never said anything, leaving playback alone (it may be paused). */
+	#abandon(reply: Reply) {
+		clearTimeout(reply.hmm);
+		clearTimeout(reply.pace);
+		reply.abort.abort();
+		reply.finished = true;
+		if (this.#reply === reply) this.#reply = undefined;
+	}
+
+	#dropReply(paused = false) {
 		const reply = this.#reply;
 		if (!reply) return;
 		clearTimeout(reply.hmm);
+		clearTimeout(reply.pace);
 		reply.abort.abort();
-		if (reply.committed) {
+		if (reply.committed || paused) {
 			this.#audio?.stop();
 			this.#device?.stop();
 		}
-		this.#local?.stop();
+		// The on-device voice's queue is shared: stop it only for this reply's own sentences.
+		const making = [...reply.sentences.values()].some(
+			(sentence) => sentence.mode === "local" && sentence.track && !sentence.track.complete,
+		);
+		if (making) this.#local?.stop();
 		for (const sentence of reply.sentences.values()) clearTimeout(sentence.timer);
 		if (!reply.finished && reply.said.length) {
 			this.#remember({

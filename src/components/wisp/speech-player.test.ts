@@ -1,0 +1,174 @@
+import { describe, expect, it } from "bun:test";
+import { SpeechPlayer, type SpeechTrack } from "./speech-player";
+
+/** A tiny audio clock: sources play at their start time and end after their buffer's length. */
+class FakeContext {
+	currentTime = 0;
+	sources: FakeSource[] = [];
+
+	createBufferSource() {
+		const source = new FakeSource(this);
+		this.sources.push(source);
+		return source;
+	}
+
+	/** Moves time forward, ending sources whose audio has played out (in order). */
+	advance(seconds: number) {
+		const until = this.currentTime + seconds;
+		for (;;) {
+			const next = this.sources
+				.filter((s) => s.startAt !== undefined && !s.stopped && !s.done)
+				.sort((a, b) => a.endsAt - b.endsAt)[0];
+			if (!next || next.endsAt > until) break;
+			this.currentTime = next.endsAt;
+			next.done = true;
+			next.onended?.();
+		}
+		this.currentTime = until;
+	}
+}
+
+class FakeSource {
+	buffer: { duration: number } | null = null;
+	playbackRate = { value: 1 };
+	startAt: number | undefined;
+	stopped = false;
+	done = false;
+	onended: (() => void) | null = null;
+	#ctx: FakeContext;
+
+	constructor(ctx: FakeContext) {
+		this.#ctx = ctx;
+	}
+
+	get endsAt() {
+		return (this.startAt ?? 0) + (this.buffer?.duration ?? 0) / this.playbackRate.value;
+	}
+
+	connect() {}
+	disconnect() {}
+	start(at: number) {
+		this.startAt = Math.max(at, this.#ctx.currentTime);
+	}
+	stop() {
+		this.stopped = true;
+	}
+}
+
+const chunk = (duration: number) => ({ duration }) as AudioBuffer;
+
+function setup() {
+	const ctx = new FakeContext();
+	const player = new SpeechPlayer(ctx as unknown as AudioContext, {} as AudioNode);
+	const events: string[] = [];
+	player.onTrackStart = (track) => events.push(`start ${track.index}`);
+	player.onTrackEnd = (track) => events.push(`end ${track.index}`);
+	return { ctx, player, events };
+}
+
+/** Lets the start-notification timers fire. */
+const tick = () => new Promise((resolve) => setTimeout(resolve, 80));
+
+describe("SpeechPlayer", () => {
+	it("never ends a sentence when its audio runs dry mid-way", async () => {
+		const { ctx, player, events } = setup();
+		const track = player.track(1, 0, 1, { speed: 4 });
+		player.play(track);
+		track.push(chunk(0.5));
+		await tick();
+		// The first half plays out and nothing more has arrived: that's a pause, not the end.
+		ctx.advance(1);
+		expect(events).toEqual(["start 0"]);
+		expect(player.speaking).toBe(true);
+		track.push(chunk(0.5));
+		track.finish();
+		ctx.advance(1);
+		expect(events).toEqual(["start 0", "end 0"]);
+		expect(player.speaking).toBe(false);
+	});
+
+	it("waits for enough audio before starting a slow source", async () => {
+		const { ctx, player, events } = setup();
+		// 4 s expected, made at half real time: it must not start on the first scrap.
+		const track = player.track(1, 0, 4, { speed: 0.5 });
+		player.play(track);
+		track.push(chunk(0.2));
+		await tick();
+		expect(ctx.sources.length).toBe(0);
+		for (let i = 0; i < 14; i++) track.push(chunk(0.2));
+		await tick();
+		expect(ctx.sources.length).toBeGreaterThan(0);
+		expect(events).toEqual(["start 0"]);
+	});
+
+	it("chains queued sentences on the audio clock without a gap", async () => {
+		const { ctx, player } = setup();
+		const first = player.track(1, 0, 1, { speed: 4 });
+		const second = player.track(1, 1, 1, { speed: 4 });
+		player.play(first);
+		player.play(second);
+		first.push(chunk(1));
+		first.finish();
+		second.push(chunk(1));
+		second.finish();
+		const [a, b] = ctx.sources;
+		expect(b!.startAt).toBeCloseTo(a!.endsAt);
+	});
+
+	it("pauses and resumes from the start of the sentence being heard", async () => {
+		const { ctx, player, events } = setup();
+		const track = player.track(1, 0, 1, { speed: 4 });
+		player.play(track);
+		track.push(chunk(1));
+		track.finish();
+		await tick();
+		ctx.advance(0.4);
+		player.pause();
+		expect(player.sounding).toBe(false);
+		expect(player.speaking).toBe(true);
+		player.resume();
+		await tick();
+		expect(events).toEqual(["start 0", "start 0"]);
+		ctx.advance(2);
+		expect(events.at(-1)).toBe("end 0");
+	});
+
+	it("keeps a sentence that was playing out when paused", async () => {
+		const { ctx, player, events } = setup();
+		const first = player.track(1, 0, 1, { speed: 4 });
+		const second = player.track(1, 1, 1, { speed: 4 });
+		player.play(first);
+		player.play(second);
+		first.push(chunk(1));
+		first.finish();
+		// The first is fully scheduled and the second is waiting for audio.
+		player.pause();
+		player.resume();
+		second.push(chunk(1));
+		second.finish();
+		ctx.advance(5);
+		expect(events.filter((e) => e.startsWith("end"))).toEqual(["end 0", "end 1"]);
+	});
+
+	it("drops a cancelled sentence and moves on", () => {
+		const { ctx, player, events } = setup();
+		const first = player.track(1, 0, 1, { speed: 4 });
+		const second = player.track(1, 1, 1, { speed: 4 });
+		player.play(first);
+		player.play(second);
+		player.cancel(first);
+		second.push(chunk(1));
+		second.finish();
+		ctx.advance(2);
+		expect(events.filter((e) => e.startsWith("end"))).toEqual(["end 1"]);
+		expect((first as SpeechTrack).cancelled).toBe(true);
+	});
+
+	it("ends an empty, complete sentence at once", () => {
+		const { player, events } = setup();
+		const track = player.track(1, 0, 1, { speed: 4 });
+		player.play(track);
+		track.finish();
+		expect(events).toEqual(["end 0"]);
+	});
+});

@@ -1,0 +1,62 @@
+import { describe, expect, it } from "bun:test";
+import {
+	NEW_VISIT_MS,
+	arrive,
+	drowsinessAt,
+	freshSoul,
+	learnName,
+	readSoul,
+	returningHello,
+	visitorNote,
+} from "./soul";
+
+const NOW = 1_800_000_000_000;
+
+describe("soul", () => {
+	it("reads what it stored and survives anything odd", () => {
+		const soul = { ...freshSoul(NOW), visits: 3, name: "Sam", chats: 2 };
+		expect(readSoul(JSON.stringify(soul), NOW)).toEqual(soul);
+		expect(readSoul("{not json", NOW)).toEqual(freshSoul(NOW));
+		expect(readSoul(JSON.stringify({ visits: -4, name: "<script>" }), NOW)).toMatchObject({
+			visits: 1,
+			name: undefined,
+		});
+	});
+
+	it("counts a new visit only after a real gap", () => {
+		const soul = freshSoul(NOW);
+		expect(arrive(soul, NOW + 60_000).soul.visits).toBe(1);
+		const later = arrive(soul, NOW + NEW_VISIT_MS + 1);
+		expect(later.soul.visits).toBe(2);
+		expect(later.awayMs).toBe(NEW_VISIT_MS + 1);
+	});
+
+	it("learns a name the visitor offers, and not ordinary words", () => {
+		expect(learnName("Hi, my name is sam")).toBe("Sam");
+		expect(learnName("you can call me Priya please")).toBe("Priya");
+		expect(learnName("I'm Alex, a recruiter")).toBe("Alex");
+		expect(learnName("I'm curious about Kuno")).toBeUndefined();
+		expect(learnName("I'm looking for his email")).toBeUndefined();
+		expect(learnName("show me his best project")).toBeUndefined();
+		expect(learnName("my name is Sohel")).toBeUndefined();
+	});
+
+	it("gets sleepy in the small hours", () => {
+		expect(drowsinessAt(3)).toBe(0.6);
+		expect(drowsinessAt(14)).toBe(0);
+		expect(drowsinessAt(23)).toBeGreaterThan(0);
+	});
+
+	it("sends only a name, a visit count, and the hour", () => {
+		const soul = { ...freshSoul(NOW), visits: 4, name: "Sam" };
+		expect(visitorNote(soul, 9)).toEqual({ name: "Sam", visits: 4, hour: 9 });
+		expect(visitorNote(freshSoul(NOW), 9)).toEqual({ visits: 1, hour: 9 });
+	});
+
+	it("greets a returning friend by name, and stays quiet for strangers", () => {
+		const soul = { ...freshSoul(NOW), visits: 2, name: "Sam" };
+		expect(returningHello(soul, 3_600_000, 14)).toContain("Sam");
+		expect(returningHello(soul, 3_600_000, 3)).toContain("Up late");
+		expect(returningHello(freshSoul(NOW), 0, 14)).toBeNull();
+	});
+});

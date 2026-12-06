@@ -46,7 +46,8 @@ import {
 	type WispDependencies,
 	type WispEnvironment,
 } from "./guard.server";
-import { knowledgeFor } from "./knowledge.server";
+import { hearNames } from "../../lib/wisp/names";
+import { knowledgeFor, spokenNames } from "./knowledge.server";
 import { notesAnswer } from "./notes.server";
 import { hasValidPass } from "./pass.server";
 import { buildMessages } from "./prompt.server";
@@ -103,9 +104,11 @@ function notesEvents(
 	lines: FallbackLine[],
 	reason: "budget" | "visitor_limit",
 	voice: boolean,
+	corrected?: string,
 ): WispEvent[] {
 	const said = lines.slice(0, WISP_LIMITS.sentences);
 	return [
+		...(corrected ? [{ type: "transcript", text: corrected } satisfies WispEvent] : []),
 		{ type: "notes", reason },
 		...said.map((line, index): WispEvent => ({
 			type: "say",
@@ -307,6 +310,13 @@ export async function handleWispTurn(
 	if (body.audio && !settings.features.voiceInput) return jsonError(400, "bad_request");
 	const knowledge = knowledgeFor(publication.content);
 	const generation = generationFor(settings);
+	const names = spokenNames(publication.content);
+	// Heard on the device: put misheard names right, and tell the visitor what was understood.
+	let corrected: string | undefined;
+	if (body.heard && body.text) {
+		const fixed = hearNames(body.text, names);
+		if (fixed !== body.text) body = { ...body, text: (corrected = fixed) };
+	}
 
 	const day = utcDay(now);
 	const visitor = await dailyVisitorKey(request, day);
@@ -332,7 +342,7 @@ export async function handleWispTurn(
 		// Typed questions still get an answer, from the notes, at no AI cost.
 		if (body.text && !body.audio) {
 			const lines = notesAnswer(publication.content, settings, body.text, body.context.path);
-			return notesResponse(notesEvents(lines, plan.code, body.voice));
+			return notesResponse(notesEvents(lines, plan.code, body.voice, corrected));
 		}
 		return jsonError(429, plan.code);
 	}
@@ -421,7 +431,7 @@ export async function handleWispTurn(
 					await send({ type: "error", code: quotaHit || backupOnly ? "budget" : "unavailable" });
 					return;
 				}
-				question = heard.slice(0, WISP_LIMITS.textChars);
+				question = hearNames(heard, names).slice(0, WISP_LIMITS.textChars);
 				const lastWisp =
 					[...body.history].reverse().find((item) => item.role === "wisp")?.text ?? "";
 				if (isNoiseTranscript(question) || isLikelyEcho(question, lastWisp)) {
@@ -429,6 +439,8 @@ export async function handleWispTurn(
 					return;
 				}
 				await send({ type: "transcript", text: question });
+			} else if (corrected) {
+				await send({ type: "transcript", text: corrected });
 			}
 
 			const slots = new Slots(SPEECH_CONCURRENCY);

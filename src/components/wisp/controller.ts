@@ -14,6 +14,7 @@ import type * as Haptics from "./haptics";
 import type { Haptic } from "./haptics";
 import { WispLife, type LifeElements } from "./life";
 import { WispSession, type WispPhase } from "./session";
+import { SoulStore } from "./soul-store";
 import type * as Tricks from "./tricks";
 
 /**
@@ -172,6 +173,8 @@ export class WispController {
 
 	/** The ember was showing: Wisp wakes where it was instead of rising from the edge. */
 	#awaken: boolean;
+	/** What Wisp remembers of this visitor, across visits, in their own browser. */
+	#soul: SoulStore | undefined;
 
 	constructor(settings: WispClientSettings, path: string, awaken = false) {
 		this.#settings = settings;
@@ -191,6 +194,12 @@ export class WispController {
 			context: () => this.#context(),
 			onActions: (actions) => this.director.run(actions),
 			onHeard: () => this.director.cancel(),
+			onLine: (text, mood) => this.#life?.gesture(text, mood),
+			onPause: () => this.#life?.nod(),
+			onYield: (resumed) => this.#life?.yieldTo(resumed),
+			onVisitorWords: (text) => this.#heardWords(text),
+			onVoiceReady: () => this.#foundVoice(),
+			consented: () => this.#micGranted || readStored("wisp:voice") === "1",
 		});
 	}
 
@@ -262,6 +271,7 @@ export class WispController {
 	/** Bring Wisp to life in the rendered elements. Returns the cleanup. */
 	attach(elements: CompanionElements): () => void {
 		this.#el = elements;
+		this.#soul ??= new SoulStore();
 		const life = new WispLife(
 			elements,
 			{
@@ -283,6 +293,7 @@ export class WispController {
 			this.#awaken,
 		);
 		this.#life = life;
+		life.setDrowsiness(this.#soul.drowsiness);
 		elements.root.dataset.ready = "true";
 		// Development aid (stripped from production): the session, for sound and phase checks.
 		if (import.meta.env.DEV) {
@@ -355,6 +366,11 @@ export class WispController {
 			return;
 		}
 		if (phase === "waking") return;
+		// Asked "can I listen?": tapping Wisp again is a yes.
+		if (this.session.getSnapshot().consent) {
+			this.consent();
+			return;
+		}
 		if (phase === "idle" && !this.session.getSnapshot().canUseMic) {
 			this.#input()?.focus();
 			return;
@@ -412,6 +428,7 @@ export class WispController {
 			...(section && /^[a-z0-9-]{1,80}$/i.test(section) && { section }),
 			title: document.title.slice(0, 160),
 			targets: pageTargets(),
+			...(this.#soul && { visitor: this.#soul.note() }),
 		};
 	}
 
@@ -427,6 +444,8 @@ export class WispController {
 				writeStored("wisp:voice", "1");
 				this.#buzz("listen");
 			}
+			// A conversation opened: Wisp will remember having talked.
+			if (this.#phase === "closed") this.#soul?.chatted();
 			this.#phase = phase;
 		}
 		// "Bye!" hides Wisp once it has finished saying goodbye.
@@ -477,12 +496,70 @@ export class WispController {
 		this.session.close();
 	};
 
-	/** Hidden tab: stop sound and microphone immediately. */
+	/**
+	 * Hidden tab: stop sound and microphone immediately. Back within a minute
+	 * or so, Wisp finishes the sentence it was in the middle of.
+	 */
 	#onVisibility = () => {
-		if (!document.hidden) return;
+		if (!document.hidden) {
+			this.session.unpause();
+			return;
+		}
 		this.session.pause();
-		this.director.cancel();
 	};
+
+	/** The on-device voice arrived: a glint, and (if nobody is talking) a proud little thought. */
+	#foundVoice() {
+		this.#life?.react("proud", 2);
+		if (this.session.getSnapshot().phase === "closed" && !this.#thought) {
+			this.#setThought({ line: MOMENTS.foundVoice });
+		}
+	}
+
+	// ── Captions (a per-visitor preference) ─────────────────────────────────
+
+	#captions: boolean | undefined;
+	#captionListeners = new Set<() => void>();
+
+	subscribeCaptions = (listener: () => void) => {
+		this.#captionListeners.add(listener);
+		return () => this.#captionListeners.delete(listener);
+	};
+
+	/** Whether Wisp's words show as captions; voice works the same either way. */
+	getCaptions = (): boolean => {
+		if (this.#captions === undefined) {
+			const stored = readStored("wisp:captions");
+			this.#captions = stored === null ? this.#settings.features.captions : stored === "1";
+		}
+		return this.#captions;
+	};
+
+	toggleCaptions() {
+		this.#captions = !this.getCaptions();
+		writeStored("wisp:captions", this.#captions ? "1" : "0");
+		for (const listener of this.#captionListeners) listener();
+	}
+
+	/** The consent card's "yes": open the ears (inside this tap, so the browser can ask). */
+	consent() {
+		writeStored("wisp:met", "1");
+		this.#life?.react("happy", 1.2);
+		void this.session.consent();
+	}
+
+	declineMic() {
+		this.session.declineMic();
+		this.#input()?.focus({ preventScroll: true });
+	}
+
+	/** The visitor's words: Wisp listens for a name they offer, and is delighted to learn it. */
+	#heardWords(text: string) {
+		const name = this.#soul?.hear(text);
+		if (!name) return;
+		this.#life?.react("happy", 2);
+		this.director.sparkle();
+	}
 
 	/** Keep the microphone state honest: denied means typing from the start. */
 	#watchMicrophone(): () => void {
@@ -532,7 +609,8 @@ export class WispController {
 					: typingOnly
 						? TYPING_INTRO_LINES
 						: INTRO_LINES;
-			const line = pick(lines);
+			const personal = introLines.length ? null : (this.#soul?.hello() ?? null);
+			const line = personal ?? pick(lines);
 			const hello = () => {
 				if (this.session.getSnapshot().phase !== "closed") return;
 				this.#setThought({ line, intro: true });

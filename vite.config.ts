@@ -62,5 +62,8 @@ export default defineConfig({
 	// Pocket TTS starts its own module worker (`new URL("./worker.js", import.meta.url)`);
 	// pre-bundling would move the module and break that URL in development.
 	optimizeDeps: { exclude: ["pocket-tts-js"] },
+	// Pages are cross-origin isolated (the Worker sets COEP on documents); the dev
+	// server's scripts must agree, or Wisp's workers are refused in development.
+	server: { headers: { "Cross-Origin-Embedder-Policy": "credentialless" } },
 	worker: { format: "es" },
 });

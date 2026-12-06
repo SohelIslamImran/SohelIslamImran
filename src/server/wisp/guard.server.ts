@@ -13,8 +13,11 @@ export interface WispEnvironment {
 	CMS_ORIGIN?: string;
 	APP_ORIGIN?: string;
 	ENVIRONMENT?: string;
-	TURNSTILE_SITE_KEY?: string;
-	TURNSTILE_SECRET_KEY?: string;
+	/**
+	 * Optional key that signs bot-check challenges and passes. Without it the
+	 * Worker creates one and keeps it in D1 (`wisp_secret`).
+	 */
+	WISP_PASS_SECRET?: string;
 	/** Backup brain (Gemma on Google AI Studio), used once Workers AI is spent. */
 	GOOGLE_AI_API_KEY?: string;
 	/** Backup brain and ears (Groq), used once Workers AI is spent. */
@@ -26,7 +29,7 @@ export interface WispEnvironment {
 export interface WispDependencies {
 	loadContent?: (env: WispEnvironment) => Promise<PortfolioContent>;
 	now?: () => number;
-	/** Outbound fetch (Turnstile siteverify); replaceable in tests. */
+	/** Outbound fetch (the backup brains); replaceable in tests. */
 	fetch?: typeof fetch;
 	/** Keeps the Worker alive for bookkeeping after the response ends. */
 	waitUntil?: (promise: Promise<unknown>) => void;
@@ -82,11 +85,11 @@ export async function isRateLimited(key: string, limiter: Limiter | undefined): 
 }
 
 /**
- * Whether turns need a pass from a Turnstile check. Always in production; in
- * development only when a secret is configured (use Turnstile's test keys).
+ * Whether turns need a pass from the bot check. Always in production; in
+ * development only when `WISP_PASS_SECRET` is set (to test the check itself).
  */
 export function passRequired(env: WispEnvironment): boolean {
-	return env.ENVIRONMENT === "production" || !!env.TURNSTILE_SECRET_KEY;
+	return env.ENVIRONMENT === "production" || !!env.WISP_PASS_SECRET;
 }
 
 export const noStore = { "Cache-Control": "no-store" } as const;

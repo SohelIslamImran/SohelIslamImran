@@ -185,6 +185,12 @@ function AvailabilityGroup() {
 					description="For visitors who tapped Wisp on an earlier visit and allowed the microphone: resting the mouse on Wisp for a second opens its ears, no tap needed. Browsers that want a tap first get a silent hint instead."
 				/>
 				<SwitchField
+					path="wisp.features.captions"
+					optional={false}
+					label="Captions"
+					description="Wisp's words show beside it as it speaks. Voice works the same either way, and each visitor can hide or show captions with one tap (remembered). Screen readers always hear every line."
+				/>
+				<SwitchField
 					path="wisp.features.studioVoice"
 					optional={false}
 					label="Studio voice"
@@ -331,6 +337,20 @@ function LookAndMotionGroup() {
 			<div className="cms-field-pair">
 				<SelectField path="wisp.appearance.color" label="Color" options={COLORS} />
 				<SegmentedField path="wisp.appearance.size" label="Size" options={SIZES} />
+			</div>
+			<div className="cms-field-pair">
+				<SwitchField
+					path="wisp.appearance.light"
+					optional={false}
+					label="Lights the page"
+					description="Wisp is a little light: its glow falls on the page around it, brightens as it speaks or hears the visitor, and its landings leave rings of light."
+				/>
+				<SwitchField
+					path="wisp.appearance.fireflies"
+					optional={false}
+					label="Fireflies after dark"
+					description="In the dark theme a few fireflies drift about the page, scatter from the pointer, and gather round Wisp while it naps."
+				/>
 			</div>
 			<SegmentedField path="wisp.motion.energy" label="Energy" options={ENERGIES} />
 			<div className="cms-field-pair">

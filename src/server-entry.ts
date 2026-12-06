@@ -15,7 +15,7 @@ const publicDocumentPath = /^\/(?:work(?:\/[^/]+)?|story|resume|links|field-note
 
 const securityHeaders: Record<string, string> = {
 	"Content-Security-Policy":
-		"default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://cloudflareinsights.com; font-src 'self' data:",
+		"default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; frame-src 'none'; worker-src 'self'; connect-src 'self' https://cloudflareinsights.com; font-src 'self' data:",
 	"Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
 	"Referrer-Policy": "strict-origin-when-cross-origin",
 	"Strict-Transport-Security": "max-age=31536000; includeSubDomains",
@@ -119,11 +119,22 @@ function withSecurityHeaders(
 		(url ? /^\/cms(?:\/|$)/u.test(url.pathname) : false) ||
 		url?.pathname.startsWith("/links/") ||
 		url?.pathname.startsWith("/resume/edit");
+	const html = (response.headers.get("content-type") ?? "").includes("text/html");
 	if (privateRoute) {
 		headers.set("Cache-Control", "private, no-store");
 		headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
 		headers.set("Referrer-Policy", "no-referrer");
-	} else if (
+	} else if (request && html) {
+		// Every public page may hear the visitor, once they tap Wisp and allow it.
+		// (Not only cacheable ones: a visitor sending any cookie would lose the microphone.)
+		headers.set("Permissions-Policy", "camera=(), microphone=(self), geolocation=(), payment=()");
+		// Cross-origin isolation, so Wisp's on-device voice and ears run on several
+		// threads. `credentialless` keeps cross-origin images loading as before;
+		// browsers without it (Safari) simply stay unisolated.
+		headers.set("Cross-Origin-Embedder-Policy", "credentialless");
+	}
+	if (
+		!privateRoute &&
 		request &&
 		url &&
 		publicDocumentPath.test(url.pathname) &&
@@ -132,12 +143,11 @@ function withSecurityHeaders(
 		) &&
 		(request.method === "GET" || request.method === "HEAD") &&
 		response.ok &&
-		(response.headers.get("content-type") ?? "").includes("text/html") &&
-		!headers.has("Set-Cookie") &&
-		!headers.has("X-Robots-Tag") &&
-		!headers.has("Cache-Control")
+		html &&
+		!response.headers.has("Set-Cookie") &&
+		!response.headers.has("X-Robots-Tag") &&
+		!response.headers.has("Cache-Control")
 	) {
-		headers.set("Permissions-Policy", "camera=(), microphone=(self), geolocation=(), payment=()");
 		headers.set("Cache-Control", "public, max-age=0, s-maxage=30, must-revalidate");
 	}
 

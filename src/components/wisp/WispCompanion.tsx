@@ -5,6 +5,7 @@ import {
 	useRef,
 	useState,
 	useSyncExternalStore,
+	type CSSProperties,
 	type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import type { WispClientSettings } from "../../lib/wisp/settings";
@@ -59,8 +60,9 @@ function labelFor(snapshot: WispSnapshot): string {
 	}
 	if (phase === "thinking" || phase === "speaking") return "Wisp is talking. Press to interrupt.";
 	if (phase === "listening" || phase === "hearing") {
-		return "Wisp is listening. Press to stop listening.";
+		return "Wisp is listening, microphone on. Press to stop listening.";
 	}
+	if (snapshot.consent) return "Wisp is asking to use the microphone. Press to allow.";
 	return canUseMic ? "Wisp. Press and talk." : "Wisp. Type a question below.";
 }
 
@@ -129,6 +131,11 @@ function Companion({
 		controller.getThought,
 		controller.getThought,
 	);
+	const captions = useSyncExternalStore(
+		controller.subscribeCaptions,
+		controller.getCaptions,
+		controller.getCaptions,
+	);
 	const open = snapshot.phase !== "closed";
 	// Both fade out instead of vanishing; accepting a thought crossfades it into the bubble.
 	const bubble = useLeaving(open ? snapshot : null);
@@ -150,7 +157,22 @@ function Companion({
 
 	return (
 		<>
-			<div ref={rootRef} className="wisp" data-phase={snapshot.phase}>
+			<div
+				ref={rootRef}
+				className="wisp"
+				data-phase={snapshot.phase}
+				data-mic={snapshot.micOn ? "on" : undefined}
+				data-voice-load={snapshot.voiceLoad === null ? undefined : ""}
+				style={
+					snapshot.voiceLoad === null
+						? undefined
+						: ({ "--wisp-voice": snapshot.voiceLoad } as CSSProperties)
+				}
+			>
+				{/* Glows, and breathes with the visitor's voice, whenever the microphone is live. */}
+				<div className="wisp__ring" aria-hidden="true" />
+				{/* "Finding my voice": fills while the on-device voice downloads. */}
+				<div className="wisp__halo" aria-hidden="true" />
 				<div ref={glassRef} className="wisp__glass" aria-hidden="true" />
 				<canvas ref={canvasRef} className="wisp__canvas" aria-hidden="true" />
 				<div className="wisp__fallback" aria-hidden="true">
@@ -183,6 +205,10 @@ function Companion({
 					draft={draft}
 					onDraftChange={setDraft}
 					onAsk={(text) => controller.ask(text)}
+					captions={captions}
+					onToggleCaptions={() => controller.toggleCaptions()}
+					onConsent={() => controller.consent()}
+					onDecline={() => controller.declineMic()}
 				/>
 			) : null}
 			{shownThought.item ? (

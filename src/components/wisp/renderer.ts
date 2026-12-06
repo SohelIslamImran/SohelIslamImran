@@ -2,6 +2,11 @@
  * Draws Wisp with one fragment shader on a small canvas: a droplet of liquid
  * glass (thin-film rim, specular crescent, soft volume) holding an aurora that
  * is its mood, with eyes and a mouth on the surface and a glow around it.
+ *
+ * And a tail: Wisp is a will-o'-the-wisp, so a little flame of its own light
+ * rises from it. Still, it's a small flickering curl; flying, it streams out
+ * behind; happy, it wags; dozing, it shrinks to an ember. The heart inside
+ * keeps a slow beat that quickens with excitement.
  * The page behind is blurred by a CSS backdrop layer, so the glass refracts
  * the real site rather than a picture of it.
  */
@@ -30,6 +35,14 @@ export interface WispUniforms {
 	sleep: number;
 	glint: number;
 	calm: number;
+	/** Velocity in canvas space (y up), 0–1 in length: where the tail streams from. */
+	flow: [number, number];
+	/** 0–1 size of the tail flame. */
+	tail: number;
+	/** 0–1 how much the tail wags (happy). */
+	wag: number;
+	/** 0–1 heartbeat pulse. */
+	beat: number;
 }
 
 const VERTEX = `#version 300 es
@@ -41,9 +54,9 @@ precision highp float;
 out vec4 outColor;
 uniform vec2 uRes;
 uniform float uTime, uDark, uTilt, uWobble, uBreath, uOpen, uHappy, uSurprise, uMouth, uSmile;
-uniform float uEnergy, uSwirl, uLevel, uListen, uInLevel, uSleep, uGlint, uCalm;
+uniform float uEnergy, uSwirl, uLevel, uListen, uInLevel, uSleep, uGlint, uCalm, uTail, uWag, uBeat;
 uniform vec3 uAccent, uColA, uColB;
-uniform vec2 uSquash, uGaze;
+uniform vec2 uSquash, uGaze, uFlow;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -105,7 +118,7 @@ void main() {
 	aur = mix(aur, third, 0.45 * smoothstep(0.55, 0.95, warp.y));
 	aur = mix(aur, uAccent, 0.18 * smoothstep(0.45, 0.9, warp.x));
 	float coreMask = smoothstep(1.1, 0.05, length(q - vec2(0.0, -0.18)));
-	float pulse = 1.0 + uLevel * 0.9 + uInLevel * uListen * 0.6;
+	float pulse = 1.0 + uLevel * 0.9 + uInLevel * uListen * 0.6 + uBeat * 0.14;
 	float coreI = (0.5 + 0.5 * uEnergy) * pulse * (1.0 - 0.55 * uSleep);
 
 	// On a light page plain glass reads as grey, so it borrows the soul's colour and more light.
@@ -188,11 +201,34 @@ void main() {
 	float star = (0.004 / (abs(gd.x * gd.y) + 0.004)) * smoothstep(0.35, 0.0, length(gd));
 	float glint = star * sin(3.14159 * clamp(uGlint, 0.0, 1.0));
 
+	// Tail: a flame of Wisp's own light. Rises when still, streams behind in flight.
+	float sp = length(uFlow);
+	vec2 back = sp > 1e-3 ? -uFlow / sp : vec2(0.0, 1.0);
+	vec2 tdir = normalize(mix(vec2(0.18, 1.0), back, smoothstep(0.04, 0.45, sp)) + vec2(0.0, 0.3) * (1.0 - sp));
+	vec2 tperp = vec2(-tdir.y, tdir.x);
+	float tlen = mix(0.95, 1.75, sp) * uTail;
+	float ts = (dot(p, tdir) - 0.55) / max(tlen, 0.05);
+	float tv = dot(p, tperp);
+	float tt = t * (1.0 - 0.7 * uCalm);
+	float sway = uWag * 0.3 * sin(ts * 4.2 - tt * 8.0) * ts + 0.1 * sin(tt * 1.6) * ts * ts * (1.0 - sp);
+	float flick = (fbm(vec2(ts * 3.0 - tt * 3.6, tv * 2.5 + tt * 0.7)) - 0.5) * 0.3 * ts;
+	float tw = 0.44 * pow(clamp(1.0 - ts, 0.0, 1.0), 0.8) * (0.88 + 0.12 * sin(tt * 9.0 + ts * 6.0)) + 0.015;
+	float tdv = abs(tv - sway - flick);
+	float flame = smoothstep(tw, tw * 0.1, tdv) * smoothstep(-0.08, 0.15, ts) * (1.0 - smoothstep(0.82, 1.0, ts));
+	float tcore = smoothstep(tw * 0.5, 0.0, tdv) * (1.0 - ts);
+	// Fade before the canvas edge, so a long streak never shows a hard cut.
+	flame *= smoothstep(2.48, 2.05, max(abs(p.x), abs(p.y)));
+	float tailA = clamp(flame * (0.78 + 0.3 * uEnergy + 0.45 * uLevel + 0.12 * uBeat) * (1.0 - 0.45 * uSleep), 0.0, 1.0);
+	vec3 tailCol = mix(mix(halo, uColB, clamp(ts, 0.0, 1.0)), vec3(1.0), tcore * mix(0.35, 0.6, uDark));
+	tailCol *= mix(0.95, 1.2, uDark);
+
 	float glowA = clamp(glow * mix(0.62, 0.9, uDark), 0.0, 1.0);
 	vec3 glowCol = mix(halo * 0.92, halo * 1.15, uDark);
 	float bodyA = mix(0.8, 0.97, fres);
-	vec3 rgb = col * bodyA * inside + glowCol * glowA * (1.0 - inside) + vec3(glint);
-	float alpha = bodyA * inside + glowA * (1.0 - inside) + glint;
+	float outside = 1.0 - inside;
+	float tailOver = tailA * (1.0 - glowA * 0.5);
+	vec3 rgb = col * bodyA * inside + (glowCol * glowA + tailCol * tailOver) * outside + vec3(glint);
+	float alpha = bodyA * inside + clamp(glowA + tailOver, 0.0, 1.0) * outside + glint;
 	outColor = vec4(rgb, clamp(alpha, 0.0, 1.0));
 }`;
 
@@ -269,6 +305,10 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
 		"uColB",
 		"uSquash",
 		"uGaze",
+		"uFlow",
+		"uTail",
+		"uWag",
+		"uBeat",
 	] as const;
 	const loc = Object.fromEntries(
 		names.map((n) => [n, gl.getUniformLocation(program, n)]),
@@ -320,6 +360,10 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
 			gl.uniform3fv(loc.uColB, u.colorB);
 			gl.uniform2fv(loc.uSquash, u.squash);
 			gl.uniform2fv(loc.uGaze, u.gaze);
+			gl.uniform2fv(loc.uFlow, u.flow);
+			gl.uniform1f(loc.uTail, u.tail);
+			gl.uniform1f(loc.uWag, u.wag);
+			gl.uniform1f(loc.uBeat, u.beat);
 			gl.clear(gl.COLOR_BUFFER_BIT);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 		},

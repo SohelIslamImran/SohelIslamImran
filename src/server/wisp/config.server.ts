@@ -132,8 +132,15 @@ export const WISP_BUDGET: {
 	turnReserve: 120,
 };
 
-/** How long a pass from a Turnstile check lasts before the browser needs a new one. */
+/** How long a pass from the bot check lasts before the browser needs a new one. */
 export const WISP_PASS_TTL_SECONDS = 30 * 60;
+/** How long a proof-of-work challenge may be solved and traded for a pass. */
+export const WISP_CHALLENGE_TTL_SECONDS = 2 * 60;
+/**
+ * Leading zero bits a pass's proof of work needs (~2^18 = 262k hashes on
+ * average): under a second on a phone, real work for a bot farm.
+ */
+export const WISP_PROOF_BITS = 18;
 
 /** Words Whisper should expect, so names come out right. */
 export const WISP_VOCABULARY =

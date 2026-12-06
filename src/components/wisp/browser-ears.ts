@@ -17,6 +17,7 @@ interface Recognition {
 	onerror: ((event: { error: string }) => void) | null;
 	onend: (() => void) | null;
 	onspeechstart: (() => void) | null;
+	onaudiostart: (() => void) | null;
 	start(): void;
 	stop(): void;
 	abort(): void;
@@ -26,6 +27,13 @@ interface RecognitionEvent {
 	resultIndex: number;
 	results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
 }
+
+/**
+ * A working recognizer opens the microphone within moments. Some builds expose
+ * the API but never start (headless and de-Googled Chromium): no error, no
+ * end, nothing. After this long without audio, the service counts as missing.
+ */
+const AUDIO_START_MS = 4000;
 
 type RecognitionConstructor = new () => Recognition;
 
@@ -43,15 +51,20 @@ export interface BrowserEarsHooks {
 	onHeard(text: string): void;
 	/** Ended without words (silence, or stopped). The session decides whether to listen again. */
 	onQuiet(): void;
-	/** The browser won't listen (permission refused, no service). */
-	onRefused(): void;
+	/**
+	 * The browser won't listen: "denied" when the visitor refused the
+	 * microphone, "unavailable" when the speech service isn't there (Brave and
+	 * other Chromium builds expose the API without the service, or offline).
+	 */
+	onRefused(reason: "denied" | "unavailable"): void;
 }
 
 export class BrowserEars {
 	#hooks: BrowserEarsHooks;
 	#recognition: Recognition | undefined;
 	#heard = false;
-	#refused = false;
+	#refused: "denied" | "unavailable" | undefined;
+	#watchdog: ReturnType<typeof setTimeout> | undefined;
 
 	constructor(hooks: BrowserEarsHooks) {
 		this.#hooks = hooks;
@@ -66,8 +79,18 @@ export class BrowserEars {
 		recognition.interimResults = true;
 		recognition.maxAlternatives = 1;
 		this.#heard = false;
-		this.#refused = false;
+		this.#refused = undefined;
 		recognition.onspeechstart = () => this.#hooks.onSpeech();
+		recognition.onaudiostart = () => clearTimeout(this.#watchdog);
+		clearTimeout(this.#watchdog);
+		this.#watchdog = setTimeout(() => {
+			if (this.#recognition !== recognition) return;
+			// Never started, and may never end: give up on it here rather than wait for onend.
+			this.#recognition = undefined;
+			recognition.onend = null;
+			recognition.abort();
+			this.#hooks.onRefused("unavailable");
+		}, AUDIO_START_MS);
 		recognition.onresult = (event) => {
 			let interim = "";
 			let final = "";
@@ -86,19 +109,20 @@ export class BrowserEars {
 			}
 		};
 		recognition.onerror = ({ error }) => {
-			if (
-				error === "not-allowed" ||
+			if (error === "not-allowed") this.#refused = "denied";
+			else if (
 				error === "service-not-allowed" ||
 				error === "network" ||
 				error === "language-not-supported"
 			) {
-				this.#refused = true;
+				this.#refused = "unavailable";
 			}
 		};
 		recognition.onend = () => {
+			clearTimeout(this.#watchdog);
 			if (this.#recognition !== recognition) return;
 			this.#recognition = undefined;
-			if (this.#refused) this.#hooks.onRefused();
+			if (this.#refused) this.#hooks.onRefused(this.#refused);
 			else if (!this.#heard) this.#hooks.onQuiet();
 		};
 		this.#recognition = recognition;
@@ -106,12 +130,14 @@ export class BrowserEars {
 			recognition.start();
 			return true;
 		} catch {
+			clearTimeout(this.#watchdog);
 			this.#recognition = undefined;
 			return false;
 		}
 	}
 
 	stop() {
+		clearTimeout(this.#watchdog);
 		const recognition = this.#recognition;
 		this.#recognition = undefined;
 		recognition?.abort();

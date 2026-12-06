@@ -72,6 +72,85 @@
 	outline-offset: 3px;
 }
 
+/* The microphone is live: a ring that glows around Wisp and swells with the
+   visitor's voice (--wisp-in, 0–1, written by the life engine). It shows
+   only while the microphone is actually on, so it is the honest indicator. */
+.wisp__ring {
+	--wisp-in: 0;
+	position: absolute;
+	inset: 22%;
+	border-radius: 50%;
+	border: 2px solid color-mix(in oklab, var(--theme-accent) 80%, white);
+	box-shadow:
+		0 0 calc(10px + var(--wisp-in) * 22px) color-mix(in oklab, var(--theme-accent) 70%, transparent),
+		inset 0 0 calc(6px + var(--wisp-in) * 10px)
+			color-mix(in oklab, var(--theme-accent) 45%, transparent);
+	opacity: 0;
+	scale: 0.9;
+	transition:
+		opacity 260ms var(--theme-ease),
+		scale 260ms var(--theme-ease);
+	pointer-events: none;
+}
+.wisp[data-mic="on"] .wisp__ring {
+	opacity: calc(0.55 + var(--wisp-in) * 0.45);
+	scale: calc(1 + var(--wisp-in) * 0.12);
+	transition:
+		opacity 260ms var(--theme-ease),
+		scale 90ms linear;
+}
+/* A little live dot, like a recording light, so "on" never depends on colour alone. */
+.wisp__ring::after {
+	content: "";
+	position: absolute;
+	top: 4%;
+	right: 4%;
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background: #ff5a6a;
+	box-shadow: 0 0 0 2px var(--theme-surface-solid);
+	animation: wisp-live 1.6s ease-in-out infinite;
+}
+@keyframes wisp-live {
+	50% {
+		opacity: 0.45;
+	}
+}
+
+/* "Finding my voice": an arc that fills while the on-device voice downloads. */
+.wisp__halo {
+	--wisp-voice: 0;
+	position: absolute;
+	inset: 18%;
+	border-radius: 50%;
+	background: conic-gradient(
+		from -90deg,
+		color-mix(in oklab, var(--theme-accent) 75%, white) calc(var(--wisp-voice) * 360deg),
+		color-mix(in oklab, var(--theme-accent) 14%, transparent) 0
+	);
+	-webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+	mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+	opacity: 0;
+	transition: opacity 600ms var(--theme-ease);
+	pointer-events: none;
+}
+.wisp[data-voice-load] .wisp__halo {
+	opacity: 0.85;
+}
+.wisp[data-mic="on"] .wisp__halo {
+	opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wisp__ring::after {
+		animation: none;
+	}
+	.wisp[data-mic="on"] .wisp__ring {
+		scale: 1;
+	}
+}
+
 /* Fallback creature for browsers without WebGL2. */
 .wisp__fallback {
 	display: none;
@@ -258,6 +337,133 @@
 		opacity: 0;
 		scale: 0.92;
 	}
+}
+
+/* Captions switch: a small corner button, always within reach while talking.
+   (The bubble is position: fixed, which anchors it.) */
+.wisp-bubble__cc {
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--theme-muted);
+	cursor: pointer;
+	transition:
+		color var(--motion-control) var(--theme-ease),
+		background-color var(--motion-control) var(--theme-ease);
+}
+.wisp-bubble__cc[aria-pressed="true"] {
+	color: var(--theme-accent-text);
+}
+@media (hover: hover) and (pointer: fine) {
+	.wisp-bubble__cc:hover {
+		background: color-mix(in srgb, var(--theme-ink) 8%, transparent);
+	}
+}
+.wisp-bubble__cc svg {
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.4;
+	stroke-linecap: round;
+}
+.wisp-bubble__cc:focus-visible,
+.wisp-bubble__yes:focus-visible,
+.wisp-bubble__no:focus-visible {
+	outline: 2px solid var(--theme-focus);
+	outline-offset: 2px;
+}
+.wisp-bubble__words {
+	display: grid;
+	gap: 6px;
+	padding-right: 22px;
+}
+
+/* Captions hidden: the words stay for screen readers, the bubble becomes a pill. */
+.wisp-bubble[data-quiet] {
+	width: auto;
+	min-width: 0;
+	padding: 6px 40px 6px 14px;
+	border-radius: 999px;
+}
+.wisp-bubble[data-quiet] .wisp-bubble__words {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.wisp-bubble[data-quiet] .wisp-bubble__cc {
+	top: 50%;
+	translate: 0 -50%;
+}
+.wisp-bubble__status {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	min-height: 22px;
+	font-size: 13px;
+	color: var(--theme-muted);
+	white-space: nowrap;
+}
+.wisp-bubble__pulse {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--theme-accent);
+	animation: wisp-think 1.2s ease-in-out infinite;
+}
+.wisp-bubble__status[data-phase="listening"] .wisp-bubble__pulse,
+.wisp-bubble__status[data-phase="hearing"] .wisp-bubble__pulse {
+	background: #ff5a6a;
+}
+
+/* Asking for the microphone, in words, before the browser does. */
+.wisp-bubble__consent {
+	display: grid;
+	gap: 10px;
+}
+.wisp-bubble__choices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.wisp-bubble__yes,
+.wisp-bubble__no {
+	min-height: 36px;
+	padding: 0 14px;
+	border-radius: 999px;
+	font: inherit;
+	font-size: 13.5px;
+	font-weight: 600;
+	cursor: pointer;
+	transition:
+		background-color var(--motion-control) var(--theme-ease),
+		scale var(--motion-control) var(--theme-ease);
+}
+.wisp-bubble__yes {
+	border: 0;
+	background: var(--theme-accent);
+	color: var(--theme-accent-foreground);
+}
+.wisp-bubble__no {
+	border: 1px solid var(--theme-line);
+	background: transparent;
+	color: var(--theme-ink);
+}
+.wisp-bubble__yes:active,
+.wisp-bubble__no:active {
+	scale: 0.96;
 }
 
 .wisp-bubble__you {
@@ -472,19 +678,6 @@
 	initial-value: 0deg;
 }
 
-/* Turnstile's slot: empty and invisible unless the check ever needs a click. */
-.wisp-turnstile {
-	position: fixed;
-	right: 16px;
-	bottom: 112px;
-	z-index: 61;
-	max-width: calc(100vw - 32px);
-}
-
-.wisp-turnstile:empty {
-	pointer-events: none;
-}
-
 .wisp-spotlight {
 	--wisp-spot-radius: 18px;
 	position: fixed;
@@ -632,5 +825,116 @@
 	.wisp-spotlight,
 	.wisp-sparkles {
 		display: none !important;
+	}
+}
+
+/* ── Habitat: the light Wisp casts on the page (habitat.ts) ─────────────────
+   Under the dock and the caption bubble, over the page. On a light page the
+   layer multiplies a pale tint into the paper (text stays crisp); after dark
+   it adds light, so the text near Wisp really brightens. */
+.wisp-habitat {
+	--wisp-light: 160 180 255;
+	position: fixed;
+	inset: 0;
+	z-index: calc(var(--z-dock) - 1);
+	pointer-events: none;
+	overflow: hidden;
+	contain: strict;
+	/* On the container: a fixed, layered element is its own blend group, so a
+	   blend mode on its children would only mix with the empty layer. */
+	mix-blend-mode: multiply;
+}
+.wisp-habitat[data-dark] {
+	mix-blend-mode: screen;
+	mix-blend-mode: plus-lighter;
+}
+.wisp-habitat__light {
+	position: absolute;
+	left: 0;
+	top: 0;
+	border-radius: 50%;
+	opacity: 0;
+	will-change: transform, opacity;
+	background: radial-gradient(
+		closest-side,
+		rgb(var(--wisp-light) / 0.85),
+		rgb(var(--wisp-light) / 0.42) 38%,
+		rgb(var(--wisp-light) / 0.12) 70%,
+		transparent
+	);
+}
+.wisp-habitat[data-dark] .wisp-habitat__light {
+	background: radial-gradient(
+		closest-side,
+		rgb(var(--wisp-light) / 0.8),
+		rgb(var(--wisp-light) / 0.34) 38%,
+		rgb(var(--wisp-light) / 0.08) 70%,
+		transparent
+	);
+}
+.wisp-habitat__ring {
+	position: absolute;
+	border-radius: 50%;
+	border: 1.5px solid rgb(var(--wisp-light) / 0.9);
+	box-shadow:
+		0 0 14px rgb(var(--wisp-light) / 0.55),
+		inset 0 0 10px rgb(var(--wisp-light) / 0.35);
+	opacity: 0;
+}
+.wisp-habitat:not([data-dark]) .wisp-habitat__ring {
+	border-color: color-mix(in oklab, var(--theme-accent) 55%, transparent);
+	box-shadow: 0 0 12px color-mix(in oklab, var(--theme-accent) 25%, transparent);
+}
+.wisp-habitat__mote {
+	position: absolute;
+	left: -6px;
+	top: -6px;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	opacity: 0;
+	will-change: transform, opacity;
+	background: radial-gradient(
+		closest-side,
+		rgb(255 255 255 / 0.95),
+		rgb(var(--wisp-mote, 180 200 255) / 0.8) 35%,
+		transparent
+	);
+}
+.wisp-habitat:not([data-dark]) .wisp-habitat__mote {
+	background: radial-gradient(
+		closest-side,
+		color-mix(in oklab, var(--theme-accent) 70%, white),
+		color-mix(in oklab, var(--theme-accent) 35%, transparent) 45%,
+		transparent
+	);
+}
+.wisp-habitat__fly {
+	position: absolute;
+	left: -13px;
+	top: -13px;
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	opacity: 0;
+	will-change: transform, opacity;
+	background: radial-gradient(
+		closest-side,
+		rgb(255 250 214),
+		rgb(255 226 120 / 0.75) 22%,
+		rgb(214 240 110 / 0.22) 55%,
+		transparent
+	);
+}
+@media (prefers-reduced-motion: reduce) {
+	.wisp-habitat__ring,
+	.wisp-habitat__mote,
+	.wisp-habitat__fly {
+		display: none;
+	}
+}
+@media print {
+	.wisp-habitat {
+		display: none;
 	}
 }

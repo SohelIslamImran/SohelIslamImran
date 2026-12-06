@@ -36,6 +36,17 @@ const wispContext = z.strictObject({
 		)
 		.max(40)
 		.optional(),
+	visitor: z
+		.strictObject({
+			name: z
+				.string()
+				.max(24)
+				.regex(/^[\p{L}][\p{L}' -]*$/u)
+				.optional(),
+			visits: z.number().int().min(1).max(100_000).optional(),
+			hour: z.number().int().min(0).max(23).optional(),
+		})
+		.optional(),
 });
 
 export const wispTurnRequest = z
@@ -51,13 +62,18 @@ export const wispTurnRequest = z
 		context: wispContext,
 		voice: z.boolean(),
 		local: z.boolean().optional(),
+		heard: z.boolean().optional(),
 	})
 	.refine((body) => (body.text === undefined) !== (body.audio === undefined), {
 		message: "Send text or audio",
+	})
+	.refine((body) => !body.heard || body.text !== undefined, {
+		message: "Only text can be heard",
 	});
 
 export const wispPassRequest = z.strictObject({
-	token: z.string().min(1).max(2048).optional(),
+	challenge: z.string().min(1).max(256).optional(),
+	nonce: z.string().min(1).max(16).optional(),
 });
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;

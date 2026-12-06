@@ -11,10 +11,21 @@
 
 /** Space the decompressed voice needs in Cache Storage, with headroom. */
 export const LOCAL_VOICE_STORAGE_BYTES = 200_000_000;
-/** Below this speed (audio seconds per second of work) speech would stutter. */
-export const LOCAL_VOICE_MIN_SPEED = 1.15;
+/**
+ * Below this speed (audio seconds per second of work) a sentence would wait
+ * too long before it starts. Above it the speech player buffers just enough
+ * that nothing stutters (`speech-plan.ts`), so a device a little slower than
+ * real time still speaks smoothly, only after a slightly longer breath.
+ */
+export const LOCAL_VOICE_MIN_SPEED = 0.85;
 /** How long a device that was too slow waits before trying again. */
-export const LOCAL_VOICE_SLOW_RETRY_MS = 30 * 24 * 60 * 60 * 1000;
+export const LOCAL_VOICE_SLOW_RETRY_MS = 7 * 24 * 60 * 60 * 1000;
+/**
+ * Slow verdicts in a row before the downloaded voice is deleted. One slow
+ * test can be a busy moment (a first visit compiling the page, a hot phone);
+ * the files stay cached and the next visit tests again.
+ */
+export const LOCAL_VOICE_SLOW_STRIKES = 2;
 
 export interface DeviceTraits {
 	/** Secure context with Cache Storage, Workers, WebAssembly, and DecompressionStream. */

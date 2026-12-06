@@ -1,5 +1,7 @@
+import { blend } from "../../lib/wisp/speech-plan";
 import {
 	LOCAL_VOICE_MIN_SPEED,
+	LOCAL_VOICE_SLOW_STRIKES,
 	localVoiceVerdict,
 	readLocalVoiceManifest,
 	type LocalVoiceAsset,
@@ -21,12 +23,16 @@ import { ASSET_ROOT as ROOT, deviceTraits, dropOldCaches, fillCache } from "./as
  *    under the URLs Pocket's worker asks for, so the worker never touches the
  *    network. ~80 MB on the wire; a later visit loads from disk in under a
  *    second.
- * 2. **Load and test.** Pocket starts in its worker, then speaks a warm-up line
- *    silently. A device slower than real time is remembered as too slow for a
- *    month, its cached files are deleted, and Wisp keeps its other voices.
- * 3. **Speak.** Sentences stream out as 24 kHz float chunks into Wisp's audio
- *    graph (`WispAudio.pushSamples`), so the character, playback rate, mouth,
- *    and barge-in all work as with the studio voice.
+ * 2. **Load and test.** Pocket starts in its worker (on several threads when
+ *    the page is cross-origin isolated, which the site's headers arrange),
+ *    then speaks a warm-up line silently and measures its speed. A device too
+ *    slow to speak smoothly waits a week before trying again, and its files
+ *    are deleted only after it proves slow twice (one test can be a busy
+ *    moment).
+ * 3. **Speak.** Sentences stream out as 24 kHz float chunks into the sentence's
+ *    `SpeechTrack`. The track knows this voice's measured speed (`speed`), so
+ *    the player starts each sentence once it can play to the end without a
+ *    stutter.
  *
  * Nothing here is logged or sent anywhere: text goes to the worker only.
  */
@@ -36,6 +42,8 @@ export type LocalVoiceState =
 
 const CACHE_PREFIX = "wisp-voice-";
 const SLOW_KEY = "wisp.localVoice.slowSince";
+/** Slow verdicts in a row (the files are deleted at `LOCAL_VOICE_SLOW_STRIKES`). */
+const STRIKES_KEY = "wisp.localVoice.strikes";
 /** The voice version this device already passed the speed test with. */
 const FAST_KEY = "wisp.localVoice.fastFor";
 /** Wakes up a runtime that already passed the speed test. */
@@ -72,20 +80,46 @@ function passedSpeedTest(version: string): boolean {
 	}
 }
 
-function rememberFast(version: string) {
+/** The speed this device measured last time, so the first sentence is planned well. */
+const SPEED_KEY = "wisp.localVoice.speed";
+
+function readSpeed(): number | undefined {
+	try {
+		const value = Number(localStorage.getItem(SPEED_KEY));
+		return Number.isFinite(value) && value > 0 ? value : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+function rememberFast(version: string, speed: number) {
 	try {
 		localStorage.setItem(FAST_KEY, version);
+		localStorage.setItem(SPEED_KEY, speed.toFixed(2));
 	} catch {
 		// Private mode: the speed test runs again next visit.
 	}
 }
 
-function rememberSlow() {
+/** Records a slow verdict; returns how many there have been in a row. */
+function rememberSlow(): number {
 	try {
+		const strikes = (Number(localStorage.getItem(STRIKES_KEY)) || 0) + 1;
 		localStorage.removeItem(FAST_KEY);
 		localStorage.setItem(SLOW_KEY, String(Date.now()));
+		localStorage.setItem(STRIKES_KEY, String(strikes));
+		return strikes;
 	} catch {
 		// Private mode: the speed test simply runs again next visit.
+		return 1;
+	}
+}
+
+function forgetStrikes() {
+	try {
+		localStorage.removeItem(STRIKES_KEY);
+	} catch {
+		// Nothing to forget.
 	}
 }
 
@@ -99,10 +133,17 @@ export class LocalVoice {
 	/** Bumped by `stop()`: chunks from an older generation are dropped. */
 	#generation = 0;
 	#queue: Promise<unknown> = Promise.resolve();
-	/** Real sentences spoken since loading, and how many in a row fell behind. */
+	/** Real sentences spoken since loading, and how many in a row fell far behind. */
 	#spoken = 0;
 	#behindInARow = 0;
+	#cacheName = "";
+	/** Audio seconds made per second of work, as measured (the speech player plans with it). */
+	speed = 1;
+	/** Characters per audio second, as measured (for estimating a sentence's length). */
+	charsPerSecond: number | undefined;
 	onStateChange?: (state: LocalVoiceState) => void;
+	/** Download progress, 0–1, while the voice's files arrive. */
+	onProgress?: (fraction: number) => void;
 
 	constructor(speaker: WispPocketVoice) {
 		this.#speaker = speaker;
@@ -157,7 +198,15 @@ export class LocalVoice {
 			),
 			[`${base}/voice-${this.#speaker}.bin`, voice],
 		];
-		await fillCache(cache, manifest.version, wanted, signal, () => this.#setState("downloading"));
+		this.#cacheName = cacheName;
+		await fillCache(
+			cache,
+			manifest.version,
+			wanted,
+			signal,
+			() => this.#setState("downloading"),
+			(fraction) => this.onProgress?.(fraction),
+		);
 
 		this.#setState("loading");
 		const { PocketTTS } = await import("pocket-tts-js");
@@ -169,7 +218,8 @@ export class LocalVoice {
 			voicesUrl: `${base}/voice-${this.#speaker}.bin`,
 			ortBaseUrl: `${location.origin}${ROOT}/${manifest.ort}/`,
 			cacheName,
-			maxThreads: 4,
+			// Threads only exist on a cross-origin isolated page; leave a core for the page.
+			maxThreads: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1)),
 		}) as unknown as PocketVoiceEngine;
 		this.#engine = engine;
 		await engine.load();
@@ -181,26 +231,38 @@ export class LocalVoice {
 		// full sentence warms it up and a second one measures the real speed.
 		if (passedSpeedTest(manifest.version)) {
 			await engine.generate(WARM_UP, { voice: this.#voiceRef });
+			this.speed = readSpeed() ?? this.speed;
 		} else {
 			await engine.generate(SPEED_TEST, { voice: this.#voiceRef });
-			const { rtfx } = await engine.generate(SPEED_TEST, { voice: this.#voiceRef });
+			let samples = 0;
+			const { rtfx } = await engine.generate(SPEED_TEST, {
+				voice: this.#voiceRef,
+				onChunk: (audio) => (samples += audio.length),
+			});
 			if (signal.aborted) throw new Error("disposed");
 			if (!(rtfx >= LOCAL_VOICE_MIN_SPEED)) {
-				await this.#giveUpAsSlow(cacheName);
+				await this.#giveUpAsSlow();
 				return;
 			}
-			rememberFast(manifest.version);
+			this.speed = rtfx;
+			const seconds = samples / engine.sampleRate;
+			if (seconds > 0) this.charsPerSecond = SPEED_TEST.length / seconds;
+			rememberFast(manifest.version, rtfx);
+			forgetStrikes();
 		}
 		if (signal.aborted) throw new Error("disposed");
 		this.#setState("ready");
 	}
 
-	async #giveUpAsSlow(cacheName: string) {
-		rememberSlow();
+	async #giveUpAsSlow() {
+		const strikes = rememberSlow();
 		this.#engine?.destroy();
 		this.#engine = undefined;
 		this.#setState("slow");
-		await caches.delete(cacheName).catch(() => false);
+		// Keep the files for one more try unless this device has been slow before.
+		if (strikes >= LOCAL_VOICE_SLOW_STRIKES && this.#cacheName) {
+			await caches.delete(this.#cacheName).catch(() => false);
+		}
 	}
 
 	/**
@@ -221,15 +283,24 @@ export class LocalVoice {
 			}
 			onStart?.();
 			let produced = false;
+			let samples = 0;
 			try {
 				const { rtfx } = await engine.generate(text, {
 					voice: this.#voiceRef,
 					onChunk: (audio) => {
 						if (generation !== this.#generation) return;
 						produced = true;
+						samples += audio.length;
 						onChunk(audio, engine.sampleRate);
 					},
 				});
+				if (text.length >= 24 && samples > 0) {
+					this.speed = blend(this.speed, rtfx);
+					this.charsPerSecond = blend(
+						this.charsPerSecond,
+						text.length / (samples / engine.sampleRate),
+					);
+				}
 				return { ok: produced, behind: this.#judge(text, rtfx) };
 			} catch {
 				return { ok: produced, behind: false };
@@ -241,15 +312,16 @@ export class LocalVoice {
 	}
 
 	/**
-	 * Whether the voice is falling behind real time (speech would stutter).
-	 * Only full sentences on a warm runtime count (the first after loading is
-	 * always slower, and short ones are dominated by fixed costs), and it takes
-	 * two in a row, so one busy moment doesn't switch a good device off.
+	 * Whether the voice has fallen so far behind real time that sentences
+	 * would wait too long to start. (A little behind is fine: the player
+	 * buffers.) Only full sentences on a warm runtime count, and it takes three
+	 * in a row, so one busy moment doesn't switch a good device off.
 	 */
 	#judge(text: string, speed: number): boolean {
 		const counts = this.#spoken++ > 0 && text.length >= 40 && speed > 0;
-		if (counts) this.#behindInARow = speed < 0.9 ? this.#behindInARow + 1 : 0;
-		return this.#behindInARow >= 2;
+		if (counts)
+			this.#behindInARow = speed < LOCAL_VOICE_MIN_SPEED * 0.7 ? this.#behindInARow + 1 : 0;
+		return this.#behindInARow >= 3;
 	}
 
 	/** Stops the sentence being made and drops the queue (barge-in, a new turn, close). */
@@ -261,12 +333,12 @@ export class LocalVoice {
 
 	/** A reply came out slower than real time: stop using this device's voice. */
 	markSlow() {
-		rememberSlow();
+		const strikes = rememberSlow();
 		this.stop();
 		this.#engine?.destroy();
 		this.#engine = undefined;
 		this.#setState("slow");
-		void dropOldCaches(CACHE_PREFIX, "");
+		if (strikes >= LOCAL_VOICE_SLOW_STRIKES) void dropOldCaches(CACHE_PREFIX, "");
 	}
 
 	dispose() {

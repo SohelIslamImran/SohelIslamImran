@@ -7,10 +7,10 @@ ENVIRONMENT="development"
 # Optional: read-only Cloudflare API token for the CMS Infrastructure page
 # (Account Analytics Read, Workers Scripts Read).
 # CF_API_TOKEN="your-read-only-token"
-# Wisp bot check. These are Turnstile's documented test keys (always pass,
-# invisible). Leave both out to skip the check locally.
-TURNSTILE_SITE_KEY="1x00000000000000000000BB"
-TURNSTILE_SECRET_KEY="1x0000000000000000000000000000000AA"
+# Wisp bot check (a self-hosted proof of work). Locally it is skipped unless
+# a signing key is set; set any value to exercise the check itself. Production
+# needs nothing: the Worker keeps its own key in D1.
+# WISP_PASS_SECRET="any-local-test-value"
 # Wisp in `vite dev` uses no real AI (answers come from its notes), so local
 # testing never spends the visitors' daily Workers AI allowance. Set to 1 to
 # use the real models (and the backup brains below) locally.

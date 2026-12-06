@@ -9,7 +9,8 @@
  * every turn inside a fresh Workers CPU budget and costs nothing while idle.
  *
  * Requests carry a short-lived pass (`X-Wisp-Pass`) that `/api/wisp/pass`
- * issues after a Turnstile check, so bots cannot spend Wisp's daily allowance.
+ * issues after a small proof of work (`proof.ts`), so bots cannot cheaply
+ * spend Wisp's daily allowance.
  */
 
 export const WISP_MOODS = [
@@ -203,6 +204,20 @@ export interface WispContext {
 	title?: string | undefined;
 	/** `data-wisp-target` names present on the page, so Wisp knows what it can show. */
 	targets?: string[] | undefined;
+	/**
+	 * What Wisp remembers about this visitor, kept only in their own browser
+	 * (`soul.ts`) and sent with each turn so it can greet them like a friend.
+	 */
+	visitor?: WispVisitor | undefined;
+}
+
+export interface WispVisitor {
+	/** A first name the visitor told Wisp ("call me Sam"). */
+	name?: string | undefined;
+	/** How many separate visits, counting this one. */
+	visits?: number | undefined;
+	/** The visitor's local hour, 0–23 (so "up late?" is about their night, not the server's). */
+	hour?: number | undefined;
 }
 
 /** Base64 of the longest accepted utterance as a 16 kHz PCM16 WAV. */
@@ -223,6 +238,12 @@ export interface WispTurnRequest {
 	 * only (`device`), no studio audio, and reserve no studio allowance.
 	 */
 	local?: boolean | undefined;
+	/**
+	 * `text` was heard (the device's or the browser's speech recognition), not
+	 * typed: the server puts misheard names right (`names.ts`) and sends the
+	 * corrected words back as a `transcript` event.
+	 */
+	heard?: boolean | undefined;
 }
 
 /** Largest accepted turn request body in bytes. */
@@ -230,13 +251,19 @@ export const MAX_TURN_BYTES = MAX_AUDIO_BASE64 + 24_000;
 
 /** `GET /api/wisp/pass` */
 export interface WispPassConfig {
-	/** Turnstile site key, or null when the bot check is not configured (local development). */
-	siteKey: string | null;
+	/**
+	 * A signed challenge to solve (see `proof.ts`), or null when no pass is
+	 * needed (local development).
+	 */
+	challenge: string | null;
+	/** Leading zero bits the proof needs. */
+	bits: number;
 }
 
 /** `POST /api/wisp/pass` */
 export interface WispPassRequest {
-	token?: string | undefined;
+	challenge?: string | undefined;
+	nonce?: string | undefined;
 }
 
 export interface WispPassGrant {
