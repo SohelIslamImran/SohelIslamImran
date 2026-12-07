@@ -77,12 +77,18 @@ export function fixNames(text: string): string {
 	return NAME_FIXES.reduce((out, [pattern, name]) => out.replace(pattern, name), text);
 }
 
-/** Whether this device should fetch and run the ears (~49 MB once). Lighter rules than the voice. */
-export function localEarsAllowed(traits: DeviceTraits): boolean {
+/**
+ * Whether this device should fetch and run the ears (once). Lighter rules than
+ * the voice. `storage`: the room the chosen recogniser needs in Cache Storage.
+ */
+export function localEarsAllowed(
+	traits: DeviceTraits,
+	storage: number = LOCAL_EARS_STORAGE_BYTES,
+): boolean {
 	if (!traits.capable || traits.saveData) return false;
 	if (traits.effectiveType && traits.effectiveType !== "4g") return false;
 	if (traits.deviceMemory !== undefined && traits.deviceMemory < 4) return false;
-	return traits.freeStorage === undefined || traits.freeStorage >= LOCAL_EARS_STORAGE_BYTES;
+	return traits.freeStorage === undefined || traits.freeStorage >= storage;
 }
 
 /** The decoder's shape: its key/value cache has one entry per layer, `heads × headDim` wide. */

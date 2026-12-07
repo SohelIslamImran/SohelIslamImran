@@ -1,4 +1,4 @@
-/* Wisp: the companion, its caption bubble, and its silent thoughts.
+/* Wisp: the companion and the presence layer that moves with it.
    Position and squash are written by the life engine as transforms only,
    so the page never reflows because of Wisp. */
 
@@ -72,85 +72,6 @@
 	outline-offset: 3px;
 }
 
-/* The microphone is live: a ring that glows around Wisp and swells with the
-   visitor's voice (--wisp-in, 0–1, written by the life engine). It shows
-   only while the microphone is actually on, so it is the honest indicator. */
-.wisp__ring {
-	--wisp-in: 0;
-	position: absolute;
-	inset: 22%;
-	border-radius: 50%;
-	border: 2px solid color-mix(in oklab, var(--theme-accent) 80%, white);
-	box-shadow:
-		0 0 calc(10px + var(--wisp-in) * 22px) color-mix(in oklab, var(--theme-accent) 70%, transparent),
-		inset 0 0 calc(6px + var(--wisp-in) * 10px)
-			color-mix(in oklab, var(--theme-accent) 45%, transparent);
-	opacity: 0;
-	scale: 0.9;
-	transition:
-		opacity 260ms var(--theme-ease),
-		scale 260ms var(--theme-ease);
-	pointer-events: none;
-}
-.wisp[data-mic="on"] .wisp__ring {
-	opacity: calc(0.55 + var(--wisp-in) * 0.45);
-	scale: calc(1 + var(--wisp-in) * 0.12);
-	transition:
-		opacity 260ms var(--theme-ease),
-		scale 90ms linear;
-}
-/* A little live dot, like a recording light, so "on" never depends on colour alone. */
-.wisp__ring::after {
-	content: "";
-	position: absolute;
-	top: 4%;
-	right: 4%;
-	width: 9px;
-	height: 9px;
-	border-radius: 50%;
-	background: #ff5a6a;
-	box-shadow: 0 0 0 2px var(--theme-surface-solid);
-	animation: wisp-live 1.6s ease-in-out infinite;
-}
-@keyframes wisp-live {
-	50% {
-		opacity: 0.45;
-	}
-}
-
-/* "Finding my voice": an arc that fills while the on-device voice downloads. */
-.wisp__halo {
-	--wisp-voice: 0;
-	position: absolute;
-	inset: 18%;
-	border-radius: 50%;
-	background: conic-gradient(
-		from -90deg,
-		color-mix(in oklab, var(--theme-accent) 75%, white) calc(var(--wisp-voice) * 360deg),
-		color-mix(in oklab, var(--theme-accent) 14%, transparent) 0
-	);
-	-webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-	mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-	opacity: 0;
-	transition: opacity 600ms var(--theme-ease);
-	pointer-events: none;
-}
-.wisp[data-voice-load] .wisp__halo {
-	opacity: 0.85;
-}
-.wisp[data-mic="on"] .wisp__halo {
-	opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.wisp__ring::after {
-		animation: none;
-	}
-	.wisp[data-mic="on"] .wisp__ring {
-		scale: 1;
-	}
-}
-
 /* Fallback creature for browsers without WebGL2. */
 .wisp__fallback {
 	display: none;
@@ -175,6 +96,21 @@
 		0 0 calc(30px * var(--wisp-glow)) color-mix(in srgb, var(--wisp-a) 70%, transparent),
 		inset 0 -6px 14px color-mix(in srgb, var(--wisp-b) 60%, transparent),
 		inset 0 0 0 1px #ffffff80;
+}
+/* The fallback's mouth opens with Wisp's voice (--wisp-mouth, 0–1, from life.ts). */
+.wisp__mouth {
+	display: none;
+}
+.wisp[data-renderer="css"] .wisp__mouth {
+	position: absolute;
+	left: 50%;
+	top: 64%;
+	display: block;
+	width: calc(14% + var(--wisp-mouth, 0) * 8%);
+	height: calc(3% + var(--wisp-mouth, 0) * 14%);
+	margin-left: calc(-7% - var(--wisp-mouth, 0) * 4%);
+	border-radius: 999px;
+	background: #3d0c22;
 }
 .wisp__eye {
 	width: 13%;
@@ -223,451 +159,295 @@
 	}
 }
 
-/* ── Caption bubble ─────────────────────────────────────────────────────── */
+/* ── Presence: everything beside Wisp that isn't Wisp ───────────────────
+   One layer, moved with Wisp's body in the same frame (life.ts), so it never
+   leads, lags or detaches. No bubble, no tail, no panel, no button bar:
+   floating words. Wisp is controlled by gestures and voice; its controls exist
+   as buttons only for keyboards, out of sight until focus reaches them. Only
+   thoughts, links, the text box and focused controls take clicks; the words
+   let the page through. */
 
-.wisp-bubble,
-.wisp-thought {
-	/* Tail offset along the bubble edge, set every frame by life.ts. It moves
-	   the tail with translate, never top/left, so following Wisp costs no layout. */
-	--tail: 16px;
-	/* Frosted glass with a breath of the accent, like the dock and cards. */
-	--wisp-surface: color-mix(
-		in srgb,
-		color-mix(in oklab, var(--theme-accent) 4%, var(--theme-surface-solid)) 82%,
-		transparent
-	);
+.wisp-presence {
 	position: fixed;
 	left: 0;
 	top: 0;
 	z-index: calc(var(--z-dock) + 2);
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+	width: max-content;
+	max-width: min(290px, calc(100vw - 24px));
 	color: var(--theme-ink);
-	background: var(--wisp-surface);
-	-webkit-backdrop-filter: blur(22px) saturate(1.8);
-	backdrop-filter: blur(22px) saturate(1.8);
-	border: 1px solid color-mix(in srgb, var(--theme-accent) 22%, var(--theme-glass-border));
-	box-shadow:
-		0 1px 0 var(--theme-highlight) inset,
-		0 18px 48px -18px var(--theme-shadow-strong),
-		0 0 0 4px color-mix(in srgb, var(--theme-accent) 7%, transparent),
-		0 4px 14px var(--theme-shadow);
+	pointer-events: none;
 	will-change: transform;
 }
-/* The pop grows out of the tail, where Wisp is, not out of the bubble's middle. */
-.wisp-bubble[data-side="left"],
-.wisp-thought[data-side="left"] {
-	transform-origin: 100% var(--tail);
+.wisp-presence:empty,
+.wisp-presence:not(:has(> :not(.wisp-sr, .wisp-presence__controls:not(:focus-within)))) {
+	display: none;
 }
-.wisp-bubble[data-side="right"],
-.wisp-thought[data-side="right"] {
-	transform-origin: 0 var(--tail);
+/* Beside Wisp, every block leans towards it; the words inside always read
+   from a straight left edge (ragged right or centred lines are hard to read). */
+.wisp-presence[data-side="left"] {
+	align-items: flex-end;
 }
-.wisp-bubble[data-side="top"],
-.wisp-thought[data-side="top"] {
-	transform-origin: var(--tail) 100%;
+.wisp-presence[data-side="top"],
+.wisp-presence[data-side="bottom"] {
+	align-items: center;
 }
-.wisp-bubble[data-side="bottom"],
-.wisp-thought[data-side="bottom"] {
-	transform-origin: var(--tail) 0;
-}
-/* Closing: a quick fade toward the tail, quicker than the pop in. */
-.wisp-bubble[data-leaving],
-.wisp-thought[data-leaving] {
-	pointer-events: none;
-	animation: wisp-leave 160ms var(--theme-ease) both;
-}
-@keyframes wisp-leave {
-	to {
-		opacity: 0;
-		scale: 0.96;
-	}
-}
-.wisp-bubble::after,
-.wisp-thought::after {
-	content: "";
-	position: absolute;
-	width: 12px;
-	height: 12px;
-	background: inherit;
-	border: inherit;
-	border-width: 0 1px 1px 0;
-	-webkit-backdrop-filter: none;
-	backdrop-filter: none;
-}
-.wisp-bubble[data-side="left"]::after,
-.wisp-thought[data-side="left"]::after {
-	right: -7px;
-	top: 0;
-	translate: 0 calc(var(--tail) - 50%);
-	rotate: -45deg;
-}
-.wisp-bubble[data-side="right"]::after,
-.wisp-thought[data-side="right"]::after {
-	left: -7px;
-	top: 0;
-	translate: 0 calc(var(--tail) - 50%);
-	rotate: 135deg;
-}
-.wisp-bubble[data-side="top"]::after,
-.wisp-thought[data-side="top"]::after {
-	bottom: -7px;
-	left: 0;
-	translate: calc(var(--tail) - 50%) 0;
-	rotate: 45deg;
-}
-.wisp-bubble[data-side="bottom"]::after,
-.wisp-thought[data-side="bottom"]::after {
-	top: -7px;
-	left: 0;
-	translate: calc(var(--tail) - 50%) 0;
-	rotate: -135deg;
+/* Above Wisp the last word sits nearest it; below, the first. */
+.wisp-presence[data-side="bottom"] {
+	flex-direction: column-reverse;
 }
 
-.wisp-bubble {
-	display: grid;
-	gap: 6px;
-	width: min(310px, calc(100vw - 24px));
-	padding: 12px 15px;
-	border-radius: 22px;
-	font-size: 14.5px;
-	line-height: 1.45;
-	animation: wisp-pop 240ms var(--theme-ease) both;
-}
-@keyframes wisp-pop {
-	from {
-		opacity: 0;
-		scale: 0.92;
-	}
-}
-
-/* Captions switch: a small corner button, always within reach while talking.
-   (The bubble is position: fixed, which anchors it.) */
-.wisp-bubble__cc {
-	position: absolute;
-	top: 6px;
-	right: 6px;
-	display: grid;
-	place-items: center;
-	width: 28px;
-	height: 28px;
-	padding: 0;
-	border: 0;
-	border-radius: 50%;
-	background: transparent;
-	color: var(--theme-muted);
-	cursor: pointer;
-	transition:
-		color var(--motion-control) var(--theme-ease),
-		background-color var(--motion-control) var(--theme-ease);
-}
-.wisp-bubble__cc[aria-pressed="true"] {
-	color: var(--theme-accent-text);
-}
-@media (hover: hover) and (pointer: fine) {
-	.wisp-bubble__cc:hover {
-		background: color-mix(in srgb, var(--theme-ink) 8%, transparent);
-	}
-}
-.wisp-bubble__cc svg {
-	width: 16px;
-	height: 16px;
-	fill: none;
-	stroke: currentColor;
-	stroke-width: 1.4;
-	stroke-linecap: round;
-}
-.wisp-bubble__cc:focus-visible,
-.wisp-bubble__yes:focus-visible,
-.wisp-bubble__no:focus-visible {
-	outline: 2px solid var(--theme-focus);
-	outline-offset: 2px;
-}
-.wisp-bubble__words {
-	display: grid;
-	gap: 6px;
-	padding-right: 22px;
-}
-
-/* Captions hidden: the words stay for screen readers, the bubble becomes a pill. */
-.wisp-bubble[data-quiet] {
-	width: auto;
-	min-width: 0;
-	padding: 6px 40px 6px 14px;
-	border-radius: 999px;
-}
-.wisp-bubble[data-quiet] .wisp-bubble__words {
+.wisp-sr {
 	position: absolute;
 	width: 1px;
 	height: 1px;
+	margin: -1px;
 	overflow: hidden;
 	clip-path: inset(50%);
 	white-space: nowrap;
 }
-.wisp-bubble[data-quiet] .wisp-bubble__cc {
-	top: 50%;
-	translate: 0 -50%;
-}
-.wisp-bubble__status {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin: 0;
-	min-height: 22px;
-	font-size: 13px;
-	color: var(--theme-muted);
-	white-space: nowrap;
-}
-.wisp-bubble__pulse {
-	width: 8px;
-	height: 8px;
-	border-radius: 50%;
-	background: var(--theme-accent);
-	animation: wisp-think 1.2s ease-in-out infinite;
-}
-.wisp-bubble__status[data-phase="listening"] .wisp-bubble__pulse,
-.wisp-bubble__status[data-phase="hearing"] .wisp-bubble__pulse {
-	background: #ff5a6a;
-}
 
-/* Asking for the microphone, in words, before the browser does. */
-.wisp-bubble__consent {
-	display: grid;
-	gap: 10px;
-}
-.wisp-bubble__choices {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-}
-.wisp-bubble__yes,
-.wisp-bubble__no {
-	min-height: 36px;
-	padding: 0 14px;
-	border-radius: 999px;
-	font: inherit;
-	font-size: 13.5px;
-	font-weight: 600;
-	cursor: pointer;
-	transition:
-		background-color var(--motion-control) var(--theme-ease),
-		scale var(--motion-control) var(--theme-ease);
-}
-.wisp-bubble__yes {
-	border: 0;
-	background: var(--theme-accent);
-	color: var(--theme-accent-foreground);
-}
-.wisp-bubble__no {
-	border: 1px solid var(--theme-line);
-	background: transparent;
-	color: var(--theme-ink);
-}
-.wisp-bubble__yes:active,
-.wisp-bubble__no:active {
-	scale: 0.96;
-}
-
-.wisp-bubble__you {
+/* Words: frosted just enough to read over anything, with no edge or tail. */
+.wisp-presence__line,
+.wisp-presence__you,
+.wisp-presence__thought,
+.wisp-presence__note,
+.wisp-presence__whisper {
 	margin: 0;
-	color: var(--theme-muted);
-	font-size: 13px;
-	overflow-wrap: anywhere;
-}
-.wisp-bubble__you::before {
-	content: "“";
-}
-.wisp-bubble__you::after {
-	content: "”";
-}
-.wisp-bubble__you[data-live="true"] {
-	color: var(--theme-accent-text);
-}
-.wisp-bubble__line {
-	margin: 0;
-	max-height: 40dvh;
-	overflow-y: auto;
-	overscroll-behavior: contain;
-	overflow-wrap: anywhere;
+	padding: 7px 12px;
+	border-radius: 16px;
+	background: color-mix(in srgb, var(--theme-surface-solid) 72%, transparent);
+	-webkit-backdrop-filter: blur(14px) saturate(1.6);
+	backdrop-filter: blur(14px) saturate(1.6);
+	box-shadow: 0 6px 24px -14px var(--theme-shadow-strong);
+	text-align: start;
 	text-wrap: pretty;
-	animation: wisp-line 280ms var(--theme-ease) both;
+	hyphens: manual;
+	overflow-wrap: break-word;
 }
-@keyframes wisp-line {
+.wisp-presence__line {
+	font-size: 15px;
+	line-height: 1.42;
+	animation: wisp-words 260ms var(--theme-ease) both;
+}
+@keyframes wisp-words {
 	from {
 		opacity: 0;
 		translate: 0 4px;
 	}
 }
-.wisp-bubble__note {
-	margin: 2px 0 0;
-	font-size: 11.5px;
+.wisp-presence__you {
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--theme-muted);
+	font-style: italic;
+	animation: wisp-words 200ms var(--theme-ease) both;
+}
+.wisp-presence__you[data-live] {
+	color: var(--theme-ink);
+}
+.wisp-presence__note {
+	font-size: 12px;
 	line-height: 1.45;
 	color: var(--theme-muted);
 }
-
-.wisp-bubble__thinking {
-	display: inline-flex;
-	gap: 4px;
-	padding: 4px 0;
-}
-.wisp-bubble__thinking span {
-	width: 6px;
-	height: 6px;
-	border-radius: 50%;
-	background: var(--theme-accent);
-	animation: wisp-think 1.1s ease-in-out infinite;
-}
-.wisp-bubble__thinking span:nth-child(2) {
-	animation-delay: 0.15s;
-}
-.wisp-bubble__thinking span:nth-child(3) {
-	animation-delay: 0.3s;
-}
-@keyframes wisp-think {
-	0%,
-	100% {
-		opacity: 0.3;
-		translate: 0 0;
-	}
-	50% {
-		opacity: 1;
-		translate: 0 -3px;
-	}
+/* "Muted.", or a tip said once: small, and gone in a moment. */
+.wisp-presence__whisper {
+	padding: 4px 10px;
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--theme-muted);
+	animation: wisp-words 220ms var(--theme-ease) both;
 }
 
-/* Listening: a tiny equaliser so it's obvious Wisp is all ears. */
-.wisp-bubble__ears {
-	display: inline-flex;
-	align-items: center;
-	gap: 3px;
-	height: 16px;
-}
-.wisp-bubble__ears span {
-	width: 3px;
-	height: 100%;
-	border-radius: 2px;
-	background: var(--theme-accent);
-	transform-origin: 50% 50%;
-	animation: wisp-ears 1.2s ease-in-out infinite;
-}
-.wisp-bubble__ears span:nth-child(2) {
-	animation-delay: -0.9s;
-}
-.wisp-bubble__ears span:nth-child(3) {
-	animation-delay: -0.3s;
-}
-.wisp-bubble__ears span:nth-child(4) {
-	animation-delay: -0.6s;
-}
-.wisp-bubble__ears span:nth-child(5) {
-	animation-delay: -0.15s;
-}
-@keyframes wisp-ears {
-	0%,
-	100% {
-		scale: 1 0.25;
-	}
-	50% {
-		scale: 1 1;
-	}
-}
-
-.wisp-bubble__form {
-	display: flex;
-	align-items: center;
-	gap: 4px;
-	margin-top: 4px;
-	padding: 3px 3px 3px 12px;
-	border: 1px solid var(--theme-line);
-	border-radius: 999px;
-	background: color-mix(in srgb, var(--theme-surface-solid) 85%, transparent);
-}
-.wisp-bubble__form:focus-within {
-	border-color: var(--theme-accent);
-	box-shadow: 0 0 0 3px var(--theme-accent-glow);
-}
-.wisp-bubble__input {
-	flex: 1;
-	min-width: 0;
-	height: 30px;
+/* A thought Wisp offers unasked: soft, and tapping it starts that conversation. */
+.wisp-presence__thought {
+	display: block;
 	border: 0;
-	background: transparent;
-	color: var(--theme-ink);
 	font: inherit;
-	font-size: 16px; /* 16px keeps iOS from zooming on focus */
-	outline: none;
+	font-size: 14px;
+	line-height: 1.42;
+	color: inherit;
+	text-align: start;
+	cursor: pointer;
+	pointer-events: auto;
+	animation: wisp-words 320ms var(--theme-ease) both;
+	transition: background-color var(--motion-control) var(--theme-ease);
 }
-.wisp-bubble__send {
+@media (hover: hover) and (pointer: fine) {
+	.wisp-presence__thought:hover {
+		background: color-mix(
+			in srgb,
+			color-mix(in oklab, var(--theme-accent) 10%, var(--theme-surface-solid)) 82%,
+			transparent
+		);
+	}
+}
+
+.wisp-presence__consent {
+	pointer-events: auto;
+	animation: wisp-words 260ms var(--theme-ease) both;
+}
+.wisp-presence__link {
+	padding: 0;
+	border: 0;
+	font: inherit;
+	font-weight: 600;
+	color: var(--theme-ink);
+	text-decoration: underline;
+	text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+	text-underline-offset: 3px;
+	background: none;
+	cursor: pointer;
+}
+
+/* Controls: for keyboards only. Out of sight (but in the tab order) until
+   focus reaches one, then a small glass row. */
+.wisp-presence__controls {
+	display: flex;
+	gap: 4px;
+	padding: 3px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--theme-surface-solid) 82%, transparent);
+	-webkit-backdrop-filter: blur(14px) saturate(1.5);
+	backdrop-filter: blur(14px) saturate(1.5);
+	pointer-events: auto;
+}
+.wisp-presence__controls:not(:focus-within) {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.wisp-presence__control {
 	display: grid;
 	place-items: center;
-	flex: none;
-	width: 30px;
-	height: 30px;
+	width: 32px;
+	height: 32px;
 	padding: 0;
 	border: 0;
 	border-radius: 50%;
-	background: var(--theme-accent);
-	color: var(--theme-accent-foreground);
+	color: var(--theme-muted);
+	background: transparent;
 	cursor: pointer;
 	transition:
-		background-color var(--motion-control) var(--theme-ease),
-		opacity var(--motion-control) var(--theme-ease),
-		scale var(--motion-control) var(--theme-ease);
+		color var(--motion-control) var(--theme-ease),
+		background-color var(--motion-control) var(--theme-ease);
+}
+.wisp-presence__control[data-text] {
+	width: auto;
+	padding: 0 12px;
+	border-radius: 999px;
+	font: 600 13px/1 var(--font-sans);
+	color: var(--theme-ink);
+}
+.wisp-presence__control[aria-pressed="true"] {
+	color: var(--theme-ink);
+	background: color-mix(in srgb, var(--theme-accent) 16%, transparent);
 }
 @media (hover: hover) and (pointer: fine) {
-	.wisp-bubble__send:hover {
-		background: color-mix(in srgb, var(--theme-accent) 88%, black);
+	.wisp-presence__control:hover {
+		color: var(--theme-ink);
+		background: color-mix(in srgb, var(--theme-ink) 8%, transparent);
 	}
 }
-.wisp-bubble__send:active {
-	scale: 0.92;
+@media (pointer: coarse) {
+	.wisp-presence__control {
+		width: 40px;
+		height: 40px;
+	}
 }
-.wisp-bubble__send:disabled {
-	opacity: 0.4;
-	cursor: default;
-}
-.wisp-bubble__send svg {
+.wisp-presence__control svg,
+.wisp-presence__send svg {
 	width: 16px;
 	height: 16px;
 	fill: none;
 	stroke: currentColor;
-	stroke-width: 1.6;
+	stroke-width: 1.5;
 	stroke-linecap: round;
 	stroke-linejoin: round;
 }
-.wisp-bubble__send:focus-visible,
-.wisp-thought:focus-visible,
+
+.wisp-presence__form {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	width: min(280px, calc(100vw - 24px));
+	padding: 4px 4px 4px 14px;
+	border: 1px solid var(--theme-glass-border);
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--theme-surface-solid) 82%, transparent);
+	-webkit-backdrop-filter: blur(16px) saturate(1.6);
+	backdrop-filter: blur(16px) saturate(1.6);
+	pointer-events: auto;
+	animation: wisp-words 260ms var(--theme-ease) both;
+}
+.wisp-presence__form:focus-within {
+	border-color: color-mix(in srgb, var(--theme-accent) 60%, var(--theme-glass-border));
+}
+.wisp-presence__input {
+	flex: 1;
+	min-width: 0;
+	height: 32px;
+	border: 0;
+	outline: 0;
+	font: inherit;
+	font-size: 16px;
+	color: var(--theme-ink);
+	background: transparent;
+}
+.wisp-presence__input::placeholder {
+	color: var(--theme-muted);
+}
+.wisp-presence__send {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	color: var(--theme-accent-foreground);
+	background: var(--theme-accent);
+	cursor: pointer;
+}
+.wisp-presence__send:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.wisp-presence__control:focus-visible,
+.wisp-presence__thought:focus-visible,
+.wisp-presence__link:focus-visible,
+.wisp-presence__send:focus-visible,
 .wisp-tab:focus-visible {
 	outline: 2px solid var(--theme-focus);
 	outline-offset: 2px;
 }
 
-/* ── Silent thought ─────────────────────────────────────────────────────── */
-
-.wisp-thought {
-	display: block;
-	max-width: min(270px, calc(100vw - 24px));
-	padding: 10px 14px;
-	border-radius: 18px;
-	font: inherit;
-	font-size: 13.5px;
-	line-height: 1.42;
-	text-align: left;
-	cursor: pointer;
-	/* Unasked, so a touch softer than the bubble a tap opens. */
-	animation: wisp-pop 300ms var(--theme-ease) both;
-	transition:
-		border-color var(--motion-control) var(--theme-ease),
-		scale var(--motion-control) var(--theme-ease);
-}
-@media (hover: hover) and (pointer: fine) {
-	.wisp-thought:hover {
-		border-color: color-mix(in srgb, var(--theme-accent) 55%, var(--theme-glass-border));
-	}
-}
-.wisp-thought:active {
-	scale: 0.98;
-}
-.wisp-thought[data-intro="true"] {
-	font-size: 14px;
+/* `?wisp-debug`: which voice speaks, and why. */
+.wisp-debug {
+	position: fixed;
+	left: 8px;
+	bottom: 8px;
+	z-index: calc(var(--z-dock) + 3);
+	max-width: min(340px, calc(100vw - 16px));
+	max-height: 50vh;
+	margin: 0;
+	padding: 8px 10px;
+	overflow: auto;
+	border-radius: 10px;
+	font: 11px/1.35 var(--font-mono, ui-monospace, monospace);
+	color: #d7ffe0;
+	background: #0b1410e0;
+	pointer-events: none;
 }
 
 /* ── Spotlight and sparkles (Wisp showing things) ──────────────────────── */
@@ -781,46 +561,23 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.wisp-bubble,
-	.wisp-thought,
-	.wisp-bubble__line {
-		animation: none;
-	}
-	/* Reduced motion keeps the fades, without the scale. */
-	.wisp-bubble[data-leaving],
-	.wisp-thought[data-leaving] {
-		animation: wisp-fade-out 160ms var(--theme-ease) both;
-	}
+	.wisp-presence > *,
 	.wisp__zzz span,
-	.wisp-bubble__thinking span,
-	.wisp-bubble__ears span,
 	.wisp-spotlight__ring {
 		animation: none;
 	}
 	.wisp__zzz span:first-child {
 		opacity: 1;
 	}
-	.wisp-bubble__thinking span {
-		opacity: 0.6;
-	}
-	.wisp-bubble__ears span {
-		scale: 1 0.6;
-	}
 	.wisp-spotlight {
 		transition: none;
 	}
 }
 
-@keyframes wisp-fade-out {
-	to {
-		opacity: 0;
-	}
-}
-
 @media print {
 	.wisp,
-	.wisp-bubble,
-	.wisp-thought,
+	.wisp-presence,
+	.wisp-debug,
 	.wisp-tab,
 	.wisp-spotlight,
 	.wisp-sparkles {

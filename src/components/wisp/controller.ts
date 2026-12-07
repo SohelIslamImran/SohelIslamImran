@@ -1,11 +1,13 @@
 import type * as Offers from "../../lib/wisp/offers";
 import {
+	HOW_TO,
 	INTRO_LINES,
 	LOOK_INTRO_LINES,
 	MOMENTS,
 	RETURNING_INTRO_LINES,
-	TYPING_INTRO_LINES,
+	welcome,
 } from "../../lib/wisp/persona";
+import type { VoiceCommand } from "../../lib/wisp/commands";
 import type { WispAction, WispContext } from "../../lib/wisp/protocol";
 import type { WispClientSettings } from "../../lib/wisp/settings";
 import type { Point } from "../../lib/wisp/spatial";
@@ -35,6 +37,13 @@ const IDLE_CLOSE_MS = 22_000;
 const DIRECTOR_LOAD_MS = 800;
 const LOOK_DWELL_MS = 1000;
 const LOOK_RETRY_MS = 15_000;
+/** Two taps this close are a double tap (mute). A single tap mid-conversation waits this long. */
+const DOUBLE_TAP_MS = 280;
+/** On a first visit, the welcome shows this long before Wisp explains how to talk to it. */
+const HOW_TO_AFTER_MS = 5500;
+/** How long a whisper (a status or a one-time tip) stays beside Wisp. */
+const WHISPER_MS = 2600;
+const TIP_MS = 7000;
 
 const TARGET_NAME = /^[a-z0-9:-]{1,80}$/i;
 
@@ -45,9 +54,15 @@ export interface Thought {
 	intro?: boolean;
 }
 
+/** A brief line beside Wisp that isn't something it says: "Muted.", or a one-time tip. */
+export interface Whisper {
+	id: number;
+	text: string;
+}
+
 export interface CompanionElements extends LifeElements {
-	/** The caption bubble, while a conversation is open. */
-	bubble: () => HTMLElement | null;
+	/** Captions, the microphone ask and the text box: moved with Wisp every frame. */
+	presence: HTMLElement;
 }
 
 export function readStored(key: string, store: "local" | "session" = "local"): string | null {
@@ -170,6 +185,10 @@ export class WispController {
 	#lookTimer = 0;
 	#lookTried = -Infinity;
 	#tapHinted = false;
+	#tapTimer = 0;
+	#whisper: Whisper | null = null;
+	#whisperListeners = new Set<() => void>();
+	#whisperTimer = 0;
 
 	/** The ember was showing: Wisp wakes where it was instead of rising from the edge. */
 	#awaken: boolean;
@@ -199,6 +218,7 @@ export class WispController {
 			onYield: (resumed) => this.#life?.yieldTo(resumed),
 			onVisitorWords: (text) => this.#heardWords(text),
 			onVoiceReady: () => this.#foundVoice(),
+			onCommand: (command) => this.#command(command),
 			consented: () => this.#micGranted || readStored("wisp:voice") === "1",
 		});
 	}
@@ -229,10 +249,9 @@ export class WispController {
 		}, 350);
 	}
 
-	/** Where captions anchor: the conversation bubble, a thought, or nothing. */
-	anchor(element: HTMLElement | null) {
+	/** A conversation opened or closed: Wisp finds a spot with room to talk, or goes back to roaming. */
+	conversationChanged() {
 		this.#life?.refreshStage();
-		this.#life?.setBubble(element);
 	}
 
 	// ── Thoughts (a tiny external store) ───────────────────────────────────
@@ -279,12 +298,20 @@ export class WispController {
 				mood: () => this.session.getSnapshot().mood,
 				outputLevel: () => this.session.outputLevel,
 				inputLevel: () => this.session.inputLevel,
+				mouthShape: () => this.session.mouthShape,
+				voiceLoad: () => this.session.getSnapshot().voiceLoad,
 				onReact: (reaction) => {
 					this.session.react(reaction);
 					this.#buzz(reaction);
 				},
 				onFace: (face) => this.session.express(face),
-				onLongPress: () => this.hide(),
+				// Held: goodbye. Mid-conversation it ends the talk; otherwise Wisp tucks itself away.
+				onLongPress: () => {
+					window.clearTimeout(this.#tapTimer);
+					this.#tapTimer = 0;
+					if (this.session.getSnapshot().phase === "closed") this.hide();
+					else this.end();
+				},
 				onOfferMoment: (section) => this.#offer(section),
 				onCarry: (point) => this.#onCarry(point),
 				onDrop: (point) => this.#onDrop(point),
@@ -293,7 +320,11 @@ export class WispController {
 			this.#awaken,
 		);
 		this.#life = life;
+		life.setBubble(elements.presence);
 		life.setDrowsiness(this.#soul.drowsiness);
+		// Muting lasts for this visit only: a quiet Wisp on the next visit would just seem broken.
+		writeStored("wisp:muted", null);
+		if (readStored("wisp:muted", "session") === "1") this.session.setMuted(true);
 		elements.root.dataset.ready = "true";
 		// Development aid (stripped from production): the session, for sound and phase checks.
 		if (import.meta.env.DEV) {
@@ -336,6 +367,8 @@ export class WispController {
 			window.clearTimeout(this.#idleTimer);
 			window.clearTimeout(this.#pageTimer);
 			window.clearTimeout(this.#thoughtTimer);
+			window.clearTimeout(this.#tapTimer);
+			window.clearTimeout(this.#whisperTimer);
 			life.dispose();
 			this.#life = null;
 		};
@@ -349,13 +382,41 @@ export class WispController {
 
 	// ── Visitor actions ────────────────────────────────────────────────────
 
-	/** A tap on Wisp: talk, interrupt, or rest the microphone, depending on the moment. */
+	/**
+	 * A tap on Wisp: talk, interrupt, or rest the microphone, depending on the
+	 * moment. Two quick taps mute (or unmute) it instead, so mid-conversation a
+	 * single tap waits a beat to be sure. Opening a conversation never waits: it
+	 * must happen inside the tap for the browser to allow sound and microphone.
+	 */
 	tap() {
 		if (this.#life?.consumeClickSuppression()) return;
 		this.#onLookEnd();
 		this.#buzz("tap", true);
 		this.#setThought(null);
+		if (this.#tapTimer) {
+			window.clearTimeout(this.#tapTimer);
+			this.#tapTimer = 0;
+			this.toggleMute();
+			return;
+		}
+		const { phase, consent } = this.session.getSnapshot();
+		if (phase === "closed" || phase === "waking" || consent) {
+			this.#singleTap();
+			return;
+		}
+		this.#tapTimer = window.setTimeout(() => {
+			this.#tapTimer = 0;
+			this.#singleTap();
+		}, DOUBLE_TAP_MS);
+	}
+
+	#singleTap() {
 		const phase = this.session.getSnapshot().phase;
+		// Asked "can I listen?" (even while still saying it): tapping Wisp again is a yes.
+		if (this.session.getSnapshot().consent) {
+			this.consent();
+			return;
+		}
 		if (phase === "speaking" || phase === "thinking") {
 			this.session.interrupt();
 			this.director.cancel();
@@ -366,11 +427,6 @@ export class WispController {
 			return;
 		}
 		if (phase === "waking") return;
-		// Asked "can I listen?": tapping Wisp again is a yes.
-		if (this.session.getSnapshot().consent) {
-			this.consent();
-			return;
-		}
 		if (phase === "idle" && !this.session.getSnapshot().canUseMic) {
 			this.#input()?.focus();
 			return;
@@ -414,6 +470,7 @@ export class WispController {
 	}
 
 	hide() {
+		this.#setWhisper(null);
 		this.session.close();
 		this.director.cancel();
 		this.#onHide();
@@ -433,7 +490,7 @@ export class WispController {
 	}
 
 	#input() {
-		return this.#el?.bubble()?.querySelector<HTMLInputElement>("input") ?? null;
+		return this.#el?.presence.querySelector<HTMLInputElement>("input") ?? null;
 	}
 
 	#onSnapshot = () => {
@@ -446,6 +503,18 @@ export class WispController {
 			}
 			// A conversation opened: Wisp will remember having talked.
 			if (this.#phase === "closed") this.#soul?.chatted();
+			// After its first answer ever, Wisp mentions (once) that its controls are gestures and words.
+			if (
+				this.#phase === "speaking" &&
+				phase !== "closed" &&
+				this.session.answers > 0 &&
+				readStored("wisp:tips") !== "1"
+			) {
+				writeStored("wisp:tips", "1");
+				const touch = window.matchMedia?.("(pointer: coarse)").matches;
+				this.#setWhisper(touch ? MOMENTS.gesturesTouch : MOMENTS.gesturesMouse, TIP_MS);
+			}
+			if (phase === "closed") this.#setWhisper(null);
 			this.#phase = phase;
 		}
 		// "Bye!" hides Wisp once it has finished saying goodbye.
@@ -473,7 +542,7 @@ export class WispController {
 			return;
 		}
 		const active = document.activeElement;
-		const hadFocus = this.#el?.root.contains(active) || this.#el?.bubble()?.contains(active);
+		const hadFocus = this.#el?.root.contains(active) || this.#el?.presence.contains(active);
 		this.session.close();
 		this.director.cancel();
 		if (hadFocus) this.#el?.button.focus();
@@ -490,8 +559,7 @@ export class WispController {
 		const snapshot = this.session.getSnapshot();
 		if (snapshot.phase !== "idle") return;
 		const target = event.target as Node | null;
-		const bubble = this.#el?.bubble();
-		if (!target || this.#el?.root.contains(target) || bubble?.contains(target)) return;
+		if (!target || this.#el?.root.contains(target) || this.#el?.presence.contains(target)) return;
 		if (snapshot.typing && this.#input()?.value) return;
 		this.session.close();
 	};
@@ -536,9 +604,102 @@ export class WispController {
 	};
 
 	toggleCaptions() {
-		this.#captions = !this.getCaptions();
-		writeStored("wisp:captions", this.#captions ? "1" : "0");
+		this.setCaptions(!this.getCaptions());
+	}
+
+	setCaptions(on: boolean) {
+		const was = this.getCaptions();
+		this.#captions = on;
+		writeStored("wisp:captions", on ? "1" : "0");
 		for (const listener of this.#captionListeners) listener();
+		if (was !== on) this.#setWhisper(on ? MOMENTS.captionsOn : MOMENTS.captionsOff);
+	}
+
+	// ── Whispers (a tiny external store) ───────────────────────────────────
+
+	subscribeWhisper = (listener: () => void) => {
+		this.#whisperListeners.add(listener);
+		return () => this.#whisperListeners.delete(listener);
+	};
+
+	getWhisper = () => this.#whisper;
+
+	#setWhisper(text: string | null, ms = WHISPER_MS) {
+		window.clearTimeout(this.#whisperTimer);
+		this.#whisper = text ? { id: (this.#whisper?.id ?? 0) + 1, text } : null;
+		if (text) this.#whisperTimer = window.setTimeout(() => this.#setWhisper(null), ms);
+		for (const listener of this.#whisperListeners) listener();
+	}
+
+	/** The ears control: stop listening, or start (asking first, as a tap on Wisp would). */
+	toggleEars() {
+		const phase = this.session.getSnapshot().phase;
+		if (phase === "listening" || phase === "hearing") {
+			this.session.stopListening();
+			return;
+		}
+		this.director.cancel();
+		if (phase === "speaking" || phase === "thinking") this.session.interrupt();
+		void this.session.talk();
+	}
+
+	toggleMute() {
+		this.setMuted(!this.session.getSnapshot().muted);
+	}
+
+	/**
+	 * Mute: Wisp keeps talking with its face, and its words show while muted
+	 * even with captions off. Remembered for this visit. Wisp's body says which way it went: a
+	 * shy little shrink for quiet, a happy hop when its voice comes back.
+	 */
+	setMuted(muted: boolean) {
+		if (muted === this.session.getSnapshot().muted) return;
+		this.session.setMuted(muted);
+		writeStored("wisp:muted", muted ? "1" : null, "session");
+		if (muted) {
+			this.#life?.react("shy", 1.6);
+			this.#life?.nod();
+		} else {
+			this.#life?.react("happy", 1.2);
+			this.session.chirp("pop");
+		}
+		this.#setWhisper(muted ? MOMENTS.muted : MOMENTS.unmuted);
+	}
+
+	/** Goodbye: the conversation ends, Wisp waves, and goes back to roaming. */
+	end() {
+		const hadFocus = this.#el?.presence.contains(document.activeElement);
+		this.#setWhisper(null);
+		this.session.close();
+		this.director.cancel();
+		this.#life?.greet();
+		if (hadFocus) this.#el?.button.focus();
+	}
+
+	/** Something the visitor said to Wisp rather than asked it. */
+	#command(command: VoiceCommand) {
+		switch (command) {
+			case "mute":
+				return this.setMuted(true);
+			case "unmute":
+				return this.setMuted(false);
+			case "captions-on":
+				return this.setCaptions(true);
+			case "captions-off":
+				return this.setCaptions(false);
+			case "stop":
+				this.director.cancel();
+				this.#life?.nod();
+				return;
+			case "end":
+				return this.end();
+			case "hide":
+				return this.hide();
+			case "type":
+				this.session.stopListening();
+				this.startTyping();
+				return;
+		}
 	}
 
 	/** The consent card's "yes": open the ears (inside this tap, so the browser can ask). */
@@ -585,14 +746,17 @@ export class WispController {
 	}
 
 	/**
-	 * First visit: after a moment, Wisp does a flip to catch the eye and, as it
-	 * lands, says hello silently so people know it's there.
+	 * Every visit opens with a welcome: a moment after the page loads, Wisp does
+	 * a flip to catch the eye and, as it lands, greets the visitor (by time of
+	 * day, or personally if it remembers them). On a first visit it introduces
+	 * itself, then explains how to talk to it: tap, double-tap, hold, or words.
+	 * Silently: browsers allow no sound before the visitor's first tap, which
+	 * then gets Wisp's spoken hello.
 	 */
 	#scheduleIntro() {
 		const { intro, introDelay, introLines } = this.#settings.proactive;
 		if (!intro || readStored("wisp:intro", "session") === "1") return;
 		const returning = readStored("wisp:met") === "1";
-		if (returning && Math.random() < 0.5) return;
 		this.#introTimer = window.setTimeout(() => {
 			if (this.session.getSnapshot().phase !== "closed") return;
 			writeStored("wisp:intro", "1", "session");
@@ -606,15 +770,34 @@ export class WispController {
 					? this.#canLook()
 						? LOOK_INTRO_LINES
 						: RETURNING_INTRO_LINES
-					: typingOnly
-						? TYPING_INTRO_LINES
-						: INTRO_LINES;
+					: INTRO_LINES;
 			const personal = introLines.length ? null : (this.#soul?.hello() ?? null);
-			const line = personal ?? pick(lines);
+			const line = personal ?? welcome(pick(lines), new Date().getHours());
+			// A first visit: after the welcome, how to talk to Wisp (its only manual).
+			const touch = window.matchMedia?.("(pointer: coarse)").matches;
+			const howTo = returning
+				? null
+				: typingOnly
+					? touch
+						? HOW_TO.touchTyping
+						: HOW_TO.mouseTyping
+					: touch
+						? HOW_TO.touch
+						: HOW_TO.mouse;
 			const hello = () => {
 				if (this.session.getSnapshot().phase !== "closed") return;
-				this.#setThought({ line, intro: true });
+				const greeting: Thought = { line, intro: true };
+				this.#setThought(greeting);
 				this.director.sparkle();
+				if (!howTo) return;
+				this.#introTimer = window.setTimeout(() => {
+					// Only if the welcome is still up: the visitor hasn't tapped, scrolled on, or started talking.
+					if (this.#thought !== greeting || this.session.getSnapshot().phase !== "closed") return;
+					this.#setThought({ line: howTo, intro: true });
+					this.#life?.greet();
+					// The gestures are explained now; no need for the tip after the first answer.
+					if (!typingOnly) writeStored("wisp:tips", "1");
+				}, HOW_TO_AFTER_MS);
 			};
 			// Wait for Wisp to reach its perch (its first flight can take up to 3 s),
 			// so the flip starts from a standstill: it arrives, then flips.
@@ -648,12 +831,7 @@ export class WispController {
 	}
 
 	#owns(node: Node): boolean {
-		const element = node instanceof Element ? node : node.parentElement;
-		return (
-			!!this.#el?.root.contains(node) ||
-			!!this.#el?.bubble()?.contains(node) ||
-			!!element?.closest(".wisp-thought")
-		);
+		return !!this.#el?.root.contains(node) || !!this.#el?.presence.contains(node);
 	}
 
 	// ── Look-to-talk ───────────────────────────────────────────────────────

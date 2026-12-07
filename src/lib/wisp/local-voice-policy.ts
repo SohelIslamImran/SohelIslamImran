@@ -63,7 +63,13 @@ export function localVoiceVerdict(traits: DeviceTraits): LocalVoiceVerdict {
 	if (traits.deviceMemory !== undefined && traits.deviceMemory < 4) {
 		return { ok: false, reason: "small-device" };
 	}
-	if (traits.cores !== undefined && traits.cores < 4) return { ok: false, reason: "small-device" };
+	// Fewer than four cores is a small device, unless it also reports plenty of memory:
+	// privacy browsers (Brave) report a random, lower core count on big machines.
+	// The speed test is the real judge; this only spares weak devices the download.
+	const roomy = traits.deviceMemory !== undefined && traits.deviceMemory >= 8;
+	if (traits.cores !== undefined && (traits.cores < 2 || (traits.cores < 4 && !roomy))) {
+		return { ok: false, reason: "small-device" };
+	}
 	if (traits.freeStorage !== undefined && traits.freeStorage < LOCAL_VOICE_STORAGE_BYTES) {
 		return { ok: false, reason: "storage" };
 	}

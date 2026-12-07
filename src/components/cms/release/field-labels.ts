@@ -146,6 +146,7 @@ const LABELS: Record<string, string> = {
 	"wisp.features.captions": "Captions",
 	"wisp.features.studioVoice": "Studio voice",
 	"wisp.features.deviceEars": "Listen on the device",
+	"wisp.features.deviceEarsModel": "On-device speech model",
 	"wisp.features.browserEars": "Browser speech recognition",
 	"wisp.features.backupBrains": "Backup brains",
 	"wisp.features.actions": "Page actions",

@@ -26,13 +26,23 @@ describe("localVoiceVerdict", () => {
 		expect(localVoiceVerdict({ ...desktop, deviceMemory: 2 })).toMatchObject({
 			reason: "small-device",
 		});
-		expect(localVoiceVerdict({ ...desktop, cores: 2 })).toMatchObject({ reason: "small-device" });
+		expect(localVoiceVerdict({ ...desktop, cores: 2, deviceMemory: 4 })).toMatchObject({
+			reason: "small-device",
+		});
+		expect(localVoiceVerdict({ capable: true, cores: 3, now: NOW })).toMatchObject({
+			reason: "small-device",
+		});
+		expect(localVoiceVerdict({ ...desktop, cores: 1 })).toMatchObject({ reason: "small-device" });
 		expect(
 			localVoiceVerdict({ ...desktop, freeStorage: LOCAL_VOICE_STORAGE_BYTES - 1 }),
 		).toMatchObject({ reason: "storage" });
 		expect(localVoiceVerdict({ ...desktop, capable: false })).toMatchObject({
 			reason: "unsupported",
 		});
+	});
+
+	it("lets a big machine through when a privacy browser under-reports its cores", () => {
+		expect(localVoiceVerdict({ ...desktop, cores: 2 })).toEqual({ ok: true });
 	});
 
 	it("remembers a device that was too slow, then tries again later", () => {

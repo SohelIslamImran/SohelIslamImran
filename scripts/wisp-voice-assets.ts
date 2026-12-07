@@ -1,6 +1,7 @@
 /**
  * Prepares Wisp's on-device voice (Pocket TTS by Kyutai, CC BY 4.0) and ears
- * (Moonshine Base by Useful Sensors, MIT) as static assets:
+ * (Moonshine Base by Useful Sensors, MIT, or Whistle by Cactus Compute,
+ * Apache 2.0, whichever the CMS picks) as static assets:
  * `bun run wisp:voice [folder]`, by default `public/wisp-voice/`.
  * `dev` runs it into `public/`; the deploy commands run it into the built
  * `dist/client/wisp-voice/` after `vite build`, so the build itself stays
@@ -19,6 +20,9 @@
  * - The ears get their own folder and `ears.json`, so either can be prepared
  *   (or fail) without the other. The tokenizer is reduced to the list of
  *   token strings the browser needs (`vocab.json`).
+ * - Whistle gets its own folder and `whistle.json`: the model, Cactus's
+ *   WebAssembly engine, and the engine's JavaScript made into an ES module
+ *   (`cactus.mjs`, one `export` appended) so a module worker can import it.
  *
  * The output is generated, not committed (`.gitignore`). If a download fails,
  * the build continues without that part: Wisp falls back to its other voices
@@ -79,6 +83,19 @@ const EARS_FILES = {
 } as const;
 const EARS_TOKENIZER = "tokenizer.json";
 const EARS_TOKENIZER_SHA = "7b913404bdd039af4756783218af4440bc07fb7d6d8258d677e34f95b3ec416f";
+
+const WHISTLE_REPO = "Cactus-Compute/whistle";
+const WHISTLE_REVISION = "88cb00eeb8928ddbcd410b491584f938ba030b07";
+const WHISTLE_SHA = "b6e02f048568ac5d01a2042556c658061e699acbc0aa2a1439f52f3d461dffeb";
+const CACTUS_REPO = "Cactus-Compute/cactus";
+const CACTUS_REVISION = "d5ad8824d2f5305114f9b2eceb1e7c682b4edfc1";
+const CACTUS_RELEASE = "4.2.2";
+const CACTUS_FILES = {
+	"cactus.js": "5c86183d227d5a4a82f7cc80079fff3d85543841c7086a357953218a4a7f0912",
+	"cactus.wasm": "97e7cd983709da956bd9a9baf53ca452d4c82c78a128ca04ec5676310e554b39",
+} as const;
+const WHISTLE_LAYOUT = 1;
+const WHISTLE_VERSION = `whistle-${WHISTLE_REVISION.slice(0, 7)}-${CACTUS_RELEASE}-${WHISTLE_LAYOUT}`;
 
 const root = join(import.meta.dir, "..");
 const cacheRoot = join(root, "node_modules/.cache/wisp-voice");
@@ -272,6 +289,43 @@ async function prepareEars() {
 	console.log(`wisp-voice: prepared ${EARS_VERSION} (${sizeOf(outDir, Object.values(files))})`);
 }
 
+async function prepareWhistle() {
+	if (isReady("whistle.json", WHISTLE_VERSION)) {
+		console.log(`wisp-voice: ${WHISTLE_VERSION} is ready`);
+		return;
+	}
+	rmSync(join(outRoot, "whistle.json"), { force: true });
+	const outDir = join(outRoot, WHISTLE_VERSION);
+	rmSync(outDir, { recursive: true, force: true });
+	mkdirSync(outDir, { recursive: true });
+
+	const cactus = (name: keyof typeof CACTUS_FILES) =>
+		download(
+			CACTUS_REPO,
+			CACTUS_REVISION,
+			`releases/${CACTUS_RELEASE}/wasm/${name}`,
+			CACTUS_FILES[name],
+		);
+	const files = {
+		"whistle.cact": writeAsset(
+			outDir,
+			"whistle.cact",
+			await download(WHISTLE_REPO, WHISTLE_REVISION, "whistle.cact", WHISTLE_SHA),
+		),
+		"cactus.wasm": writeAsset(outDir, "cactus.wasm", await cactus("cactus.wasm")),
+	};
+	// Emscripten's MODULARIZE output declares `createCactus`; exporting it makes an ES module.
+	const glue = new TextDecoder().decode(await cactus("cactus.js"));
+	if (!glue.startsWith("var createCactus=")) throw new Error("cactus.js: unexpected shape");
+	writeFileSync(join(outDir, "cactus.mjs"), `${glue}\nexport default createCactus;\n`);
+	dropStale("whistle-", WHISTLE_VERSION);
+	writeFileSync(
+		join(outRoot, "whistle.json"),
+		JSON.stringify({ version: WHISTLE_VERSION, runtime: "cactus.mjs", files }),
+	);
+	console.log(`wisp-voice: prepared ${WHISTLE_VERSION} (${sizeOf(outDir, Object.values(files))})`);
+}
+
 function writeAttribution() {
 	writeFileSync(
 		join(outRoot, "ATTRIBUTION.txt"),
@@ -285,6 +339,11 @@ function writeAttribution() {
 			`(https://huggingface.co/UsefulSensors/moonshine-base), ONNX export ${EARS_REPO}@${EARS_REVISION},`,
 			"MIT License. The tokenizer was reduced to its list of tokens; the weights are unchanged.",
 			"",
+			"Wisp's lighter on-device ears use Whistle by Cactus Compute",
+			`(https://huggingface.co/${WHISTLE_REPO}@${WHISTLE_REVISION}) and the Cactus engine`,
+			`${CACTUS_RELEASE} (https://huggingface.co/${CACTUS_REPO}, https://github.com/cactus-compute/cactus),`,
+			"Apache License 2.0. The engine's JavaScript gained one `export` line; nothing else changed.",
+			"",
 			`ONNX Runtime Web ${ORT_VERSION} (MIT License, Microsoft).`,
 			"",
 		].join("\n"),
@@ -295,6 +354,7 @@ mkdirSync(outRoot, { recursive: true });
 for (const [part, prepare, manifest, fallback] of [
 	["on-device voice", prepareVoice, "manifest.json", "the studio and browser voices"],
 	["on-device ears", prepareEars, "ears.json", "the server's and the browser's ears"],
+	["lighter on-device ears", prepareWhistle, "whistle.json", "the server's and the browser's ears"],
 ] as const) {
 	try {
 		await prepare();
