@@ -51,21 +51,25 @@ interface PresenceProps {
  * the same controls as real buttons that appear when focus reaches them.
  * Every line reaches screen readers through a live region, captions or not.
  */
+/** Which words show beside Wisp right now. */
+function wordsFor(snapshot: WispSnapshot, captionsOn: boolean) {
+	const { phase, consent, muted, caption, visitorLine, heardBy } = snapshot;
+	// Muted, the words are the only way Wisp's lines arrive: they show either way.
+	const captions = captionsOn || muted;
+	const visitor = captions && !!visitorLine && (phase === "hearing" || phase === "thinking");
+	const listening = phase === "listening" || phase === "hearing";
+	return {
+		visitor,
+		line: (captions || consent) && !!caption && !(phase === "thinking" && visitor),
+		note: listening && caption === LISTEN_FIRST && heardBy === "browser",
+	};
+}
+
 export function WispPresence(props: PresenceProps) {
 	const { ref, snapshot, thought, whisper } = props;
 	const { phase, consent, typing, muted } = snapshot;
-	// Muted, the words are the only way Wisp's lines arrive: they show either way.
-	const captions = props.captions || muted;
 	const open = phase !== "closed";
-	const listening = phase === "listening" || phase === "hearing";
-	const showVisitor =
-		captions && !!snapshot.visitorLine && (phase === "hearing" || phase === "thinking");
-	const showLine =
-		(captions || consent) && !!snapshot.caption && !(phase === "thinking" && showVisitor);
-	const note =
-		listening && snapshot.caption === LISTEN_FIRST && snapshot.heardBy === "browser"
-			? BROWSER_EARS_NOTE
-			: null;
+	const show = wordsFor(snapshot, props.captions);
 
 	return (
 		<div
@@ -81,46 +85,19 @@ export function WispPresence(props: PresenceProps) {
 			<p className="wisp-sr" aria-live="polite">
 				{open ? snapshot.caption : ""}
 			</p>
-
 			{!open && thought ? (
-				<button
-					type="button"
-					className="wisp-presence__thought"
-					data-intro={thought.intro || undefined}
-					onClick={props.onAccept}
-					onPointerEnter={props.onPrepare}
-					onFocus={props.onPrepare}
-				>
-					{thought.line}
-				</button>
+				<ThoughtLine thought={thought} onAccept={props.onAccept} onPrepare={props.onPrepare} />
 			) : null}
-
-			{showVisitor ? (
-				<p className="wisp-presence__you" data-live={phase === "hearing" || undefined}>
-					{snapshot.visitorLine}
-				</p>
-			) : null}
-
-			{showLine ? (
-				<p key={snapshot.captionId} className="wisp-presence__line" aria-hidden="true">
-					{snapshot.caption}
-				</p>
-			) : null}
-
-			{note ? <p className="wisp-presence__note">{note}</p> : null}
-
+			<Words snapshot={snapshot} show={show} />
 			{consent ? <ConsentAsk onDecline={props.onDecline} /> : null}
-
 			{whisper ? (
 				<p key={whisper.id} className="wisp-presence__whisper" role="status">
 					{whisper.text}
 				</p>
 			) : null}
-
 			{typing && open ? (
 				<AskForm draft={props.draft} onDraftChange={props.onDraftChange} onAsk={props.onAsk} />
 			) : null}
-
 			{open ? (
 				<Controls
 					snapshot={snapshot}
@@ -133,6 +110,49 @@ export function WispPresence(props: PresenceProps) {
 				/>
 			) : null}
 		</div>
+	);
+}
+
+/** A silent thought while no conversation is open; tapping it starts one. */
+function ThoughtLine({
+	thought,
+	onAccept,
+	onPrepare,
+}: {
+	thought: Thought;
+	onAccept: () => void;
+	onPrepare: () => void;
+}) {
+	return (
+		<button
+			type="button"
+			className="wisp-presence__thought"
+			data-intro={thought.intro || undefined}
+			onClick={onAccept}
+			onPointerEnter={onPrepare}
+			onFocus={onPrepare}
+		>
+			{thought.line}
+		</button>
+	);
+}
+
+/** The visitor's heard words, Wisp's line, and the browser-ears note. */
+function Words({ snapshot, show }: { snapshot: WispSnapshot; show: ReturnType<typeof wordsFor> }) {
+	return (
+		<>
+			{show.visitor ? (
+				<p className="wisp-presence__you" data-live={snapshot.phase === "hearing" || undefined}>
+					{snapshot.visitorLine}
+				</p>
+			) : null}
+			{show.line ? (
+				<p key={snapshot.captionId} className="wisp-presence__line" aria-hidden="true">
+					{snapshot.caption}
+				</p>
+			) : null}
+			{show.note ? <p className="wisp-presence__note">{BROWSER_EARS_NOTE}</p> : null}
+		</>
 	);
 }
 
