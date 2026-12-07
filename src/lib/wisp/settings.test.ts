@@ -77,11 +77,25 @@ describe("Wisp settings", () => {
 			lookToTalk: false,
 			captions: true,
 			deviceEars: true,
+			deviceEarsModel: "moonshine",
 			browserEars: true,
 		});
 		expect(client.motion.haptics).toBe(false);
 		expect(client.sounds.expressions).toBe(false);
 		expect(client.proactive.tricks).toBe(false);
+	});
+
+	it("offers Whistle as the on-device ears, and falls back to Moonshine on anything else", () => {
+		const issues: ValidationIssue[] = [];
+		expect(
+			readWispSettings({ features: { deviceEarsModel: "whistle" } }, issues).features
+				.deviceEarsModel,
+		).toBe("whistle");
+		expect(
+			readWispSettings({ features: { deviceEarsModel: "parakeet" } }, issues).features
+				.deviceEarsModel,
+		).toBe("moonshine");
+		expect(issues.map((issue) => issue.path)).toContain("wisp.features.deviceEarsModel");
 	});
 
 	it("clamps every number and reports what was out of range", () => {

@@ -61,6 +61,14 @@ export type WispVoiceFallback = (typeof WISP_VOICE_FALLBACKS)[number];
 export const WISP_LOCAL_VOICES = ["pocket", "off"] as const;
 export type WispLocalVoice = (typeof WISP_LOCAL_VOICES)[number];
 
+/**
+ * The speech recogniser for on-device ears. Moonshine Base (MIT, ~46 MB) hears
+ * best; Whistle (Cactus, Apache 2.0, ~17 MB) is a third of the download and
+ * ready in a blink, a little less accurate (see `lib/wisp/whistle.ts`).
+ */
+export const WISP_DEVICE_EARS = ["moonshine", "whistle"] as const;
+export type WispDeviceEars = (typeof WISP_DEVICE_EARS)[number];
+
 /** Pocket TTS voices offered in the CMS. Keep in sync with scripts/wisp-voice-assets.ts. */
 export const WISP_POCKET_VOICES = ["alba", "azelma", "cosette", "eponine", "fantine"] as const;
 export type WispPocketVoice = (typeof WISP_POCKET_VOICES)[number];
@@ -112,11 +120,13 @@ export interface WispSettings {
 		captions: boolean;
 		/**
 		 * Listening on the visitor's own device on days the server can't
-		 * (Moonshine Base, open source, ~47 MB once): speech becomes text there,
+		 * (Moonshine Base ~46 MB or Whistle ~17 MB, open source, once): speech becomes text there,
 		 * so audio never leaves the device and costs no AI. Otherwise Whisper on
 		 * the server listens, which hears accents better. Off: never fetched.
 		 */
 		deviceEars: boolean;
+		/** Which recogniser the on-device ears download and run. */
+		deviceEarsModel: WispDeviceEars;
 		/**
 		 * When nothing else can listen (no on-device ears, and the day's AI is
 		 * spent), use the browser's own speech recognition. In Chrome and Edge
@@ -231,7 +241,7 @@ export interface WispClientSettings {
 	enabled: boolean;
 	features: Pick<
 		WispSettings["features"],
-		"voiceInput" | "lookToTalk" | "captions" | "deviceEars" | "browserEars"
+		"voiceInput" | "lookToTalk" | "captions" | "deviceEars" | "deviceEarsModel" | "browserEars"
 	>;
 	hiddenOn: string[];
 	voice: Pick<WispSettings["voice"], "pitch" | "character" | "fallback" | "local" | "localSpeaker">;
@@ -283,6 +293,7 @@ export const DEFAULT_WISP_SETTINGS: WispSettings = {
 		lookToTalk: true,
 		captions: true,
 		deviceEars: true,
+		deviceEarsModel: "moonshine",
 		browserEars: true,
 		backupBrains: true,
 		studioVoice: false,
@@ -519,6 +530,13 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 				"wisp.features.deviceEars",
 				issues,
 			),
+			deviceEarsModel: choice(
+				features.deviceEarsModel,
+				WISP_DEVICE_EARS,
+				d.features.deviceEarsModel,
+				"wisp.features.deviceEarsModel",
+				issues,
+			),
 			browserEars: bool(
 				features.browserEars,
 				d.features.browserEars,
@@ -692,6 +710,7 @@ export function clientWispSettings(settings: WispSettings): WispClientSettings {
 			lookToTalk: settings.features.lookToTalk,
 			captions: settings.features.captions,
 			deviceEars: settings.features.deviceEars,
+			deviceEarsModel: settings.features.deviceEarsModel,
 			browserEars: settings.features.browserEars,
 		},
 		hiddenOn: settings.hiddenOn,

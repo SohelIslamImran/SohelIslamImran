@@ -24,6 +24,8 @@ Wisp (the voice companion, `src/components/wisp/`, `src/server/wisp/`):
   whispers), which `life.ts` moves with Wisp in the same frame. Each visit
   opens with a silent welcome; a first visit adds how to talk to it. Keep effects to transforms and opacity, quiet while the
   visitor reads, and honour reduced motion.
+- On-device ears are Moonshine (default, most accurate) or Whistle (a third
+  of the download), chosen in the CMS; the benchmark is in `lib/wisp/whistle.ts`.
 - Which voice speaks is logged (`Wisp voice · …` in the console), shown on
   `.wisp[data-voice]`, and live at `?wisp-debug`.
 - Architecture lives in docblocks; start at `session.ts`. Cost stays near $0:

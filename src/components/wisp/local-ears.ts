@@ -1,16 +1,30 @@
-import { fixNames, localEarsAllowed, readLocalEarsManifest } from "../../lib/wisp/moonshine";
+import {
+	LOCAL_EARS_STORAGE_BYTES,
+	fixNames,
+	localEarsAllowed,
+	readLocalEarsManifest,
+} from "../../lib/wisp/moonshine";
+import type { WispDeviceEars } from "../../lib/wisp/settings";
+import {
+	WHISTLE_KEYWORDS,
+	WHISTLE_STORAGE_BYTES,
+	readWhistleManifest,
+} from "../../lib/wisp/whistle";
 import { ASSET_ROOT, deviceTraits, dropOldCaches, fillCache } from "./asset-cache";
 import type { EarsReply, EarsRequest } from "./local-ears.worker";
+import type { WhistleRequest } from "./whistle-ears.worker";
 
 /**
- * Wisp's on-device ears: Moonshine Base (Useful Sensors, MIT) in a worker, so
- * a capable visitor's device turns their speech into words itself on a day the
- * server can't listen. Only the words go to Wisp's server; the audio never
- * leaves the device, and it costs no AI allowance.
+ * Wisp's on-device ears, in a worker, so a capable visitor's device turns
+ * their speech into words itself on a day the server can't listen. Only the
+ * words go to Wisp's server; the audio never leaves the device, and it costs
+ * no AI allowance. The CMS picks the recogniser: Moonshine Base (Useful
+ * Sensors, MIT; ~49 MB of gzipped parts, on ONNX Runtime) or Whistle (Cactus,
+ * Apache 2.0; ~17 MB, its own engine), compared in `lib/wisp/whistle.ts`.
  *
  * Fetched once, when the microphone opens on such a day (and only when the
- * CMS allows it and the device can take it): ~49 MB of gzipped parts,
- * unpacked into Cache Storage. Later visits load from disk.
+ * CMS allows it and the device can take it), unpacked into Cache Storage.
+ * Later visits load from disk.
  */
 
 export type LocalEarsState =
@@ -42,6 +56,7 @@ function slowRecently(): boolean {
 }
 
 export class LocalEars {
+	readonly model: WispDeviceEars;
 	#state: LocalEarsState = "idle";
 	#worker: Worker | undefined;
 	#preparing: Promise<void> | undefined;
@@ -49,6 +64,10 @@ export class LocalEars {
 	#pending = new Map<number, (text: string | null) => void>();
 	#ids = 0;
 	onStateChange?: (state: LocalEarsState) => void;
+
+	constructor(model: WispDeviceEars = "moonshine") {
+		this.model = model;
+	}
 
 	get state(): LocalEarsState {
 		return this.#state;
@@ -85,21 +104,56 @@ export class LocalEars {
 	}
 
 	async #prepare() {
-		if (slowRecently() || !localEarsAllowed(await deviceTraits())) {
+		const storage = this.model === "whistle" ? WHISTLE_STORAGE_BYTES : LOCAL_EARS_STORAGE_BYTES;
+		if (slowRecently() || !localEarsAllowed(await deviceTraits(), storage)) {
 			this.#setState("unsupported");
 			return;
 		}
 		const signal = this.#abort.signal;
-		const response = await fetch(`${ASSET_ROOT}/ears.json`, { cache: "no-cache", signal });
-		const manifest = response.ok ? readLocalEarsManifest(await response.json()) : null;
-		if (!manifest) {
+		const started =
+			this.model === "whistle"
+				? await this.#startWhistle(signal)
+				: await this.#startMoonshine(signal);
+		if (!started) {
 			this.#setState("unsupported");
 			return;
 		}
-		const cacheName = `${CACHE_PREFIX}${manifest.version}`;
+		const { worker, request, version } = started;
+		this.#worker = worker;
+		const loaded = new Promise<boolean>((resolve) => {
+			worker.onmessage = ({ data }: MessageEvent<EarsReply>) => {
+				if (data.type === "heard") {
+					this.#pending.get(data.id)?.(data.text);
+					this.#pending.delete(data.id);
+				} else resolve(data.type === "loaded");
+			};
+			worker.onerror = () => resolve(false);
+		});
+		worker.postMessage(request);
+		if (!(await loaded) || signal.aborted) throw new Error("load failed");
+		remember(EARS_READY_KEY, version);
+		this.#setState("ready");
+	}
+
+	async #manifest(name: string, signal: AbortSignal): Promise<unknown> {
+		const response = await fetch(`${ASSET_ROOT}/${name}`, { cache: "no-cache", signal });
+		return response.ok ? response.json() : null;
+	}
+
+	async #cacheFor(version: string): Promise<{ cache: Cache; cacheName: string; base: string }> {
+		const cacheName = `${CACHE_PREFIX}${version}`;
 		await dropOldCaches(CACHE_PREFIX, cacheName);
-		const cache = await caches.open(cacheName);
-		const base = `${location.origin}${ASSET_ROOT}/${manifest.version}`;
+		return {
+			cache: await caches.open(cacheName),
+			cacheName,
+			base: `${location.origin}${ASSET_ROOT}/${version}`,
+		};
+	}
+
+	async #startMoonshine(signal: AbortSignal) {
+		const manifest = readLocalEarsManifest(await this.#manifest("ears.json", signal));
+		if (!manifest) return null;
+		const { cache, cacheName, base } = await this.#cacheFor(manifest.version);
 		const urls = {
 			encoder: `${base}/encoder.onnx`,
 			decoder: `${base}/decoder.onnx`,
@@ -118,21 +172,10 @@ export class LocalEars {
 			() => this.#setState("downloading"),
 		);
 		if (signal.aborted) throw new Error("disposed");
-
 		this.#setState("loading");
 		const worker = new Worker(new URL("./local-ears.worker.ts", import.meta.url), {
 			type: "module",
 			name: "wisp-ears",
-		});
-		this.#worker = worker;
-		const loaded = new Promise<boolean>((resolve) => {
-			worker.onmessage = ({ data }: MessageEvent<EarsReply>) => {
-				if (data.type === "heard") {
-					this.#pending.get(data.id)?.(data.text);
-					this.#pending.delete(data.id);
-				} else resolve(data.type === "loaded");
-			};
-			worker.onerror = () => resolve(false);
 		});
 		const request: EarsRequest = {
 			type: "load",
@@ -141,10 +184,38 @@ export class LocalEars {
 			model: manifest.model,
 			urls,
 		};
-		worker.postMessage(request);
-		if (!(await loaded) || signal.aborted) throw new Error("load failed");
-		remember(EARS_READY_KEY, manifest.version);
-		this.#setState("ready");
+		return { worker, request, version: manifest.version };
+	}
+
+	async #startWhistle(signal: AbortSignal) {
+		const manifest = readWhistleManifest(await this.#manifest("whistle.json", signal));
+		if (!manifest) return null;
+		const { cache, cacheName, base } = await this.#cacheFor(manifest.version);
+		const urls = { model: `${base}/whistle.cact`, wasm: `${base}/cactus.wasm` };
+		await fillCache(
+			cache,
+			manifest.version,
+			[
+				[urls.model, manifest.files["whistle.cact"]],
+				[urls.wasm, manifest.files["cactus.wasm"]],
+			],
+			signal,
+			() => this.#setState("downloading"),
+		);
+		if (signal.aborted) throw new Error("disposed");
+		this.#setState("loading");
+		const worker = new Worker(new URL("./whistle-ears.worker.ts", import.meta.url), {
+			type: "module",
+			name: "wisp-ears",
+		});
+		const request: WhistleRequest = {
+			type: "load",
+			runtime: `${base}/${manifest.runtime}`,
+			cacheName,
+			urls,
+			keywords: WHISTLE_KEYWORDS,
+		};
+		return { worker, request, version: manifest.version };
 	}
 
 	/**

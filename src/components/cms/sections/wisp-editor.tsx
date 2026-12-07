@@ -18,6 +18,7 @@ import type { SoundKind } from "../../../lib/wisp/sound-gate";
 import {
 	DEFAULT_WISP_SETTINGS,
 	WISP_POCKET_VOICES,
+	type WispDeviceEars,
 	WISP_SETTING_RANGES,
 	WISP_SPEAKERS,
 	WISP_TEXT_LIMITS,
@@ -69,6 +70,11 @@ const VOICE_CHARACTERS: ChoiceOption<WispVoiceCharacter>[] = [
 const LOCAL_VOICES: ChoiceOption<WispLocalVoice>[] = [
 	{ value: "pocket", label: "Pocket TTS", hint: "Natural; ~80 MB once, after a tap" },
 	{ value: "off", label: "Off", hint: "Studio voice, then the fallback" },
+];
+
+const DEVICE_EARS: ChoiceOption<WispDeviceEars>[] = [
+	{ value: "moonshine", label: "Moonshine", hint: "Most accurate; ~46 MB once" },
+	{ value: "whistle", label: "Whistle", hint: "Lighter; ~17 MB once, slightly less accurate" },
 ];
 
 const POCKET_VOICES: ChoiceOption<WispPocketVoice>[] = WISP_POCKET_VOICES.map((voice) => ({
@@ -140,7 +146,12 @@ function FreeFallbacksGroup() {
 					path="wisp.features.deviceEars"
 					optional={false}
 					label="Listen on the device"
-					description="On days the server can't listen, capable devices download a speech model (about 47 MB, once, when the microphone opens) and hear the visitor themselves. Nothing they say leaves the device until it is text. Other days the server's Whisper listens: it hears accents better."
+					description="On days the server can't listen, capable devices download a speech model (once, when the microphone opens) and hear the visitor themselves. Nothing they say leaves the device until it is text. Other days the server's Whisper listens: it hears accents better."
+				/>
+				<SegmentedField
+					path="wisp.features.deviceEarsModel"
+					label="On-device speech model"
+					options={DEVICE_EARS}
 				/>
 				<SwitchField
 					path="wisp.features.browserEars"

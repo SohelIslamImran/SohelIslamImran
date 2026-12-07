@@ -303,7 +303,7 @@ export class WispSession {
 	#ears: typeof Ears | undefined;
 	#earsLoad: Promise<typeof Ears | null> | undefined;
 	#vad: InstanceType<typeof Ears.VoiceActivityDetector> | undefined;
-	/** The on-device ears (Moonshine), fetched after the first tap that opens the microphone. */
+	/** The on-device ears (Moonshine or Whistle, per the CMS), fetched after the first tap that opens the microphone. */
 	#localEars: LocalEars | undefined;
 	#localEarsLoad: Promise<LocalEars | null> | undefined;
 	/** The browser's speech recognition: the ears for a day nothing else can listen. */
@@ -554,7 +554,10 @@ export class WispSession {
 	#earsCached(): boolean {
 		if (!this.#settings.features.deviceEars) return false;
 		try {
-			return !!localStorage.getItem(EARS_READY_KEY);
+			// Versions start with the model's name ("moonshine-…", "whistle-…"): a switch in the CMS
+			// means the other model, not yet on this device.
+			const version = localStorage.getItem(EARS_READY_KEY);
+			return !!version?.startsWith(`${this.#settings.features.deviceEarsModel}-`);
 		} catch {
 			return false;
 		}
@@ -600,7 +603,7 @@ export class WispSession {
 		}
 		this.#localEarsLoad ??= import("./local-ears").then(
 			({ LocalEars }) => {
-				const ears = new LocalEars();
+				const ears = new LocalEars(this.#settings.features.deviceEarsModel);
 				this.#localEars = ears;
 				void ears.prepare();
 				return ears;
