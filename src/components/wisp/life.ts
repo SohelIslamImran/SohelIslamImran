@@ -45,6 +45,7 @@ import {
 	type Rect,
 } from "../../lib/wisp/spatial";
 import { Habitat } from "./habitat";
+import { CLOSED_MOUTH, type MouthShape } from "./mouth";
 import { createRenderer, type Renderer, type WispUniforms } from "./renderer";
 import type { WispPhase } from "./session";
 
@@ -65,11 +66,18 @@ import type { WispPhase } from "./session";
  * - Reactions that interrupt: hover, petting, drag and toss, startle, scroll
  *   jostle, waking up, a pointer lingering or circling, a visitor coming back,
  *   an email link or project under the pointer, a tap elsewhere on the page.
- * - Conversation: settles in a spot with room for captions and faces the visitor.
- * - Light: Wisp is a will-o'-the-wisp. Its tail flame streams behind its
- *   flight, its heart beats faster when excited, and its glow falls on the
- *   page around it (`habitat.ts`): rings where it lands, motes in its wake,
- *   fireflies after dark. When the visitor stops to read, it reads along.
+ * - Conversation: settles in a spot with room for captions, floats more
+ *   calmly, and faces the visitor. Its states are all body language, never
+ *   indicators: listening, it leans in, its eyes widen and its glow breathes
+ *   with the visitor's voice; thinking, it looks up and away with sparks of
+ *   thought inside; speaking, its mouth follows the real audio (`mouth.ts`)
+ *   and each new syllable gives the body a small bounce.
+ * - Captions are part of Wisp: drawn every frame from Wisp's own position,
+ *   in the same frame as its body, so words and creature move as one.
+ * - Light: Wisp is a will-o'-the-wisp. Its heart beats faster when excited,
+ *   and its glow falls on the page around it (`habitat.ts`): rings where it
+ *   lands, motes in its wake, fireflies after dark. When the visitor stops to
+ *   read, it reads along.
  * - Arrival: rises at the bottom centre and plays on the spot there; the first
  *   scroll (or a conversation, a drag, a game of tag) sends it to its perches.
  */
@@ -198,6 +206,10 @@ export interface LifeHooks {
 	mood: () => WispMood;
 	outputLevel: () => number;
 	inputLevel: () => number;
+	/** The mouth for what Wisp is saying (`mouth.ts`). */
+	mouthShape?: () => MouthShape;
+	/** 0–1 while its on-device voice downloads, null otherwise. */
+	voiceLoad?: () => number | null;
 	/** A calm moment to offer something. Return true if an offer was shown. */
 	onOfferMoment?: (section: string | undefined) => boolean;
 	/**
@@ -257,9 +269,6 @@ export class WispLife {
 	#lastRender = 0;
 	/** The light Wisp casts on the page, and what it leaves there. */
 	#habitat: Habitat | undefined;
-	/** Velocity as the tail feels it: trails the body's, so the flame lags behind turns. */
-	#flowX = 0;
-	#flowY = 0;
 	#beatPhase = 0;
 	/** Reading along with the visitor: which line of the sweep the eyes are on. */
 	#readLine: { n: number; step: number } | undefined;
@@ -292,11 +301,20 @@ export class WispLife {
 	#colorA: Rgb = [...this.#palettes.rest.a];
 	#colorB: Rgb = [...this.#palettes.rest.b];
 	#mouth = 0;
+	/** The lips' shape while talking: 0 round – 1 wide; teeth on a hiss. */
+	#mouthWidth = 0.5;
+	#hiss = 0;
+	/** The last frame's mouth target, to feel a new syllable start. */
+	#mouthWas = 0;
+	#brow = 0;
+	#think = 0;
+	#lookPhase: WispPhase = "closed";
+	#gather = 0;
+	#gathering = 0;
 	#listen = 0;
 	/** Look-to-talk is about to open the ears: the listening ripples start to rise. */
 	#anticipating = false;
 	#inLevel = 0;
-	#ringOn = false;
 	#level = 0;
 	#sleep = 0;
 	/** Waking from the ember: keeps the ember's colour through the yawn instead of going grey. */
@@ -363,8 +381,6 @@ export class WispLife {
 	#bubble: HTMLElement | undefined;
 	// The bubble's border box, kept by an observer so a frame never forces layout to read it.
 	#bubbleSize = { w: 0, h: 0 };
-	/** Where the caption is anchored now, gliding towards where Wisp is headed. */
-	#bubbleAt: Point | undefined;
 	#bubbleObserver: ResizeObserver | undefined;
 	#bubbleSide: BubbleSide | "" = "";
 	#bubbleSideAt = 0;
@@ -546,9 +562,15 @@ export class WispLife {
 		if (element && typeof ResizeObserver !== "undefined") {
 			this.#bubbleObserver = new ResizeObserver(([entry]) => {
 				const box = entry?.borderBoxSize?.[0];
+				const empty = !this.#bubbleSize.w || !this.#bubbleSize.h;
 				this.#bubbleSize = box
 					? { w: box.inlineSize, h: box.blockSize }
 					: { w: element.offsetWidth, h: element.offsetHeight };
+				if (!this.#bubbleSize.w || !this.#bubbleSize.h) return;
+				// Something new to say: choose its side afresh.
+				if (empty) this.#bubbleSideAt = 0;
+				// New words change its size: place it now, before it paints, never a frame late.
+				this.#placeBubble(this.position);
 			});
 			this.#bubbleObserver.observe(element);
 		}
@@ -1989,6 +2011,26 @@ export class WispLife {
 			expression.swirl = 1;
 			expression.happy = 0;
 		}
+		// Lids: worried and sad droop, focus narrows, listening softens.
+		const browTarget =
+			phase === "thinking"
+				? 0.32
+				: mood === "sad"
+					? -0.7
+					: mood === "shy"
+						? -0.3
+						: mood === "bored"
+							? 0.12
+							: phase === "listening" || phase === "hearing"
+								? -0.12
+								: mood === "proud"
+									? 0.12
+									: 0;
+		this.#brow = approach(this.#brow, browTarget, 5, dt);
+		this.#think = approach(this.#think, phase === "thinking" ? 1 : 0, 3, dt);
+		const load = this.#hooks.voiceLoad?.() ?? null;
+		this.#gathering = approach(this.#gathering, load === null ? 0 : 1, 2, dt);
+		if (load !== null) this.#gather = approach(this.#gather, load, 4, dt);
 		const k = 1 - Math.exp(-dt * 7);
 		for (const key of Object.keys(expression) as (keyof Expression)[]) {
 			this.#expr[key] += (expression[key] - this.#expr[key]) * k;
@@ -2026,8 +2068,17 @@ export class WispLife {
 		const listening =
 			phase === "listening" || phase === "hearing" ? 1 : this.#anticipating ? 0.45 : 0;
 		this.#listen = approach(this.#listen, listening, 5, dt);
-		const mouthTarget = phase === "speaking" ? clamp(this.#level * 2.4, 0, 1) : 0;
-		this.#mouth = approach(this.#mouth, mouthTarget, mouthTarget > this.#mouth ? 28 : 14, dt);
+		// The mouth follows the speech itself: quick to open, a little slower to close, like a jaw.
+		const shape =
+			phase === "speaking" ? (this.#hooks.mouthShape?.() ?? CLOSED_MOUTH) : CLOSED_MOUTH;
+		const mouthTarget = this.#reduced ? shape.open * 0.6 : shape.open;
+		this.#mouth = approach(this.#mouth, mouthTarget, mouthTarget > this.#mouth ? 34 : 16, dt);
+		if (mouthTarget > 0.05) this.#mouthWidth = approach(this.#mouthWidth, shape.width, 18, dt);
+		else this.#mouthWidth = approach(this.#mouthWidth, 0.5, 6, dt);
+		this.#hiss = approach(this.#hiss, shape.hiss, 20, dt);
+		// A new syllable: the jaw drops, and the whole body gives a small bounce.
+		const syllable = mouthTarget - this.#mouthWas > 0.22 && mouthTarget > 0.35;
+		this.#mouthWas = mouthTarget;
 		const kind = this.#behaviour.kind;
 		const sleepTarget = kind === "nap" ? 1 : kind === "awaken" ? 0.3 : 0;
 		// Waking from the ember is brisk; dozing off and waking from a nap are slow.
@@ -2040,7 +2091,9 @@ export class WispLife {
 			(4 + 6 * this.#energy) *
 			hover *
 			Math.sqrt(ENERGY_BIAS[this.#options.motion.energy]) *
-			(this.#behaviour.kind === "nap" ? 0.4 : 1);
+			(this.#behaviour.kind === "nap" ? 0.4 : 1) *
+			// In conversation Wisp floats more calmly, so its words are easy to read.
+			(talking ? 0.45 : 1);
 		const bob = wander(this.#time * 0.35, 1) * wanderAmp;
 		const sway = wander(this.#time * 0.25, 7) * wanderAmp * 0.7;
 		if (this.#behaviour.kind !== "thrown" && this.#behaviour.kind !== "drag") {
@@ -2061,10 +2114,12 @@ export class WispLife {
 		const vy = this.#y.velocity + this.#driftY.velocity;
 		const speed = Math.hypot(vx, vy);
 		const breathRate = this.#behaviour.kind === "nap" ? 0.18 : 0.28 + this.#energy * 0.12;
+		// Listening, Wisp draws in a little with every sound the visitor makes.
 		const breath =
 			Math.sin(this.#time * Math.PI * 2 * breathRate) *
-			(this.#behaviour.kind === "nap" ? 0.035 : 0.02) *
-			hover;
+				(this.#behaviour.kind === "nap" ? 0.035 : 0.02) *
+				hover +
+			this.#listen * this.#inLevel * 0.035 * hover;
 		if (
 			this.#behaviour.kind !== "hop" &&
 			this.#behaviour.kind !== "stretch" &&
@@ -2073,12 +2128,17 @@ export class WispLife {
 			const stretchTarget = 1 + clamp(Math.abs(vy) * 0.00035 - Math.abs(vx) * 0.00012, -0.14, 0.2);
 			this.#squash.target = this.#behaviour.kind === "nap" ? 0.96 : stretchTarget;
 		}
+		if (syllable && !calm) this.#squash.velocity += 0.9 + 0.6 * this.#mouth;
 		this.#squash.step(dt);
 		const sy = clamp(this.#squash.value, 0.7, 1.35);
 		const sx = 1 / Math.sqrt(sy);
 
 		let lean = clamp(vx * 0.0007, -0.38, 0.38);
 		if (mood === "curious") lean += 0.14 * Math.sin(this.#time * 0.6 + 1);
+		// Listening: the head tilts slowly from side to side, like someone paying attention.
+		if (phase === "listening" || phase === "hearing") {
+			lean += (0.07 + 0.08 * this.#inLevel) * Math.sin(this.#time * 0.9);
+		}
 		if (this.#behaviour.kind === "nap") lean = 0.18;
 		if (this.#behaviour.kind === "dizzy") lean += Math.sin(this.#time * 11) * 0.25;
 		const b = this.#behaviour;
@@ -2102,6 +2162,11 @@ export class WispLife {
 			this.#blinkAt = now + (this.#doubleBlink ? 0.22 : next.delay);
 			this.#doubleBlink = !this.#doubleBlink && next.double;
 		}
+		// A new moment in the conversation turns the eyes at once (thinking looks up and away).
+		if (phase !== this.#lookPhase) {
+			this.#lookPhase = phase;
+			this.#glanceAt = now;
+		}
 		if (now > this.#glanceAt) this.#chooseLook(now, phase);
 		const gaze = this.#gazeVector(phase);
 		this.#gazeX.target = gaze.x;
@@ -2119,32 +2184,17 @@ export class WispLife {
 		glass.style.transform = `rotate(${(-tilt).toFixed(3)}rad) scale(${(sx * (1 + breath)).toFixed(3)}, ${(sy * (1 + breath)).toFixed(3)})`;
 		zzz.dataset.on = this.#behaviour.kind === "nap" ? "true" : "false";
 		root.dataset.phase = phase;
-		// The microphone ring breathes with the visitor's voice (written only while it shows).
-		const live = phase === "listening" || phase === "hearing";
-		if (live || this.#ringOn) {
-			this.#ringOn = live;
-			root.style.setProperty("--wisp-in", live ? this.#inLevel.toFixed(2) : "0");
-		}
-		if (this.#bubble) this.#placeBubble(pos, this.#bubbleAnchor(pos, dt));
+		// Captions are part of Wisp: placed from the same position, in the same frame.
+		if (this.#bubble) this.#placeBubble(pos);
 
-		// The tail trails the motion (lagging behind turns), and the heart keeps time.
-		const flowK = 1 - Math.exp(-dt * 5);
+		// The heart keeps time.
 		const flowSpeed = clamp(speed / 1100, 0, 1);
-		const fx = speed > 1 ? (vx / speed) * flowSpeed : 0;
-		const fy = speed > 1 ? (-vy / speed) * flowSpeed : 0;
-		this.#flowX += (fx * hover - this.#flowX) * flowK;
-		this.#flowY += (fy * hover - this.#flowY) * flowK;
 		const excite = Math.max(this.#expr.surprise, this.#expr.happy * 0.6, this.#level);
 		const bpm = 54 + 40 * this.#energy + 45 * excite - 16 * this.#sleep;
 		this.#beatPhase = (this.#beatPhase + (dt * bpm) / 60) % 1;
 		const beat = calm ? 0 : heartbeat(this.#beatPhase);
-		const tail =
-			(0.55 + 0.45 * this.#expr.energy) * (1 - 0.55 * this.#sleep) * (mood === "sad" ? 0.7 : 1);
-		const wag = calm
-			? 0
-			: clamp(this.#expr.happy + this.#expr.smile * 0.5 + (this.#hovering ? 0.3 : 0), 0, 1);
 		const radius = this.#size * 0.2;
-		const reach = radius * (0.62 + 1.5 * flowSpeed * tail);
+		const reach = radius * (0.62 + 0.9 * flowSpeed);
 		const pointer = this.#pointer && now - this.#pointerAt < 2 ? this.#pointer : null;
 		this.#habitat?.frame({
 			now,
@@ -2159,7 +2209,7 @@ export class WispLife {
 				y: pos.y - (speed > 1 ? vy / speed : 1) * reach,
 			},
 			energy: this.#expr.energy * (0.6 + 0.4 * this.#energy),
-			level: this.#level,
+			level: this.#level + (syllable ? 0.25 : 0),
 			voice: this.#inLevel * this.#listen,
 			sleep: this.#sleep,
 			beat,
@@ -2187,7 +2237,15 @@ export class WispLife {
 			happy: this.#expr.happy * (lid < 0.5 ? 0 : 1),
 			surprise: this.#expr.surprise,
 			mouth: this.#mouth,
-			smile: this.#expr.smile * (1 - this.#mouth),
+			mouthWidth: this.#mouthWidth,
+			hiss: this.#hiss,
+			smile:
+				this.#expr.smile * (1 - Math.min(1, this.#mouth * 1.5)) +
+				(phase === "speaking" ? this.#expr.happy * 0.4 : 0),
+			brow: this.#brow,
+			think: this.#think,
+			gather: this.#gather,
+			gathering: this.#gathering,
 			energy: this.#expr.energy * (0.6 + 0.4 * this.#energy),
 			swirl: this.#expr.swirl,
 			level: this.#level,
@@ -2196,9 +2254,6 @@ export class WispLife {
 			sleep: this.#sleep,
 			glint: glint > 0 && glint < 1 ? glint : 0,
 			calm,
-			flow: [this.#flowX, this.#flowY],
-			tail,
-			wag,
 			beat,
 		};
 		if (this.#renderer && !this.#renderer.lost) this.#renderer.render(uniforms);
@@ -2279,6 +2334,8 @@ export class WispLife {
 
 	#gazeVector(phase: WispPhase): Point {
 		if (this.#behaviour.kind === "nap") return { x: 0, y: -0.4 };
+		// Thinking looks up and away, even with the pointer still resting on Wisp after a tap.
+		if (phase === "thinking" && typeof this.#look === "object") return this.#toGaze(this.#look);
 		if (this.#hovering && this.#pointer) {
 			return this.#toGaze(this.#pointer);
 		}
@@ -2314,36 +2371,12 @@ export class WispLife {
 	}
 
 	/**
-	 * Where the caption sits: beside where Wisp is headed, not where it is.
-	 * Flying, that is where it will land; talking, its spot (without the idle
-	 * bob, so the words hold still while Wisp floats). So a caption opens in
-	 * place and Wisp flies to it, instead of riding along and switching sides
-	 * mid-flight. The anchor glides when that point changes (and follows a
-	 * drag closely), so it never jumps; a new caption starts right there.
+	 * Captions and controls sit beside Wisp and move with it, pixel for pixel,
+	 * in the frame its body moves: never ahead of it, never left behind. The
+	 * side changes only when it must (no room, or something to keep clear of),
+	 * at most once a second.
 	 */
-	#bubbleAnchor(pos: Point, dt: number): Point {
-		const b = this.#behaviour;
-		// Drift and scroll sway: what moves Wisp besides its position springs.
-		const extra = { x: pos.x - this.#x.value, y: pos.y - this.#y.value };
-		const goal =
-			b.kind === "flight"
-				? { x: b.to.x + extra.x, y: b.to.y + extra.y }
-				: b.kind === "stage" && this.#stage
-					? { x: this.#stage.x + extra.x, y: this.#stage.y + extra.y }
-					: pos;
-		const at = this.#bubbleAt;
-		if (!at || !this.#bubbleSide) {
-			this.#bubbleAt = { ...goal };
-			return goal;
-		}
-		const rate = b.kind === "drag" || b.kind === "thrown" ? 22 : 7;
-		at.x = approach(at.x, goal.x, rate, dt);
-		at.y = approach(at.y, goal.y, rate, dt);
-		return at;
-	}
-
-	/** `pos` is Wisp itself (the tail points at it); `anchor` is what the caption sits beside. */
-	#placeBubble(pos: Point, anchor: Point) {
+	#placeBubble(pos: Point) {
 		const bubble = this.#bubble!;
 		const { w, h } = this.#bubbleSize;
 		if (!w || !h) return;
@@ -2353,7 +2386,7 @@ export class WispLife {
 		}
 		const { side, rect } = chooseBubbleSide({
 			viewport: { w: window.innerWidth, h: window.innerHeight },
-			anchor,
+			anchor: pos,
 			body: this.#size * 0.22,
 			gap: 12,
 			size: { w, h },
@@ -2365,13 +2398,9 @@ export class WispLife {
 		if (side !== this.#bubbleSide) this.#bubbleSideAt = now;
 		this.#bubbleSide = side;
 		const { x, y } = rect;
-		bubble.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
-		bubble.dataset.side = side;
-		const tail =
-			side === "left" || side === "right"
-				? clamp(pos.y - y, 16, h - 16)
-				: clamp(pos.x - x, 16, w - 16);
-		bubble.style.setProperty("--tail", `${Math.round(tail)}px`);
+		// Same precision as the body's transform, so the two never drift a pixel apart.
+		bubble.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+		if (bubble.dataset.side !== side) bubble.dataset.side = side;
 	}
 
 	#renderFallback(u: WispUniforms) {
@@ -2388,6 +2417,7 @@ export class WispLife {
 		root.style.setProperty("--wisp-gx", `${(u.gaze[0] * 6).toFixed(1)}px`);
 		root.style.setProperty("--wisp-gy", `${(-u.gaze[1] * 4).toFixed(1)}px`);
 		root.style.setProperty("--wisp-glow", (0.35 + u.energy * 0.4 + u.level * 0.5).toFixed(2));
+		root.style.setProperty("--wisp-mouth", u.mouth.toFixed(2));
 	}
 }
 

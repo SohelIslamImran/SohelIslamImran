@@ -40,8 +40,36 @@ import { ASSET_ROOT as ROOT, deviceTraits, dropOldCaches, fillCache } from "./as
 export type LocalVoiceState =
 	"idle" | "downloading" | "loading" | "ready" | "failed" | "slow" | "unsupported";
 
+/** What the on-device voice is doing and why, for `?wisp-debug` and the console. */
+export interface LocalVoiceDiagnostics {
+	state: LocalVoiceState;
+	/** Why it isn't speaking (a policy verdict, an error), when it isn't. */
+	reason?: string;
+	speaker: string;
+	version?: string;
+	/** Worker threads ONNX Runtime may use (1 without cross-origin isolation). */
+	threads: number;
+	/** Audio seconds made per second of work. */
+	speed?: number;
+	/** The files came from Cache Storage, with nothing downloaded. */
+	cached?: boolean;
+	/** Milliseconds from prepare() to ready (download, load, warm-up). */
+	readyMs?: number;
+	/** Sentences spoken since it was ready. */
+	sentences: number;
+}
+
 const CACHE_PREFIX = "wisp-voice-";
-const SLOW_KEY = "wisp.localVoice.slowSince";
+/**
+ * A slow verdict, with whether the page had threads when it was made. A
+ * verdict made single-threaded is void once the page is cross-origin isolated
+ * (threads make Pocket about 3× faster), so a fix to the site's headers, or a
+ * browser that gains isolation, never leaves a device on the fallback voice
+ * for a week.
+ */
+const SLOW_KEY = "wisp.localVoice.slow";
+/** Before verdicts recorded threads; every one of these predates them, so it is void. */
+const LEGACY_SLOW_KEY = "wisp.localVoice.slowSince";
 /** Slow verdicts in a row (the files are deleted at `LOCAL_VOICE_SLOW_STRIKES`). */
 const STRIKES_KEY = "wisp.localVoice.strikes";
 /** The voice version this device already passed the speed test with. */
@@ -63,10 +91,27 @@ interface PocketVoiceEngine {
 	readonly sampleRate: number;
 }
 
+function isolated(): boolean {
+	return typeof crossOriginIsolated !== "undefined" && crossOriginIsolated;
+}
+
 function readSlowSince(): number | undefined {
 	try {
-		const value = Number(localStorage.getItem(SLOW_KEY));
-		return Number.isFinite(value) && value > 0 ? value : undefined;
+		if (localStorage.getItem(LEGACY_SLOW_KEY) !== null) {
+			localStorage.removeItem(LEGACY_SLOW_KEY);
+			localStorage.removeItem(STRIKES_KEY);
+		}
+		const raw = localStorage.getItem(SLOW_KEY);
+		if (!raw) return undefined;
+		const verdict = JSON.parse(raw) as { at?: unknown; threads?: unknown };
+		const at = Number(verdict.at);
+		// Judged without threads, and threads are here now: try again.
+		if (verdict.threads === false && isolated()) {
+			localStorage.removeItem(SLOW_KEY);
+			localStorage.removeItem(STRIKES_KEY);
+			return undefined;
+		}
+		return Number.isFinite(at) && at > 0 ? at : undefined;
 	} catch {
 		return undefined;
 	}
@@ -106,7 +151,7 @@ function rememberSlow(): number {
 	try {
 		const strikes = (Number(localStorage.getItem(STRIKES_KEY)) || 0) + 1;
 		localStorage.removeItem(FAST_KEY);
-		localStorage.setItem(SLOW_KEY, String(Date.now()));
+		localStorage.setItem(SLOW_KEY, JSON.stringify({ at: Date.now(), threads: isolated() }));
 		localStorage.setItem(STRIKES_KEY, String(strikes));
 		return strikes;
 	} catch {
@@ -142,6 +187,11 @@ export class LocalVoice {
 	/** Characters per audio second, as measured (for estimating a sentence's length). */
 	charsPerSecond: number | undefined;
 	onStateChange?: (state: LocalVoiceState) => void;
+	#reason: string | undefined;
+	#version: string | undefined;
+	#cached: boolean | undefined;
+	#startedAt = 0;
+	#readyMs: number | undefined;
 	/** Download progress, 0–1, while the voice's files arrive. */
 	onProgress?: (fraction: number) => void;
 
@@ -157,15 +207,38 @@ export class LocalVoice {
 		return this.#state === "ready";
 	}
 
-	#setState(state: LocalVoiceState) {
+	#setState(state: LocalVoiceState, reason?: string) {
 		this.#state = state;
+		this.#reason = reason;
+		if (state === "ready") this.#readyMs = Math.round(performance.now() - this.#startedAt);
 		this.onStateChange?.(state);
+	}
+
+	#threads(): number {
+		return isolated() ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1)) : 1;
+	}
+
+	get diagnostics(): LocalVoiceDiagnostics {
+		return {
+			state: this.#state,
+			...(this.#reason && { reason: this.#reason }),
+			speaker: this.#speaker,
+			...(this.#version && { version: this.#version }),
+			threads: this.#threads(),
+			...(this.#state === "ready" && { speed: Number(this.speed.toFixed(2)) }),
+			...(this.#cached !== undefined && { cached: this.#cached }),
+			...(this.#readyMs !== undefined && { readyMs: this.#readyMs }),
+			sentences: this.#spoken,
+		};
 	}
 
 	/** Starts the background download and load. Safe to call more than once. */
 	prepare(): Promise<void> {
-		this.#preparing ??= this.#prepare().catch(() => {
-			if (this.#state !== "slow" && this.#state !== "unsupported") this.#setState("failed");
+		this.#startedAt ||= performance.now();
+		this.#preparing ??= this.#prepare().catch((error: unknown) => {
+			if (this.#state !== "slow" && this.#state !== "unsupported") {
+				this.#setState("failed", error instanceof Error ? error.message : String(error));
+			}
 			this.#engine?.destroy();
 			this.#engine = undefined;
 		});
@@ -175,7 +248,7 @@ export class LocalVoice {
 	async #prepare() {
 		const verdict = localVoiceVerdict(await deviceTraits(readSlowSince()));
 		if (!verdict.ok) {
-			this.#setState(verdict.reason === "too-slow" ? "slow" : "unsupported");
+			this.#setState(verdict.reason === "too-slow" ? "slow" : "unsupported", verdict.reason);
 			return;
 		}
 		const signal = this.#abort.signal;
@@ -183,9 +256,13 @@ export class LocalVoice {
 		const manifest = response.ok ? readLocalVoiceManifest(await response.json()) : null;
 		const voice = manifest?.voices[this.#speaker];
 		if (!manifest || !voice) {
-			this.#setState("unsupported");
+			this.#setState(
+				"unsupported",
+				manifest ? "no such speaker" : `no manifest (${response.status})`,
+			);
 			return;
 		}
+		this.#version = manifest.version;
 
 		const cacheName = `${CACHE_PREFIX}${manifest.version}`;
 		await dropOldCaches(CACHE_PREFIX, cacheName);
@@ -199,7 +276,7 @@ export class LocalVoice {
 			[`${base}/voice-${this.#speaker}.bin`, voice],
 		];
 		this.#cacheName = cacheName;
-		await fillCache(
+		const fetched = await fillCache(
 			cache,
 			manifest.version,
 			wanted,
@@ -208,6 +285,7 @@ export class LocalVoice {
 			(fraction) => this.onProgress?.(fraction),
 		);
 
+		this.#cached = !fetched;
 		this.#setState("loading");
 		const { PocketTTS } = await import("pocket-tts-js");
 		const engine = new PocketTTS({
@@ -219,7 +297,7 @@ export class LocalVoice {
 			ortBaseUrl: `${location.origin}${ROOT}/${manifest.ort}/`,
 			cacheName,
 			// Threads only exist on a cross-origin isolated page; leave a core for the page.
-			maxThreads: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1)),
+			maxThreads: this.#threads(),
 		}) as unknown as PocketVoiceEngine;
 		this.#engine = engine;
 		await engine.load();
@@ -228,7 +306,8 @@ export class LocalVoice {
 
 		// The runtime's first run is always slow. A device that already passed
 		// the speed test only needs a short wake-up line; the first time, one
-		// full sentence warms it up and a second one measures the real speed.
+		// full sentence warms it up (a short one leaves it measuring ~35% slow)
+		// and a second one measures the real speed.
 		if (passedSpeedTest(manifest.version)) {
 			await engine.generate(WARM_UP, { voice: this.#voiceRef });
 			this.speed = readSpeed() ?? this.speed;
@@ -241,6 +320,7 @@ export class LocalVoice {
 			});
 			if (signal.aborted) throw new Error("disposed");
 			if (!(rtfx >= LOCAL_VOICE_MIN_SPEED)) {
+				this.speed = rtfx;
 				await this.#giveUpAsSlow();
 				return;
 			}
@@ -258,7 +338,7 @@ export class LocalVoice {
 		const strikes = rememberSlow();
 		this.#engine?.destroy();
 		this.#engine = undefined;
-		this.#setState("slow");
+		this.#setState("slow", `speed test ${this.speed.toFixed(2)}× < ${LOCAL_VOICE_MIN_SPEED}×`);
 		// Keep the files for one more try unless this device has been slow before.
 		if (strikes >= LOCAL_VOICE_SLOW_STRIKES && this.#cacheName) {
 			await caches.delete(this.#cacheName).catch(() => false);
@@ -337,7 +417,7 @@ export class LocalVoice {
 		this.stop();
 		this.#engine?.destroy();
 		this.#engine = undefined;
-		this.#setState("slow");
+		this.#setState("slow", "fell behind real time while speaking");
 		if (strikes >= LOCAL_VOICE_SLOW_STRIKES) void dropOldCaches(CACHE_PREFIX, "");
 	}
 

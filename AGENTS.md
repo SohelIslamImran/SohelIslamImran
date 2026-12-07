@@ -12,10 +12,20 @@ Workers with D1 and R2. Bun only.
 Wisp (the voice companion, `src/components/wisp/`, `src/server/wisp/`):
 
 - Design: Wisp is a little living light that inhabits the page, not an
-  assistant in a box. Its tail flame, heartbeat and glow (`renderer.ts`) and
-  the light it casts on the site (`habitat.ts`) follow its mood, its voice and
-  the visitor's. Keep effects to transforms and opacity, quiet while the
+  assistant in a box. It says what it is doing with its body, never with
+  indicators or panels: face, mouth (driven by the real speech audio,
+  `mouth.ts`), heartbeat and glow (`renderer.ts`) and the light it casts on
+  the site (`habitat.ts`) follow its mood, its voice and the visitor's. No
+  menus or button bars: it is controlled by gestures (tap, double tap to
+  mute, hold for goodbye) and spoken commands (`lib/wisp/commands.ts`, matched
+  locally, never an AI turn); keyboard users get the same controls as buttons
+  that appear on focus. The only visible UI is the presence layer
+  (`WispPresence.tsx`: optional captions, the microphone ask, typing, brief
+  whispers), which `life.ts` moves with Wisp in the same frame. Each visit
+  opens with a silent welcome; a first visit adds how to talk to it. Keep effects to transforms and opacity, quiet while the
   visitor reads, and honour reduced motion.
+- Which voice speaks is logged (`Wisp voice · …` in the console), shown on
+  `.wisp[data-voice]`, and live at `?wisp-debug`.
 - Architecture lives in docblocks; start at `session.ts`. Cost stays near $0:
   the on-device voice speaks for free, Workers AI runs within a D1 daily
   neuron budget, and free fallbacks (device ears, notes) cover the rest.

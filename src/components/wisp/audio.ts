@@ -4,6 +4,7 @@ import type * as Sounds from "./sounds";
 import type { SoundKind } from "./sounds";
 import { SpeechPlayer, type SpeechTrack } from "./speech-player";
 import { VoiceChain } from "./voice-chain";
+import { speechMouth, type MouthShape } from "./mouth";
 
 /**
  * Wisp's sound: one AudioContext, created inside the visitor's gesture, that
@@ -15,8 +16,10 @@ import { VoiceChain } from "./voice-chain";
  * can play through and never ends early. Voice: playbackRate (pitch and
  * formants rise together, like a smaller vocal tract) → the character's
  * shaping (`voice-chain.ts`: natural or tiny creature) → duck (someone may be
- * talking over Wisp) → hush (Wisp mirrors a whisper) → analyser (mouth and
- * aurora react to the real output level).
+ * talking over Wisp) → speech analyser (the mouth reads the voice alone) →
+ * hush (Wisp mirrors a whisper) → master → analyser (the glow and the echo
+ * gate read everything Wisp plays) → mute (after both analysers, so a muted
+ * Wisp still mouths its words in time with its captions).
  */
 
 /** Default studio-voice playback rate; the CMS can set 1–1.25 (`voice.pitch`). */
@@ -71,9 +74,13 @@ export class WispAudio {
 	readonly soundsReady: Promise<unknown>;
 	#volume = 50;
 	#voice: VoiceChain;
-	#master: GainNode;
 	#analyser: AnalyserNode;
 	#samples: Float32Array<ArrayBuffer>;
+	/** Wisp's voice alone, before hush: what the mouth reads. */
+	#speech: AnalyserNode;
+	#speechTime: Float32Array<ArrayBuffer>;
+	#speechFreq: Float32Array<ArrayBuffer>;
+	#mute: GainNode;
 	/** A studio chunk can end halfway through a sample: its odd byte waits for the next chunk. */
 	#carry = new WeakMap<SpeechTrack, number>();
 	#stream: MediaStream | undefined;
@@ -98,16 +105,22 @@ export class WispAudio {
 		const ctx = this.ctx;
 
 		const master = ctx.createGain();
-		this.#master = master;
 		this.#analyser = ctx.createAnalyser();
 		this.#analyser.fftSize = 512;
 		this.#samples = new Float32Array(this.#analyser.fftSize);
-		master.connect(this.#analyser).connect(ctx.destination);
+		this.#mute = ctx.createGain();
+		master.connect(this.#analyser).connect(this.#mute).connect(ctx.destination);
 
 		this.#hush = ctx.createGain();
 		this.#hush.connect(master);
+		this.#speech = ctx.createAnalyser();
+		this.#speech.fftSize = 1024;
+		this.#speech.smoothingTimeConstant = 0.35;
+		this.#speechTime = new Float32Array(this.#speech.fftSize);
+		this.#speechFreq = new Float32Array(this.#speech.frequencyBinCount);
+		this.#speech.connect(this.#hush);
 		this.#duck = ctx.createGain();
-		this.#duck.connect(this.#hush);
+		this.#duck.connect(this.#speech);
 		this.#voice = new VoiceChain(ctx, this.#duck, "natural");
 		this.#voiceIn = this.#voice.input;
 		this.player = new SpeechPlayer(ctx, this.#voiceIn);
@@ -159,6 +172,21 @@ export class WispAudio {
 		let sum = 0;
 		for (const s of this.#samples) sum += s * s;
 		return Math.sqrt(sum / this.#samples.length);
+	}
+
+	/** The mouth for what Wisp is saying right now (`mouth.ts`). */
+	mouth(): MouthShape {
+		this.#speech.getFloatTimeDomainData(this.#speechTime);
+		this.#speech.getFloatFrequencyData(this.#speechFreq);
+		return speechMouth(this.#speechTime, this.#speechFreq, this.ctx.sampleRate);
+	}
+
+	/** Silences everything Wisp plays without stopping it, so speech keeps its timing. */
+	setMuted(muted: boolean) {
+		const gain = this.#mute.gain;
+		const now = this.ctx.currentTime;
+		gain.cancelScheduledValues(now);
+		gain.setTargetAtTime(muted ? 0 : 1, now, 0.03);
 	}
 
 	/** Output level in dBFS, for the echo gate. */
@@ -263,8 +291,8 @@ export class WispAudio {
 		this.#sink = this.ctx.createGain();
 		this.#sink.gain.value = 0;
 		this.#source.connect(this.#capture, 0, 0).connect(this.#sink).connect(this.ctx.destination);
-		// Everything Wisp plays (voice and chirps), so it can recognise its own echo.
-		this.#master.connect(this.#capture, 0, 1);
+		// Everything Wisp plays (voice and chirps) as heard, so it can recognise its own echo.
+		this.#mute.connect(this.#capture, 0, 1);
 		for (const track of stream.getAudioTracks()) {
 			track.addEventListener("ended", () => this.stopMic());
 		}
@@ -274,7 +302,7 @@ export class WispAudio {
 	stopMic() {
 		if (this.#capture) this.#capture.port.onmessage = null;
 		this.#source?.disconnect();
-		if (this.#capture) this.#master.disconnect(this.#capture);
+		if (this.#capture) this.#mute.disconnect(this.#capture);
 		this.#capture?.disconnect();
 		this.#sink?.disconnect();
 		for (const track of this.#stream?.getTracks() ?? []) track.stop();

@@ -1,3 +1,5 @@
+import { CLOSED_MOUTH, wordMouth, wordSeconds, type MouthShape } from "./mouth";
+
 /**
  * Wisp's free voice: the browser's own speech synthesis. It costs nothing and
  * starts instantly, so it takes over whenever the studio voice's daily share
@@ -12,6 +14,8 @@ const PREFERRED = [
 	/female/i,
 ];
 
+const RATE = 1.06;
+
 export function deviceVoiceSupported(): boolean {
 	return typeof window !== "undefined" && "speechSynthesis" in window;
 }
@@ -21,6 +25,10 @@ export class DeviceVoice {
 	#current: SpeechSynthesisUtterance | undefined;
 	#startedAt = 0;
 	#cancel: (() => void) | undefined;
+	#muted = false;
+	/** The word being said, from the engine's boundary events (the mouth follows it). */
+	#word: { text: string; at: number } | undefined;
+	#boundaries = false;
 
 	constructor() {
 		this.#pickVoice();
@@ -54,11 +62,33 @@ export class DeviceVoice {
 		return !!this.#current;
 	}
 
-	/** A plausible 0–1 mouth level while speaking (the browser exposes no audio). */
+	/** A plausible 0–1 level while speaking (the browser exposes no audio). */
 	level(now: number): number {
 		if (!this.#current || !this.#startedAt) return 0;
 		const t = (now - this.#startedAt) / 1000;
 		return 0.28 + 0.2 * Math.abs(Math.sin(t * 9.1)) * (0.6 + 0.4 * Math.sin(t * 2.3));
+	}
+
+	/**
+	 * The mouth, from the word being said: each syllable opens and closes,
+	 * shaped by its vowel. Engines without word boundaries get a steady patter.
+	 */
+	mouth(now: number): MouthShape {
+		if (!this.#current || !this.#startedAt) return CLOSED_MOUTH;
+		const word = this.#word;
+		if (word) {
+			const seconds = wordSeconds(word.text, RATE);
+			return wordMouth(word.text, (now - word.at) / 1000, seconds);
+		}
+		if (this.#boundaries) return CLOSED_MOUTH;
+		const t = (now - this.#startedAt) / 1000;
+		const open = Math.max(0, Math.sin(t * 13)) * (0.55 + 0.35 * Math.sin(t * 2.9));
+		return { open, width: 0.5 + 0.3 * Math.sin(t * 4.1), hiss: 0 };
+	}
+
+	/** Muted: the words are still "said" silently, so captions and mouth keep time. */
+	setMuted(muted: boolean) {
+		this.#muted = muted;
 	}
 
 	/** Speaks one sentence. `onStart` fires when sound begins; resolves when it ends or fails. */
@@ -69,7 +99,20 @@ export class DeviceVoice {
 			if (this.#voice) utterance.voice = this.#voice;
 			utterance.lang = this.#voice?.lang ?? "en-US";
 			utterance.pitch = 1.35;
-			utterance.rate = 1.06;
+			utterance.rate = RATE;
+			utterance.volume = this.#muted ? 0 : 1;
+			this.#word = undefined;
+			this.#boundaries = false;
+			utterance.onboundary = (event) => {
+				if (event.name && event.name !== "word") return;
+				this.#boundaries = true;
+				const rest = text.slice(event.charIndex);
+				const length = event.charLength || rest.search(/[^\p{L}\p{N}'’]/u);
+				this.#word = {
+					text: rest.slice(0, length > 0 ? length : rest.length),
+					at: performance.now(),
+				};
+			};
 			let started = false;
 			// Some engines never fire `start` (or anything) when they can't speak.
 			const watchdog = setTimeout(() => finish(false), 2500);
@@ -78,6 +121,7 @@ export class DeviceVoice {
 				if (this.#current !== utterance) return;
 				this.#current = undefined;
 				this.#startedAt = 0;
+				this.#word = undefined;
 				resolve(ok);
 			};
 			utterance.onstart = () => {
