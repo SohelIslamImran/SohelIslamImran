@@ -412,6 +412,11 @@ export class WispController {
 
 	#singleTap() {
 		const phase = this.session.getSnapshot().phase;
+		// Asked "can I listen?" (even while still saying it): tapping Wisp again is a yes.
+		if (this.session.getSnapshot().consent) {
+			this.consent();
+			return;
+		}
 		if (phase === "speaking" || phase === "thinking") {
 			this.session.interrupt();
 			this.director.cancel();
@@ -422,11 +427,6 @@ export class WispController {
 			return;
 		}
 		if (phase === "waking") return;
-		// Asked "can I listen?": tapping Wisp again is a yes.
-		if (this.session.getSnapshot().consent) {
-			this.consent();
-			return;
-		}
 		if (phase === "idle" && !this.session.getSnapshot().canUseMic) {
 			this.#input()?.focus();
 			return;
@@ -504,7 +504,12 @@ export class WispController {
 			// A conversation opened: Wisp will remember having talked.
 			if (this.#phase === "closed") this.#soul?.chatted();
 			// After its first answer ever, Wisp mentions (once) that its controls are gestures and words.
-			if (this.#phase === "speaking" && phase !== "closed" && readStored("wisp:tips") !== "1") {
+			if (
+				this.#phase === "speaking" &&
+				phase !== "closed" &&
+				this.session.answers > 0 &&
+				readStored("wisp:tips") !== "1"
+			) {
 				writeStored("wisp:tips", "1");
 				const touch = window.matchMedia?.("(pointer: coarse)").matches;
 				this.#setWhisper(touch ? MOMENTS.gesturesTouch : MOMENTS.gesturesMouse, TIP_MS);

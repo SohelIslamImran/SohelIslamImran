@@ -17,9 +17,9 @@ export const INTRO_LINES = [
  */
 export const HOW_TO = {
 	touch:
-		"Tap me and just talk, out loud. Double-tap me to mute me, hold me to say bye, or just tell me.",
+		"Tap me and just talk, out loud. While we talk, double-tap me to mute me, hold me to say bye, or just tell me.",
 	mouse:
-		"Click me and just talk, out loud. Double-click me to mute me, hold me down to say bye, or just tell me.",
+		"Click me and just talk, out loud. While we talk, double-click me to mute me, hold me down to say bye, or just tell me.",
 	touchTyping: "Tap me and type a question about Sohel. Hold me to say bye.",
 	mouseTyping: "Click me and type a question about Sohel. Hold me down to say bye.",
 } as const;

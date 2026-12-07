@@ -333,8 +333,7 @@ export class WispSession {
 	#inputDb = -120;
 	#listenTimer: ReturnType<typeof setTimeout> | undefined;
 	#listenedBefore = false;
-	/** Wisp has said hello aloud on this visit (the first tap that opens its ears). */
-	#greeted = false;
+	#answers = 0;
 	/** Set when the day's allowance (site-wide or this visitor's) is spent: typed questions, notes only. */
 	#offline: "budget" | "visitor_limit" | undefined;
 	/** Whether Wisp has explained why it can't listen today (said once, not on every tap). */
@@ -407,6 +406,11 @@ export class WispSession {
 	setMicPermission(state: PermissionState) {
 		if (state === "denied" || !this.#settings.features.voiceInput) this.#set({ canUseMic: false });
 		else if (micSupported()) this.#set({ canUseMic: true });
+	}
+
+	/** Answers heard to the end this visit (Wisp's own hellos and asks don't count). */
+	get answers(): number {
+		return this.#answers;
 	}
 
 	/** 0–1 output level for the glow and aurora. */
@@ -680,13 +684,6 @@ export class WispSession {
 		// Start the bot check while the permission prompt is open.
 		void this.#client.ensurePass();
 		if (this.#reply?.scripted) this.#dropReply();
-		// The first time its ears open, Wisp says hello out loud, then listens.
-		if (!this.#greeted && this.#canSayAloud()) {
-			this.#greeted = true;
-			await this.#sayAloud(LISTEN_FIRST, "happy");
-			// Gone (goodbye, hidden) or typing instead while it spoke: no listening.
-			if (this.#snapshot.phase === "closed" || this.#snapshot.typing) return;
-		}
 		if (this.#snapshot.canUseMic && this.#useBrowserEars()) {
 			await this.#listenWithBrowser();
 			// Next time, perhaps, this device hears on its own.
@@ -1080,12 +1077,16 @@ export class WispSession {
 	}
 
 	#announceListening(withChirp: boolean, heardBy: WispSnapshot["heardBy"]) {
-		const line = this.#listenedBefore ? pick(LISTEN_AGAIN) : LISTEN_FIRST;
+		const first = !this.#listenedBefore;
 		this.#listenedBefore = true;
 		this.#set({ phase: "listening", micOn: true, visitorLine: "", mood: "curious", heardBy });
-		// Just said aloud: the hello stays up as the listening line.
-		if (!this.#reply && this.#snapshot.caption !== LISTEN_FIRST) this.#say(line);
 		if (withChirp) this.chirp("listen");
+		// The first time its ears open (inside the tap, so the browser allows them),
+		// Wisp says hello out loud while they listen, as it would any answer.
+		if (!this.#reply) {
+			if (first) this.#sayAloud(LISTEN_FIRST, "happy");
+			else this.#say(pick(LISTEN_AGAIN));
+		}
 		this.#armListenTimer();
 	}
 
@@ -1101,6 +1102,8 @@ export class WispSession {
 		}
 		this.#listening = true;
 		this.#announceListening(true, "browser");
+		// Saying hello: the browser's ears would hear it, so they start once it's said (`#finishReply`).
+		if (this.#reply && !this.#reply.finished) return;
 		if (!ears.start()) {
 			this.#stopListening();
 			this.#say(MOMENTS.noMic, { phase: "idle", typing: true, mood: "sad" });
@@ -1321,7 +1324,15 @@ export class WispSession {
 		trace("command", { command });
 		if (command === "stop") this.#discardSuspended();
 		this.#hooks.onCommand(command);
-		if (this.#snapshot.phase === "closed" || !this.#listening) return true;
+		if (this.#snapshot.phase === "closed") return true;
+		if (!this.#listening) {
+			// The ears rested while the words were on their way: never stay "thinking" with no reply.
+			const { phase } = this.#snapshot;
+			if ((phase === "thinking" || phase === "hearing") && !this.#reply) {
+				this.#set({ phase: "idle", visitorLine: "" });
+			}
+			return true;
+		}
 		if (command !== "stop" && this.#resumeSuspended()) return true;
 		this.#discardSuspended();
 		this.#set({ phase: "listening", visitorLine: "" });
@@ -1887,6 +1898,7 @@ export class WispSession {
 	#finishReply(reply: Reply) {
 		trace("finish", { turn: reply.id, sentences: reply.sentences.size, said: reply.said.length });
 		reply.finished = true;
+		if (!reply.scripted) this.#answers++;
 		clearTimeout(reply.hmm);
 		// It fell far behind real time: this device keeps its other voices from now on.
 		if (reply.slowLocal) this.#local?.markSlow();

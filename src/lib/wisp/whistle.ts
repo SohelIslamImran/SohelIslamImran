@@ -77,10 +77,11 @@ export function readWhistleText(output: string): string | null {
 		const parsed = JSON.parse(output) as { text?: unknown };
 		if (typeof parsed.text !== "string") return null;
 		// It sometimes wraps an utterance in quotes, or opens one it never closes.
-		return parsed.text
+		const text = parsed.text
 			.trim()
 			.replace(/^["“]+|["”]+$/g, "")
 			.trim();
+		return text || null;
 	} catch {
 		return null;
 	}

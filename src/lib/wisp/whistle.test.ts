@@ -44,6 +44,7 @@ describe("readWhistleText", () => {
 	it("is null for anything else", () => {
 		expect(readWhistleText("")).toBeNull();
 		expect(readWhistleText('{"error":"x"}')).toBeNull();
+		expect(readWhistleText('{"text":" \\"\\" "}')).toBeNull();
 	});
 
 	it("passes keywords one per line", () => {
