@@ -308,6 +308,12 @@ export class WispLife {
 	#mouthWas = 0;
 	#brow = 0;
 	#think = 0;
+	/** Eased phase weights for the phase glows (`renderer.ts`). */
+	#wakeGlow = 0;
+	#hear = 0;
+	#speak = 0;
+	/** The phase the last frame saw: entering one plays its little action. */
+	#glowPhase: WispPhase = "closed";
 	#lookPhase: WispPhase = "closed";
 	#gather = 0;
 	#gathering = 0;
@@ -610,6 +616,42 @@ export class WispLife {
 		this.#driftY.kick(-240);
 		this.#squash.kick(-3);
 		this.#wobble.kick(5);
+	}
+
+	/**
+	 * Each phase opens with its own small action, as a person's posture
+	 * changes when they start to listen or think, blended over whatever the
+	 * body was doing: waking draws a breath (stretches tall), listening perks
+	 * up with a cocked head, the visitor's first words get a lean in, thinking
+	 * settles down into itself, and speaking starts with a little lift.
+	 */
+	#enterPhase(phase: WispPhase, from: WispPhase) {
+		if (this.#reduced) return;
+		const side = random() < 0.5 ? 1 : -1;
+		switch (phase) {
+			case "waking":
+				this.#squash.kick(1.6);
+				return;
+			case "listening":
+				if (from === "hearing" || from === "speaking") return;
+				this.#cock.kick(0.9 * side);
+				this.#wobble.kick(2);
+				return;
+			case "hearing":
+				this.#squash.kick(0.7);
+				this.#cock.kick(0.4 * side);
+				return;
+			case "thinking":
+				this.#squash.kick(-1.2);
+				this.#cock.kick(0.6 * side);
+				return;
+			case "speaking":
+				if (from === "thinking") this.#driftY.kick(-60);
+				this.#wobble.kick(2);
+				return;
+			default:
+				return;
+		}
 	}
 
 	/** "Mm-hm": a small nod while the visitor pauses, to show Wisp is following. */
@@ -2028,6 +2070,13 @@ export class WispLife {
 									: 0;
 		this.#brow = approach(this.#brow, browTarget, 5, dt);
 		this.#think = approach(this.#think, phase === "thinking" ? 1 : 0, 3, dt);
+		this.#wakeGlow = approach(this.#wakeGlow, phase === "waking" ? 1 : 0, 6, dt);
+		this.#hear = approach(this.#hear, phase === "hearing" ? 1 : 0, 5, dt);
+		this.#speak = approach(this.#speak, phase === "speaking" ? 1 : 0, 4, dt);
+		if (phase !== this.#glowPhase) {
+			this.#enterPhase(phase, this.#glowPhase);
+			this.#glowPhase = phase;
+		}
 		const load = this.#hooks.voiceLoad?.() ?? null;
 		this.#gathering = approach(this.#gathering, load === null ? 0 : 1, 2, dt);
 		if (load !== null) this.#gather = approach(this.#gather, load, 4, dt);
@@ -2255,6 +2304,13 @@ export class WispLife {
 			glint: glint > 0 && glint < 1 ? glint : 0,
 			calm,
 			beat,
+			wake: this.#wakeGlow,
+			hear: this.#hear,
+			speak: this.#speak,
+			facing: Math.atan2(
+				pos.y - (pointer?.y ?? window.innerHeight / 2),
+				(pointer?.x ?? window.innerWidth / 2) - pos.x,
+			),
 		};
 		if (this.#renderer && !this.#renderer.lost) this.#renderer.render(uniforms);
 		else this.#renderFallback(uniforms);

@@ -15,14 +15,16 @@ Wisp (the voice companion, `src/components/wisp/`, `src/server/wisp/`):
   assistant in a box. It says what it is doing with its body, never with
   indicators or panels: face, mouth (driven by the real speech audio,
   `mouth.ts`), heartbeat and glow (`renderer.ts`) and the light it casts on
-  the site (`habitat.ts`) follow its mood, its voice and the visitor's. No
+  the site (`habitat.ts`) follow its mood, its voice and the visitor's; each
+  phase (waking, listening, hearing, thinking, speaking) has its own glow. No
   menus or button bars: it is controlled by gestures (tap, double tap to
   mute, hold for goodbye) and spoken commands (`lib/wisp/commands.ts`, matched
   locally, never an AI turn); keyboard users get the same controls as buttons
   that appear on focus. The only visible UI is the presence layer
   (`WispPresence.tsx`: optional captions, the microphone ask, typing, brief
   whispers), which `life.ts` moves with Wisp in the same frame. Each visit
-  opens with a silent welcome; a first visit adds how to talk to it. Keep effects to transforms and opacity, quiet while the
+  opens with a silent welcome (a first visit adds how to talk to it), and the
+  first tap that opens its ears gets a spoken hello. Keep effects to transforms and opacity, quiet while the
   visitor reads, and honour reduced motion.
 - On-device ears are Moonshine (default, most accurate) or Whistle (a third
   of the download), chosen in the CMS; the benchmark is in `lib/wisp/whistle.ts`.

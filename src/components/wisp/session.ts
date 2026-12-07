@@ -230,6 +230,10 @@ interface Reply {
 	pace?: ReturnType<typeof setTimeout>;
 	/** The on-device voice fell far behind real time during this reply. */
 	slowLocal?: boolean;
+	/** One of Wisp's own lines (a hello, the microphone ask), not an answer: never remembered. */
+	scripted?: boolean;
+	/** Called once when the reply is over, heard to the end or cut off. */
+	onEnd?: () => void;
 }
 
 /** A reply paused because the visitor may be talking over it. */
@@ -329,6 +333,8 @@ export class WispSession {
 	#inputDb = -120;
 	#listenTimer: ReturnType<typeof setTimeout> | undefined;
 	#listenedBefore = false;
+	/** Wisp has said hello aloud on this visit (the first tap that opens its ears). */
+	#greeted = false;
 	/** Set when the day's allowance (site-wide or this visitor's) is spent: typed questions, notes only. */
 	#offline: "budget" | "visitor_limit" | undefined;
 	/** Whether Wisp has explained why it can't listen today (said once, not on every tap). */
@@ -666,12 +672,21 @@ export class WispSession {
 		// Ask in words before the browser's own prompt, once: what turns on, and what is sent.
 		if (this.#snapshot.canUseMic && !this.#consented && !(this.#hooks.consented?.() ?? true)) {
 			void this.#client.ensurePass();
-			this.#say(MOMENTS.askMic, { phase: "idle", consent: true, typing: false, mood: "shy" });
+			this.#set({ phase: "idle", consent: true, typing: false });
+			this.#sayAloud(MOMENTS.askMic, "shy");
 			return;
 		}
 		this.#set({ consent: false });
 		// Start the bot check while the permission prompt is open.
 		void this.#client.ensurePass();
+		if (this.#reply?.scripted) this.#dropReply();
+		// The first time its ears open, Wisp says hello out loud, then listens.
+		if (!this.#greeted && this.#canSayAloud()) {
+			this.#greeted = true;
+			await this.#sayAloud(LISTEN_FIRST, "happy");
+			// Gone (goodbye, hidden) or typing instead while it spoke: no listening.
+			if (this.#snapshot.phase === "closed" || this.#snapshot.typing) return;
+		}
 		if (this.#snapshot.canUseMic && this.#useBrowserEars()) {
 			await this.#listenWithBrowser();
 			// Next time, perhaps, this device hears on its own.
@@ -1068,7 +1083,8 @@ export class WispSession {
 		const line = this.#listenedBefore ? pick(LISTEN_AGAIN) : LISTEN_FIRST;
 		this.#listenedBefore = true;
 		this.#set({ phase: "listening", micOn: true, visitorLine: "", mood: "curious", heardBy });
-		if (!this.#reply) this.#say(line);
+		// Just said aloud: the hello stays up as the listening line.
+		if (!this.#reply && this.#snapshot.caption !== LISTEN_FIRST) this.#say(line);
 		if (withChirp) this.chirp("listen");
 		this.#armListenTimer();
 	}
@@ -1530,6 +1546,32 @@ export class WispSession {
 		this.#advance();
 	}
 
+	/**
+	 * One of Wisp's own lines, spoken (by whichever voice is ready) through the
+	 * same path as an answer, so its mouth, glow and captions follow. Resolves
+	 * when the line is over or cut off; null when it can only be shown (muted,
+	 * or no voice here), in which case it is shown at once.
+	 */
+	#sayAloud(text: string, mood: WispMood): Promise<void> | null {
+		if (!this.#canSayAloud()) {
+			this.#say(text, { mood });
+			return null;
+		}
+		this.#dropReply();
+		const reply = this.#newReply(true);
+		reply.scripted = true;
+		reply.done = true;
+		this.#reply = reply;
+		const over = new Promise<void>((resolve) => (reply.onEnd = resolve));
+		this.#addSentence(reply, 0, { text, mood, actions: [], mode: this.#modeFor("device") });
+		return over;
+	}
+
+	/** Sound is on and some voice can speak right now. */
+	#canSayAloud(): boolean {
+		return !this.#snapshot.muted && this.#modeFor("device") !== "caption";
+	}
+
 	#modeFor(voice: WispVoice): SentenceMode {
 		if (voice === "studio" && this.#audio) return "studio";
 		if (voice !== "none" && this.#localReady()) return "local";
@@ -1849,13 +1891,14 @@ export class WispSession {
 		// It fell far behind real time: this device keeps its other voices from now on.
 		if (reply.slowLocal) this.#local?.markSlow();
 		this.#runTrailing(reply, Number.POSITIVE_INFINITY);
-		if (reply.said.length) {
+		if (reply.said.length && !reply.scripted) {
 			this.#remember({
 				role: "wisp",
 				text: reply.said.join(" ").slice(0, WISP_LIMITS.historyChars),
 			});
 		}
 		this.#deafUntil = performance.now() + DEAF_AFTER_SPEECH_MS;
+		reply.onEnd?.();
 		if (this.#explainAfterReply) {
 			this.#explainAfterReply = false;
 			this.#offlineExplained = true;
@@ -1878,6 +1921,7 @@ export class WispSession {
 		clearTimeout(reply.hmm);
 		clearTimeout(reply.pace);
 		reply.abort.abort();
+		if (!reply.finished) reply.onEnd?.();
 		reply.finished = true;
 		if (this.#reply === reply) this.#reply = undefined;
 	}
@@ -1898,7 +1942,8 @@ export class WispSession {
 		);
 		if (making) this.#local?.stop();
 		for (const sentence of reply.sentences.values()) clearTimeout(sentence.timer);
-		if (!reply.finished && reply.said.length) {
+		if (!reply.finished) reply.onEnd?.();
+		if (!reply.finished && reply.said.length && !reply.scripted) {
 			this.#remember({
 				role: "wisp",
 				text: `${reply.said.join(" ")}…`.slice(0, WISP_LIMITS.historyChars),

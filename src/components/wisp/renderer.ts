@@ -15,6 +15,14 @@
  *   a beat that quickens with excitement.
  * - Finding its voice (the on-device voice downloading): light gathers from
  *   the rim towards the heart as the download fills.
+ * Each phase also has its own glow, so a glance says what Wisp is doing:
+ *   waking     an in-breath: the glow drawn in close and bright at the rim
+ *   listening  the glow leans towards the visitor, like an ear turned to them
+ *   hearing    their words flow in: soft swells of light drift towards Wisp
+ *   thinking   a comet of thought runs round the glow
+ *   speaking   each word sends a swell of light outward from the heart
+ * The phases blend into one another (life.ts eases each weight), never
+ * stopping on a neutral face in between.
  * The page behind is blurred by a CSS backdrop layer, so the glass refracts
  * the real site rather than a picture of it.
  */
@@ -57,6 +65,12 @@ export interface WispUniforms {
 	calm: number;
 	/** 0–1 heartbeat pulse. */
 	beat: number;
+	/** 0–1 per phase, eased: waking, hearing (the visitor talking), speaking. */
+	wake: number;
+	hear: number;
+	speak: number;
+	/** Angle (radians, y up) from Wisp towards the visitor: the pointer, or the page. */
+	facing: number;
 }
 
 const VERTEX = `#version 300 es
@@ -70,6 +84,7 @@ uniform vec2 uRes;
 uniform float uTime, uDark, uTilt, uWobble, uBreath, uOpen, uHappy, uSurprise, uMouth, uSmile;
 uniform float uEnergy, uSwirl, uLevel, uListen, uInLevel, uSleep, uGlint, uCalm, uBeat;
 uniform float uMouthW, uHiss, uBrow, uThink, uGather, uGathering;
+uniform float uWake, uHear, uSpeak, uFacing;
 uniform vec3 uAccent, uColA, uColB;
 uniform vec2 uSquash, uGaze;
 
@@ -148,10 +163,13 @@ void main() {
 	col = mix(col, aur * (0.8 + 0.55 * f), clamp(coreMask * coreI * 1.15, 0.0, 1.0));
 	// Emissive heart: the aurora glows from inside, brighter while talking.
 	col += aur * coreMask * coreMask * (0.18 + 0.35 * uEnergy + uLevel * 0.6) * mix(0.55, 1.0, uDark) * (1.0 - 0.6 * uSleep);
+	// Hearing: the visitor's words ripple in from the rim towards the heart.
+	float inward = 0.5 + 0.5 * sin(r * 15.0 + t * 7.0);
+	col += aur * inward * uHear * (0.06 + 0.3 * uInLevel) * (1.0 - uCalm * 0.7);
 	vec3 film = 0.5 + 0.5 * cos(6.2831 * (fres * 1.3 + 0.12 * sin(ang + t * 0.2) + t * 0.03 + vec3(0.0, 0.33, 0.67)));
 	// Thin film over a pale body turns olive; lean it towards the palette in light mode.
 	film = mix(mix(film, aur * 1.2, 0.45), film, uDark);
-	col += film * fres * mix(0.36, 0.6, uDark);
+	col += film * fres * (mix(0.36, 0.6, uDark) + 0.45 * uWake);
 	vec3 L = normalize(vec3(-0.45, 0.65, 0.65));
 	col *= 0.82 + 0.28 * clamp(dot(n, L), 0.0, 1.0);
 	col += pow(clamp(dot(reflect(-L, n), vec3(0, 0, 1)), 0.0, 1.0), 40.0) * 0.95;
@@ -271,6 +289,21 @@ void main() {
 	float star = (0.004 / (abs(gd.x * gd.y) + 0.004)) * smoothstep(0.35, 0.0, length(gd));
 	float glint = star * sin(3.14159 * clamp(uGlint, 0.0, 1.0));
 
+	// Each phase's own glow (see the top of this file).
+	float angP = atan(p.y, p.x);
+	float still = 1.0 - uCalm * 0.75;
+	float lean = pow(0.5 + 0.5 * cos(angP - uFacing), 3.0);
+	glow *= 1.0 + uListen * lean * (0.5 + 1.3 * uInLevel);
+	float inflow = 0.5 + 0.5 * sin(dOut * 16.0 + t * 7.0 * still);
+	glow += uHear * (0.12 + uInLevel) * inflow * exp(-dOut * 2.2) * 0.32;
+	float comet = pow(0.5 + 0.5 * cos(angP - t * 3.4 * still), 10.0);
+	glow += uThink * comet * exp(-dOut * 2.8) * 0.6;
+	float outflow = 0.5 + 0.5 * sin(dOut * 12.0 - t * 8.0 * still);
+	glow *= 1.0 + uSpeak * (0.15 + uLevel) * outflow * 0.8;
+	glow = mix(glow, glow * exp(-dOut * 3.0) * 1.9, uWake);
+	// Fade out before the canvas edge, so no glow is ever cut off square.
+	glow *= smoothstep(2.5, 1.9, length(p));
+
 	float glowA = clamp(glow * mix(0.62, 0.9, uDark), 0.0, 1.0);
 	vec3 glowCol = mix(halo * 0.92, halo * 1.15, uDark);
 	float bodyA = mix(0.8, 0.97, fres);
@@ -360,6 +393,10 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
 		"uThink",
 		"uGather",
 		"uGathering",
+		"uWake",
+		"uHear",
+		"uSpeak",
+		"uFacing",
 	] as const;
 	const loc = Object.fromEntries(
 		names.map((n) => [n, gl.getUniformLocation(program, n)]),
@@ -418,6 +455,10 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
 			gl.uniform1f(loc.uThink, u.think);
 			gl.uniform1f(loc.uGather, u.gather);
 			gl.uniform1f(loc.uGathering, u.gathering);
+			gl.uniform1f(loc.uWake, u.wake);
+			gl.uniform1f(loc.uHear, u.hear);
+			gl.uniform1f(loc.uSpeak, u.speak);
+			gl.uniform1f(loc.uFacing, u.facing);
 			gl.clear(gl.COLOR_BUFFER_BIT);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 		},

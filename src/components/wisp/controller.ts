@@ -322,7 +322,9 @@ export class WispController {
 		this.#life = life;
 		life.setBubble(elements.presence);
 		life.setDrowsiness(this.#soul.drowsiness);
-		if (readStored("wisp:muted") === "1") this.session.setMuted(true);
+		// Muting lasts for this visit only: a quiet Wisp on the next visit would just seem broken.
+		writeStored("wisp:muted", null);
+		if (readStored("wisp:muted", "session") === "1") this.session.setMuted(true);
 		elements.root.dataset.ready = "true";
 		// Development aid (stripped from production): the session, for sound and phase checks.
 		if (import.meta.env.DEV) {
@@ -642,13 +644,13 @@ export class WispController {
 
 	/**
 	 * Mute: Wisp keeps talking with its face, and its words show while muted
-	 * even with captions off. Remembered. Wisp's body says which way it went: a
+	 * even with captions off. Remembered for this visit. Wisp's body says which way it went: a
 	 * shy little shrink for quiet, a happy hop when its voice comes back.
 	 */
 	setMuted(muted: boolean) {
 		if (muted === this.session.getSnapshot().muted) return;
 		this.session.setMuted(muted);
-		writeStored("wisp:muted", muted ? "1" : null);
+		writeStored("wisp:muted", muted ? "1" : null, "session");
 		if (muted) {
 			this.#life?.react("shy", 1.6);
 			this.#life?.nod();

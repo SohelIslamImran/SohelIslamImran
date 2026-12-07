@@ -186,15 +186,14 @@
 .wisp-presence:not(:has(> :not(.wisp-sr, .wisp-presence__controls:not(:focus-within)))) {
 	display: none;
 }
-/* Beside Wisp, everything leans towards it. */
+/* Beside Wisp, every block leans towards it; the words inside always read
+   from a straight left edge (ragged right or centred lines are hard to read). */
 .wisp-presence[data-side="left"] {
 	align-items: flex-end;
-	text-align: right;
 }
 .wisp-presence[data-side="top"],
 .wisp-presence[data-side="bottom"] {
 	align-items: center;
-	text-align: center;
 }
 /* Above Wisp the last word sits nearest it; below, the first. */
 .wisp-presence[data-side="bottom"] {
@@ -224,7 +223,10 @@
 	-webkit-backdrop-filter: blur(14px) saturate(1.6);
 	backdrop-filter: blur(14px) saturate(1.6);
 	box-shadow: 0 6px 24px -14px var(--theme-shadow-strong);
+	text-align: start;
 	text-wrap: pretty;
+	hyphens: manual;
+	overflow-wrap: break-word;
 }
 .wisp-presence__line {
 	font-size: 15px;
@@ -269,7 +271,7 @@
 	font-size: 14px;
 	line-height: 1.42;
 	color: inherit;
-	text-align: inherit;
+	text-align: start;
 	cursor: pointer;
 	pointer-events: auto;
 	animation: wisp-words 320ms var(--theme-ease) both;
