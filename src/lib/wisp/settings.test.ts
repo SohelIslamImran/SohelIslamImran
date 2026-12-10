@@ -55,6 +55,13 @@ describe("Wisp settings", () => {
 		expect(settings.proactive.introDelay).toBe(2);
 	});
 
+	it("gives the browser the page-action switches, so spoken commands keep to them too", () => {
+		const client = clientWispSettings(
+			readWispSettings({ features: { actions: false, themeControl: false } }),
+		);
+		expect(client.features).toMatchObject({ actions: false, themeControl: false });
+	});
+
 	it("reads the play and mood-sound switches, and gives them to the browser", () => {
 		const settings = readWispSettings({ motion: { playful: false }, sounds: { moods: false } });
 		expect(settings.motion.playful).toBe(false);

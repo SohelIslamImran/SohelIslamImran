@@ -1,3 +1,5 @@
+import type { WispAction } from "./protocol";
+
 /**
  * Wisp's own lines, in its voice: deadpan, warm, short. No exclamation marks
  * unless something is truly startling; no owner names (they come from the
@@ -103,3 +105,25 @@ export const MOMENTS = {
 	/** Hide and seek, when the CMS keeps Wisp still (no roaming or play). */
 	noPlay: "Not today. I'm staying put.",
 } as const;
+
+/**
+ * Whispered when the visitor asks for something the CMS has switched off
+ * (page actions, theme control, play): a friendly no, by what was asked.
+ */
+export const REFUSALS = {
+	navigate: "I can't open pages today. The menu still can.",
+	scroll: "Scrolling's all yours today. I'm only allowed to watch.",
+	show: "No pointing things out today. House rules.",
+	perch: "No pointing things out today. House rules.",
+	/** "Contact": Wisp would have gone to sit in the email address. */
+	contact: "I can't take you there today. The email's in the contact section.",
+	theme: "I'm not allowed to repaint today. The colours stay as they are.",
+	accent: "I'm not allowed to repaint today. The colours stay as they are.",
+	play: MOMENTS.noPlay,
+} as const satisfies Partial<Record<WispAction["kind"] | "contact", string>>;
+
+/** The whisper for an action the CMS keeps Wisp from doing. */
+export function refusalFor(action: WispAction): string {
+	if (action.kind === "perch" && action.target === "contact-email") return REFUSALS.contact;
+	return action.kind in REFUSALS ? REFUSALS[action.kind as keyof typeof REFUSALS] : MOMENTS.noPlay;
+}

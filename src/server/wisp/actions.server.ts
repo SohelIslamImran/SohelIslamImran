@@ -106,6 +106,7 @@ export function resolveAction(raw: RawAction, knowledge: WispKnowledge): WispAct
 	return undefined;
 }
 
+/** What the CMS lets Wisp do on the page: the visitor's own commands keep to it too. */
 export type { ActionAllowance };
 
 type Spot = Extract<WispAction, { kind: "show" | "perch" }>;

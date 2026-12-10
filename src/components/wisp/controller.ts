@@ -6,9 +6,10 @@ import {
 	LOOK_INTRO_LINES,
 	MOMENTS,
 	RETURNING_INTRO_LINES,
+	refusalFor,
 	welcome,
 } from "../../lib/wisp/persona";
-import type { VoiceCommand } from "../../lib/wisp/commands";
+import { allowanceFrom, commandSwitch, type VoiceCommand } from "../../lib/wisp/commands";
 import type { WispAction, WispContext } from "../../lib/wisp/protocol";
 import type { WispClientSettings } from "../../lib/wisp/settings";
 import type { Point } from "../../lib/wisp/spatial";
@@ -747,9 +748,12 @@ export class WispController {
 	#command(command: VoiceCommand) {
 		if (typeof command === "object") {
 			const { action } = command;
+			// The CMS switches that hold the model's cues hold the visitor's own commands too.
+			if (commandSwitch(command, allowanceFrom(this.#settings))) {
+				this.#life?.perform("shy");
+				return this.#setWhisper(refusalFor(action));
+			}
 			if (action.kind === "play") {
-				const { playful, roam } = this.#settings.motion;
-				if (!playful || !roam) return this.#setWhisper(MOMENTS.noPlay);
 				if (!this.#life?.canHide()) return this.#setWhisper(MOMENTS.nowhereToHide);
 				this.#setWhisper(MOMENTS.hideAndSeek);
 			}

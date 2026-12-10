@@ -263,10 +263,7 @@ async function loadPublication(
 const promptChars = (messages: readonly ChatMessage[]) =>
 	messages.reduce((total, message) => total + message.content.length, 0);
 
-/**
- * The words of a turn may be a voice command the browser runs itself
- * (`commands.ts`), before the CMS's switches are known.
- */
+/** The words of a turn are a voice command the browser runs itself (`commands.ts`). */
 const isCommand = (text: string) => voiceCommand(text) !== null;
 
 export async function handleWispTurn(
@@ -326,7 +323,7 @@ export async function handleWispTurn(
 	const visitor = await visitorDay;
 	// Cannot see the budget: refuse rather than spend blind (a failed batch charged nothing).
 	if (charged.status === "rejected") return jsonError(503, "unavailable");
-	let usage = charged.value;
+	const usage = charged.value;
 	/** Neurons charged for this turn so far; settled when it ends. */
 	let held = usage ? reserve : 0;
 	/** Gives the charge back, for a turn that won't run. */
@@ -359,21 +356,13 @@ export async function handleWispTurn(
 		refund();
 		return jsonError(400, "bad_request");
 	}
-	// The browser hears the transcript, sees a command, and runs it; nothing else happens.
-	if (typedCommand && voiceCommand(body.text!, settings.features)) {
+	// The browser hears the transcript, sees a command, and runs it (or, switched off in
+	// the CMS, whispers that it can't); nothing else happens.
+	if (typedCommand) {
 		return eventsResponse([
 			{ type: "transcript", text: body.text! },
 			{ type: "done", sentences: 0 },
 		]);
-	}
-	// A command the CMS switched off ("dark mode" without theme control) is a question after all.
-	if (typedCommand && db && !devNoAi) {
-		try {
-			usage = await chargeTurn(db, day, visitor, reserve);
-			held = reserve;
-		} catch {
-			return jsonError(503, "unavailable");
-		}
 	}
 	const knowledge = knowledgeFor(publication.content);
 	const generation = generationFor(settings);
@@ -533,7 +522,7 @@ export async function handleWispTurn(
 				}
 				await send({ type: "transcript", text: question });
 				// A spoken command: the browser runs it when it reads the transcript.
-				if (voiceCommand(question, settings.features)) {
+				if (isCommand(question)) {
 					await send({ type: "done", sentences: 0 });
 					return;
 				}

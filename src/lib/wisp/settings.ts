@@ -253,6 +253,7 @@ export interface WispSettings {
 /** What the browser receives from `GET /api/wisp/config`. */
 export interface WispClientSettings {
 	enabled: boolean;
+	/** `actions` and `themeControl` hold the visitor's spoken commands to what the model may do. */
 	features: Pick<
 		WispSettings["features"],
 		| "voiceInput"

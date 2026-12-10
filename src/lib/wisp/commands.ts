@@ -1,4 +1,4 @@
-import { actionAllowed, type ActionAllowance, type WispAccent, type WispAction } from "./protocol";
+import { actionSwitch, type ActionAllowance, type WispAccent, type WispAction } from "./protocol";
 
 /**
  * Things a visitor can simply say to Wisp instead of looking for a button:
@@ -11,6 +11,10 @@ import { actionAllowed, type ActionAllowance, type WispAccent, type WispAction }
  * browser runs it.
  *
  * "Hide" alone tucks Wisp away; hide and seek needs "play" or "and seek".
+ *
+ * Commands that act on the page keep to the same CMS switches as the
+ * model's cues (`commandSwitch`): with page actions or theme control off,
+ * Wisp says so instead of doing it.
  */
 
 export type VoiceCommand =
@@ -354,22 +358,8 @@ function placeCommand(said: string): WispAction | undefined {
 	return undefined;
 }
 
-/**
- * The command a short utterance is, or null when it is anything else (a
- * question for Wisp). With `allow` (the CMS's switches), a page action that is
- * switched off isn't a command either: Wisp's brain answers it instead.
- * Games are left to the caller, which explains when they're off.
- */
-export function voiceCommand(
-	text: string,
-	allow?: Omit<ActionAllowance, "play">,
-): VoiceCommand | null {
-	const command = matchCommand(text);
-	if (!command || !allow || typeof command !== "object") return command;
-	return actionAllowed(command.action, allow) ? command : null;
-}
-
-function matchCommand(text: string): VoiceCommand | null {
+/** The command a short utterance is, or null when it is anything else (a question for Wisp). */
+export function voiceCommand(text: string): VoiceCommand | null {
 	if (text.length > 80) return null;
 	const said = normalizeUtterance(text);
 	if (!said || said.split(" ").length > 8) return null;
@@ -380,4 +370,28 @@ function matchCommand(text: string): VoiceCommand | null {
 	if (accent) return { action: { kind: "accent", accent } };
 	const place = placeCommand(said);
 	return place ? { action: place } : null;
+}
+
+/** The CMS allowance in the browser's settings (or the server's), read as the server reads it for a reply. */
+export function allowanceFrom(settings: {
+	features: { actions: boolean; themeControl: boolean };
+	motion: { playful: boolean; roam: boolean };
+}): ActionAllowance {
+	const { features, motion } = settings;
+	return {
+		actions: features.actions,
+		themeControl: features.themeControl,
+		play: motion.playful && motion.roam,
+	};
+}
+
+/**
+ * The switch that keeps a command from running, or null. Wisp's own controls
+ * (mute, captions, stop, goodbye, hiding, typing) always run.
+ */
+export function commandSwitch(
+	command: VoiceCommand,
+	allow: ActionAllowance,
+): keyof ActionAllowance | null {
+	return typeof command === "object" ? actionSwitch(command.action, allow) : null;
 }

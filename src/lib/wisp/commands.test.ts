@@ -1,5 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { normalizeUtterance, voiceCommand, type VoiceCommand } from "./commands";
+import {
+	allowanceFrom,
+	commandSwitch,
+	normalizeUtterance,
+	voiceCommand,
+	type VoiceCommand,
+} from "./commands";
+import { actionSwitch } from "./protocol";
+import { DEFAULT_WISP_CLIENT_SETTINGS } from "./settings";
 import type { WispAction } from "./protocol";
 
 const act = (action: WispAction): VoiceCommand => ({ action });
@@ -92,28 +100,67 @@ describe("voiceCommand", () => {
 		expect(voiceCommand("")).toBeNull();
 	});
 
-	it("leaves what the CMS switched off to Wisp's brain, and keeps its own controls", () => {
-		const noTheme = { actions: true, themeControl: false };
-		const noActions = { actions: false, themeControl: true };
-		expect(voiceCommand("Dark mode", noTheme)).toBeNull();
-		expect(voiceCommand("Make it violet", noTheme)).toBeNull();
-		expect(voiceCommand("Scroll down", noTheme)).toEqual(act({ kind: "scroll", to: "next" }));
-		expect(voiceCommand("Scroll down", noActions)).toBeNull();
-		expect(voiceCommand("Open the resume", noActions)).toBeNull();
-		expect(voiceCommand("Go to contact", noActions)).toBeNull();
-		expect(voiceCommand("Dark mode", noActions)).toEqual(act({ kind: "theme", mode: "dark" }));
-		// Games explain themselves when they're off; mute, goodbyes and hiding are Wisp's own.
-		expect(voiceCommand("Let's play hide and seek", noActions)).toEqual(
-			act({ kind: "play", game: "hide" }),
-		);
-		const none = { actions: false, themeControl: false };
-		expect(voiceCommand("Be quiet", none)).toBe("mute");
-		expect(voiceCommand("Bye", none)).toBe("end");
-		expect(voiceCommand("Go away", none)).toBe("hide");
-	});
-
 	it("normalizes punctuation, quotes and filler", () => {
 		expect(normalizeUtterance("  Um, OK... Wisp: that's IT, please!! ")).toBe("that's it");
 		expect(normalizeUtterance("Open the Résumé")).toBe("open the resume");
+	});
+});
+
+describe("commandSwitch", () => {
+	const all = { actions: true, themeControl: true, play: true };
+	const command = (text: string) => voiceCommand(text)!;
+
+	it("lets every command run when the CMS allows everything", () => {
+		for (const text of [
+			"Show me the work",
+			"Scroll down",
+			"Contact",
+			"Dark mode",
+			"Make it purple",
+		]) {
+			expect(commandSwitch(command(text), all)).toBeNull();
+		}
+		expect(commandSwitch(command("Let's play hide and seek"), all)).toBeNull();
+	});
+
+	it("holds page commands to the page-actions switch", () => {
+		const still = { ...all, actions: false };
+		for (const text of ["Show me the work", "Go home", "Scroll down", "Back to top", "Contact"]) {
+			expect(commandSwitch(command(text), still)).toBe("actions");
+		}
+		expect(commandSwitch(command("Dark mode"), still)).toBeNull();
+	});
+
+	it("holds theme and accent commands to the theme switch", () => {
+		const plain = { ...all, themeControl: false };
+		expect(commandSwitch(command("Lights off"), plain)).toBe("themeControl");
+		expect(commandSwitch(command("Make it purple"), plain)).toBe("themeControl");
+		expect(commandSwitch(command("Scroll down"), plain)).toBeNull();
+	});
+
+	it("holds games to play, and never Wisp's own controls", () => {
+		expect(commandSwitch(command("Play hide and seek"), { ...all, play: false })).toBe("play");
+		const none = { actions: false, themeControl: false, play: false };
+		for (const text of [
+			"Be quiet",
+			"Unmute",
+			"Show captions",
+			"Stop",
+			"Bye",
+			"Hide",
+			"Let me type",
+		]) {
+			expect(commandSwitch(command(text), none)).toBeNull();
+		}
+		expect(actionSwitch({ kind: "celebrate" }, none)).toBeNull();
+	});
+
+	it("reads the browser's settings as the server reads them for a reply", () => {
+		expect(allowanceFrom(DEFAULT_WISP_CLIENT_SETTINGS)).toEqual(all);
+		const settings = {
+			features: { actions: false, themeControl: true },
+			motion: { playful: true, roam: false },
+		};
+		expect(allowanceFrom(settings)).toEqual({ actions: false, themeControl: true, play: false });
 	});
 });

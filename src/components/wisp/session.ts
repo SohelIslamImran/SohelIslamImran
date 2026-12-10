@@ -6,7 +6,7 @@ import {
 	taggedReply,
 	toSpeechText,
 } from "../../lib/wisp/markup";
-import { voiceCommand, type VoiceCommand } from "../../lib/wisp/commands";
+import { allowanceFrom, voiceCommand, type VoiceCommand } from "../../lib/wisp/commands";
 import { LISTEN_AGAIN, LISTEN_FIRST, MOMENTS } from "../../lib/wisp/persona";
 import {
 	WISP_LIMITS,
@@ -1438,7 +1438,7 @@ export class WispSession {
 	 * Either way Wisp listens on, unless the command ended the conversation.
 	 */
 	#command(text: string): boolean {
-		const command = voiceCommand(text, this.#settings.features);
+		const command = voiceCommand(text);
 		if (!command || !this.#hooks.onCommand) return false;
 		trace("command", { command });
 		if (command === "stop") this.#discardSuspended();
@@ -1603,7 +1603,7 @@ export class WispSession {
 			event.type === "transcript" &&
 			this.#reply === reply &&
 			this.#hooks.onCommand &&
-			voiceCommand(event.text, this.#settings.features)
+			voiceCommand(event.text)
 		) {
 			this.#abandon(reply);
 			this.#command(event.text);
@@ -1866,8 +1866,7 @@ export class WispSession {
 				return;
 			}
 			reply.done = true;
-			const { features, motion } = this.#settings;
-			const allow = { ...features, play: motion.playful && motion.roam };
+			const allow = allowanceFrom(this.#settings);
 			notes.fallbackAnswer(question, this.#hooks.context().path, allow).forEach((line, index) => {
 				this.#addSentence(reply, index, { ...line, mode: this.#modeFor("device") });
 			});

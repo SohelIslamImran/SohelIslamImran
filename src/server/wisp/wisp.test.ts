@@ -1591,22 +1591,26 @@ describe("POST /api/wisp/turn", () => {
 		expect(fakeDb(env).trips).toBe(0);
 	});
 
-	it("asks the brain about a typed command the CMS switched off, charged like a question", async () => {
+	it("hands back a command the CMS switched off too: the browser says no, for free", async () => {
 		const ai = fakeAi();
 		const env = wispEnv(ai);
-		const d = withSettings({ features: { themeControl: false } });
-		const { events } = await readTurn(
-			await handleWispTurn(
-				turnRequest({ text: "Dark mode", history: [], context: { path: "/" }, voice: false }),
-				env,
-				d,
-			),
-		);
+		const d = withSettings({ features: { themeControl: false, actions: false } });
+		for (const text of ["Dark mode", "Scroll down"]) {
+			const { events } = await readTurn(
+				await handleWispTurn(
+					turnRequest({ text, history: [], context: { path: "/" }, voice: false }),
+					env,
+					d,
+				),
+			);
+			expect(events).toEqual([
+				{ type: "transcript", text },
+				{ type: "done", sentences: 0 },
+			]);
+		}
 		await d.settle();
-		expect(events.some((event) => event.type === "say")).toBe(true);
-		expect(events).not.toContainEqual({ type: "done", sentences: 0 });
-		expect(ai.run).toHaveBeenCalled();
-		expect(fakeDb(env).trips).toBeGreaterThan(0);
+		expect(ai.run).not.toHaveBeenCalled();
+		expect(fakeDb(env).trips).toBe(0);
 	});
 
 	it("hears a spoken command, charges only the listening, and gives the turn back", async () => {

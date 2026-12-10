@@ -172,23 +172,35 @@ export interface ActionAllowance {
 	play?: boolean;
 }
 
-/** Whether the CMS lets Wisp run `action`. Its own goodbyes and celebrations always may. */
-export function actionAllowed(action: WispAction, allow: ActionAllowance): boolean {
+/**
+ * The CMS switch that keeps `action` from running, or null when it may run.
+ * The one rule for a reply's cues (`server/wisp/actions.server.ts`), the
+ * visitor's own commands (`controller.ts`) and the offline notes. Wisp's own
+ * goodbyes and celebrations always run.
+ */
+export function actionSwitch(
+	action: WispAction,
+	allow: ActionAllowance,
+): keyof ActionAllowance | null {
 	switch (action.kind) {
 		case "navigate":
 		case "show":
 		case "perch":
 		case "scroll":
-			return allow.actions;
+			return allow.actions ? null : "actions";
 		case "theme":
 		case "accent":
-			return allow.themeControl;
+			return allow.themeControl ? null : "themeControl";
 		case "play":
-			return allow.play !== false;
+			return allow.play === false ? "play" : null;
 		default:
-			return true;
+			return null;
 	}
 }
+
+/** Whether the CMS lets Wisp run `action` (`actionSwitch`). */
+export const actionAllowed = (action: WispAction, allow: ActionAllowance): boolean =>
+	actionSwitch(action, allow) === null;
 
 // ── Server → client ──────────────────────────────────────────────────────────
 

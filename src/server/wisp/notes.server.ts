@@ -1,4 +1,5 @@
 import { linkableProjects, projectSlug } from "../../components/work/project-utils";
+import { allowanceFrom } from "../../lib/wisp/commands";
 import { commandAnswer, fallbackAnswer, type FallbackLine } from "../../lib/wisp/fallback";
 import {
 	actionAllowed,
@@ -8,7 +9,6 @@ import {
 } from "../../lib/wisp/protocol";
 import type { WispSettings } from "../../lib/wisp/settings";
 import type { PortfolioContent } from "../../types/content";
-import { canPlay } from "./prompt.server";
 
 /**
  * Wisp's notes: answers that cost no AI at all. When the day's Workers AI
@@ -299,12 +299,6 @@ function broadAnswer(content: PortfolioContent, question: string): FallbackLine[
 	return undefined;
 }
 
-/** What the CMS lets the notes do on the page. */
-const allowanceOf = (settings: WispSettings): ActionAllowance => ({
-	...settings.features,
-	play: canPlay(settings),
-});
-
 /** Drops actions the CMS has switched off. */
 function allowed(lines: FallbackLine[], allow: ActionAllowance): FallbackLine[] {
 	return lines.map((item) => ({
@@ -326,7 +320,7 @@ export function notesAnswer(
 	path: string,
 ): FallbackLine[] {
 	const words = new Set(significantWords(question, ownerNames(content)));
-	const allow = allowanceOf(settings);
+	const allow = allowanceFrom(settings);
 	const lines =
 		commandAnswer(question, path, allow) ??
 		avoidAnswer(settings, words) ??
