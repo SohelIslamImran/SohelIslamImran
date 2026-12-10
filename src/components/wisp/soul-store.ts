@@ -3,6 +3,7 @@ import {
 	arrive,
 	drowsinessAt,
 	learnName,
+	nameWords,
 	readSoul,
 	returningHello,
 	visitorNote,
@@ -15,6 +16,15 @@ import {
  */
 
 const KEY = "wisp:soul";
+
+/**
+ * The site owner's names, from the page's own content: every public page
+ * carries `<meta name="author">`, written from the CMS identity (`lib/seo.ts`).
+ */
+function ownerNames(): string[] {
+	const author = document.querySelector<HTMLMetaElement>('meta[name="author"]');
+	return nameWords(author?.content ?? "");
+}
 
 export class SoulStore {
 	#soul: Soul;
@@ -66,7 +76,7 @@ export class SoulStore {
 
 	/** Listens for a name in what the visitor said; returns it when it's new. */
 	hear(text: string): string | undefined {
-		const name = learnName(text);
+		const name = learnName(text, ownerNames());
 		if (!name || name === this.#soul.name) return undefined;
 		this.#soul = { ...this.#soul, name };
 		this.#save();

@@ -68,7 +68,6 @@ const NOT_NAMES = new Set([
 	"curious",
 	"interested",
 	"hiring",
-	"sohel",
 	"wisp",
 	"recruiter",
 	"developer",
@@ -84,12 +83,27 @@ const NOT_NAMES = new Set([
 ]);
 
 /**
+ * The words of the site owner's name, lower case ("Ada King Lovelace" → ada,
+ * king, lovelace). The name comes from the site's content (the page's
+ * `<meta name="author">`, `soul-store.ts`), never from this code.
+ */
+export function nameWords(name: string): string[] {
+	return name
+		.toLowerCase()
+		.split(/[^\p{L}'-]+/u)
+		.filter((word) => word.length > 1);
+}
+
+/**
  * A first name the visitor offered, from what they said or typed: "my name
  * is Sam", "call me Sam", "I'm Sam" (only at the start, and only a
  * capitalised word that isn't an ordinary word, so "I'm curious" isn't a name).
+ * `reserved` words are never the visitor's name: the site owner's own
+ * (`nameWords`), so "I'm Ada" on Ada's site is the owner, not a new friend.
  */
-export function learnName(text: string): string | undefined {
+export function learnName(text: string, reserved: readonly string[] = []): string | undefined {
 	const clean = text.trim();
+	const taken = new Set(reserved.map((word) => word.toLowerCase()));
 	const patterns = [
 		/\bmy name(?:'s| is)\s+([\p{L}][\p{L}'-]{1,23})/iu,
 		/\bcall me\s+([\p{L}][\p{L}'-]{1,23})/iu,
@@ -99,7 +113,7 @@ export function learnName(text: string): string | undefined {
 	for (const pattern of patterns) {
 		const match = pattern.exec(clean);
 		const word = match?.[1];
-		if (!word || NOT_NAMES.has(word.toLowerCase())) continue;
+		if (!word || NOT_NAMES.has(word.toLowerCase()) || taken.has(word.toLowerCase())) continue;
 		return word[0]!.toUpperCase() + word.slice(1).toLowerCase();
 	}
 	return undefined;

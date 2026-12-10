@@ -1,10 +1,12 @@
 import { describe, expect, it } from "bun:test";
+import { INITIAL_PORTFOLIO_CONTENT } from "../../content/initial";
 import {
 	NEW_VISIT_MS,
 	arrive,
 	drowsinessAt,
 	freshSoul,
 	learnName,
+	nameWords,
 	readSoul,
 	returningHello,
 	visitorNote,
@@ -38,7 +40,20 @@ describe("soul", () => {
 		expect(learnName("I'm curious about Kuno")).toBeUndefined();
 		expect(learnName("I'm looking for his email")).toBeUndefined();
 		expect(learnName("show me his best project")).toBeUndefined();
-		expect(learnName("my name is Sohel")).toBeUndefined();
+	});
+
+	it("never takes the site owner's names (from the content) for the visitor's", () => {
+		const owner = nameWords("Ada King Lovelace");
+		expect(owner).toEqual(["ada", "king", "lovelace"]);
+		expect(learnName("my name is Ada", owner)).toBeUndefined();
+		expect(learnName("I'm Lovelace", owner)).toBeUndefined();
+		expect(learnName("my name is Ada")).toBe("Ada");
+		expect(learnName("call me Grace", owner)).toBe("Grace");
+		// The site's own identity, as the page's author meta carries it.
+		const site = nameWords(INITIAL_PORTFOLIO_CONTENT.identity.name);
+		const first = INITIAL_PORTFOLIO_CONTENT.identity.name.split(" ")[0]!;
+		expect(learnName(`my name is ${first}`, site)).toBeUndefined();
+		expect(nameWords("")).toEqual([]);
 	});
 
 	it("gets sleepy in the small hours", () => {
