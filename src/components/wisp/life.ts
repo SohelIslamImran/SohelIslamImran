@@ -119,6 +119,25 @@ export interface LifeHooks {
 	onDrop?: (point: Point) => boolean;
 }
 
+/**
+ * Small acts Wisp can be asked for (the welcome, the director): a greeting
+ * wiggle, a hop, turning round, its tongue out, a yawn, a stretch, a giggle,
+ * a nod, a shy dip, a sparkle, a curious peek at the visitor, a little bow.
+ */
+export type LifeAct =
+	| "wave"
+	| "hop"
+	| "spin"
+	| "blep"
+	| "yawn"
+	| "stretch"
+	| "giggle"
+	| "nod"
+	| "shy"
+	| "sparkle"
+	| "peek"
+	| "bow";
+
 /** Look and temperament from the CMS (`wisp.appearance`, `wisp.motion`). */
 export type LifeOptions = Pick<WispClientSettings, "appearance" | "motion">;
 
@@ -312,6 +331,8 @@ export class WispLife {
 	#bubbleSize = { w: 0, h: 0 };
 	#bubbleSide: BubbleSide | "" = "";
 	#bubbleSideAt = 0;
+	/** The custom properties last written on the bubble (`#placeBubble`). */
+	#bubbleLook: Record<string, string> = {};
 	#bubbleObstacles: { at: number; list: Obstacle[]; scrolled?: boolean } | undefined;
 
 	constructor(
@@ -435,6 +456,67 @@ export class WispLife {
 		return this.#pointerType === "touch" || this.#pointerType === "pen";
 	}
 
+	/**
+	 * Do a small act now, if the body is free (awake, not flying, carried or
+	 * hiding). Returns whether it started. Reduced motion keeps only the face.
+	 */
+	perform(act: LifeAct): boolean {
+		if (this.#state !== "awake" || this.#move.kind !== "rest" || this.#hiding) return false;
+		this.#rouse();
+		const c = this.#creature;
+		switch (act) {
+			case "wave":
+				this.#feel("happy", 1.6);
+				this.#hooks.onReact?.("wave");
+				if (!this.#reduced) c.tilt.kick(2.4);
+				return true;
+			case "hop":
+				this.#feel("happy", 1.2);
+				this.#hooks.onReact?.("hop");
+				if (!this.#reduced) this.#hopInPlace(36);
+				return true;
+			case "spin":
+				this.twirl();
+				return true;
+			case "blep":
+				this.#feel("laugh", 1.2);
+				this.#hooks.onReact?.("blep");
+				return true;
+			case "yawn":
+				this.#feel("sleepy", 1.6);
+				this.#hooks.onReact?.("yawn");
+				if (!this.#reduced) c.squash.target = 1;
+				return true;
+			case "stretch":
+				this.#feel("sleepy", 0.8);
+				if (!this.#reduced) c.squash.kick(4);
+				return true;
+			case "giggle":
+				this.react("laugh", 1.6);
+				this.#hooks.onReact?.("pet");
+				return true;
+			case "nod":
+				this.nod();
+				return true;
+			case "shy":
+				this.#feel("shy", 1.8);
+				return true;
+			case "sparkle":
+				this.glint();
+				if (this.#options.motion.celebrations) this.#habitat?.sparkle(6);
+				return true;
+			case "peek":
+				c.lookAt(null);
+				this.#feel("curious", 1.6);
+				this.#hooks.onReact?.("peek");
+				return true;
+			case "bow":
+				this.#feel("proud", 1.6);
+				if (!this.#reduced) c.squash.kick(3);
+				return true;
+		}
+	}
+
 	/** A trick: a happy flip with a giggle (the visitor typed Wisp's name). */
 	twirl() {
 		this.#rouse();
@@ -505,6 +587,7 @@ export class WispLife {
 		}
 		this.#bubbleSide = "";
 		this.#bubbleSideAt = 0;
+		this.#bubbleLook = {};
 		this.#bubbleObstacles = undefined;
 	}
 
@@ -2282,5 +2365,18 @@ export class WispLife {
 		const y = rect.y + window.scrollY;
 		bubble.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
 		if (bubble.dataset.side !== side) bubble.dataset.side = side;
+		// For the bubble's own styling: where Wisp is, from the bubble's top left
+		// (px), and its two current colours. Written only when they change.
+		const look = {
+			"--wisp-anchor-x": `${Math.round(pos.x - rect.x)}px`,
+			"--wisp-anchor-y": `${Math.round(pos.y - rect.y)}px`,
+			"--wisp-a": `rgb(${this.#glowA.map((v) => Math.round(v * 255)).join(" ")})`,
+			"--wisp-b": `rgb(${this.#glowB.map((v) => Math.round(v * 255)).join(" ")})`,
+		};
+		for (const [name, value] of Object.entries(look)) {
+			if (this.#bubbleLook[name] === value) continue;
+			this.#bubbleLook[name] = value;
+			bubble.style.setProperty(name, value);
+		}
 	}
 }

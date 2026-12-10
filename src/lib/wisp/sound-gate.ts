@@ -172,6 +172,24 @@ export const REACTION_SOUNDS = {
 	caught: ["yay", "giggle"],
 	sniff: ["ooh", "chirp"],
 	trick: ["whee"],
+	// Moving about: a hop in place, setting off on a long flight, a wet landing
+	// after one, and flying back into view after the visitor scrolled away.
+	hop: ["chirp"],
+	fly: ["whee"],
+	splash: ["oof", "boop"],
+	catchup: ["whee"],
+	// Greetings: a side-to-side wiggle, and turning round on the spot.
+	wave: ["chirrup"],
+	spin: ["whee"],
+	// Things it does by itself while idle (switchable with `wisp.sounds.moods`).
+	blep: ["peekaboo"],
+	yawn: ["yawn"],
+	hum: ["ooh"],
+	sneeze: ["dizzy"],
+	hiccup: ["dizzy"],
+	gulp: ["yay"],
+	shake: ["dizzy"],
+	doze: ["sigh"],
 } as const satisfies Record<string, readonly SoundKind[]>;
 
 export type LifeReaction = keyof typeof REACTION_SOUNDS;
@@ -185,6 +203,14 @@ export const MOOD_REACTIONS: ReadonlySet<LifeReaction> = new Set([
 	"dizzy",
 	"peek",
 	"theme",
+	"blep",
+	"yawn",
+	"hum",
+	"sneeze",
+	"hiccup",
+	"gulp",
+	"shake",
+	"doze",
 ]);
 
 /** Wisp's faces: the moods it can be given, plus the two it finds by itself. */
