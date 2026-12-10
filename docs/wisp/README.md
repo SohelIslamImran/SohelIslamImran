@@ -78,6 +78,38 @@ explains what Wisp is doing.
 Poses are the body's springs (`cock`, `quiz` and `stand` in `lib/wisp/creature.ts`).
 There is deliberately no tail or flame: every signal lives in the drop itself.
 
+## Sounds
+
+Wisp's voice speaks real words; around it, Wisp makes small non-verbal
+sounds, all synthesised (`sounds.ts`), never recorded, and different every
+time. They are made from what a drop of liquid glass would sound like:
+droplets and bubbles (a sine rising as it closes), glass (inharmonic bell
+partials), soft coos through vowel formants, breath and wind (filtered noise),
+and a pulsing purr. Never babble or pseudo-speech: a coo glides between at
+most two vowels, and the hum is a closed-mouth tune.
+
+| Family     | Sounds                                                                                                                    | Rule (`lib/wisp/sound-gate.ts`)                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Cues       | hello, listen, heard, hmm, pop, oops, happy, sad                                                                          | Always play (the visitor caused them), spaced by a hair                             |
+| Touch      | chirp, coo, boop (hover), giggle, purr (petting), squeak, oof (held), whee (tossed), gasp (startled)                      | Cooldown each, a shared budget per half minute, never over the voice                |
+| Moods      | yawn, sigh, ooh, chirrup, yay, dizzy, peekaboo, wiggle (wave), twirl (spin), blep, hum, sneeze, hiccup, gulp, shake, doze | Like touch, with cooldowns of 6 s to 90 s                                           |
+| Movement   | blip (hop), whoosh (flight), plip (landing), splash (long flight), swoop (back into view after a scroll)                  | Quietest reactions: own budget (4 per 20 s), cooldowns, give way to any other sound |
+| Expression | brighten, wonder, droop, eep                                                                                              | Barely there: one shared gap, wait after any other sound                            |
+
+- **Mood colours everything** (`colourForMood`): pitch, brightness (the
+  low-pass) and pace. Happy is higher, brighter and quicker; sleepy is lower,
+  muffled and slow.
+- **Place and strength.** The life engine may pass `{ pan, strength }` with a
+  reaction: `pan` (-1 to 1, Wisp's place across the window) uses a narrow
+  part of the stereo field, and `strength` (0–1, how fast it flew or how hard
+  it landed) scales the gain and shapes movement sounds.
+- **Soft by construction.** Everything sits under a 5 kHz ceiling (breath
+  under 3.4 kHz, twice filtered). Levels are set from measured loudness so
+  each family is even: cues, touch and moods sit together, movement about
+  7 dB under them, expressions about 8 dB under.
+- Nothing plays before the first tap, and the CMS can turn sounds, hover,
+  petting, moods and expressions off and set the volume.
+
 ## Controls
 
 There are no buttons on screen. Wisp is controlled by touching it and talking
@@ -120,8 +152,8 @@ Every change to Wisp keeps these:
 5. **Reduced motion.** No hops, flicker or bounce: Wisp appears where it
    goes, and the spotlight simply appears.
 6. **Real words only.** The voice speaks real words, not babble or robot
-   effects. Its sounds are tiny synthesised seasoning (`sounds.ts`,
-   `lib/wisp/sound-gate.ts`).
+   effects. Its sounds are tiny synthesised seasoning, watery and glassy,
+   quiet and rare (see [Sounds](#sounds)).
 7. **Truthful body.** It shows only what is happening: open ears, a reply
    coming, the real audio.
 8. **Cost stays near $0.** See [costs.md](costs.md).
