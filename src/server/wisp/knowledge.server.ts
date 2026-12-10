@@ -1,3 +1,4 @@
+import { caseDemo, caseMomentTarget } from "../../components/work/case-moments";
 import {
 	linkableProjects,
 	projectLinks,
@@ -97,18 +98,12 @@ function projectParts(project: ProjectContent, others: number): string[] {
 	const parts = ["project-title", "project-poster", "project-facts"];
 	if (projectLinks(project).length) parts.push("project-links");
 	if (project.description.trim()) parts.push("project-overview");
-	// The interactive middle: a demo where the page has one for this project, else the stack diagram.
-	parts.push(DEMOS[project.id] ?? "project-anatomy");
+	// The interactive middle: the project's own demo where it has one, else the stack diagram.
+	parts.push(caseMomentTarget(caseDemo(project) ?? "anatomy"));
 	if (projectMetrics(project).length) parts.push("project-numbers");
 	if (others > 0) parts.push("project-next");
 	return parts;
 }
-
-/** Projects whose case study has its own interactive part instead of the stack diagram (the route decides). */
-const DEMOS: Record<string, string> = {
-	ghosttime: "project-try-it",
-	"expo-in-app-updates": "project-how-it-works",
-};
 
 const clean = (value: string | undefined) => (value ?? "").replace(/\s+/g, " ").trim();
 /** Items joined with semicolons, each without its own full stop ("a; b", never "a.; b."). */

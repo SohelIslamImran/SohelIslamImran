@@ -1,3 +1,4 @@
+import { CASE_MOMENT_TARGETS } from "../../components/work/case-moments";
 import type { RawAction } from "../../lib/wisp/markup";
 import {
 	ACCENTS,
@@ -42,14 +43,10 @@ const HIDE_AND_SEEK = /^(?:hide|seek|hide[\s_-]*and[\s_-]*(?:go[\s_-]*)?seek)?$/
 
 /**
  * A case study's interactive part: one per page, named after what it does
- * (`src/routes/work_.$slug.tsx`). `project-demo` stands for whichever one
- * the project in question has.
+ * (`components/work/case-moments.ts`). `project-demo` stands for whichever
+ * one the project in question has.
  */
-export const DEMO_PARTS: readonly string[] = [
-	"project-anatomy",
-	"project-try-it",
-	"project-how-it-works",
-];
+export const DEMO_PARTS = CASE_MOMENT_TARGETS;
 const PROJECT_PARTS = new Set<string>([...PROJECT_TARGETS, "project-demo"]);
 
 function normalisePath(target: string): string {
