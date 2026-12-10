@@ -106,7 +106,10 @@ Every change to Wisp keeps these:
 1. **No interface chrome.** No rings, popovers, panels, menus, badges or
    button bars. The presence layer (`WispPresence.tsx`) is the only UI:
    optional captions, the microphone ask, typing, and brief whispers, moved
-   with Wisp in the same frame.
+   with Wisp in the same frame. Each piece is a pebble of Wisp's own glass,
+   lit from the side facing it, with no tail; captions fade once read
+   (`lib/wisp/caption-timing.ts`), and screen readers hear every line
+   through live regions that never hide.
 2. **Never cover content.** Wisp never sits on text, links, buttons, fields,
    media or the dock (`stage.ts` checks clearance). The one exception is a
    phone's peek: half of Wisp shows at the window's edge, and where a card

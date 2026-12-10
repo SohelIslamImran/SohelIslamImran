@@ -106,6 +106,35 @@ into a full stop on the page, in that text's ink).
   words if they move; if the dot goes (its text changes, it is hidden or
   covered) Wisp comes out.
 
+### The presence layer (`WispPresence.tsx`)
+
+Everything beside Wisp that isn't Wisp: captions, the visitor's heard words,
+a silent thought, whispers ("Muted."), the microphone ask, the text box, and
+the keyboard controls. `life.ts#placeBubble` moves the whole layer with Wisp
+in the same frame (a transform, never transitioned) and writes `data-side`,
+Wisp's centre (`--wisp-anchor-x/y`) and its two glow colours (`--wisp-a/b`).
+
+- **Look** (`styles/wisp-presence.css`): each piece is a pebble of the same
+  glass as Wisp. Elliptical superellipse corners (`corner-shape: squircle`,
+  round corners elsewhere), rounder on the side facing Wisp; dense,
+  blurred glass with a faint tint of Wisp's colours and a thin rim of its
+  light, both strongest towards it. No tail or pointer. Pieces grow out of
+  Wisp's side with a small liquid settle and sink back towards it as they
+  fade; reduced motion only fades them, reduced transparency makes the
+  glass solid, forced colours draw a plain bordered box.
+- **Timing** (`lib/wisp/caption-timing.ts`): a caption stays while it is
+  live (spoken, a reply still coming, or the microphone ask), then holds
+  for a reading time based on its length and fades. Heard aloud it holds
+  1.5 s plus 0.18 s a word (2.5–8 s); muted, before the voice is on, or
+  when no voice said it, 2.4 s plus 0.3 s a word (4–15 s). A new line
+  replaces the old one at once. The visitor's words leave in 240 ms as the
+  answer arrives; everything else fades over 560 ms.
+- **Access:** the layer is never `display: none`. Two live regions (Wisp's
+  line, and whispers) are always in the document, so every line is
+  announced, captions or not, and none fade. The controls stay in the tab
+  order and accessibility tree, out of sight until focus reaches them. On
+  touch screens every control's hit area is at least 44 × 44 px.
+
 ## The conversation
 
 `session.ts` owns one conversation; its docblock is the authority. In short:

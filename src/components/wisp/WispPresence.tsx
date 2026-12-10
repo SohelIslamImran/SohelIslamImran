@@ -1,7 +1,14 @@
-import { useEffect, useRef, type Ref } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
+import {
+	PRESENCE_EXIT_MS,
+	VISITOR_EXIT_MS,
+	captionHoldMs,
+	captionIsLive,
+} from "../../lib/wisp/caption-timing";
 import { LISTEN_FIRST } from "../../lib/wisp/persona";
 import type { Thought, Whisper } from "./controller";
-import type { WispSnapshot } from "./session";
+import type { SpeechEngine, WispSnapshot } from "./session";
+import "../../styles/wisp-presence.css";
 
 /**
  * Said plainly before the first word when the visitor's browser does the
@@ -47,9 +54,14 @@ interface PresenceProps {
  *
  * This layer only holds what a creature can't: captions (optional, and shown
  * while muted), the visitor's heard words, the microphone ask, a text box when
- * typing is the way in, and brief whispers ("Muted."). Keyboard visitors get
- * the same controls as real buttons that appear when focus reaches them.
- * Every line reaches screen readers through a live region, captions or not.
+ * typing is the way in, and brief whispers ("Muted."). Each is a drop of the
+ * same glass as Wisp, lit from the side that faces it (`wisp-presence.css`).
+ * Words grow out of Wisp, and fade once they have been read
+ * (`lib/wisp/caption-timing.ts`). Keyboard visitors get the same controls as
+ * real buttons that appear when focus reaches them.
+ *
+ * Every line and whisper reaches screen readers through live regions that
+ * are always in the document, captions or not, and never fade.
  */
 /** Which words show beside Wisp right now. */
 function wordsFor(snapshot: WispSnapshot, captionsOn: boolean) {
@@ -70,6 +82,20 @@ export function WispPresence(props: PresenceProps) {
 	const { phase, consent, typing, muted } = snapshot;
 	const open = phase !== "closed";
 	const show = wordsFor(snapshot, props.captions);
+	const lineShown = useCaptionHold(snapshot, show.line);
+
+	const line = useLinger(
+		lineShown ? { id: snapshot.captionId, text: snapshot.caption } : null,
+		(value) => value.id,
+	);
+	const you = useLinger(
+		show.visitor ? { text: snapshot.visitorLine, live: phase === "hearing" } : null,
+		(value) => `${value.live}:${value.text}`,
+		VISITOR_EXIT_MS,
+	);
+	const note = useLinger(show.note ? BROWSER_EARS_NOTE : null, (value) => value);
+	const offer = useLinger(!open ? thought : null, (value) => value.line);
+	const said = useLinger(whisper, (value) => value.id);
 
 	return (
 		<div
@@ -81,18 +107,65 @@ export function WispPresence(props: PresenceProps) {
 			data-phase={phase}
 			data-muted={muted || undefined}
 		>
-			{/* Screen readers hear every line, whether or not captions show. */}
+			{/* Screen readers hear every line and whisper, whether or not captions
+			    show and after they fade. Always present, so no announcement is lost. */}
 			<p className="wisp-sr" aria-live="polite">
 				{open ? snapshot.caption : ""}
 			</p>
-			{!open && thought ? (
-				<ThoughtLine thought={thought} onAccept={props.onAccept} onPrepare={props.onPrepare} />
+			<p className="wisp-sr" role="status">
+				{whisper?.text ?? ""}
+			</p>
+			{offer ? (
+				<ThoughtLine
+					key={`thought-${offer.entry}`}
+					thought={offer.value}
+					leaving={offer.leaving}
+					onAccept={props.onAccept}
+					onPrepare={props.onPrepare}
+				/>
 			) : null}
-			<Words snapshot={snapshot} show={show} />
+			{you ? (
+				<p
+					key={`you-${you.entry}`}
+					className="wisp-bubble wisp-presence__you"
+					data-live={you.value.live || undefined}
+					data-leaving={you.leaving || undefined}
+				>
+					<span className="wisp-presence__text">{you.value.text}</span>
+				</p>
+			) : null}
+			{line ? (
+				<p
+					key={`line-${line.entry}`}
+					className="wisp-bubble wisp-presence__line"
+					data-leaving={line.leaving || undefined}
+					aria-hidden="true"
+				>
+					<span key={line.value.id} className="wisp-presence__text">
+						{line.value.text}
+					</span>
+				</p>
+			) : null}
+			{note ? (
+				<p
+					key={`note-${note.entry}`}
+					className="wisp-bubble wisp-presence__note"
+					data-leaving={note.leaving || undefined}
+				>
+					{note.value}
+				</p>
+			) : null}
 			{consent ? <ConsentAsk onDecline={props.onDecline} /> : null}
-			{whisper ? (
-				<p key={whisper.id} className="wisp-presence__whisper" role="status">
-					{whisper.text}
+			{said ? (
+				<p
+					key={`whisper-${said.entry}`}
+					className="wisp-bubble wisp-presence__whisper"
+					data-leaving={said.leaving || undefined}
+					aria-hidden="true"
+				>
+					<span key={said.value.id} className="wisp-presence__text">
+						{said.value.text}
+					</span>
 				</p>
 			) : null}
 			{typing && open ? (
@@ -113,46 +186,113 @@ export function WispPresence(props: PresenceProps) {
 	);
 }
 
+/**
+ * Whether Wisp's current line should still show. It stays while it is live
+ * (being said, a reply still coming, or the microphone ask), then holds for
+ * its reading time (longer when the words are the only channel) and goes.
+ * A new line shows at once.
+ */
+function useCaptionHold(snapshot: WispSnapshot, wanted: boolean): boolean {
+	const { captionId, caption, phase, consent, muted, voiceOn, engine } = snapshot;
+	const live = captionIsLive({ phase, consent });
+	// Which voice said this line: `engine` clears between lines, the hold comes after.
+	const [spoken, setSpoken] = useState<{ id: number; engine: SpeechEngine | null }>({
+		id: captionId,
+		engine,
+	});
+	if (engine && (spoken.id !== captionId || spoken.engine !== engine)) {
+		setSpoken({ id: captionId, engine });
+	}
+	const silent = spoken.id === captionId && spoken.engine === "captions";
+	const hold = captionHoldMs(caption, { quiet: muted || !voiceOn || silent });
+	const [faded, setFaded] = useState(-1);
+
+	useEffect(() => {
+		if (!wanted || live) return;
+		const timer = window.setTimeout(() => setFaded(captionId), hold);
+		return () => window.clearTimeout(timer);
+	}, [wanted, live, captionId, hold]);
+
+	return wanted && (live || faded !== captionId);
+}
+
+interface Lingering<T> {
+	value: T;
+	/** Fading out: still drawn for its exit time, but no longer there. */
+	leaving: boolean;
+	/** Changes each time the piece arrives anew, so it grows out of Wisp again. */
+	entry: number;
+}
+
+/**
+ * Keeps a piece of the presence layer on screen while it leaves, so it can
+ * fade instead of vanishing. A new value replaces the old one at once: in
+ * place if it was still showing, or growing in fresh if it had gone.
+ */
+function useLinger<T>(
+	next: T | null,
+	keyOf: (value: T) => string | number,
+	exitMs = PRESENCE_EXIT_MS,
+): Lingering<T> | null {
+	const nextKey = next === null ? null : keyOf(next);
+	const [state, setState] = useState(() => ({
+		key: nextKey,
+		entries: 0,
+		shown: next === null ? null : { value: next, leaving: false, entry: 0 },
+	}));
+	let current = state;
+	if (state.key !== nextKey) {
+		const { shown } = state;
+		if (next !== null) {
+			const fresh = !shown || shown.leaving;
+			const entries = fresh ? state.entries + 1 : state.entries;
+			current = { key: nextKey, entries, shown: { value: next, leaving: false, entry: entries } };
+		} else {
+			current = { ...state, key: null, shown: shown && { ...shown, leaving: true } };
+		}
+		setState(current);
+	}
+	const leaving = current.shown?.leaving ?? false;
+
+	useEffect(() => {
+		if (!leaving) return;
+		const timer = window.setTimeout(
+			() => setState((s) => (s.shown?.leaving ? { ...s, shown: null } : s)),
+			exitMs,
+		);
+		return () => window.clearTimeout(timer);
+	}, [leaving, exitMs]);
+
+	return current.shown;
+}
+
 /** A silent thought while no conversation is open; tapping it starts one. */
 function ThoughtLine({
 	thought,
+	leaving,
 	onAccept,
 	onPrepare,
 }: {
 	thought: Thought;
+	leaving: boolean;
 	onAccept: () => void;
 	onPrepare: () => void;
 }) {
 	return (
 		<button
 			type="button"
-			className="wisp-presence__thought"
+			className="wisp-bubble wisp-presence__thought"
 			data-intro={thought.intro || undefined}
+			data-leaving={leaving || undefined}
+			inert={leaving}
 			onClick={onAccept}
 			onPointerEnter={onPrepare}
 			onFocus={onPrepare}
 		>
-			{thought.line}
+			<span key={thought.line} className="wisp-presence__text">
+				{thought.line}
+			</span>
 		</button>
-	);
-}
-
-/** The visitor's heard words, Wisp's line, and the browser-ears note. */
-function Words({ snapshot, show }: { snapshot: WispSnapshot; show: ReturnType<typeof wordsFor> }) {
-	return (
-		<>
-			{show.visitor ? (
-				<p className="wisp-presence__you" data-live={snapshot.phase === "hearing" || undefined}>
-					{snapshot.visitorLine}
-				</p>
-			) : null}
-			{show.line ? (
-				<p key={snapshot.captionId} className="wisp-presence__line" aria-hidden="true">
-					{snapshot.caption}
-				</p>
-			) : null}
-			{show.note ? <p className="wisp-presence__note">{BROWSER_EARS_NOTE}</p> : null}
-		</>
 	);
 }
 
@@ -162,7 +302,7 @@ function Words({ snapshot, show }: { snapshot: WispSnapshot; show: ReturnType<ty
  */
 function ConsentAsk({ onDecline }: { onDecline: () => void }) {
 	return (
-		<p className="wisp-presence__note wisp-presence__consent">
+		<p className="wisp-bubble wisp-presence__note wisp-presence__consent">
 			I listen only while my eyes are wide, and nothing you say is stored.{" "}
 			<button type="button" className="wisp-presence__link" onClick={onDecline}>
 				Type instead
@@ -195,7 +335,7 @@ function Controls({
 }) {
 	const { micOn, canUseMic, muted, consent } = snapshot;
 	return (
-		<div className="wisp-presence__controls" role="group" aria-label="Wisp controls">
+		<div className="wisp-bubble wisp-presence__controls" role="group" aria-label="Wisp controls">
 			{consent ? (
 				<button type="button" className="wisp-presence__control" data-text="" onClick={onConsent}>
 					Turn on Wisp's ears
@@ -285,7 +425,7 @@ function AskForm({
 
 	return (
 		<form
-			className="wisp-presence__form"
+			className="wisp-bubble wisp-presence__form"
 			onSubmit={(event) => {
 				event.preventDefault();
 				submit();
