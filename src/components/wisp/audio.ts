@@ -1,7 +1,7 @@
-import { SPEECH_SAMPLE_RATE, type WispMood } from "../../lib/wisp/protocol";
+import { SPEECH_SAMPLE_RATE } from "../../lib/wisp/protocol";
 import type { WispVoiceCharacter } from "../../lib/wisp/settings";
 import type * as Sounds from "./sounds";
-import type { SoundKind } from "./sounds";
+import type { PlayOptions, SoundKind } from "./sounds";
 import { SpeechPlayer, type SpeechTrack } from "./speech-player";
 import { VoiceChain } from "./voice-chain";
 import { speechMouth, type MouthShape } from "./mouth";
@@ -456,8 +456,12 @@ export class WispAudio {
 		if (!this.#starting) setAudioSession("playback");
 	}
 
-	/** Wisp's non-verbal voice (see sounds.ts). Returns whether it played. */
-	chirp(kind: ChirpKind, options?: { mood?: WispMood; speaking?: boolean }): boolean {
+	/**
+	 * Wisp's non-verbal voice (see sounds.ts): `mood` colours it, `speaking`
+	 * holds back all but cues, `pan` and `strength` place and size it.
+	 * Returns whether it played.
+	 */
+	chirp(kind: ChirpKind, options?: Omit<PlayOptions, "preview">): boolean {
 		return this.sounds?.play(kind, options) ?? false;
 	}
 

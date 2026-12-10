@@ -318,8 +318,8 @@ export class WispController {
 				inputLevel: () => this.session.inputLevel,
 				mouthShape: () => this.session.mouthShape,
 				voiceLoad: () => this.session.getSnapshot().voiceLoad,
-				onReact: (reaction) => {
-					this.session.react(reaction);
+				onReact: (reaction, detail) => {
+					this.session.react(reaction, detail);
 					this.#buzz(reaction);
 				},
 				onFace: (face) => this.session.express(face),

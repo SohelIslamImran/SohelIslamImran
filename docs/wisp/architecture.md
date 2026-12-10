@@ -169,6 +169,24 @@ pass (bot check, while the body arrives) → rate limit (speculative turns on th
 - Nothing on the server logs what visitors say (a repo-policy test guards
   new server logging).
 
+## Sounds
+
+`life.ts` reports a reaction (`onReact(reaction, detail?)`) → `controller.ts`
+passes it to `session.react` (and to `haptics.ts` on touch devices) →
+`session.chirp` drops it unless the visitor has opted in and the CMS allows
+it, adds the mood and whether Wisp is speaking → `audio.chirp` →
+`WispSounds.play` (`sounds.ts`, its own lazily loaded chunk) asks the gate
+(`lib/wisp/sound-gate.ts`: families, cooldowns, budgets), then `render`
+builds the recipe's voices into a short-lived graph: layers → narrow stereo
+panner → level → low-pass → master. Every node is released when its last
+source ends. Faces changing go through `session.express`; conversation
+moments call `session.chirp` directly.
+
+`recipe(kind, strength)` is pure data, tested for length, range and level
+(`sounds.test.ts`), and `render` is tested against a recording Web Audio
+fake (no values the browser would reject, no clicks, nothing left
+connected).
+
 ## Actions (`director.ts`)
 
 Actions arrive as Wisp starts each sentence and run one after another:

@@ -25,6 +25,7 @@ import {
 	REACTION_SOUNDS,
 	type FaceName,
 	type LifeReaction,
+	type SoundDetail,
 } from "../../lib/wisp/sound-gate";
 import {
 	CaptureError,
@@ -480,18 +481,24 @@ export class WispSession {
 
 	/**
 	 * Plays a sound only once the visitor has chosen sound (their first tap on
-	 * Wisp) and the CMS allows it. Pitch follows the current mood.
+	 * Wisp) and the CMS allows it. The current mood colours it; `detail` places
+	 * it by Wisp's spot on screen and sizes it by how hard it moved.
 	 */
-	chirp(kind: ChirpKind): boolean {
+	chirp(kind: ChirpKind, detail?: SoundDetail): boolean {
 		if (!this.#snapshot.voiceOn || !this.#settings.sounds.enabled) return false;
 		const speaking = !!this.#audio?.speaking || !!this.#device?.speaking;
-		const played = !!this.#audio?.chirp(kind, { mood: this.#snapshot.mood, speaking });
+		const played = !!this.#audio?.chirp(kind, {
+			mood: this.#snapshot.mood,
+			speaking,
+			pan: detail?.pan,
+			strength: detail?.strength,
+		});
 		if (played) this.#hooks.onChirp?.(kind);
 		return played;
 	}
 
-	/** A life-engine reaction (hover, petting, a toss…), voiced if the settings allow. */
-	react(reaction: LifeReaction): boolean {
+	/** A life-engine reaction (hover, petting, a toss, a hop…), voiced if the settings allow. */
+	react(reaction: LifeReaction, detail?: SoundDetail): boolean {
 		const sounds = this.#settings.sounds;
 		if (reaction === "hover" && !sounds.hover) return false;
 		if ((reaction === "pet" || reaction === "purr") && !sounds.petting) return false;
@@ -500,7 +507,7 @@ export class WispSession {
 		const options = [...(REACTION_SOUNDS[reaction] as readonly ChirpKind[])];
 		while (options.length) {
 			const [kind] = options.splice(Math.floor(Math.random() * options.length), 1);
-			if (this.chirp(kind!)) return true;
+			if (this.chirp(kind!, detail)) return true;
 		}
 		return false;
 	}
