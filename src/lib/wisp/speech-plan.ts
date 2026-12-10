@@ -19,6 +19,24 @@ export function leadSeconds(total: number, speed: number, rate: number): number 
 	return Math.max(MIN_LEAD_S, deficit * SAFETY);
 }
 
+/**
+ * How far a slow voice's playback rate may ease below the character's own:
+ * about a semitone at the creature's 1.24×, so it stays the same tiny voice.
+ */
+export const RATE_EASE = 0.06;
+
+/**
+ * The playback rate for speech made at `speed`. Playing faster than it is
+ * made is what has to be bought with a lead (the creature plays at 1.24×, so
+ * a device making speech at 0.85× must hold back ~40% of every sentence), so
+ * on a slower voice the rate eases down towards its speed, by at most `ease`
+ * and never below 1 (deeper than the voice itself). Fast voices keep `rate`.
+ */
+export function easedRate(rate: number, speed: number, ease = RATE_EASE): number {
+	if (!(speed > 0) || speed >= rate) return rate;
+	return Math.min(rate, Math.max(speed, rate - ease, 1));
+}
+
 /** Characters of speech per audio second, before playback rate (Pocket and Aura are close). */
 export const DEFAULT_CHARS_PER_SECOND = 14;
 

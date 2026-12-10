@@ -6,7 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { MonoLabel, StatusDot } from "@/components/ui/portfolio";
 import { cn } from "@/lib/utils";
 import { PortfolioImage } from "../PortfolioImage";
-import { groupShortWords, splitHeadline } from "./hero/headline";
+import { groupShortWords, splitHeadline, splitStop } from "./hero/headline";
 import { useHeroScroll } from "./hero/useHeroScroll";
 import { SmartLink } from "./links";
 import { StackTrace } from "./StackTrace";
@@ -28,15 +28,21 @@ const MAX_STAGGERED_WORDS = 10;
  */
 function Headline({ title }: { title: string }) {
 	const { lead, accent } = splitHeadline(title);
-	const word = (text: string, index: number, accented: boolean) => (
-		<span
-			key={`${text}-${index}`}
-			className={cn("hero-word", accented && "text-accent-gradient pr-[0.04em] pb-[0.06em]")}
-			style={{ "--w": index } as CSSProperties}
-		>
-			{text}
-		</span>
-	);
+	const last = lead.length + accent.length - 1;
+	const word = (text: string, index: number, accented: boolean) => {
+		// The headline's closing full stop is where Wisp sleeps (and what it wakes up from).
+		const [stem, stop] = index === last ? splitStop(text) : [text, ""];
+		return (
+			<span
+				key={`${text}-${index}`}
+				className={cn("hero-word", accented && "text-accent-gradient pr-[0.04em] pb-[0.06em]")}
+				style={{ "--w": index } as CSSProperties}
+			>
+				{stem}
+				{stop ? <span data-wisp-home="">{stop}</span> : null}
+			</span>
+		);
+	};
 	const join = (words: string[], offset: number, accented: boolean) =>
 		groupShortWords(words).flatMap((group, groupIndex) => [
 			groupIndex > 0 ? " " : null,

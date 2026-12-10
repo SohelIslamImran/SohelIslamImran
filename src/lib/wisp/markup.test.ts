@@ -1,12 +1,17 @@
 import { describe, expect, it } from "bun:test";
 import {
+	CUE_TAG,
 	CueStream,
 	type CueOutput,
+	actionTag,
 	cleanSpoken,
 	isBackchannel,
 	isLikelyEcho,
+	stripCues,
+	taggedReply,
 	toSpeechText,
 } from "./markup";
+import type { WispAction } from "./protocol";
 
 function run(chunks: string[]) {
 	const stream = new CueStream();
@@ -152,5 +157,47 @@ describe("isBackchannel", () => {
 		]) {
 			expect(isBackchannel(text)).toBe(false);
 		}
+	});
+});
+
+describe("cues in Wisp's history", () => {
+	const actions: [WispAction, string][] = [
+		[{ kind: "navigate", href: "/work/kuno" }, "[[open:/work/kuno]]"],
+		[{ kind: "show", target: "project:kuno", path: "/work" }, "[[show:project:kuno]]"],
+		[{ kind: "perch", target: "contact-email", path: "/" }, "[[perch:contact-email]]"],
+		[{ kind: "scroll", to: "top" }, "[[scroll:top]]"],
+		[{ kind: "theme", mode: "dark" }, "[[theme:dark]]"],
+		[{ kind: "accent", accent: "violet" }, "[[accent:violet]]"],
+		[{ kind: "play", game: "hide" }, "[[play:hide]]"],
+		[{ kind: "celebrate" }, "[[celebrate]]"],
+		[{ kind: "hide" }, "[[hide]]"],
+	];
+
+	it("writes each action as the cue the model would", () => {
+		for (const [action, tag] of actions) {
+			expect(actionTag(action)).toBe(tag);
+			// …and the stream reads it back as the same verb and target.
+			const [match] = [...tag.matchAll(CUE_TAG)];
+			expect(match?.[0]).toBe(tag);
+		}
+	});
+
+	it("keeps a reply's words with the cues that ran, and only words when it's too long", () => {
+		const said = [
+			{ text: "Follow me.", actions: [{ kind: "navigate", href: "/work" }] as WispAction[] },
+			{ text: "These are all his projects.", actions: [] },
+		];
+		const trailing: WispAction[] = [{ kind: "celebrate" }];
+		expect(taggedReply(said, trailing)).toBe(
+			"[[open:/work]] Follow me. These are all his projects. [[celebrate]]",
+		);
+		expect(taggedReply(said, trailing, 40)).toBe("Follow me. These are all his projects.");
+		expect(taggedReply(said, trailing, 12)).toBe("Follow me. T");
+	});
+
+	it("strips every cue from words that must never act", () => {
+		expect(stripCues("Hi {happy} [[open:/admin]] there [[ show : x ]] {")).toBe("Hi there");
+		expect(stripCues("[[hide]][[celebrate]]")).toBe("");
+		expect(stripCues("plain words")).toBe("plain words");
 	});
 });

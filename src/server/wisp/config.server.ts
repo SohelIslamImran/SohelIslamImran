@@ -1,4 +1,5 @@
 import type { WispSettings } from "../../lib/wisp/settings";
+import type { WispKnowledge } from "./knowledge.server";
 
 /** Workers AI models, voice, and spending limits for Wisp. Change here, nowhere else. */
 export const WISP_MODELS = {
@@ -106,10 +107,11 @@ export const NEURON_RATES = {
  *   daily allowance used up     → Wisp answers from offline notes in the browser
  *
  * Estimates are deliberately pessimistic, so the margin absorbs small errors.
- * A turn costs about 60 neurons without the studio voice (mostly the ~6k-token
- * prompt; it is charged 75 up front and settled after), and a studio-voiced
- * reply about 400 more. With the defaults that is roughly 100 turns a day, the
- * first 9 or so with the studio voice, for $0.
+ * A turn costs about 35-40 neurons without the studio voice (mostly the
+ * ~3.5k-token prompt; it is charged `turnReserve` up front and settled after),
+ * and a studio-voiced reply about 400 more. With the studio voice off (the CMS
+ * default) that is roughly 240 turns a day; with it on, roughly 150, the first
+ * 8 or so in the studio voice. All for $0.
  */
 export const WISP_BUDGET: {
 	dailyNeurons: number;
@@ -142,10 +144,66 @@ export const WISP_CHALLENGE_TTL_SECONDS = 2 * 60;
  */
 export const WISP_PROOF_BITS = 18;
 
-/** Words Whisper should expect, so names come out right. */
-export const WISP_VOCABULARY =
-	"Wisp, Sohel, Sohel Islam Imran, Kuno, Tilleli, Expo, ghosttime, TailSync, TanStack, Cloudflare, Bun, Elysia, PostgreSQL, Terraform";
+/**
+ * How speech recognition has misheard names on this site, as a supplement to
+ * what the content implies (`mishearingsFor`). An entry is used only while
+ * its name is in the content, so a renamed project takes its hints with it.
+ */
+export const WISP_MISHEARINGS: Readonly<Record<string, readonly string[]>> = {
+	Wisp: ["Wisconsin", "whisp", "risk"],
+	Sohel: ["Soho", "Sahel", "So hell"],
+	Kuno: ["Qno", "Kono", "Cuno"],
+	ghosttime: ["ghost time"],
+	TailSync: ["tail sync"],
+	Tilleli: ["Tilly", "Telly"],
+};
 
-/** Names speech recognition tends to mishear, listed in the prompt so the model reads through them. */
-export const WISP_MISHEARINGS =
-	'"Soho", "Sahel", "So hell" = Sohel; "Qno", "Kono", "Cuno" = Kuno; "Wisconsin", "whisp", "risk" = Wisp; "ghost time" = ghosttime; "tail sync" = TailSync; "Tilly", "Telly" = Tilleli';
+/** Longest vocabulary prompt for Whisper, which reads at most ~224 tokens of it. */
+const VOCABULARY_CHARS = 400;
+
+/**
+ * Words Whisper should expect, so names come out right: Wisp, then the names
+ * and terms the content uses most (`WispKnowledge.vocabulary`), as the site
+ * spells them.
+ */
+export function vocabularyFor(knowledge: Pick<WispKnowledge, "vocabulary">): string {
+	let out = "Wisp";
+	for (const word of new Set(knowledge.vocabulary)) {
+		if (!word || word === "Wisp") continue;
+		if (out.length + word.length + 2 > VOCABULARY_CHARS) break;
+		out += `, ${word}`;
+	}
+	return out;
+}
+
+/**
+ * Names speech recognition tends to mishear, for the prompt, so the model
+ * reads through them: the site's names written as one word or with hyphens
+ * come back as separate words ("TailSync" heard as "tail sync"), plus the
+ * known slips in `WISP_MISHEARINGS` for any name or term the content uses.
+ */
+export function mishearingsFor(
+	knowledge: Pick<WispKnowledge, "properNames" | "vocabulary">,
+): string {
+	const hints = new Map<string, Set<string>>();
+	const add = (name: string, heard: string) => {
+		const set = hints.get(name) ?? new Set<string>();
+		set.add(heard);
+		hints.set(name, set);
+	};
+	for (const name of ["Wisp", ...knowledge.vocabulary]) {
+		for (const heard of WISP_MISHEARINGS[name] ?? []) add(name, heard);
+	}
+	for (const name of knowledge.properNames) {
+		const spaced = name
+			.replace(/\.com$/i, " dot com")
+			.replace(/([a-z])([A-Z])/g, "$1 $2")
+			.replace(/[-_]+/g, " ")
+			.toLowerCase();
+		if (spaced !== name.toLowerCase() && spaced.includes(" ")) add(name, spaced);
+	}
+	return [...hints]
+		.slice(0, 12)
+		.map(([name, heard]) => `${[...heard].map((word) => `"${word}"`).join(", ")} = ${name}`)
+		.join("; ");
+}

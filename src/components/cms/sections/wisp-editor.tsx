@@ -34,6 +34,7 @@ import {
 	type WispVoiceCharacter,
 	type WispVoiceFallback,
 } from "../../../lib/wisp/settings";
+import type { ProjectContent } from "../../../types/content";
 import { EditorGroup } from "./EditorLayout";
 import { SoundBoardPlayer, VoiceSamplePlayer, type PreviewState } from "./wisp-preview-audio";
 
@@ -249,7 +250,45 @@ function PersonalityGroup() {
 				maxLength={L.guidance}
 				description="Private. Extra instructions, such as what to highlight this month. Wisp follows them unless they conflict with the facts or its character."
 			/>
+			<FavoriteFields />
+			<StringListField
+				path="wisp.personality.lore"
+				label="Lore"
+				description="Private. Small truths about Wisp itself, one a line. It brings one up now and then."
+				itemLabel="Line"
+				addLabel="Add line"
+				placeholder="Afraid of the close-tab button."
+				max={L.lore}
+				maxLength={L.loreLine}
+			/>
 		</EditorGroup>
+	);
+}
+
+/** Wisp's favourite project, chosen from the draft's projects, and why. */
+function FavoriteFields() {
+	const projects = useDraftValue<ProjectContent[] | undefined>("projects") ?? [];
+	const options: ChoiceOption<string>[] = projects
+		.filter((project) => project.slug.trim() && project.title.trim())
+		.map((project) => ({ value: project.slug.trim(), label: project.title.trim() }));
+	return (
+		<div className="cms-field-pair">
+			<SelectField
+				path="wisp.personality.favorite.project"
+				label="Favourite project"
+				optional
+				options={options}
+				description="Wisp names it when asked for the best work. None: the first featured project."
+			/>
+			<WrappingLineField
+				path="wisp.personality.favorite.reason"
+				label="Why it's the favourite"
+				optional
+				maxLength={L.favoriteReason}
+				placeholder="It haunts terminals. Relatable."
+				description="Private. One line; Wisp says it in its own words."
+			/>
+		</div>
 	);
 }
 
@@ -363,6 +402,12 @@ function LookAndMotionGroup() {
 					description="In the dark theme a few fireflies drift about the page, scatter from the pointer, and gather round Wisp while it naps."
 				/>
 			</div>
+			<SwitchField
+				path="wisp.appearance.home"
+				optional={false}
+				label="Sleeps in the headline's full stop"
+				description="On the home page Wisp naps as the full stop at the end of the headline, and wakes from there. Off: it sleeps in its corner, as on other pages."
+			/>
 			<SegmentedField path="wisp.motion.energy" label="Energy" options={ENERGIES} />
 			<div className="cms-field-pair">
 				<SwitchField

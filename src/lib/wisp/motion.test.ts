@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { ScrollSway, easeInOut, glideDuration } from "./motion";
+import { Dyn, ScrollSway, easeInOut, glideDuration, heartbeat } from "./motion";
 
 /** Scrolls at `speed` px/s for `seconds`, then rests for `rest`; returns every offset. */
 function simulate(sway: ScrollSway, speed: number, seconds: number, rest: number): number[] {
@@ -78,5 +78,53 @@ describe("page glide", () => {
 		expect(far).toBeGreaterThan(screen);
 		expect(glideDuration(100_000, 800)).toBe(1100);
 		expect(glideDuration(-800, 800)).toBe(screen);
+	});
+});
+
+describe("Dyn", () => {
+	it("follows a step to the target and settles there", () => {
+		const d = new Dyn(3, 1, 0);
+		let y = 0;
+		for (let i = 0; i < 240; i++) y = d.step(1 / 60, 10);
+		expect(y).toBeCloseTo(10, 2);
+	});
+
+	it("overshoots when underdamped, and never when critically damped", () => {
+		const under = new Dyn(3, 0.4, 0);
+		const critical = new Dyn(3, 1, 0);
+		let peakUnder = 0;
+		let peakCritical = 0;
+		for (let i = 0; i < 240; i++) {
+			peakUnder = Math.max(peakUnder, under.step(1 / 60, 1));
+			peakCritical = Math.max(peakCritical, critical.step(1 / 60, 1));
+		}
+		expect(peakUnder).toBeGreaterThan(1.05);
+		expect(peakCritical).toBeLessThan(1.001);
+	});
+
+	it("stays finite through a long frame", () => {
+		const d = new Dyn(8, 0.5, 2);
+		d.step(1 / 60, 0);
+		const y = d.step(0.5, 1000);
+		expect(Number.isFinite(y)).toBe(true);
+		expect(Math.abs(y)).toBeLessThan(5000);
+	});
+
+	it("snaps without carrying old velocity", () => {
+		const d = new Dyn(2, 1, 0);
+		for (let i = 0; i < 10; i++) d.step(1 / 60, 50);
+		d.snap(3);
+		expect(d.step(1 / 60, 3)).toBeCloseTo(3, 5);
+	});
+});
+
+describe("heartbeat", () => {
+	it("beats twice per cycle, the first beat stronger", () => {
+		const lub = heartbeat(0.05);
+		const dub = heartbeat(0.24);
+		const rest = heartbeat(0.6);
+		expect(lub).toBeGreaterThan(dub);
+		expect(dub).toBeGreaterThan(0.4);
+		expect(rest).toBeLessThan(0.01);
 	});
 });

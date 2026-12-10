@@ -1,5 +1,12 @@
 import { describe, expect, it } from "bun:test";
-import { MIN_LEAD_S, blend, estimateSeconds, leadSeconds } from "./speech-plan";
+import {
+	MIN_LEAD_S,
+	RATE_EASE,
+	blend,
+	easedRate,
+	estimateSeconds,
+	leadSeconds,
+} from "./speech-plan";
 
 describe("speech plan", () => {
 	it("starts fast sources almost at once", () => {
@@ -19,6 +26,34 @@ describe("speech plan", () => {
 
 	it("never starts a source that makes nothing", () => {
 		expect(leadSeconds(2, 0, 1)).toBe(Number.POSITIVE_INFINITY);
+	});
+
+	it("keeps the character's rate for a voice made fast enough", () => {
+		expect(easedRate(1.24, 4)).toBe(1.24);
+		expect(easedRate(1.24, 1.24)).toBe(1.24);
+		expect(easedRate(1.24, 0)).toBe(1.24);
+	});
+
+	it("eases a slower voice down towards its speed, by a semitone at most", () => {
+		expect(easedRate(1.24, 1.2)).toBeCloseTo(1.2);
+		expect(easedRate(1.24, 0.85)).toBeCloseTo(1.24 - RATE_EASE);
+		expect(easedRate(1.12, 0.9)).toBeCloseTo(1.12 - RATE_EASE);
+		// Never deeper than the voice itself.
+		expect(easedRate(1.03, 0.85)).toBe(1);
+		expect(easedRate(1, 0.5)).toBe(1);
+	});
+
+	it("holds back less of each sentence once the rate eases, and still never runs dry", () => {
+		const total = 4;
+		for (const speed of [0.85, 1, 1.15]) {
+			const rate = easedRate(1.24, speed);
+			const lead = leadSeconds(total, speed, rate);
+			expect(lead).toBeLessThan(leadSeconds(total, speed, 1.24));
+			expect(lead / speed + total / rate).toBeGreaterThanOrEqual(total / speed);
+		}
+		// The creature on a 0.85× device held back ~41% of every sentence; now under 37%.
+		expect(leadSeconds(1, 0.85, 1.24)).toBeCloseTo(0.41, 2);
+		expect(leadSeconds(1, 0.85, easedRate(1.24, 0.85))).toBeLessThan(0.37);
 	});
 
 	it("estimates sentence length from its text", () => {

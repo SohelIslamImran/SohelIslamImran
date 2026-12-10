@@ -131,9 +131,9 @@ export function returningHello(soul: Soul, awayMs: number, hour: number): string
 	const who = soul.name ? `, ${soul.name}` : "";
 	const night = drowsinessAt(hour) >= 0.4;
 	const days = awayMs / 86_400_000;
-	if (night) return `Oh! Hi${who}, I was dozing. Up late too? Tap me if you want company.`;
-	if (days >= 14) return `You're back${who}! It's been ages. I kept your seat warm.`;
-	if (soul.name) return `Hey ${soul.name}! Good to see you again. Tap me and just talk.`;
-	if (soul.chats > 0) return "Hi again! I remember you. Want to pick up where we left off?";
+	if (night) return `Oh. Hi${who}. I was asleep. Up late too?`;
+	if (days >= 14) return `You're back${who}. It's been a while. I kept the dot warm.`;
+	if (soul.name) return `${soul.name}. Good to see you again.`;
+	if (soul.chats > 0) return "Hello again. I remember you.";
 	return null;
 }

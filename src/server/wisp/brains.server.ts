@@ -1,10 +1,5 @@
 import type { WispSettings } from "../../lib/wisp/settings";
-import {
-	WISP_BACKUP_BRAINS,
-	WISP_BACKUP_EARS,
-	WISP_MODELS,
-	WISP_VOCABULARY,
-} from "./config.server";
+import { WISP_BACKUP_BRAINS, WISP_BACKUP_EARS, WISP_MODELS } from "./config.server";
 import type { ChatMessage } from "./prompt.server";
 
 /**
@@ -117,6 +112,8 @@ export function backupEars(
 	env: Secrets,
 	settings: WispSettings,
 	fetcher: typeof fetch = fetch,
+	/** Names to expect, as `vocabularyFor` spells them. */
+	vocabulary = "Wisp",
 ): Listener | undefined {
 	const key = env[WISP_BACKUP_EARS.key];
 	if (!key || !settings.features.backupBrains) return undefined;
@@ -127,7 +124,7 @@ export function backupEars(
 		form.append("model", WISP_BACKUP_EARS.model);
 		form.append("language", "en");
 		// The names Wisp hears most, spelled out, as Workers AI's Whisper gets them too.
-		form.append("prompt", WISP_VOCABULARY);
+		form.append("prompt", vocabulary);
 		form.append("temperature", "0");
 		form.append("response_format", "json");
 		const response = await fetcher(WISP_BACKUP_EARS.url, {

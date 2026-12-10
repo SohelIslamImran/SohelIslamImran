@@ -176,12 +176,23 @@ describe("Wisp settings", () => {
 
 	it("keeps guidance, knowledge, and limits out of anything public", () => {
 		const settings = readWispSettings({
-			personality: { tone: "gentle", guidance: "secret plan" },
+			personality: {
+				tone: "gentle",
+				guidance: "secret plan",
+				favorite: { project: "kuno", reason: "secret reason" },
+				lore: ["secret lore"],
+			},
 			knowledge: { facts: ["private fact"], avoid: ["salary"] },
 			limits: { dailyNeurons: 2_000 },
 		});
 		const open = publicWispSettings(settings);
-		expect(open.personality).toEqual({ tone: "gentle", replyLength: "balanced", guidance: "" });
+		expect(open.personality).toEqual({
+			tone: "gentle",
+			replyLength: "balanced",
+			guidance: "",
+			favorite: { project: "", reason: "" },
+			lore: [],
+		});
 		expect(open.knowledge).toEqual({ facts: [], answers: [], avoid: [] });
 		expect(open.limits).toEqual(DEFAULT_WISP_SETTINGS.limits);
 
@@ -191,6 +202,8 @@ describe("Wisp settings", () => {
 		const json = JSON.stringify(client);
 		expect(json).not.toContain("secret plan");
 		expect(json).not.toContain("private fact");
+		expect(json).not.toContain("secret reason");
+		expect(json).not.toContain("secret lore");
 		expect(Object.keys(client)).not.toContain("limits");
 		expect(Object.keys(client)).not.toContain("knowledge");
 		expect(Object.keys(client)).not.toContain("personality");
@@ -205,6 +218,35 @@ describe("Wisp settings", () => {
 		expect(issues.map((issue) => issue.path)).toEqual(
 			expect.arrayContaining(["wisp.voice.local", "wisp.voice.localSpeaker"]),
 		);
+	});
+
+	it("reads Wisp's favourite project, its lore, and where it sleeps", () => {
+		const issues: ValidationIssue[] = [];
+		const settings = readWispSettings(
+			{
+				personality: {
+					favorite: { project: "ghosttime", reason: "It haunts terminals. Relatable." },
+					lore: ["Afraid of the close-tab button.", "  ", "x".repeat(300)],
+				},
+				appearance: { home: false },
+			},
+			issues,
+		);
+		expect(settings.personality.favorite).toEqual({
+			project: "ghosttime",
+			reason: "It haunts terminals. Relatable.",
+		});
+		expect(settings.personality.lore).toEqual(["Afraid of the close-tab button.", "x".repeat(200)]);
+		expect(settings.appearance.home).toBe(false);
+		expect(issues.map((issue) => issue.path)).toEqual(["wisp.personality.lore[2]"]);
+		// The home perch is on unless switched off, and reaches the browser.
+		expect(DEFAULT_WISP_SETTINGS.appearance.home).toBe(true);
+		expect(clientWispSettings(readWispSettings({})).appearance.home).toBe(true);
+
+		const bad: ValidationIssue[] = [];
+		const odd = readWispSettings({ personality: { favorite: { project: "Not A Slug" } } }, bad);
+		expect(odd.personality.favorite.project).toBe("");
+		expect(bad.map((issue) => issue.path)).toEqual(["wisp.personality.favorite.project"]);
 	});
 
 	it("hides Wisp on a path and everything under it", () => {

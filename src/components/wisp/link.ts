@@ -54,6 +54,8 @@ export interface TurnBody {
 	local?: boolean;
 	/** `text` came from speech recognition: the server may put misheard names right. */
 	heard?: boolean;
+	/** Sent on a pause, before the visitor has finished: rate limited on its own count. */
+	speculative?: boolean;
 }
 
 export interface TurnHandlers {

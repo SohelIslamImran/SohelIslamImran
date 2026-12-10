@@ -143,6 +143,8 @@ const OTHERS_GONE = 50;
 const OTHERS_FADE = 0.02;
 /** Without a known visitor level, interrupting takes this many more frames. */
 const UNKNOWN_VOICE_EXTRA_FRAMES = 5;
+/** Assumed output level (dBFS) of a voice the page can't hear: the browser's own. */
+export const UNHEARD_VOICE_DB = -22;
 
 export type VadEvent =
 	| { type: "start"; preRollFrames: number }
@@ -332,6 +334,21 @@ export class VoiceActivityDetector {
 	/** Scratch space for `#measure` and `#soundsLikeSpeech`. */
 	#a: Float64Array;
 	#b: Float64Array;
+
+	/**
+	 * What to tell `process` Wisp is playing. `heard` is its output in the same
+	 * frame (captured after the mute) or, where the page can't capture that, its
+	 * level before the mute. The browser's own voice can't be heard at all, so
+	 * its level is assumed. Muted, Wisp plays nothing the microphone could pick
+	 * up, so no echo is expected and the visitor is heard as over silence.
+	 */
+	static playback(
+		heard: Float32Array | number,
+		{ browserVoice, muted }: { browserVoice: boolean; muted: boolean },
+	): Float32Array | number {
+		if (muted) return typeof heard === "number" ? -120 : heard;
+		return browserVoice ? UNHEARD_VOICE_DB : heard;
+	}
 
 	constructor(options: Partial<VadOptions> = {}) {
 		this.options = { ...DEFAULT_VAD, ...options };

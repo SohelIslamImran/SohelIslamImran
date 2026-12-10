@@ -171,4 +171,38 @@ describe("SpeechPlayer", () => {
 		track.finish();
 		expect(events).toEqual(["end 0"]);
 	});
+
+	it("plays a slow voice a touch lower, at one rate for the whole sentence", () => {
+		const { ctx, player } = setup();
+		player.rate = 1.24;
+		const voice = { speed: 0.9 };
+		const slow = player.track(1, 0, 1, voice);
+		player.play(slow);
+		slow.push(chunk(0.6));
+		// Measured faster mid-sentence: the sentence keeps the pitch it started with.
+		voice.speed = 1.3;
+		slow.push(chunk(0.6));
+		slow.finish();
+		const rates = ctx.sources.map((source) => source.playbackRate.value);
+		expect(rates).toHaveLength(2);
+		for (const rate of rates) expect(rate).toBeCloseTo(1.18);
+		expect(ctx.sources[1]!.startAt).toBeCloseTo(ctx.sources[0]!.endsAt);
+		// The next sentence is planned with the speed known by then: the voice's own rate.
+		const next = player.track(1, 1, 1, voice);
+		player.play(next);
+		next.push(chunk(0.5));
+		next.finish();
+		ctx.advance(5);
+		expect(ctx.sources.at(-1)!.playbackRate.value).toBe(1.24);
+	});
+
+	it("keeps the voice's own rate for fast sources", () => {
+		const { ctx, player } = setup();
+		player.rate = 1.24;
+		const track = player.track(1, 0, 1, { speed: 4 });
+		player.play(track);
+		track.push(chunk(1));
+		track.finish();
+		expect(ctx.sources[0]!.playbackRate.value).toBe(1.24);
+	});
 });

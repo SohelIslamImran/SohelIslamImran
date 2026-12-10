@@ -12,93 +12,93 @@ export interface Offer {
 	question: string;
 }
 
-/** Keyed by section id on the home page, or by route path elsewhere. */
+/**
+ * Keyed by section id on the home page, or by route path elsewhere. Lines are
+ * observations, not sales: no tours, no "anything else?". The questions say
+ * "he": the model knows who the site is about.
+ */
 const OFFERS: Record<string, Offer[]> = {
 	"at-a-glance": [
 		{
-			line: "Psst. Want the thirty-second version of Sohel?",
-			question: "Give me the short version of who Sohel is.",
-		},
-		{
-			line: "I can summarise all of this in one breath. Probably.",
-			question: "Who is Sohel, in a few sentences?",
+			line: "I can do the short version. I'm small, so it's very short.",
+			question: "Give me the short version of who he is.",
 		},
 	],
 	work: [
 		{
-			line: "One of these has a ghost living in it. Want to meet my cousin?",
-			question: "What is ghosttime?",
+			line: "I have a favourite in here. Ask me which.",
+			question: "Which project is your favourite, and why?",
 		},
 		{
-			line: "Want to know which project he'd show first?",
-			question: "Which project best shows how Sohel works?",
+			line: "One of these was harder than it looks.",
+			question: "Which of these projects was the hardest to build?",
 		},
 	],
 	experience: [
 		{
-			line: "He started on mobile screens. Ask me what changed.",
-			question: "How did Sohel's role grow at Kuno?",
+			line: "He didn't start where he is now. Ask me how.",
+			question: "How did his role grow over time?",
 		},
 		{
-			line: "Curious what a lead full-stack engineer actually does all day?",
-			question: "What does Sohel do at Kuno?",
+			line: "Curious what his days look like now?",
+			question: "What does he do in his current role?",
 		},
 	],
 	"how-i-work": [
 		{
-			line: "I can translate any of these into a real example.",
-			question: "Give me a real example of how Sohel works.",
+			line: "I can turn any of these into a real example.",
+			question: "Give me a real example of how he works.",
 		},
 	],
 	background: [
 		{
-			line: "There's a good story behind this part. Want it?",
-			question: "How did Sohel start coding?",
+			line: "There's a better story behind this bit.",
+			question: "How did he start coding?",
 		},
 	],
 	contact: [
 		{
-			line: "Thinking of saying hi? I can tell you what helps.",
-			question: "What's the best way to contact Sohel?",
+			line: "That's the address. I'm usually the dot.",
+			question: "What's the best way to contact him?",
 		},
 		{
-			line: "Got a project in mind? I can tell you what to put in that first message.",
-			question: "What should I include when I contact Sohel?",
+			line: "Good first messages say what's stuck.",
+			question: "What should I include when I contact him?",
 		},
 	],
 	"/work": [
 		{
-			line: "Lost in the list? Tell me what you care about and I'll pick one.",
+			line: "Can't pick? I have opinions.",
 			question: "Which project should I look at first?",
 		},
 	],
 	"/story": [
 		{
-			line: "I know how this one ends. No spoilers… unless you ask.",
-			question: "Tell me Sohel's story in short.",
+			line: "I know how this one ends.",
+			question: "Tell me his story in short.",
 		},
 	],
 	"/resume": [
 		{
-			line: "Want me to read between the lines of this résumé?",
-			question: "What stands out on Sohel's résumé?",
+			line: "I can read between these lines.",
+			question: "What stands out on his résumé?",
 		},
 	],
 	"/links": [
 		{
-			line: "Looking for somewhere specific? I know where everything lives.",
-			question: "Where can I find Sohel online?",
+			line: "I know where all of these go.",
+			question: "Where is he most active online?",
 		},
 	],
 	"/field-notes": [
 		{
-			line: "These are notes from places he's been. Want a favourite?",
+			line: "Places he's been. I've been here. That's it.",
 			question: "What are these field notes about?",
 		},
 	],
 	project: [
 		{
-			line: "Want the short version of this project?",
+			line: "Short version of this one?",
 			question: "Tell me about this project in short.",
 		},
 		{
@@ -107,14 +107,13 @@ const OFFERS: Record<string, Offer[]> = {
 		},
 	],
 	idle: [
-		{ line: "Psst… want a tiny tour?", question: "Give me a quick tour of Sohel's work." },
 		{
-			line: "I know this place pretty well, if you're looking for something.",
+			line: "I know this place pretty well.",
 			question: "What can I find on this site?",
 		},
 		{
-			line: "I promise not to tell you his entire life story. Unless you ask.",
-			question: "Tell me something interesting about Sohel.",
+			line: "I know a thing about him nobody asks for.",
+			question: "Tell me something interesting about him.",
 		},
 	],
 };

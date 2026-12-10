@@ -1,0 +1,156 @@
+# Wisp
+
+> The full stop at the end of the headline is alive.
+
+Wisp is the portfolio's companion: a tiny, intelligent, living light that
+inhabits the page. It is not a chatbot in a box. There is no launcher, panel,
+ring or menu. It is the drop of glass that was the headline's full stop, and
+everything it does, it does with its body.
+
+This folder is the reference for how Wisp should look, behave and be built.
+The short rules for agents are in the root `AGENTS.md`; architecture details
+live in the source docblocks (start at `src/components/wisp/session.ts` and
+`src/components/wisp/life.ts`).
+
+| Document                           | What it covers                                                               |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| This page                          | Character, the visit, body language, controls, standards, page markup        |
+| [architecture.md](architecture.md) | Modules, the frame loop, the voice pipeline, the turn on the server, actions |
+| [costs.md](costs.md)               | What Wisp costs to run (≈ $0), the budget, the research behind each choice   |
+| [validation.md](validation.md)     | How to check a change, dev hooks, browser recipes, known limits              |
+
+## Character
+
+- **Tiny and alive.** A drop of glass with a face: two eyes, a mouth, a
+  heartbeat in its glow. It breathes, blinks and looks around. It is curious
+  and playful, and it never sits still the way a widget does.
+- **Witty, deadpan and warm.** Short sentences and real words (`lib/wisp/persona.ts`):
+  "I'm a full stop. I don't write scripts, I end them." No exclamation marks,
+  no "anything else?", no sales talk. With recruiters it gets to the point.
+- **Futuristic and organic.** Glass, light and soft physics. It takes its
+  colours from the site's accent and theme (`lib/wisp/palette.ts`), so it
+  belongs to whatever look the site has today.
+- **Honest.** Facts come only from the published portfolio and the owner's
+  notes. Asked whether it is an AI, it says yes. Its body never pretends:
+  the microphone light shows only while the microphone is really open.
+
+## A visit
+
+1. **Asleep.** The page renders with the headline's full stop, a plain
+   glyph. While Wisp's code loads, that full stop breathes
+   (`html[data-wisp-stirring]`).
+2. **Waking.** A gloss sweeps across the ink dot, it swells into glass, opens
+   its eyes and hops out of the line. It grows only as it takes off, so it
+   never covers the last letter. While it is out, the glyph is hidden
+   (`html[data-wisp-out]`) so the headline doesn't show two dots.
+3. **Welcome.** A moment later it does a little flip and a silent welcome
+   appears beside it (browsers allow no sound before a tap). A first visit
+   then adds how to talk to it, its only manual.
+4. **Living.** It perches where full stops go: the end of a heading, the top
+   edge of a card. It rides the page as it scrolls and hops ahead when the
+   visitor scrolls on. With nowhere to sit it hovers in a margin; on a phone
+   it peeks in from the window's edge. While the visitor reads it keeps
+   still: blinking and breathing, and an idle act at most every forty seconds.
+5. **Talking.** The first tap asks, in words, for the microphone, then says
+   hello aloud. From then on it is hands-free, like a phone call: Wisp
+   listens, answers and listens again. The visitor can talk over it, and it
+   pauses and keeps its place.
+6. **Goodbye.** Held down, Wisp curls back into its full stop.
+
+## Body language
+
+Each phase and mood has its own body and glow. Nothing else on screen
+explains what Wisp is doing.
+
+| What is happening  | What the body does                                                                                             |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Asleep             | It is the headline's `.`: same size, baseline and ink, measured from the font                                  |
+| Microphone open    | Light gathers inside its rim and the halo widens, swelling with the visitor's voice                            |
+| Listening, hearing | It tilts its head toward the visitor (`listen`), eyes a little wider; its heartbeat quickens while they speak  |
+| Thinking           | Two drops bud beside it (`…`), its head tips and one eye narrows (`think`)                                     |
+| Speaking           | The mouth follows the real speech audio (`mouth.ts`) and the glow pulses with it                               |
+| Surprised, excited | It stretches up tall at constant volume (`!`, `bang`)                                                          |
+| Curious, asking    | It cocks its head, one eye raised and larger, alternating sides (`?`, `ask`)                                   |
+| Shy, sad           | It sinks a little and blushes or dims (`hush`)                                                                 |
+| Muted              | It keeps talking with its face; its words show as captions                                                     |
+| Hiding             | It is a full stop in the page's text; every seven seconds the dot swells, its light blooms and two sparks rise |
+
+Poses are the body's springs (`cock`, `quiz` and `stand` in `lib/wisp/creature.ts`).
+There is deliberately no tail or flame: every signal lives in the drop itself.
+
+## Controls
+
+There are no buttons on screen. Wisp is controlled by touching it and talking
+to it, and the same controls exist for keyboards.
+
+- **Tap** opens its ears (the first time, it asks for the microphone in
+  words first). While it talks, a tap interrupts; while it listens, a tap
+  rests the microphone.
+- **Double tap** mutes or unmutes it for the visit.
+- **Hold** says goodbye.
+- **Drag** picks it up and sets it down somewhere else; **throw** it and it
+  bounces off the window's edges.
+- **Stroke** it and it giggles; **circle** it and it gets dizzy. A cursor
+  resting nearby is something it leans into and follows with its eyes.
+- **Spoken or typed commands** (`lib/wisp/commands.ts`) run locally, never as
+  an AI turn: "be quiet", "show captions", "bye", "dark mode", "make it
+  violet", "go home", "take me to the story", "contact", "scroll down",
+  "back to top", "let's play hide and seek".
+- **Keyboard.** Focusing Wisp reveals the same controls as buttons, and typing
+  on it opens the text box.
+
+## Standards
+
+Every change to Wisp keeps these:
+
+1. **No interface chrome.** No rings, popovers, panels, menus, badges or
+   button bars. The presence layer (`WispPresence.tsx`) is the only UI:
+   optional captions, the microphone ask, typing, and brief whispers, moved
+   with Wisp in the same frame.
+2. **Never cover content.** Wisp never sits on text, links, buttons, fields,
+   media or the dock (`stage.ts` checks clearance). The one exception is a
+   phone's peek: half of Wisp shows at the window's edge, and where a card
+   runs to that edge it can overlap the card's rounded border (never its
+   words).
+3. **Quiet while the visitor reads.** Idle acts are rationed (`Attention` in
+   `life.ts`). Offers are silent, rare and capped per visit.
+4. **Cheap to draw.** One `requestAnimationFrame` loop writes transforms and
+   shader uniforms; nothing goes through React per frame. Effects use
+   transforms and opacity only.
+5. **Reduced motion.** No hops, flicker or bounce: Wisp appears where it
+   goes, and the spotlight simply appears.
+6. **Real words only.** The voice speaks real words, not babble or robot
+   effects. Its sounds are tiny synthesised seasoning (`sounds.ts`,
+   `lib/wisp/sound-gate.ts`).
+7. **Truthful body.** It shows only what is happening: open ears, a reply
+   coming, the real audio.
+8. **Cost stays near $0.** See [costs.md](costs.md).
+
+## Page markup Wisp reads
+
+| Markup                                            | Meaning                                                                                    |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `[data-wisp-home]`                                | The home headline's last mark (`HomeHero.tsx`). Elsewhere home is the end of `main h1`     |
+| `main h1`, `main h2`, `main h3`                   | The ends of their last lines are perches                                                   |
+| `[data-perch]`                                    | The top edge is a perch (project cards)                                                    |
+| `[data-wisp-target="…"]`                          | Something a reply can spotlight or perch by (`hero`, `contact-email`, `project:<slug>`, …) |
+| `main section[id]`, `[data-wisp-section]`         | Stops for "scroll down" and "scroll up"                                                    |
+| `html[data-wisp-stirring]`, `html[data-wisp-out]` | Set by Wisp: the full stop breathes while loading, and is hidden while Wisp is out         |
+| `.wisp[data-voice]`                               | Set by Wisp: which voice is speaking                                                       |
+
+## CMS
+
+Everything the owner can tune is in the CMS section "Wisp"
+(`src/lib/wisp/settings.ts`; the editor is `wisp-editor.tsx`). The groups:
+
+- **Features:** voice input, look to talk, captions, device ears and their
+  model, browser ears, backup brains, studio voice, page actions, theme
+  control.
+- **Personality:** tone, reply length, guidance, a favourite project, lore.
+- **Knowledge:** extra facts, prepared answers, topics to avoid.
+- **Voice:** the on-device voice and speaker, character, fallback, pitch.
+- **Appearance:** colour, size, light on the page, fireflies, and `home`
+  (sleep in the headline's full stop; off, Wisp appears on the page instead).
+- **Motion:** energy, roaming, celebrations, play, haptics.
+- **Sounds**, **proactive** (intro, offers, tricks), and **limits** (the daily
+  neuron budget, the studio share, turns per visitor).

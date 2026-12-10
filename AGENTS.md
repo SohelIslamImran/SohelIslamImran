@@ -9,23 +9,39 @@ Workers with D1 and R2. Bun only.
   `src/repo-policy.test.ts`. Change a rule there, not in prose.
 - Validate: `bun scripts/ci/checks.ts`, `bun scripts/ci/tests.ts`, `bun run build`.
 
-Wisp (the voice companion, `src/components/wisp/`, `src/server/wisp/`):
+Wisp (the voice companion, `src/components/wisp/`, `src/server/wisp/`; the
+standards, architecture, costs and checks are in `docs/wisp/README.md`):
 
-- Design: Wisp is a little living light that inhabits the page, not an
-  assistant in a box. It says what it is doing with its body, never with
-  indicators or panels: face, mouth (driven by the real speech audio,
-  `mouth.ts`), heartbeat and glow (`renderer.ts`) and the light it casts on
-  the site (`habitat.ts`) follow its mood, its voice and the visitor's; each
-  phase (waking, listening, hearing, thinking, speaking) has its own glow. No
-  menus or button bars: it is controlled by gestures (tap, double tap to
+- Design: Wisp is the full stop at the end of the headline, alive: a drop of
+  glass with a face that inhabits the page, not an assistant in a box. No
+  tail, rings, panels or indicators: its body says what it is doing
+  (`lib/wisp/creature.ts`, drawn by `renderer.ts`). Light gathers inside its
+  rim while the microphone is open, it tilts its head to listen, two drops
+  bud beside it while a reply is coming, its mouth follows the real speech
+  audio (`mouth.ts`), it stretches tall when startled and cocks its head with
+  one eye raised when curious. Each phase (waking, listening, hearing,
+  thinking, speaking) glows in its own colours, and its light falls on the
+  page (`habitat.ts`).
+- It lives on the page's typography, in document space (`life.ts`,
+  `stage.ts`, `lib/wisp/perch.ts`). Asleep it is the headline's `.`
+  (`[data-wisp-home]`, measured from the font; `html[data-wisp-out]` hides the
+  glyph while Wisp is out). Awake it perches at heading ends and on
+  `[data-perch]` card edges. It never covers text, controls, media or the
+  dock: it hovers in a margin, and on a phone peeks in from the window's edge.
+- No menus or button bars. It is controlled by gestures (tap, double tap to
   mute, hold for goodbye) and spoken commands (`lib/wisp/commands.ts`, matched
-  locally, never an AI turn); keyboard users get the same controls as buttons
+  locally, never an AI turn). Keyboard users get the same controls as buttons
   that appear on focus. The only visible UI is the presence layer
   (`WispPresence.tsx`: optional captions, the microphone ask, typing, brief
-  whispers), which `life.ts` moves with Wisp in the same frame. Each visit
-  opens with a silent welcome (a first visit adds how to talk to it), and the
-  first tap that opens its ears gets a spoken hello. Keep effects to transforms and opacity, quiet while the
-  visitor reads, and honour reduced motion.
+  whispers), which `life.ts` moves with Wisp in the same frame.
+- Each visit opens with a silent welcome (a first visit adds how to talk to
+  it), and the first tap that opens its ears gets a spoken hello.
+- Keep effects to transforms and opacity, quiet while the visitor reads, and
+  honour reduced motion.
+- Replies and commands act on the site through `director.ts`: open a page,
+  spotlight a `[data-wisp-target]`, perch by something (on the contact email
+  it becomes the address's dot), scroll, or play hide and seek (it tucks into
+  a full stop somewhere on the page, and a tap finds it).
 - On-device ears are Moonshine (default, most accurate) or Whistle (a third
   of the download), chosen in the CMS; the benchmark is in `lib/wisp/whistle.ts`.
 - Which voice speaks is logged (`Wisp voice · …` in the console), shown on
@@ -39,5 +55,8 @@ Wisp (the voice companion, `src/components/wisp/`, `src/server/wisp/`):
 - The bot check is a self-hosted proof of work (`proof.ts`, `pass.server.ts`),
   keyed by `WISP_PASS_SECRET` or a key generated once into D1 `wisp_secret`.
 - `vite dev` uses no AI unless `WISP_DEV_AI=1`. Dev builds record the voice
-  timeline in `window.__wispTrace`. Chromium can test speech end to end with
+  timeline in `window.__wispTrace`. They also expose `window.__wisp` (`state`,
+  `pose`, `act(phase, level)` to play a phase without a conversation,
+  `relocate`, `goHome`), `__wispActions([...])` (run a reply's actions) and
+  `__wispSession`. Chromium can test speech end to end with
   `--use-fake-device-for-media-stream --use-file-for-fake-audio-capture=<wav>`.

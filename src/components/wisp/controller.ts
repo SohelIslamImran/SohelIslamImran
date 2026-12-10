@@ -1,6 +1,7 @@
 import type * as Offers from "../../lib/wisp/offers";
 import {
 	HOW_TO,
+	HOME_INTRO_LINES,
 	INTRO_LINES,
 	LOOK_INTRO_LINES,
 	MOMENTS,
@@ -18,6 +19,7 @@ import { WispLife, type LifeElements } from "./life";
 import { WispSession, type WispPhase } from "./session";
 import { SoulStore } from "./soul-store";
 import type * as Tricks from "./tricks";
+import { headingsInView, recentDeeds, recentPaths, recordDeeds, siteLook } from "./visit";
 
 /**
  * Everything the companion does that isn't rendering: it owns the session,
@@ -166,8 +168,13 @@ export class WispController {
 	#life: WispLife | null = null;
 	#offers = { shown: 0, lastAt: -Infinity };
 	#offerLines: typeof Offers | null = null;
+	/** A goodbye cue ran while Wisp was still answering: it hides once the answer is over. */
 	#hideAfterReply = false;
-	#wasBusy = false;
+	/** Hide and seek began mid-answer: the conversation closes once the answer is over. */
+	#closeAfterReply = false;
+	/** Wisp is playing hide and seek (its button says so, for keyboards and screen readers). */
+	#hiding = false;
+	#hidingListeners = new Set<() => void>();
 	#idleKey = "";
 	#idleTimer = 0;
 	#pageTimer = 0;
@@ -205,14 +212,25 @@ export class WispController {
 			path: () => this.#path,
 			navigate: (href) => this.#navigate(href),
 			onHide: () => {
-				this.#hideAfterReply = true;
+				// Actions run after the session hands them out, so a cue after the last sentence (or
+				// queued behind a slower action) may only run once the answer is over: then hide now.
+				if (this.session.replying) this.#hideAfterReply = true;
+				else this.hide();
 			},
+			onNowhereToHide: () => this.#setWhisper(MOMENTS.nowhereToHide),
 			effects: () => this.#settings.motion.celebrations,
 		});
 		this.session = new WispSession({
 			context: () => this.#context(),
 			onActions: (actions) => this.director.run(actions),
-			onHeard: () => this.director.cancel(),
+			onHeard: () => {
+				// A new turn: a goodbye the visitor talked over no longer stands, and Wisp
+				// comes out of hiding to answer.
+				this.#hideAfterReply = false;
+				this.#closeAfterReply = false;
+				this.director.cancel();
+				this.#life?.stopHiding();
+			},
 			onLine: (text, mood) => this.#life?.gesture(text, mood),
 			onPause: () => this.#life?.nod(),
 			onYield: (resumed) => this.#life?.yieldTo(resumed),
@@ -312,6 +330,8 @@ export class WispController {
 					if (this.session.getSnapshot().phase === "closed") this.hide();
 					else this.end();
 				},
+				onFound: () => this.#setWhisper(MOMENTS.found),
+				onHiding: (hiding) => this.#onHiding(hiding),
 				onOfferMoment: (section) => this.#offer(section),
 				onCarry: (point) => this.#onCarry(point),
 				onDrop: (point) => this.#onDrop(point),
@@ -328,7 +348,13 @@ export class WispController {
 		elements.root.dataset.ready = "true";
 		// Development aid (stripped from production): the session, for sound and phase checks.
 		if (import.meta.env.DEV) {
-			(window as unknown as { __wispSession?: WispSession }).__wispSession = this.session;
+			const dev = window as unknown as {
+				__wispSession?: WispSession;
+				__wispActions?: (actions: WispAction[]) => void;
+			};
+			dev.__wispSession = this.session;
+			// Page actions as a reply would run them: `__wispActions([{ kind: "play", game: "hide" }])`.
+			dev.__wispActions = (actions) => this.director.run(actions);
 		}
 
 		const unsubscribe = this.session.subscribe(this.#onSnapshot);
@@ -390,6 +416,8 @@ export class WispController {
 	 */
 	tap() {
 		if (this.#life?.consumeClickSuppression()) return;
+		// Hiding: Enter or Space on Wisp finds it, as a tap on its dot would.
+		if (this.#life?.seek()) return;
 		this.#onLookEnd();
 		this.#buzz("tap", true);
 		this.#setThought(null);
@@ -478,14 +506,23 @@ export class WispController {
 
 	// ── Wiring ─────────────────────────────────────────────────────────────
 
+	/** What each turn tells the model about the page and the visit (`visit.ts`). */
 	#context(): WispContext {
 		const section = this.#life?.section;
+		const path = this.#path.slice(0, 200) || "/";
+		const headings = headingsInView();
+		const trail = recentPaths(path);
+		const deeds = recentDeeds();
 		return {
-			path: this.#path.slice(0, 200) || "/",
+			path,
 			...(section && /^[a-z0-9-]{1,80}$/i.test(section) && { section }),
 			title: document.title.slice(0, 160),
 			targets: pageTargets(),
 			...(this.#soul && { visitor: this.#soul.note() }),
+			...siteLook(),
+			...(headings.length > 0 && { headings }),
+			...(trail.length > 0 && { recentPaths: trail }),
+			...(deeds.length > 0 && { actionsDone: deeds }),
 		};
 	}
 
@@ -517,13 +554,16 @@ export class WispController {
 			if (phase === "closed") this.#setWhisper(null);
 			this.#phase = phase;
 		}
-		// "Bye!" hides Wisp once it has finished saying goodbye.
-		const busy = phase === "thinking" || phase === "speaking";
-		if (this.#wasBusy && !busy && this.#hideAfterReply) {
+		// "Bye!" hides Wisp once it has finished saying goodbye: not while the visitor talks
+		// over it (it may carry on), and not at all if their words dropped it (`onHeard`).
+		if (this.#hideAfterReply && !this.session.replying) {
 			this.#hideAfterReply = false;
 			this.hide();
 		}
-		this.#wasBusy = busy;
+		if (this.#closeAfterReply && !this.session.replying) {
+			this.#closeAfterReply = false;
+			this.session.close();
+		}
 		// A quiet conversation closes by itself and Wisp goes back to wandering.
 		const idleKey = phase === "idle" && !typing ? `idle:${captionId}` : "";
 		if (idleKey !== this.#idleKey) {
@@ -615,6 +655,28 @@ export class WispController {
 		if (was !== on) this.#setWhisper(on ? MOMENTS.captionsOn : MOMENTS.captionsOff);
 	}
 
+	// ── Hide and seek ──────────────────────────────────────────────────────
+
+	subscribeHiding = (listener: () => void) => {
+		this.#hidingListeners.add(listener);
+		return () => this.#hidingListeners.delete(listener);
+	};
+
+	getHiding = () => this.#hiding;
+
+	/**
+	 * Wisp set off to hide, or the game ended. It can't hide and keep talking,
+	 * so the conversation closes (and its ears rest) once it has said its line.
+	 */
+	#onHiding(hiding: boolean) {
+		this.#hiding = hiding;
+		for (const listener of this.#hidingListeners) listener();
+		this.#closeAfterReply = false;
+		if (!hiding || this.session.getSnapshot().phase === "closed") return;
+		if (this.session.replying) this.#closeAfterReply = true;
+		else this.session.close();
+	}
+
 	// ── Whispers (a tiny external store) ───────────────────────────────────
 
 	subscribeWhisper = (listener: () => void) => {
@@ -676,8 +738,29 @@ export class WispController {
 		if (hadFocus) this.#el?.button.focus();
 	}
 
-	/** Something the visitor said to Wisp rather than asked it. */
+	/**
+	 * Something the visitor said to Wisp rather than asked it. Page actions
+	 * ("dark mode", "scroll down", "show me the work") run through the
+	 * director exactly as the model's cues do, and cost no AI turn. Going
+	 * somewhere drops what Wisp was saying; a new look lets it carry on.
+	 */
 	#command(command: VoiceCommand) {
+		if (typeof command === "object") {
+			const { action } = command;
+			if (action.kind === "play") {
+				const { playful, roam } = this.#settings.motion;
+				if (!playful || !roam) return this.#setWhisper(MOMENTS.noPlay);
+				if (!this.#life?.canHide()) return this.#setWhisper(MOMENTS.nowhereToHide);
+				this.#setWhisper(MOMENTS.hideAndSeek);
+			}
+			if (action.kind !== "theme" && action.kind !== "accent") {
+				this.session.interrupt();
+				this.director.cancel();
+			}
+			recordDeeds([action]);
+			this.director.run([action]);
+			return;
+		}
 		switch (command) {
 			case "mute":
 				return this.setMuted(true);
@@ -770,7 +853,9 @@ export class WispController {
 					? this.#canLook()
 						? LOOK_INTRO_LINES
 						: RETURNING_INTRO_LINES
-					: INTRO_LINES;
+					: this.#life?.startedHome
+						? HOME_INTRO_LINES
+						: INTRO_LINES;
 			const personal = introLines.length ? null : (this.#soul?.hello() ?? null);
 			const line = personal ?? welcome(pick(lines), new Date().getHours());
 			// A first visit: after the welcome, how to talk to Wisp (its only manual).

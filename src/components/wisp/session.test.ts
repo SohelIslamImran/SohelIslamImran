@@ -1,0 +1,274 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
+import {
+	FRAME_EVENT,
+	FRAME_SPEECH,
+	encodeFrameHeader,
+	type WispAction,
+	type WispEvent,
+} from "../../lib/wisp/protocol";
+import { MOMENTS } from "../../lib/wisp/persona";
+import { DEFAULT_WISP_CLIENT_SETTINGS } from "../../lib/wisp/settings";
+import { installWebAudio } from "../../test-support/web-audio";
+import { WispSession } from "./session";
+
+const hide: WispAction = { kind: "hide" };
+
+/**
+ * Answers every turn with `events` (and studio audio for `speech` sentences),
+ * framed as the server streams them. `open` keeps the stream going, as it is
+ * while the server is still making audio.
+ */
+function serve(events: WispEvent[], { open = false, speech = [] as number[] } = {}) {
+	const encoder = new TextEncoder();
+	const frames = events.flatMap((event) => {
+		const payload = encoder.encode(JSON.stringify(event));
+		return [encodeFrameHeader(FRAME_EVENT, payload.length), payload];
+	});
+	for (const index of speech) {
+		// Half a second of 24 kHz PCM16 (enough to start playing), after the sentence's index.
+		const payload = new Uint8Array(1 + 24_000);
+		payload[0] = index;
+		frames.push(encodeFrameHeader(FRAME_SPEECH, payload.length), payload);
+	}
+	vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+		if (url === "/api/wisp/pass") {
+			return init?.method === "POST"
+				? Response.json({ pass: "pass", expiresIn: 600 })
+				: Response.json({ challenge: "", bits: 0 });
+		}
+		const body = new ReadableStream<Uint8Array>({
+			start(controller) {
+				for (const frame of frames) controller.enqueue(frame);
+				if (!open) controller.close();
+				init?.signal?.addEventListener("abort", () => controller.error(new Error("aborted")));
+			},
+		});
+		return new Response(body);
+	});
+}
+
+/** The browser's own voice: it says each line at once and keeps what it was asked to say. */
+function browserVoice() {
+	const said: string[] = [];
+	class Utterance {
+		text: string;
+		voice: unknown = null;
+		lang = "";
+		pitch = 1;
+		rate = 1;
+		volume = 1;
+		onstart: (() => void) | null = null;
+		onend: (() => void) | null = null;
+		onerror: (() => void) | null = null;
+		onboundary: unknown = null;
+		constructor(text: string) {
+			this.text = text;
+		}
+	}
+	const synth = {
+		speak(utterance: Utterance) {
+			if (!utterance.text.trim()) return;
+			said.push(utterance.text);
+			queueMicrotask(() => {
+				utterance.onstart?.();
+				queueMicrotask(() => utterance.onend?.());
+			});
+		},
+		cancel() {},
+		getVoices: () => [],
+		addEventListener() {},
+	};
+	vi.stubGlobal("SpeechSynthesisUtterance", Utterance);
+	vi.stubGlobal("speechSynthesis", synth);
+	return { said, synth };
+}
+
+/** A session with the CMS defaults, minus chirps and the on-device voice (they have their own tests). */
+function startSession() {
+	const handed: { actions: WispAction[]; replying: boolean }[] = [];
+	const session = new WispSession({
+		context: () => ({ path: "/" }),
+		onActions: (actions) => handed.push({ actions, replying: session.replying }),
+	});
+	const defaults = DEFAULT_WISP_CLIENT_SETTINGS;
+	session.configure({
+		...defaults,
+		sounds: { ...defaults.sounds, enabled: false },
+		voice: { ...defaults.voice, local: "off" },
+	});
+	return { session, handed };
+}
+
+async function until(done: () => boolean, ms = 1000) {
+	const end = performance.now() + ms;
+	while (!done()) {
+		if (performance.now() > end) throw new Error("timed out");
+		await new Promise((resolve) => setTimeout(resolve, 5));
+	}
+}
+
+const say = (index: number, text: string, extra: Partial<WispEvent> = {}): WispEvent =>
+	({
+		type: "say",
+		index,
+		text,
+		mood: "happy",
+		actions: [],
+		voice: "device",
+		...extra,
+	}) as WispEvent;
+
+beforeEach(() => {
+	vi.spyOn(console, "info").mockImplementation(() => {});
+});
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+});
+
+describe("WispSession goodbyes", () => {
+	it("hands out a cue after the last sentence only once the answer is over", async () => {
+		const { said, synth } = browserVoice();
+		vi.stubGlobal("window", { speechSynthesis: synth });
+		serve([
+			say(0, "Bye for now!"),
+			{ type: "act", after: 0, actions: [hide] },
+			{ type: "done", sentences: 1 },
+		]);
+		const { session, handed } = startSession();
+		await session.ask("bye", { voice: true });
+		await until(() => session.answers === 1);
+		expect(said).toEqual(["Bye for now!"]);
+		// Nothing is being said by then, so the controller hides Wisp at once.
+		expect(handed).toEqual([{ actions: [hide], replying: false }]);
+		session.dispose();
+	});
+
+	it("hands out a cue in a sentence while it is being said", async () => {
+		const { synth } = browserVoice();
+		vi.stubGlobal("window", { speechSynthesis: synth });
+		serve([say(0, "Okay, I'll hide.", { actions: [hide] }), { type: "done", sentences: 1 }]);
+		const { session, handed } = startSession();
+		await session.ask("hide", { voice: true });
+		await until(() => session.answers === 1);
+		// Still answering: the controller waits for the end of the answer.
+		expect(handed).toEqual([{ actions: [hide], replying: true }]);
+		expect(session.replying).toBe(false);
+		session.dispose();
+	});
+});
+
+describe("WispSession voices", () => {
+	it("has the browser's voice read the words as the other voices do", async () => {
+		const { said, synth } = browserVoice();
+		vi.stubGlobal("window", { speechSynthesis: synth });
+		serve([say(0, "I build with Next.js & PostgreSQL."), { type: "done", sentences: 1 }]);
+		const { session } = startSession();
+		await session.ask("what do you use?", { voice: true });
+		await until(() => session.answers === 1);
+		expect(said).toEqual(["I build with Next J S and Postgres."]);
+		session.dispose();
+	});
+
+	it("reads the rest another way when the audio clock stops and stays stopped", async () => {
+		const { said, synth } = browserVoice();
+		const web = installWebAudio({ speechSynthesis: synth });
+		serve(
+			[
+				say(0, "Here's the first thing.", { voice: "studio" }),
+				say(1, "And the second.", { voice: "studio" }),
+				{ type: "done", sentences: 2 },
+			],
+			{ open: true, speech: [0] },
+		);
+		const { session } = startSession();
+		const engines: unknown[] = [];
+		session.subscribe(() => engines.push(session.getSnapshot().engine));
+		await session.ask("tell me two things", { voice: true });
+		// A phone call stops the clock just as the studio voice's audio arrives.
+		web.context.become("interrupted");
+		await until(() => session.diagnostics.recent.length > 0);
+		expect(session.diagnostics.recent).toEqual(["studio"]);
+		expect(said).toEqual([]);
+		// It doesn't come back: after a moment the browser's voice reads it all from the start.
+		await until(() => session.answers === 1, 4000);
+		expect(said).toEqual(["Here's the first thing.", "And the second."]);
+		expect(engines.filter(Boolean)).toEqual(["studio", "browser", "browser"]);
+		// Once the clock runs again, Wisp speaks in its studio voice again.
+		web.context.become("running");
+		await session.ask("and a third?", { voice: true });
+		await until(() => session.getSnapshot().engine !== null);
+		expect(session.getSnapshot().engine).toBe("studio");
+		session.dispose();
+	});
+});
+
+describe("WispSession microphone", () => {
+	const refusal = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
+	const brokenWorklet = () => Promise.reject(new Error("404"));
+
+	it("explains a refused microphone and offers typing for the rest of the visit", async () => {
+		const web = installWebAudio({ isSecureContext: true });
+		web.open = refusal;
+		serve([]);
+		const { session } = startSession();
+		await session.talk();
+		expect(session.getSnapshot()).toMatchObject({
+			phase: "idle",
+			caption: MOMENTS.micDenied,
+			typing: true,
+			canUseMic: false,
+		});
+		session.dispose();
+	});
+
+	it("lets the microphone go when its own capture can't start, and is worth another tap", async () => {
+		const web = installWebAudio({ isSecureContext: true });
+		serve([]);
+		const { session } = startSession();
+		const talking = session.talk();
+		web.context.worklet = brokenWorklet;
+		await talking;
+		expect(web.track.stopped).toBe(true);
+		expect(session.getSnapshot()).toMatchObject({
+			phase: "idle",
+			caption: MOMENTS.offline,
+			canUseMic: true,
+		});
+		session.dispose();
+	});
+
+	it("stays closed when the visitor closes it while the browser is still asking", async () => {
+		const web = installWebAudio({ isSecureContext: true });
+		const open = web.open;
+		let answer!: (allowed: boolean) => void;
+		web.open = () =>
+			new Promise((resolve, reject) => {
+				answer = (allowed) =>
+					allowed ? resolve(open()) : reject(new DOMException("", "NotAllowedError"));
+			});
+		serve([]);
+		const { session } = startSession();
+
+		// Refused after closing: it keeps quiet, and won't ask again.
+		let talking = session.talk();
+		await until(() => web.requests === 1);
+		session.close();
+		answer(false);
+		await talking;
+		expect(session.getSnapshot()).toMatchObject({ phase: "closed", caption: "", canUseMic: false });
+
+		// Allowed after closing, but the capture fails: quiet too, the microphone let go.
+		session.setMicPermission("prompt");
+		talking = session.talk();
+		web.context.worklet = brokenWorklet;
+		await until(() => web.requests === 2);
+		session.close();
+		answer(true);
+		await talking;
+		expect(web.track.stopped).toBe(true);
+		expect(session.getSnapshot()).toMatchObject({ phase: "closed", caption: "", canUseMic: true });
+		session.dispose();
+	});
+});

@@ -1,13 +1,27 @@
 /**
- * Wisp welcomes every visitor once per visit, a moment after the page loads:
- * a flip, a sparkle and a silent line (browsers allow no sound before a tap).
- * On a first visit it says who it is, then how to play with it (`HOW_TO`).
- * `{hello}` becomes a greeting for the visitor's time of day.
+ * Wisp's own lines, in its voice: deadpan, warm, short. No exclamation marks
+ * unless something is truly startling; no owner names (they come from the
+ * content, through the model).
+ *
+ * Every visit opens with a silent welcome, a moment after the page loads: a
+ * flip, a sparkle and one line (browsers allow no sound before a tap). A first
+ * visit then says how to talk to it (`HOW_TO`), its only manual. The first tap
+ * that opens its ears gets a spoken hello (`LISTEN_FIRST`). `{hello}` becomes
+ * a greeting for the visitor's time of day.
  */
 export const INTRO_LINES = [
-	"{hello}, and welcome! I'm Wisp, Sohel's tiny AI sidekick. I know all about his work, and I can show you around.",
-	"{hello}! Welcome in. I'm Wisp, a little light who lives here. Ask me anything about Sohel and I'll give you the tour.",
-	"{hello}, welcome! I'm Wisp, Sohel's sidekick. I know his projects, his story and how to reach him.",
+	"{hello}. I'm Wisp. I live here.",
+	"{hello}. I'm Wisp, the small light around here.",
+	"{hello}. Wisp. I know this place by heart.",
+];
+
+/**
+ * A first visit to the home page while Wisp sleeps as the full stop at the
+ * end of the headline (`appearance.home`): it was the dot all along.
+ */
+export const HOME_INTRO_LINES = [
+	"Psst. The full stop up there? That was me.",
+	"{hello}. That full stop in the headline? Me. I'm Wisp.",
 ];
 
 /**
@@ -16,12 +30,10 @@ export const INTRO_LINES = [
  * it can listen today.
  */
 export const HOW_TO = {
-	touch:
-		"Tap me and just talk, out loud. While we talk, double-tap me to mute me, hold me to say bye, or just tell me.",
-	mouse:
-		"Click me and just talk, out loud. While we talk, double-click me to mute me, hold me down to say bye, or just tell me.",
-	touchTyping: "Tap me and type a question about Sohel. Hold me to say bye.",
-	mouseTyping: "Click me and type a question about Sohel. Hold me down to say bye.",
+	touch: "Tap me to talk. Double tap to mute me, hold me to say goodbye.",
+	mouse: "Click me to talk. Double click to mute me, hold me down to say goodbye.",
+	touchTyping: "Tap me and type. Hold me to say goodbye.",
+	mouseTyping: "Click me and type. Hold me down to say goodbye.",
 } as const;
 
 /** "Good morning" and friends, by the visitor's own clock. */
@@ -29,7 +41,7 @@ export function timeHello(hour: number): string {
 	if (hour >= 5 && hour < 12) return "Good morning";
 	if (hour >= 12 && hour < 17) return "Good afternoon";
 	if (hour >= 17 && hour < 22) return "Good evening";
-	return "Hi there";
+	return "Hello, night owl";
 }
 
 /** A welcome line with its `{hello}` filled in. */
@@ -38,48 +50,56 @@ export function welcome(line: string, hour: number): string {
 }
 
 export const RETURNING_INTRO_LINES = [
-	"{hello}, welcome back! Tap me if you want the tour.",
-	"Welcome back! I'm right here if you want to chat. Just tap me.",
+	"{hello}. You're back.",
+	"Welcome back. Tap me if you want to talk.",
 ];
 
 /** Returning visitors who can look-to-talk: no tap needed any more. */
 export const LOOK_INTRO_LINES = [
-	"Welcome back! Rest your cursor on me and just talk. I'm listening.",
-	"{hello}, welcome back! Hover over me for a second and ask me anything.",
+	"Welcome back. Rest your cursor on me and talk.",
+	"{hello}. Hover on me a second, then talk.",
 ];
 
-/** Shown when the microphone opens. The first one explains what to do. */
-export const LISTEN_FIRST = "I'm all ears! Ask me anything about Sohel, or say “show me his work”.";
-export const LISTEN_AGAIN = ["I'm listening.", "Go on, I'm listening!", "Yes? I'm all ears."];
+/** Said aloud when the microphone first opens: Wisp's spoken hello, and what to do. */
+export const LISTEN_FIRST =
+	"Hello. I'm Wisp. Ask me anything about this place, or say “show me the work”.";
+export const LISTEN_AGAIN = ["Listening.", "Go on.", "Yes?"];
 
 /** Lines for moments around the conversation. */
 export const MOMENTS = {
-	sleepyMic: "I'll rest my ears now. Tap me whenever you want to chat!",
+	sleepyMic: "Resting my ears. Tap me when you want to talk.",
 	/** Look-to-talk couldn't open the microphone without a tap in this browser. */
-	tapToTalk: "Tap me once and just talk. I'll listen!",
+	tapToTalk: "Tap me once, then talk.",
 	/** The visitor tapped to stop listening: offer the text box as the other way in. */
-	restedMic: "Ears resting. Tap me to talk again, or type to me here.",
+	restedMic: "Ears off. Tap me to talk again, or type here.",
 	/** Said once, after Wisp's first answer: every control is a gesture or a word. */
-	gesturesTouch: "Psst: double-tap me to mute me, hold me to say bye. Or just tell me!",
-	gesturesMouse: "Psst: double-click me to mute me, hold me down to say bye. Or just tell me!",
-	muted: "Muted. I'll keep talking in words.",
-	unmuted: "Sound's back on!",
+	gesturesTouch: "Psst. Double tap mutes me, holding me says goodbye. Or just tell me.",
+	gesturesMouse: "Psst. Double click mutes me, holding me down says goodbye. Or just tell me.",
+	muted: "Muted. Words only now.",
+	unmuted: "Sound's back.",
 	captionsOn: "Captions on.",
 	captionsOff: "Captions off. I'll just talk.",
-	micDenied: "I can't hear you without the microphone, but you can type to me right here!",
-	noMic: "My ears don't work in this browser, but you can type to me right here!",
-	offline: "Oops, I can't reach my brain right now. Try me again in a moment?",
-	rateLimited: "Whoa, so many questions! Give me a few seconds to catch my breath.",
+	micDenied: "I can't hear you without the microphone. You can type to me here, though.",
+	noMic: "My ears don't work in this browser. Type to me here instead.",
+	offline: "I can't reach my thinking right now. Try me again in a moment?",
+	rateLimited: "That's a lot of questions. Give me a few seconds.",
 	/** The day's AI allowance is spent: no listening until tomorrow, typed questions get notes. */
-	budget:
-		"My ears are napping until tomorrow, but my notes are wide awake. Type your question and I'll answer!",
+	budget: "My ears are asleep until tomorrow. My notes aren't: type a question.",
 	/** This visitor has had a lot of turns today. */
 	visitorLimit:
-		"We've chatted so much today that my ears need a rest! Type to me and I'll still answer from my notes.",
-	goodbye: "Okay, I'll hide. Find me in the corner whenever you need me!",
-	typing: "Type away, I'm reading!",
+		"We've talked a lot today. My ears need a rest, but type to me and my notes will answer.",
+	goodbye: "Right. Back to being a dot.",
+	typing: "Type away. I'm reading.",
 	/** Before the browser's own microphone prompt: what turns on, and when. */
-	askMic: "Can I listen? Tap me to open my ears, and then just talk.",
+	askMic: "Can I listen? Tap me to open my ears, then just talk.",
 	/** The on-device voice finished downloading (said once, silently, as a thought). */
-	foundVoice: "Ooh, I found my own voice! It lives on your device now, so I can chat for free.",
+	foundVoice: "Found my own voice. It lives on your device now, so talking's free.",
+	/** Hide and seek, asked for out loud: Wisp hides among the page's punctuation. */
+	hideAndSeek: "Count to ten. No peeking.",
+	/** Hide and seek, with no full stop on screen to hide in. */
+	nowhereToHide: "No full stops here to hide in. Scroll to some words and ask again.",
+	/** Hide and seek, found: it hides in the page's full stops. */
+	found: "Found me. I was being a full stop.",
+	/** Hide and seek, when the CMS keeps Wisp still (no roaming or play). */
+	noPlay: "Not today. I'm staying put.",
 } as const;

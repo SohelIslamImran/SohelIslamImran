@@ -1,4 +1,4 @@
-import { leadSeconds } from "../../lib/wisp/speech-plan";
+import { easedRate, leadSeconds } from "../../lib/wisp/speech-plan";
 
 /**
  * Plays Wisp's speech, sentence by sentence, without ever cutting a sentence
@@ -11,7 +11,8 @@ import { leadSeconds } from "../../lib/wisp/speech-plan";
  * - **Buffers just enough before starting.** A track starts once it can play
  *   to the end without running dry, given how fast its audio is being made
  *   (`speech-plan.ts`). Fast sources start almost at once; a slower device
- *   waits a little longer instead of stuttering.
+ *   plays a touch lower (`easedRate`, fixed per sentence so its pitch never
+ *   moves) and waits a little longer instead of stuttering.
  * - **Treats running dry as a pause, never as the end.** If audio still runs
  *   out (a busy moment on the page, a slow network), the track waits for a
  *   little more and carries on. Only a complete track that has played its last
@@ -54,6 +55,8 @@ export class SpeechTrack {
 	scheduled = 0;
 	started = false;
 	ended = false;
+	/** Playback rate, fixed when the track starts, so a sentence never changes pitch. */
+	rate = 1;
 	#onChange: () => void;
 
 	constructor(
@@ -243,7 +246,8 @@ export class SpeechPlayer {
 		const waiting = this.#unscheduled(track);
 		if (track.started) return !this.#rebuffering || waiting >= REBUFFER_S;
 		const total = Math.max(track.estimate, track.duration);
-		return waiting >= leadSeconds(total, track.source.speed, this.#rate);
+		const { speed } = track.source;
+		return waiting >= leadSeconds(total, speed, easedRate(this.#rate, speed));
 	}
 
 	#pump() {
@@ -294,6 +298,7 @@ export class SpeechPlayer {
 		if (this.#nextTime < now + SCHEDULE_AHEAD_S) this.#nextTime = now + SCHEDULE_AHEAD_S;
 		if (!track.started) {
 			track.started = true;
+			track.rate = easedRate(this.#rate, track.source.speed);
 			const timers = this.#timers;
 			const timer = setTimeout(
 				() => {
@@ -308,10 +313,10 @@ export class SpeechPlayer {
 			const buffer = track.chunks[track.scheduled++]!;
 			const source = ctx.createBufferSource();
 			source.buffer = buffer;
-			source.playbackRate.value = this.#rate;
+			source.playbackRate.value = track.rate;
 			source.connect(this.#output);
 			source.start(this.#nextTime);
-			this.#nextTime += buffer.duration / this.#rate;
+			this.#nextTime += buffer.duration / track.rate;
 			const entry: Scheduled = { source, track };
 			this.#live.add(entry);
 			source.onended = () => {

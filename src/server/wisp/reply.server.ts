@@ -5,7 +5,7 @@ import { ActionBudget } from "./actions.server";
 import type { ChatRunner } from "./brains.server";
 import { generationFor } from "./config.server";
 import type { WispKnowledge } from "./knowledge.server";
-import { buildMessages } from "./prompt.server";
+import { type ChatMessage, buildMessages, canPlay } from "./prompt.server";
 
 export type ReplyPiece =
 	| { kind: "sentence"; text: string; mood: WispMood; actions: WispAction[] }
@@ -19,6 +19,8 @@ export interface ReplyRequest {
 	question: string;
 	/** The CMS settings (tone, length, guidance, extra knowledge, allowed actions). */
 	settings?: WispSettings;
+	/** The prompt, when the caller built it already (to price the turn); built here otherwise. */
+	messages?: ChatMessage[];
 	signal?: AbortSignal;
 	/** Token counts, when the model reports them (used for budget accounting). */
 	onUsage?: (usage: TokenUsage) => void;
@@ -93,13 +95,13 @@ export async function* streamReply(
 	const { knowledge, context, history, question, signal, onUsage } = request;
 	const settings = request.settings ?? DEFAULT_WISP_SETTINGS;
 	const stream = await chat(
-		buildMessages(knowledge, context, history, question, settings),
+		request.messages ?? buildMessages(knowledge, context, history, question, settings),
 		generationFor(settings),
 		signal,
 	);
 
 	const cues = new CueStream();
-	const budget = new ActionBudget(settings.features);
+	const budget = new ActionBudget({ ...settings.features, play: canPlay(settings) }, context.path);
 	const toPiece = (sentence: Sentence): ReplyPiece => ({
 		kind: "sentence",
 		text: sentence.text,

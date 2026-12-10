@@ -189,6 +189,7 @@ export function ProjectCard({
 			as="article"
 			data-slot="project-card"
 			data-wisp-target={`project:${slug}`}
+			data-perch=""
 			data-variant={variant}
 			data-poster-host=""
 			className={cn(

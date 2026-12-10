@@ -40,7 +40,19 @@ export const WISP_LIMITS = {
 	audioSeconds: 15,
 	/** Most sentences in one reply (the CMS reply length picks 4, 6, or 8). */
 	sentences: 8,
+	/** Section headings in view sent with a turn, and the longest kept. */
+	headings: 6,
+	headingChars: 80,
+	/** Pages seen before the current one, sent with a turn. */
+	recentPaths: 5,
+	/** Things Wisp already did this visit, as cue tags, sent with a turn. */
+	actionsDone: 6,
 } as const;
+
+/** A path a turn's context may name in `recentPaths`: plain characters only. */
+export const WISP_TRAIL_PATH = /^\/[A-Za-z0-9\-._~/]*$/;
+/** A cue tag in a turn's `actionsDone` (`[[show:work]]`, `[[celebrate]]`): it can carry no other words. */
+export const WISP_DEED_TAG = /^\[\[[a-z]+(?::[A-Za-z0-9:/_.-]{1,70})?\]\]$/;
 
 /** Microphone audio the client sends: 16 kHz mono signed 16-bit little-endian, in a WAV. */
 export const MIC_SAMPLE_RATE = 16_000;
@@ -117,6 +129,17 @@ export const PROJECT_TARGETS = [
 export const ACCENTS = ["cobalt", "sky", "azure", "tangerine", "violet", "mint"] as const;
 export type WispAccent = (typeof ACCENTS)[number];
 
+/** The site's pages, as Wisp may open them (see `server/wisp/knowledge.server.ts`). */
+export const WISP_PAGES = ["/", "/work", "/story", "/resume", "/links", "/field-notes"] as const;
+
+/** Where Wisp can scroll the page: to either end, or one section down or up. */
+export const WISP_SCROLLS = ["top", "bottom", "next", "previous"] as const;
+export type WispScroll = (typeof WISP_SCROLLS)[number];
+
+/** Games Wisp can start. `hide`: hide and seek among the page's punctuation. */
+export const WISP_GAMES = ["hide"] as const;
+export type WispGame = (typeof WISP_GAMES)[number];
+
 export type WispAction =
 	| { kind: "navigate"; href: string }
 	/**
@@ -124,9 +147,19 @@ export type WispAction =
 	 * lives when it is not on the current page (the client navigates first).
 	 */
 	| { kind: "show"; target: string; path?: string }
+	/**
+	 * Fly to an element and sit on it, without the spotlight: the same targets
+	 * and `path` rule as `show`. On `contact-email` Wisp becomes the dot in the
+	 * email address.
+	 */
+	| { kind: "perch"; target: string; path?: string }
+	/** Scroll the page to the top or the bottom, or one section down (`next`) or up (`previous`). */
+	| { kind: "scroll"; to: WispScroll }
 	| { kind: "theme"; mode: "light" | "dark" }
 	| { kind: "accent"; accent: WispAccent }
 	| { kind: "celebrate" }
+	/** Start a game with the visitor (`hide`: Wisp hides among the page's punctuation to be found). */
+	| { kind: "play"; game: WispGame }
 	| { kind: "hide" };
 
 // ── Server → client ──────────────────────────────────────────────────────────
@@ -209,6 +242,20 @@ export interface WispContext {
 	 * (`soul.ts`) and sent with each turn so it can greet them like a friend.
 	 */
 	visitor?: WispVisitor | undefined;
+	/** The theme the visitor sees right now. */
+	theme?: "light" | "dark" | undefined;
+	/** The site's accent right now. */
+	accent?: WispAccent | undefined;
+	/** Section headings in view (`WISP_LIMITS.headings`), so Wisp knows what the visitor is reading. */
+	headings?: string[] | undefined;
+	/** Pages seen before the current one on this visit, oldest first (`WISP_LIMITS.recentPaths`). */
+	recentPaths?: string[] | undefined;
+	/**
+	 * What Wisp already did on the page this visit, newest last, as cue tags
+	 * such as `[[show:work]]` (`WISP_LIMITS.actionsDone`), including what
+	 * spoken commands did, which never reach the model.
+	 */
+	actionsDone?: string[] | undefined;
 }
 
 export interface WispVisitor {
@@ -244,6 +291,12 @@ export interface WispTurnRequest {
 	 * corrected words back as a `transcript` event.
 	 */
 	heard?: boolean | undefined;
+	/**
+	 * Sent early, on a short pause, and cancelled if the visitor carries on
+	 * ("eager"): rate limited apart from finished turns, so cancelled ones
+	 * never use up the visitor's turns a minute.
+	 */
+	speculative?: boolean | undefined;
 }
 
 /** Largest accepted turn request body in bytes. */

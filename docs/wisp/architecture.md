@@ -1,0 +1,210 @@
+# Wisp architecture
+
+How the pieces fit. The rules for each module are in its docblock; this page
+is the map. Paths are relative to `src/`.
+
+```
+components/wisp/Wisp.tsx            static, tiny: settings, the stirring full stop, lazy boot after load
+└─ WispCompanion.tsx                 React: canvas, hit button, presence layer; one controller
+   └─ controller.ts                  glue: gestures, keys, intro, offers, whispers, commands
+      ├─ life.ts  (WispLife)         body and behaviour: one requestAnimationFrame loop
+      │  ├─ lib/wisp/creature.ts     springs, face, poses, ears, waking → shader uniforms
+      │  ├─ renderer.ts              WebGL2: one fragment shader over one triangle
+      │  ├─ stage.ts                 the live page: home dot, perches, clearance, hiding dots
+      │  ├─ lib/wisp/perch.ts        where to sit, and when it may act (Attention)
+      │  ├─ lib/wisp/locomotion.ts   hops, glides, throws (pure maths)
+      │  ├─ lib/wisp/play.ts         petting, dizziness, tricks (pure rules)
+      │  └─ habitat.ts               its light on the page: lantern, rings, motes, fireflies
+      ├─ session.ts (WispSession)    one conversation: microphone, turns, playback
+      │  ├─ audio.ts, voice-chain.ts, speech-player.ts, mouth.ts, sounds.ts
+      │  ├─ ears: server │ local-ears.ts (Moonshine or Whistle workers) │ browser-ears.ts
+      │  ├─ voices: local-voice.ts (Pocket) │ studio, streamed │ device-voice.ts │ captions
+      │  └─ link.ts                  bot-check pass, then the streamed turn request
+      ├─ director.ts                 runs actions: pages, spotlights, perches, scroll, games
+      ├─ visit.ts                    what this visit has seen and done, for each turn
+      └─ soul-store.ts               what Wisp remembers about a returning visitor (their device only)
+
+routes/api/wisp/{config,pass,turn}.ts → server/wisp/*.server.ts
+```
+
+## Loading
+
+- `Wisp.tsx` is the only Wisp module imported statically (a repo-policy
+  test keeps it that way). It reads the published settings and, when
+  `appearance.home` is on, marks the root `data-wisp-stirring` so the
+  headline's full stop breathes while the rest loads. The companion is
+  loaded after `load` plus a short settle, so Wisp never competes with first
+  paint or input.
+- `styles/wisp-home.css` is part of the page's own CSS: it styles the
+  headline's full stop (`[data-wisp-home]`) from the first paint, and hides
+  it while Wisp is out (`html[data-wisp-out]`).
+- Heavy parts load only when needed: the voice detector and ears after the
+  first tap (`ears.ts`), the on-device voice in the background after the
+  first tap on capable devices, haptics only on touch devices.
+
+## The body and its frame
+
+`WispLife` runs one `requestAnimationFrame` loop. Each frame it:
+
+1. **Decides** (`#think`): perch, hop, float, follow the page, or play,
+   rationed by `Attention`. Reading the DOM is throttled, and clearance
+   checks exit early.
+2. **Expresses** (`#express`): maps the conversation phase and mood to a face
+   and a pose (`FACES` and `POSES` in `lib/wisp/creature.ts`). It also sets
+   the eyes' target, the heart rate, the ears (microphone open, input level)
+   and the thinking drops.
+3. **Steps the body** (`Creature.step`): springs for size, squash and stretch
+   at constant volume, lean, head cock (`cock`), the quizzical eye (`quiz`)
+   and height (`stand`); blinks, breath and heartbeat.
+4. **Draws** (`#draw`): writes three transforms (canvas, hit button,
+   presence layer) and the shader's uniforms. Nothing goes through React.
+
+### Document space
+
+The `.wisp` layer is absolutely positioned and as tall as the page
+(`overflow: clip`). Wisp's feet are in document pixels, so it rides the page
+as it scrolls with no per-scroll work. The canvas is a square 5.4 radii wide,
+centred on the body; the shader draws everything in it per pixel: glass,
+face, ears light, thinking drops, halo, shadow and the waking gloss.
+
+### Moves
+
+A `Move` is one of:
+
+- `rest`: perched at a spot, which is `home`, `line`, `edge`, `float` or
+  `dot`.
+- `fly`: a hop or glide from `lib/wisp/locomotion.ts`. With `grow` set, it
+  reaches full size only on take-off.
+- `float`: hovering at a margin anchor, re-picked after a scroll if it would
+  cover something.
+- `drag`, `fling`: in the visitor's hands, or thrown.
+
+Life states are `asleep`, `waking`, `awake`, `homing` and `tucked` (shrunk
+into a full stop on the page, in that text's ink).
+
+### Where it sits (`stage.ts`)
+
+- **Home:** the headline's full stop, measured with canvas text metrics, so
+  asleep Wisp is that glyph: same size, baseline and ink.
+- **Perches:** the end of each `main h1`–`h3`'s last line, and two spots on
+  the top edge of each `[data-perch]`. `lib/wisp/perch.ts` scores them: a
+  comfortable hop away, away from the pointer, not where it just was, and
+  ahead of a scrolling visitor.
+- **Clearance:** 3×3 samples under the footprint with `elementsFromPoint`.
+  Text counts 1; links, controls, media, code and the dock count 3. A spot
+  with any coverage is not a perch.
+- **Floating:** with no perch, it hovers in a real margin (wider than 5
+  radii). Without one it peeks in from the window's right edge, which is the
+  usual case on a phone; while talking it stays fully on screen. It takes
+  the first spot that covers nothing, or else the one that covers least.
+- **Hiding dots:** for hide and seek, `hidingDots` finds full stops after a
+  letter in `main`'s text that are on screen and in plain sight, away from
+  controls and far from where Wisp is. It skips text that changes by itself
+  or at a click (tab panels such as the stack trace's tour, live regions),
+  inert or hidden text, and dots under something. While tucked, Wisp
+  measures its dot again twice a second (`measureDot`) and follows the
+  words if they move; if the dot goes (its text changes, it is hidden or
+  covered) Wisp comes out.
+
+## The conversation
+
+`session.ts` owns one conversation; its docblock is the authority. In short:
+
+- **Turn-taking** is hands-free. The voice detector (`lib/wisp/vad.ts`, fed
+  20 ms frames by the capture worklet in `audio.ts`) cuts each utterance, and
+  only that audio is sent. On a short
+  pause the turn is sent early (`speculative: true`) and its reply held; if
+  the visitor carries on, that request is cancelled.
+- **Barge-in** is soft. Wisp pauses and keeps its place. A backchannel
+  ("mm-hmm") or noise resumes it; real words replace the reply.
+- **Ears, in order:**
+  1. The server: Whisper on Workers AI, then Groq's Whisper once that is spent.
+  2. On-device ears: Moonshine by default, or Whistle, chosen in the CMS.
+  3. The browser's own speech recognition.
+     The visitor is always told whose service hears them.
+- **Voices, in order:**
+  1. The on-device voice: Pocket TTS in a worker. Capable devices download
+     it once (about 80 MB), in the background after the first tap.
+  2. The studio voice: Aura-2, streamed per sentence. It is off by default.
+  3. The browser's speech synthesis.
+  4. Captions paced by reading time.
+     The current voice is logged as `Wisp voice · …`, shown on
+     `.wisp[data-voice]`, and live at `?wisp-debug`.
+- **Playback** (`speech-player.ts`) is per sentence, on the audio clock. A
+  sentence starts only once it can play to the end; running dry is a pause,
+  not an ending.
+- **The mouth** (`mouth.ts`) reads the real output audio, so lips match
+  every voice, including the on-device one.
+
+## A turn on the server
+
+`POST /api/wisp/turn` (`server/wisp/turn.server.ts`):
+
+```
+pass (bot check, while the body arrives) → rate limit (speculative turns on their own count)
+  → published content ∥ up-front charge (one D1 batch that also reads the day's totals)
+  → Whisper (if audio) → brain (streamed) → studio speech per sentence (if on)
+```
+
+- **Commands** (`lib/wisp/commands.ts`) never reach a model. A typed one is
+  answered with its transcript, free; a spoken one costs only the listening,
+  and the turn is refunded.
+- **Brains** (`brains.server.ts`): Gemma on Workers AI, then free backups
+  (Gemma on Google AI Studio, then Groq) when their keys are set and the CMS
+  allows them, then Wisp's notes (`notes.server.ts`), which need no AI.
+- **Knowledge and prompt** (`knowledge.server.ts`, `prompt.server.ts`) come
+  from the published portfolio and the CMS. The stable part is about 9k
+  characters; each turn adds up to 3k characters of details matched to the
+  question.
+- **Replies** are spoken text with inline cues (`lib/wisp/markup.ts`):
+  `{mood}` changes the face, and `[[show:contact-email]]`,
+  `[[perch:contact-email]]`, `[[scroll:next]]` and `[[play:hide]]` become
+  actions. `actions.server.ts` validates them: at most six per reply, one
+  page change, one scroll, one game.
+- **Budget** (`budget.server.ts`): each turn is charged a reserve before any
+  model runs and settled after. See [costs.md](costs.md).
+- **Bot check** (`lib/wisp/proof.ts`, `pass.server.ts`): a self-hosted proof
+  of work, solved in a worker (`proof.worker.ts`), traded for a 30-minute
+  pass.
+- Nothing on the server logs what visitors say (a repo-policy test guards
+  new server logging).
+
+## Actions (`director.ts`)
+
+Actions arrive as Wisp starts each sentence and run one after another:
+
+| Action            | What happens                                                                                                                                             |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `navigate`        | Opens a page (client-side navigation)                                                                                                                    |
+| `show`            | Flies a loop round a `[data-wisp-target]` while a ring and soft spotlight pick it out                                                                    |
+| `perch`           | Hops over and sits by it. On `contact-email` it becomes the dot in the address for a few seconds                                                         |
+| `scroll`          | Top, bottom, or the next or previous section (`main section[id]`, `[data-wisp-section]`)                                                                 |
+| `play` (`hide`)   | Hide and seek: it tucks into a full stop on screen and twinkles every 7 s. A tap finds it, and it laughs. With no full stop on screen it says so instead |
+| `theme`, `accent` | Flips light and dark, or changes the accent                                                                                                              |
+| `celebrate`       | Sparkles or confetti                                                                                                                                     |
+| `hide`            | Tucks Wisp away, remembered on this device; a small tab brings it back                                                                                   |
+
+Under reduced motion the flying and particles are skipped, and the
+spotlight simply appears.
+
+## Settings
+
+`lib/wisp/settings.ts` defines every setting with its default and range.
+The CMS edits them (`components/cms/sections/wisp-editor.tsx`, labels in
+`components/cms/release/field-labels.ts`). A repo-policy test checks that
+every setting has a label, a field and, where numeric, a range. The browser
+gets a subset from `GET /api/wisp/config` (`settings.server.ts`).
+
+## Dev hooks
+
+Dev builds only:
+
+- `window.__wisp`:
+  - `state()`: life state, move, spot, pose, face and position.
+  - `pose(name, seconds)`, `act(phase, level)`: play a pose, or a phase (with
+    a voice level) without a conversation.
+  - `wake()`, `goHome()`, `relocate()`, `celebrate()`.
+- `window.__wispActions([{ kind: "play", game: "hide" }])`: runs actions
+  exactly as a reply would.
+- `window.__wispSession`: the live session.
+- `window.__wispTrace`: the voice timeline the end-to-end checks read.

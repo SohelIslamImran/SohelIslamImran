@@ -4,7 +4,8 @@ import { ACCENTS, type WispAccent, type WispAction, type WispMood } from "./prot
  * Wisp's offline notes: a few hand-written answers that run in the browser
  * when the AI is out of reach (the day's free allowance is spent, the bot
  * check failed, or the network is down). They cost nothing, never claim to
- * know more than they do, and always point somewhere useful.
+ * know more than they do, and always point somewhere useful. They know no
+ * names: the server's notes (`notes.server.ts`) answer from the content.
  */
 
 export interface FallbackLine {
@@ -24,12 +25,40 @@ const line = (text: string, mood: WispMood, actions: WispAction[] = []): Fallbac
 	actions,
 });
 
-/** Requests to do something (hide, theme, accent, a joke), checked before any topic. */
+const SCROLLS: Record<string, { to: "top" | "bottom" | "next" | "previous"; text: string }> = {
+	down: { to: "next", text: "Down we go." },
+	up: { to: "previous", text: "Back up." },
+	top: { to: "top", text: "Back to the top." },
+	bottom: { to: "bottom", text: "All the way down." },
+};
+
+/**
+ * Requests to do something (play, scroll, hide, theme, accent, a joke),
+ * checked before any topic. Hide and seek comes before hiding: "let's play
+ * hide and seek" is a game, not a goodbye.
+ */
 const COMMANDS: Rule[] = [
+	{
+		test: /\b(hide[\s-]+and[\s-]+(go[\s-]+)?seek|play hide|play a game|let'?s play)\b/i,
+		answer: () => [line("Count to ten. No peeking.", "curious", [{ kind: "play", game: "hide" }])],
+	},
+	{
+		test: /\b(?:scroll (down|up)|(?:back|go|scroll|jump|take me) to the (top|bottom)|back to top|(top|bottom) of the page)\b/i,
+		answer: (match) => {
+			const word = (
+				match[1] ??
+				match[2] ??
+				match[3] ??
+				(/top/i.test(match[0]) ? "top" : "down")
+			).toLowerCase();
+			const scroll = SCROLLS[word] ?? SCROLLS.down!;
+			return [line(scroll.text, "happy", [{ kind: "scroll", to: scroll.to }])];
+		},
+	},
 	{
 		test: /\b(bye|goodbye|see you|hide|go away|close)\b/i,
 		answer: () => [
-			line("Okay, I'll hide. Find me in the corner whenever you need me!", "happy", [
+			line("Right. Back to being a full stop. Tap me when you need me.", "happy", [
 				{ kind: "hide" },
 			]),
 		],
@@ -39,72 +68,66 @@ const COMMANDS: Rule[] = [
 		answer: (match) => {
 			const mode = match[1]!.toLowerCase() as "dark" | "light";
 			return [
-				line(mode === "dark" ? "Lights off. Cosy!" : "Let there be light!", "happy", [
-					{ kind: "theme", mode },
-				]),
+				line(
+					mode === "dark" ? "Lights off. Now I'm the brightest thing here." : "Lights on.",
+					"happy",
+					[{ kind: "theme", mode }],
+				),
 			];
 		},
 	},
 	{
 		test: new RegExp(`\\b(${ACCENTS.join("|")})\\b`, "i"),
 		answer: (match) => [
-			line("Ooh, good choice. Repainting!", "happy", [
+			line("New colour. I'll match.", "happy", [
 				{ kind: "accent", accent: match[1]!.toLowerCase() as WispAccent },
 			]),
 		],
 	},
 	{
 		test: /\b(joke|funny|laugh)\b/i,
-		answer: () => [
-			line("Why did the developer go broke? He used up all his cache.", "laugh", [
-				{ kind: "celebrate" },
-			]),
-		],
+		answer: () => [line("I'd tell you a punctuation joke, but I'd ruin the ending.", "laugh")],
 	},
 ];
 
 /** Topics the offline notes can point to. */
 const TOPICS: Rule[] = [
 	{
-		test: /\b(hire|hiring|contact|email|e-mail|reach|get in touch|talk to (him|sohel)|available|availability|freelance|contract|work with)\b/i,
+		test: /\b(hire|hiring|contact|email|e-mail|reach|get in touch|talk to him|available|availability|freelance|contract|work with)\b/i,
 		answer: () => [
-			line("Email is the quickest way to reach Sohel. Here, let me show you.", "happy", [
-				{ kind: "show", target: "contact-email", path: "/" },
+			line("Email is the quickest way to reach him.", "happy", [
+				{ kind: "perch", target: "contact-email", path: "/" },
 			]),
-			line("A line about what you're building and when helps him answer fast.", "neutral"),
+			line("That's the address. I'm the dot.", "neutral"),
 		],
 	},
 	{
 		test: /\b(resume|résumé|cv|experience|skills?|stack)\b/i,
 		answer: () => [
-			line("His résumé has the whole picture. Follow me!", "proud", [
+			line("His résumé has the whole picture. This way.", "proud", [
 				{ kind: "navigate", href: "/resume" },
 			]),
 		],
 	},
 	{
-		test: /\b(story|background|who is|who's|about (him|sohel)|start(ed)? coding|journey)\b/i,
+		test: /\b(story|background|who is|who's|about him|start(ed)? coding|journey)\b/i,
 		answer: () => [
-			line("There's a good story here. Let me take you to it.", "happy", [
+			line("There's a good story for that. Follow me.", "happy", [
 				{ kind: "navigate", href: "/story" },
 			]),
 		],
 	},
 	{
-		test: /\b(projects?|work|built|build|case stud(y|ies)|portfolio|best|ghosttime|kuno)\b/i,
+		test: /\b(projects?|work|built|build|case stud(y|ies)|portfolio|best)\b/i,
 		answer: (_match, path) =>
 			path === "/work"
-				? [line("These are all his projects. Pick any card and I'll keep you company.", "curious")]
-				: [
-						line("His projects live here. Come on, I'll show you.", "proud", [
-							{ kind: "navigate", href: "/work" },
-						]),
-					],
+				? [line("These are all his projects. Pick one. I'll come along.", "curious")]
+				: [line("His projects live over here.", "proud", [{ kind: "navigate", href: "/work" }])],
 	},
 	{
 		test: /\b(links?|github|linkedin|social|online)\b/i,
 		answer: () => [
-			line("Everywhere he lives online, in one place.", "happy", [
+			line("Everywhere he is online, in one place.", "happy", [
 				{ kind: "navigate", href: "/links" },
 			]),
 		],
@@ -113,7 +136,7 @@ const TOPICS: Rule[] = [
 		test: /\b(hi|hello|hey|yo|howdy)\b/i,
 		answer: () => [
 			line(
-				"Hi! My big brain is resting, but I can still take you to his work, his story, or how to reach him.",
+				"Hello. My thinking's asleep, but I can still take you to his work, his story, or his email.",
 				"happy",
 			),
 		],
@@ -121,11 +144,8 @@ const TOPICS: Rule[] = [
 ];
 
 const DEFAULT: FallbackLine[] = [
-	line("Ooh, that one needs my big brain, and it is napping right now!", "shy"),
-	line(
-		"Ask me to show his work, his story, or how to reach him, and I'll take you there!",
-		"happy",
-	),
+	line("That one needs my thinking, and it's asleep.", "shy"),
+	line("His work, his story, or his email, though: those I can show you.", "neutral"),
 ];
 
 function firstMatch(rules: readonly Rule[], question: string, path: string) {
@@ -136,7 +156,7 @@ function firstMatch(rules: readonly Rule[], question: string, path: string) {
 	return undefined;
 }
 
-/** A request to hide, change the theme or accent, or tell a joke, if the question is one. */
+/** A request to play, scroll, hide, change the theme or accent, or tell a joke, if the question is one. */
 export function commandAnswer(question: string, path: string): FallbackLine[] | undefined {
 	return firstMatch(COMMANDS, question, path);
 }

@@ -2,7 +2,9 @@ import { NEURON_RATES, WISP_BUDGET } from "./config.server";
 
 /**
  * Wisp's daily spending, kept in D1 so every Worker instance sees the same
- * totals. Each turn reads two rows, then writes two rows twice (charge, correction).
+ * totals. A turn is charged a reserve and reads the day's totals in one batch
+ * (`chargeTurn`), then settles what it really used (`recordUsage`): two round
+ * trips, the first in parallel with loading the published content.
  */
 
 export interface Usage {
@@ -33,26 +35,20 @@ export function utcDay(now: number): string {
 	return new Date(now).toISOString().slice(0, 10);
 }
 
-export async function readUsage(
-	db: D1Database,
-	day: string,
-	visitor: string,
-): Promise<{ site: Usage; visitor: Usage }> {
-	const { results } = await db
-		.prepare(
-			`SELECT scope, turns, neurons, studio_chars, studio_neurons
-			 FROM wisp_usage WHERE day = ?1 AND scope IN (?2, ?3)`,
-		)
-		.bind(day, SITE, visitor)
-		.all<{
-			scope: string;
-			turns: number;
-			neurons: number;
-			studio_chars: number;
-			studio_neurons: number;
-		}>();
+type UsageRow = {
+	scope: string;
+	turns: number;
+	neurons: number;
+	studio_chars: number;
+	studio_neurons: number;
+};
+
+const SELECT_USAGE = `SELECT scope, turns, neurons, studio_chars, studio_neurons
+	 FROM wisp_usage WHERE day = ?1 AND scope IN (?2, ?3)`;
+
+function usageOf(rows: readonly UsageRow[], visitor: string): { site: Usage; visitor: Usage } {
 	const toUsage = (scope: string): Usage => {
-		const row = results.find((r) => r.scope === scope);
+		const row = rows.find((r) => r.scope === scope);
 		return row
 			? {
 					turns: row.turns,
@@ -63,6 +59,46 @@ export async function readUsage(
 			: EMPTY;
 	};
 	return { site: toUsage(SITE), visitor: toUsage(visitor) };
+}
+
+export async function readUsage(
+	db: D1Database,
+	day: string,
+	visitor: string,
+): Promise<{ site: Usage; visitor: Usage }> {
+	const { results } = await db.prepare(SELECT_USAGE).bind(day, SITE, visitor).all<UsageRow>();
+	return usageOf(results, visitor);
+}
+
+/**
+ * Charges a turn before it runs (one turn and `neurons` for the site and the
+ * visitor) and reads the day's totals, in one batch. D1 runs a batch as one
+ * transaction, in order, so the totals include this charge and every charge
+ * made before it: parallel turns can't all slip under the limit at once.
+ * The caller gives the charge back (`recordUsage` with -1 turns) if the turn
+ * doesn't run.
+ */
+export async function chargeTurn(
+	db: D1Database,
+	day: string,
+	visitor: string,
+	neurons: number,
+): Promise<{ site: Usage; visitor: Usage }> {
+	const spend = { neurons, studioChars: 0, studioNeurons: 0 };
+	const [, , read] = await db.batch<UsageRow>([
+		...upserts(db, day, visitor, spend, 1),
+		db.prepare(SELECT_USAGE).bind(day, SITE, visitor),
+	]);
+	return usageOf(read?.results ?? [], visitor);
+}
+
+/** Totals as they were before this turn's own charge. */
+export function withoutCharge(usage: Usage, neurons: number): Usage {
+	return {
+		...usage,
+		turns: Math.max(0, usage.turns - 1),
+		neurons: Math.max(0, usage.neurons - neurons),
+	};
 }
 
 /** Whether today's site-wide allowance is spent (Wisp's budget, or marked spent after a 4006). */
@@ -122,24 +158,12 @@ export function speechNeurons(chars: number): number {
 	return chars * NEURON_RATES.speechPerChar;
 }
 
-/**
- * Adds spend to the site's and the visitor's totals for the day. A turn is
- * charged up front (`countTurn`), so parallel or abandoned turns still count,
- * then corrected once it knows what it actually used.
- */
-export async function recordUsage(
-	db: D1Database,
-	day: string,
-	visitor: string,
-	spend: Spend,
-	countTurn: boolean,
-): Promise<void> {
-	const turns = countTurn ? 1 : 0;
+function upserts(db: D1Database, day: string, visitor: string, spend: Spend, turns: number) {
 	const upsert = db.prepare(
 		`INSERT INTO wisp_usage (day, scope, turns, neurons, studio_chars, studio_neurons)
-		 VALUES (?1, ?2, ?3, MAX(?4, 0), ?5, ?6)
+		 VALUES (?1, ?2, MAX(?3, 0), MAX(?4, 0), ?5, ?6)
 		 ON CONFLICT (day, scope) DO UPDATE SET
-		   turns = turns + excluded.turns,
+		   turns = MAX(turns + ?3, 0),
 		   neurons = MAX(neurons + ?4, 0),
 		   studio_chars = studio_chars + excluded.studio_chars,
 		   studio_neurons = studio_neurons + excluded.studio_neurons`,
@@ -150,7 +174,23 @@ export async function recordUsage(
 		spend.studioChars,
 		Math.round(spend.studioNeurons * 100) / 100,
 	];
-	await db.batch([upsert.bind(day, SITE, ...values), upsert.bind(day, visitor, ...values)]);
+	return [upsert.bind(day, SITE, ...values), upsert.bind(day, visitor, ...values)];
+}
+
+/**
+ * Adds spend (negative to give some back) and `turns` (1 to count a turn, -1
+ * to give one back) to the site's and the visitor's totals for the day.
+ * A turn is charged up front (`chargeTurn`), so parallel or abandoned turns
+ * still count, then corrected here once it knows what it actually used.
+ */
+export async function recordUsage(
+	db: D1Database,
+	day: string,
+	visitor: string,
+	spend: Spend,
+	turns = 0,
+): Promise<void> {
+	await db.batch(upserts(db, day, visitor, spend, turns));
 }
 
 /**

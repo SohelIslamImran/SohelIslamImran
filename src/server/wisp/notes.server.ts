@@ -3,6 +3,7 @@ import { commandAnswer, fallbackAnswer, type FallbackLine } from "../../lib/wisp
 import type { WispAction, WispMood } from "../../lib/wisp/protocol";
 import type { WispSettings } from "../../lib/wisp/settings";
 import type { PortfolioContent } from "../../types/content";
+import { canPlay } from "./prompt.server";
 
 /**
  * Wisp's notes: answers that cost no AI at all. When the day's Workers AI
@@ -12,21 +13,21 @@ import type { PortfolioContent } from "../../types/content";
  * matching. The answers are shorter and plainer than the model's, but true,
  * and they still open pages and light things up.
  *
- * Order: commands (hide, theme, accent, joke), topics the owner asked Wisp
- * to steer away from, the owner's prepared answers,
+ * Order: commands (play, scroll, hide, theme, accent, joke), topics the owner
+ * asked Wisp to steer away from, the owner's prepared answers,
  * a named project, a named employer, the owner's extra facts, a named
  * technology, broad questions about experience or skills, then the browser's
  * offline notes (contact, résumé, story, work, links, hello, a pointer).
  */
 
 const STOP = new Set(
-	`a an and are as at be been but by can could did do does for from get give got had has have he her his him how i if in into is it its just me more most my of on or our out please she should so some tell than that the their them then there these they this to too us was we were what when where which who whom why will with would you your about any ever really much many also sohel sohel's wisp`.split(
+	`a an and are as at be been but by can could did do does for from get give got had has have he her his him how i if in into is it its just me more most my of on or our out please she should so some tell than that the their them then there these they this to too us was we were what when where which who whom why will with would you your about any ever really much many also wisp`.split(
 		" ",
 	),
 );
 
-/** Lower-case words worth matching on, without punctuation or filler. */
-export function significantWords(text: string): string[] {
+/** Lower-case words worth matching on, without punctuation, filler, or the `names` (the owner's). */
+export function significantWords(text: string, names: ReadonlySet<string> = new Set()): string[] {
 	return text
 		.toLowerCase()
 		.normalize("NFKD")
@@ -34,7 +35,7 @@ export function significantWords(text: string): string[] {
 		.replace(/[^a-z0-9+#.\s-]/g, " ")
 		.split(/\s+/)
 		.map((word) => word.replace(/^[.-]+|[.-]+$/g, "").replace(/'s$/, ""))
-		.filter((word) => word.length > 1 && !STOP.has(word));
+		.filter((word) => word.length > 1 && !STOP.has(word) && !names.has(word));
 }
 
 const line = (text: string, mood: WispMood, actions: WispAction[] = []): FallbackLine => ({
@@ -91,8 +92,8 @@ function avoidAnswer(settings: WispSettings, words: Set<string>): FallbackLine[]
 	});
 	return hit
 		? [
-				line("Ooh, that's one I keep in my pocket!", "shy"),
-				line("Ask me about his projects, his story, or how to reach him instead.", "happy"),
+				line("That one stays in my pocket.", "shy"),
+				line("His projects, his story, or his email, though: ask away.", "neutral"),
 			]
 		: undefined;
 }
@@ -219,7 +220,11 @@ function joinList(items: string[]): string {
 
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 function broadAnswer(content: PortfolioContent, question: string): FallbackLine[] | undefined {
+	const name = clean(content.identity.name).split(" ")[0] ?? "";
+	const him = name ? `him|${escapeRegExp(name.toLowerCase())}` : "him";
 	if (
 		/\b(experience|career|worked|work history|jobs?|companies|employers?|roles?)\b/i.test(question)
 	) {
@@ -265,25 +270,25 @@ function broadAnswer(content: PortfolioContent, question: string): FallbackLine[
 	}
 	// The general introduction comes last: "tell me about Sohel's experience" is about experience.
 	if (
-		/\b(who is|who's|introduce|about (him|sohel)|tell me about (him|sohel)|what does (he|sohel) do)\b/i.test(
-			question,
-		)
+		new RegExp(
+			`\\b(who is|who's|introduce|about (${him})|tell me about (${him})|what does (he|${him}) do)\\b`,
+			"i",
+		).test(question)
 	) {
-		const name = clean(content.identity.name).split(" ")[0] || "Sohel";
 		const role = clean(content.identity.role);
 		const story = clean(content.about.title);
 		const lines = [
 			line(
 				role
-					? `${name} is ${/^[aeiou]/i.test(role) ? "an" : "a"} ${role}.`
-					: `${name} builds software.`,
+					? `${name || "He"} is ${/^[aeiou]/i.test(role) ? "an" : "a"} ${role}.`
+					: `${name || "He"} builds software.`,
 				"proud",
 				[{ kind: "show", target: "hero", path: "/" }],
 			),
 		];
 		// The intro is written in his voice ("I'm Sohel…"); keep only what reads in Wisp's.
 		if (story) lines.push(line(story, "happy"));
-		lines.push(line("Ask me for his story and I'll take you there.", "curious"));
+		lines.push(line("His story's a good one, if you want it.", "curious"));
 		return lines;
 	}
 	return undefined;
@@ -292,14 +297,31 @@ function broadAnswer(content: PortfolioContent, question: string): FallbackLine[
 /** Drops actions the CMS has switched off. */
 function allowed(lines: FallbackLine[], settings: WispSettings): FallbackLine[] {
 	const { actions, themeControl } = settings.features;
+	const play = canPlay(settings);
 	return lines.map((item) => ({
 		...item,
 		actions: item.actions.filter((action) => {
-			if (action.kind === "navigate" || action.kind === "show") return actions;
-			if (action.kind === "theme" || action.kind === "accent") return themeControl;
-			return true;
+			switch (action.kind) {
+				case "navigate":
+				case "show":
+				case "perch":
+				case "scroll":
+					return actions;
+				case "theme":
+				case "accent":
+					return themeControl;
+				case "play":
+					return play;
+				default:
+					return true;
+			}
 		}),
 	}));
+}
+
+/** The owner's names, which say nothing about what a question is after. */
+function ownerNames(content: PortfolioContent): Set<string> {
+	return new Set(significantWords(content.identity.name));
 }
 
 /** Answers `question` without any AI. Always returns at least one line. */
@@ -309,7 +331,7 @@ export function notesAnswer(
 	question: string,
 	path: string,
 ): FallbackLine[] {
-	const words = new Set(significantWords(question));
+	const words = new Set(significantWords(question, ownerNames(content)));
 	const lines =
 		commandAnswer(question, path) ??
 		avoidAnswer(settings, words) ??
