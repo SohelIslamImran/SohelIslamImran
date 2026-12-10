@@ -1,5 +1,5 @@
 import { useRouterState } from "@tanstack/react-router";
-import { Component, Suspense, lazy, useSyncExternalStore, type ReactNode } from "react";
+import { Component, Suspense, lazy, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import {
 	DEFAULT_WISP_CLIENT_SETTINGS,
 	clientWispSettings,
@@ -93,10 +93,13 @@ const boot = (() => {
 	const fetchSettings = () => {
 		if (fetching) return;
 		fetching = true;
+		// The poke only hurries this along: nothing left for it to do.
+		document.removeEventListener("pointerdown", onPoke);
 		void loadSettings().then((settings) => {
 			const away = document.documentElement.hasAttribute("data-wisp-away");
+			const here = !isHiddenOn(window.location.pathname, settings.hiddenOn);
 			// Wisp sleeps in the headline's full stop (CMS `appearance.home`): it stirs while it loads.
-			if (settings.enabled && !away && settings.appearance.home !== false) stir(true);
+			if (settings.enabled && here && !away && settings.appearance.home !== false) stir(true);
 			update({ settings });
 		});
 	};
@@ -127,11 +130,9 @@ const boot = (() => {
 		get: () => state,
 		server: () => SERVER_BOOT,
 		/** The companion drew its first frame: the full stop is Wisp now. */
-		awake() {
-			stir(false);
-			document.removeEventListener("pointerdown", onPoke);
-		},
-		failed: () => stir(false),
+		awake: () => stir(false),
+		/** Failed, or kept away from this page: the full stop is just a full stop. */
+		rest: () => stir(false),
 	};
 })();
 
@@ -152,9 +153,14 @@ export function Wisp() {
 	const state = useSyncExternalStore(boot.subscribe, boot.get, boot.server);
 	const pathname = useRouterState({ select: (s) => s.location.pathname });
 	const { settings } = state;
-	if (!settings || !settings.enabled || isHiddenOn(pathname, settings.hiddenOn)) return null;
+	const away = !settings?.enabled || isHiddenOn(pathname, settings.hiddenOn);
+	// Off to a page Wisp stays away from while its code was still loading: stop stirring.
+	useEffect(() => {
+		if (settings && away) boot.rest();
+	}, [settings, away]);
+	if (!settings || away) return null;
 	return (
-		<WispBoundary onError={boot.failed}>
+		<WispBoundary onError={boot.rest}>
 			<Suspense fallback={null}>
 				<WispCompanion
 					settings={settings}

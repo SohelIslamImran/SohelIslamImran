@@ -79,6 +79,8 @@ describe("Wisp settings", () => {
 			deviceEars: true,
 			deviceEarsModel: "moonshine",
 			browserEars: true,
+			actions: true,
+			themeControl: true,
 		});
 		expect(client.motion.haptics).toBe(false);
 		expect(client.sounds.expressions).toBe(false);

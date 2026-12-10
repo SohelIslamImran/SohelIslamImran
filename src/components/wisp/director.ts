@@ -175,6 +175,9 @@ class Spotlight {
 	#raf = 0;
 	#timer: ReturnType<typeof setTimeout>;
 	#gone = false;
+	/** What was last written, so a still page writes nothing (and lays nothing out) each frame. */
+	#at = "";
+	#size = "";
 
 	constructor(element: HTMLElement, durationMs: number) {
 		this.#element = element;
@@ -211,9 +214,16 @@ class Spotlight {
 		const top = Math.max(rect.top, -pad * 2);
 		const bottom = Math.min(rect.bottom, vh + pad * 2);
 		const style = this.#node.style;
-		style.translate = `${rect.left - pad}px ${top - pad}px`;
-		style.width = `${rect.width + pad * 2}px`;
-		style.height = `${Math.max(0, bottom - top) + pad * 2}px`;
+		const at = `${rect.left - pad}px ${top - pad}px`;
+		if (at !== this.#at) style.translate = this.#at = at;
+		// Size changes are rare (a tall element scrolling past an edge): only then does it lay out.
+		const width = Math.round(rect.width + pad * 2);
+		const height = Math.round(Math.max(0, bottom - top) + pad * 2);
+		const size = `${width}x${height}`;
+		if (size === this.#size) return;
+		this.#size = size;
+		style.width = `${width}px`;
+		style.height = `${height}px`;
 	}
 
 	fade() {
@@ -373,7 +383,15 @@ class Sparkles {
 		const ctx = this.#ctx;
 		const canvas = this.#canvas;
 		if (!ctx || !canvas) return;
-		if (canvas.width !== Math.round(window.innerWidth * this.#dpr)) this.#resize();
+		// The window changed size or moved to another screen.
+		const dpr = Math.min(2, window.devicePixelRatio || 1);
+		if (
+			dpr !== this.#dpr ||
+			canvas.width !== Math.round(window.innerWidth * dpr) ||
+			canvas.height !== Math.round(window.innerHeight * dpr)
+		) {
+			this.#resize();
+		}
 		ctx.setTransform(this.#dpr, 0, 0, this.#dpr, 0, 0);
 		ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 		const alive: Particle[] = [];
@@ -459,6 +477,8 @@ export class WispDirector {
 	/** The visitor moved on: drop queued actions and dim the spotlight. */
 	cancel() {
 		this.#generation++;
+		// A loop around something ends now, not when it would have.
+		this.#nudge?.();
 		this.#spotlight?.fade();
 		this.#spotlight = undefined;
 	}
@@ -622,6 +642,8 @@ export class WispDirector {
 			this.#nudge = undefined;
 			this.#stopTrail();
 		}
+		// Cancelled or disposed during the loop: no sparkles (they would bring the canvas back).
+		if (generation !== this.#generation) return;
 		const at = life.position;
 		if (this.#effects()) this.#sparkles.pop(at.x, at.y, 10);
 	}

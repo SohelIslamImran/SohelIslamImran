@@ -1,8 +1,10 @@
 import type { RawAction } from "../../lib/wisp/markup";
 import {
 	ACCENTS,
+	actionAllowed,
 	HOME_TARGETS,
 	PROJECT_TARGETS,
+	type ActionAllowance,
 	type WispAccent,
 	type WispAction,
 	type WispScroll,
@@ -107,15 +109,7 @@ export function resolveAction(raw: RawAction, knowledge: WispKnowledge): WispAct
 	return undefined;
 }
 
-/** What the CMS lets Wisp do on the page. */
-export interface ActionAllowance {
-	/** Opening pages, showing, perching and scrolling (`features.actions`). */
-	actions: boolean;
-	/** Theme and accent (`features.themeControl`). */
-	themeControl: boolean;
-	/** Games with the visitor (`motion.playful` with `motion.roam`). On unless false. */
-	play?: boolean;
-}
+export type { ActionAllowance };
 
 type Spot = Extract<WispAction, { kind: "show" | "perch" }>;
 
@@ -144,7 +138,7 @@ export class ActionBudget {
 		for (const raw of raws) {
 			if (this.#count >= MAX_ACTIONS_PER_REPLY) break;
 			let action = resolveAction(raw, knowledge);
-			if (!action || !this.#allowed(action)) continue;
+			if (!action || !actionAllowed(action, this.#allow)) continue;
 			if (action.kind === "show" || action.kind === "perch") {
 				action = this.#onPage(action, knowledge);
 				if (!action) continue;
@@ -161,23 +155,6 @@ export class ActionBudget {
 			out.push(action);
 		}
 		return out;
-	}
-
-	#allowed(action: WispAction): boolean {
-		switch (action.kind) {
-			case "navigate":
-			case "show":
-			case "perch":
-			case "scroll":
-				return this.#allow.actions;
-			case "theme":
-			case "accent":
-				return this.#allow.themeControl;
-			case "play":
-				return this.#allow.play !== false;
-			default:
-				return true;
-		}
 	}
 
 	#onPage(action: Spot, knowledge: WispKnowledge): Spot | undefined {

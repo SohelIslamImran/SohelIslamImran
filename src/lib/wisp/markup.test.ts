@@ -101,6 +101,30 @@ describe("CueStream", () => {
 		expect(sentences[0]!.text).toBe("Oh! That is his open-source update module for Expo apps.");
 	});
 
+	it("ends a long run of cues with no words, keeping their actions", () => {
+		const cues = "[[show:contact-email]] ".repeat(15);
+		const { sentences, trailing } = run([cues]);
+		expect(sentences).toEqual([]);
+		expect(trailing.length).toBeGreaterThan(0);
+		expect(trailing.length).toBeLessThanOrEqual(12);
+		expect(trailing.every((action) => action.verb === "show")).toBe(true);
+	});
+
+	it("gives cues that came before any words to the first sentence", () => {
+		const { attached } = run([`${"[[show:kuno]] ".repeat(12)}Here it is.`]);
+		expect(attached.length).toBeGreaterThan(0);
+		expect(attached.every((action) => action.sentence === "Here it is.")).toBe(true);
+	});
+
+	it("never splits an action's target between two sentences", () => {
+		const words = "word ".repeat(40);
+		const { attached, sentences } = run([`${words}[[show:contact email address]] ${words}`]);
+		expect(attached).toContainEqual(
+			expect.objectContaining({ verb: "show", target: "contact email address" }),
+		);
+		for (const sentence of sentences) expect(sentence.text).not.toMatch(/[\uE000-\uE002]/);
+	});
+
 	it("cuts very long sentences at a soft boundary", () => {
 		const long = `${"He works on interfaces, services, data models, and releases, ".repeat(5)}and more.`;
 		const { sentences } = run([long]);

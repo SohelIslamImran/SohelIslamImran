@@ -18,6 +18,7 @@ import { wispTurnRequest } from "./schemas.server";
 import { getWispPublication, type WispPublication } from "../cms-storage.server";
 import {
 	chargeTurn,
+	holdStudio,
 	chatNeurons,
 	estimateTokens,
 	listenNeurons,
@@ -231,6 +232,8 @@ async function transcribe(
 }
 
 function startSpeech(ai: WispAi, text: string, speaker: string, signal: AbortSignal) {
+	// A turn that ended (or failed) while this sentence waited for a slot starts no billable speech.
+	if (signal.aborted) return Promise.resolve(undefined);
 	return ai
 		.run(
 			WISP_MODELS.speech,
@@ -260,7 +263,10 @@ async function loadPublication(
 const promptChars = (messages: readonly ChatMessage[]) =>
 	messages.reduce((total, message) => total + message.content.length, 0);
 
-/** The words of a turn are a voice command the browser runs itself (`commands.ts`). */
+/**
+ * The words of a turn may be a voice command the browser runs itself
+ * (`commands.ts`), before the CMS's switches are known.
+ */
 const isCommand = (text: string) => voiceCommand(text) !== null;
 
 export async function handleWispTurn(
@@ -320,7 +326,7 @@ export async function handleWispTurn(
 	const visitor = await visitorDay;
 	// Cannot see the budget: refuse rather than spend blind (a failed batch charged nothing).
 	if (charged.status === "rejected") return jsonError(503, "unavailable");
-	const usage = charged.value;
+	let usage = charged.value;
 	/** Neurons charged for this turn so far; settled when it ends. */
 	let held = usage ? reserve : 0;
 	/** Gives the charge back, for a turn that won't run. */
@@ -354,11 +360,20 @@ export async function handleWispTurn(
 		return jsonError(400, "bad_request");
 	}
 	// The browser hears the transcript, sees a command, and runs it; nothing else happens.
-	if (typedCommand) {
+	if (typedCommand && voiceCommand(body.text!, settings.features)) {
 		return eventsResponse([
 			{ type: "transcript", text: body.text! },
 			{ type: "done", sentences: 0 },
 		]);
+	}
+	// A command the CMS switched off ("dark mode" without theme control) is a question after all.
+	if (typedCommand && db && !devNoAi) {
+		try {
+			usage = await chargeTurn(db, day, visitor, reserve);
+			held = reserve;
+		} catch {
+			return jsonError(503, "unavailable");
+		}
 	}
 	const knowledge = knowledgeFor(publication.content);
 	const generation = generationFor(settings);
@@ -431,6 +446,27 @@ export async function handleWispTurn(
 		}
 	}
 
+	// The studio voice this turn may use, held before it speaks so parallel turns can't all
+	// take the same share; planned again from the totals with every earlier hold counted.
+	let studioAllowed = plan.ok ? plan.studioChars : 0;
+	let studioHeld = 0;
+	if (db && usage && studioAllowed > 0) {
+		try {
+			const before = await holdStudio(db, day, visitor, studioAllowed);
+			studioHeld = studioAllowed;
+			const again = planTurn(
+				withoutCharge(before.site, reserve),
+				withoutCharge(before.visitor, reserve),
+				true,
+				budget,
+			);
+			studioAllowed = again.ok ? Math.min(studioAllowed, again.studioChars) : 0;
+		} catch {
+			// Couldn't hold it: the device voice speaks this turn.
+			studioAllowed = 0;
+		}
+	}
+
 	const ai = env.AI;
 	const abort = new AbortController();
 	const { signal } = abort;
@@ -454,7 +490,10 @@ export async function handleWispTurn(
 	const run = async () => {
 		let tokens: TokenUsage | undefined;
 		let replyChars = 0;
+		/** Studio-voice characters actually sent to Workers AI. */
 		let studioChars = 0;
+		/** Studio sentences in order; awaited before the turn settles, even when it fails. */
+		let speech = Promise.resolve();
 		/** Workers AI said the account's allowance is gone during this turn. */
 		let quotaHit = false;
 		let workersListened = false;
@@ -494,7 +533,7 @@ export async function handleWispTurn(
 				}
 				await send({ type: "transcript", text: question });
 				// A spoken command: the browser runs it when it reads the transcript.
-				if (isCommand(question)) {
+				if (voiceCommand(question, settings.features)) {
 					await send({ type: "done", sentences: 0 });
 					return;
 				}
@@ -505,9 +544,8 @@ export async function handleWispTurn(
 			if (signal.aborted) return;
 
 			const slots = new Slots(SPEECH_CONCURRENCY);
-			let studioLeft = plan.ok ? plan.studioChars : 0;
+			let studioLeft = studioAllowed;
 			let studioOpen = studioLeft > 0;
-			let speech = Promise.resolve();
 			let index = 0;
 			let answered = false;
 
@@ -554,11 +592,12 @@ export async function handleWispTurn(
 						});
 						if (voice !== "studio") continue;
 						studioLeft -= spoken.length;
-						studioChars += spoken.length;
 						const release = slots.take();
-						const audio = release.then(() =>
-							startSpeech(ai, spoken, settings.voice.speaker, signal),
-						);
+						const audio = release.then(() => {
+							if (signal.aborted) return undefined;
+							studioChars += spoken.length;
+							return startSpeech(ai, spoken, settings.voice.speaker, signal);
+						});
 						audio.catch(() => {});
 						speech = speech.then(async () => {
 							const done = await release;
@@ -630,10 +669,13 @@ export async function handleWispTurn(
 			// Details stay out of logs and responses: they may include visitor words.
 			if (isQuotaError(error)) quotaHit = true;
 			if (!signal.aborted) await send({ type: "error", code: quotaHit ? "budget" : "unavailable" });
+			// Sentences still waiting for the studio voice start nothing more.
+			abort.abort();
 		} finally {
+			await speech.catch(() => {});
 			await output.catch(() => {});
 			await writer.close().catch(() => {});
-			if (db && (held || quotaHit)) {
+			if (db && (held || studioHeld || quotaHit)) {
 				const chat = !workersChatted
 					? 0
 					: tokens
@@ -643,15 +685,20 @@ export async function handleWispTurn(
 								estimateTokens(replyChars + 40),
 							);
 				const actual = (workersListened ? listenNeurons(listenSeconds) : 0) + chat;
-				const studioNeurons = speechNeurons(studioChars);
+				// What the studio voice really used, less what was held for it up front.
+				const studioNeurons = speechNeurons(studioChars) - speechNeurons(studioHeld);
 				const settle = Promise.all([
-					held
+					held || studioHeld
 						? recordUsage(
 								db,
 								day,
 								visitor,
-								{ neurons: actual - held + studioNeurons, studioChars, studioNeurons },
-								asked ? 0 : -1,
+								{
+									neurons: actual - held + studioNeurons,
+									studioChars: studioChars - studioHeld,
+									studioNeurons,
+								},
+								asked || !held ? 0 : -1,
 							)
 						: undefined,
 					quotaHit ? markExhausted(db, day) : undefined,

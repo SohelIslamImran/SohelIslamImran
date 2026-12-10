@@ -255,7 +255,14 @@ export interface WispClientSettings {
 	enabled: boolean;
 	features: Pick<
 		WispSettings["features"],
-		"voiceInput" | "lookToTalk" | "captions" | "deviceEars" | "deviceEarsModel" | "browserEars"
+		| "voiceInput"
+		| "lookToTalk"
+		| "captions"
+		| "deviceEars"
+		| "deviceEarsModel"
+		| "browserEars"
+		| "actions"
+		| "themeControl"
 	>;
 	hiddenOn: string[];
 	voice: Pick<WispSettings["voice"], "pitch" | "character" | "fallback" | "local" | "localSpeaker">;
@@ -764,6 +771,8 @@ export function clientWispSettings(settings: WispSettings): WispClientSettings {
 			deviceEars: settings.features.deviceEars,
 			deviceEarsModel: settings.features.deviceEarsModel,
 			browserEars: settings.features.browserEars,
+			actions: settings.features.actions,
+			themeControl: settings.features.themeControl,
 		},
 		hiddenOn: settings.hiddenOn,
 		voice: {

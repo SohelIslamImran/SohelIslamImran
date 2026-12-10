@@ -1,4 +1,11 @@
-import { ACCENTS, type WispAccent, type WispAction, type WispMood } from "./protocol";
+import {
+	ACCENTS,
+	actionAllowed,
+	type ActionAllowance,
+	type WispAccent,
+	type WispAction,
+	type WispMood,
+} from "./protocol";
 
 /**
  * Wisp's offline notes: a few hand-written answers that run in the browser
@@ -148,20 +155,48 @@ const DEFAULT: FallbackLine[] = [
 	line("His work, his story, or his email, though: those I can show you.", "neutral"),
 ];
 
-function firstMatch(rules: readonly Rule[], question: string, path: string) {
+/**
+ * The first rule's answer. A rule whose action the CMS switched off answers
+ * nothing ("lights off" would promise what can't happen), and no later rule
+ * reads that request another way: "play hide and seek" must never hide Wisp.
+ */
+function firstMatch(
+	rules: readonly Rule[],
+	question: string,
+	path: string,
+	allow: ActionAllowance | undefined,
+): FallbackLine[] | undefined {
+	const blocked = (action: WispAction) => !!allow && !actionAllowed(action, allow);
 	for (const rule of rules) {
 		const match = question.match(rule.test);
-		if (match) return rule.answer(match, path);
+		if (!match) continue;
+		const lines = rule.answer(match, path);
+		return lines.some((item) => item.actions.some(blocked)) ? undefined : lines;
 	}
 	return undefined;
 }
 
-/** A request to play, scroll, hide, change the theme or accent, or tell a joke, if the question is one. */
-export function commandAnswer(question: string, path: string): FallbackLine[] | undefined {
-	return firstMatch(COMMANDS, question, path);
+/**
+ * A request to play, scroll, hide, change the theme or accent, or tell a joke,
+ * if the question is one (and `allow`, from the CMS, lets Wisp do it).
+ */
+export function commandAnswer(
+	question: string,
+	path: string,
+	allow?: ActionAllowance,
+): FallbackLine[] | undefined {
+	return firstMatch(COMMANDS, question, path, allow);
 }
 
-/** Answers from the offline notes. Always returns at least one line. */
-export function fallbackAnswer(question: string, path: string): FallbackLine[] {
-	return firstMatch(COMMANDS, question, path) ?? firstMatch(TOPICS, question, path) ?? DEFAULT;
+/** Answers from the offline notes, doing only what `allow` permits. Always returns at least one line. */
+export function fallbackAnswer(
+	question: string,
+	path: string,
+	allow?: ActionAllowance,
+): FallbackLine[] {
+	return (
+		firstMatch(COMMANDS, question, path, allow) ??
+		firstMatch(TOPICS, question, path, allow) ??
+		DEFAULT
+	);
 }

@@ -34,9 +34,17 @@ export class DeviceVoice {
 	#silentTimer: ReturnType<typeof setTimeout> | undefined;
 	#boundaries = false;
 
+	#onVoicesChanged = () => this.#pickVoice();
+
 	constructor() {
 		this.#pickVoice();
-		speechSynthesis.addEventListener?.("voiceschanged", () => this.#pickVoice());
+		speechSynthesis.addEventListener?.("voiceschanged", this.#onVoicesChanged);
+	}
+
+	/** Stops talking and stops listening for the browser's voice list. */
+	dispose() {
+		this.stop();
+		speechSynthesis.removeEventListener?.("voiceschanged", this.#onVoicesChanged);
 	}
 
 	#pickVoice() {

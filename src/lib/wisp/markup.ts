@@ -41,6 +41,8 @@ const MAX_SENTENCE = 220;
 const ABBREVIATIONS = /\b(?:e\.g|i\.e|etc|vs|mr|mrs|ms|dr|st|jr|sr|approx|no)\.$/i;
 const MOOD_MARK = "\uE000";
 const ACTION_MARK = "\uE001";
+/** Actions held over from pieces with no words; the server runs at most a few per reply anyway. */
+const MAX_CARRIED = 12;
 const ACTION_MARKS = /\uE001([a-z]+)\uE002([^\uE001]*)\uE001/g;
 
 export class CueStream {
@@ -48,6 +50,12 @@ export class CueStream {
 	#pending = "";
 	#mood: WispMood = "neutral";
 	#pendingMood: WispMood | undefined;
+	/**
+	 * Actions from a piece with no words, held for the next sentence. Kept
+	 * apart from `#pending`, which only ever shrinks as sentences are cut, so
+	 * a run of cues with no words can't keep the splitter going round.
+	 */
+	#carried: RawAction[] = [];
 
 	/** Feed a streamed delta. Returns whatever became complete. */
 	push(delta: string): CueOutput {
@@ -123,10 +131,10 @@ export class CueStream {
 		}
 		if (final) {
 			const piece = this.#pending;
-			const sentence = this.#makeSentence(piece);
 			this.#pending = "";
+			const sentence = this.#makeSentence(piece);
 			if (sentence) sentences.push(sentence);
-			else trailing = actionsIn(piece);
+			else trailing = this.#carried.splice(0);
 		}
 		return { sentences, trailing };
 	}
@@ -154,12 +162,12 @@ export class CueStream {
 		if (carried) this.#pendingMood = carried;
 		if (!text) {
 			// Only cues in this piece: keep its actions for the next sentence.
-			const actions = actionsIn(piece);
-			if (actions.length)
-				this.#pending = `${piece.match(ACTION_MARKS)?.join(" ") ?? ""} ${this.#pending}`;
+			this.#carried.push(...actionsIn(piece));
+			this.#carried.splice(0, this.#carried.length - MAX_CARRIED);
 			return undefined;
 		}
-		return { text, mood, actions: actionsIn(piece) };
+		const actions = [...this.#carried.splice(0), ...actionsIn(piece)];
+		return { text, mood, actions };
 	}
 }
 
@@ -190,8 +198,18 @@ function findBoundary(text: string, final: boolean): number {
 		break;
 	}
 	if (found >= 0 && found <= MAX_SENTENCE) return found;
-	if (text.length > MAX_SENTENCE) return softCut(text);
+	if (text.length > MAX_SENTENCE) return outsideActions(text, softCut(text));
 	return found;
+}
+
+/** Moves a cut out of an action's marker, so no action is split between two sentences. */
+function outsideActions(text: string, cut: number): number {
+	for (const match of text.matchAll(ACTION_MARKS)) {
+		const end = match.index + match[0].length;
+		if (match.index >= cut) break;
+		if (cut < end) return end;
+	}
+	return cut;
 }
 
 /** Cuts an over-long sentence at a comma, semicolon, dash, or space. */

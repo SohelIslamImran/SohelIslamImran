@@ -1,6 +1,11 @@
 import { linkableProjects, projectSlug } from "../../components/work/project-utils";
 import { commandAnswer, fallbackAnswer, type FallbackLine } from "../../lib/wisp/fallback";
-import type { WispAction, WispMood } from "../../lib/wisp/protocol";
+import {
+	actionAllowed,
+	type ActionAllowance,
+	type WispAction,
+	type WispMood,
+} from "../../lib/wisp/protocol";
 import type { WispSettings } from "../../lib/wisp/settings";
 import type { PortfolioContent } from "../../types/content";
 import { canPlay } from "./prompt.server";
@@ -294,28 +299,17 @@ function broadAnswer(content: PortfolioContent, question: string): FallbackLine[
 	return undefined;
 }
 
+/** What the CMS lets the notes do on the page. */
+const allowanceOf = (settings: WispSettings): ActionAllowance => ({
+	...settings.features,
+	play: canPlay(settings),
+});
+
 /** Drops actions the CMS has switched off. */
-function allowed(lines: FallbackLine[], settings: WispSettings): FallbackLine[] {
-	const { actions, themeControl } = settings.features;
-	const play = canPlay(settings);
+function allowed(lines: FallbackLine[], allow: ActionAllowance): FallbackLine[] {
 	return lines.map((item) => ({
 		...item,
-		actions: item.actions.filter((action) => {
-			switch (action.kind) {
-				case "navigate":
-				case "show":
-				case "perch":
-				case "scroll":
-					return actions;
-				case "theme":
-				case "accent":
-					return themeControl;
-				case "play":
-					return play;
-				default:
-					return true;
-			}
-		}),
+		actions: item.actions.filter((action) => actionAllowed(action, allow)),
 	}));
 }
 
@@ -332,8 +326,9 @@ export function notesAnswer(
 	path: string,
 ): FallbackLine[] {
 	const words = new Set(significantWords(question, ownerNames(content)));
+	const allow = allowanceOf(settings);
 	const lines =
-		commandAnswer(question, path) ??
+		commandAnswer(question, path, allow) ??
 		avoidAnswer(settings, words) ??
 		preparedAnswer(settings, words) ??
 		projectAnswer(content, question, path) ??
@@ -341,6 +336,6 @@ export function notesAnswer(
 		factAnswer(settings, words) ??
 		technologyAnswer(content, question) ??
 		broadAnswer(content, question) ??
-		fallbackAnswer(question, path);
-	return allowed(lines, settings);
+		fallbackAnswer(question, path, allow);
+	return allowed(lines, allow);
 }

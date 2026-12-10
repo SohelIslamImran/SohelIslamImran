@@ -1,4 +1,4 @@
-import type { WispAccent, WispAction } from "./protocol";
+import { actionAllowed, type ActionAllowance, type WispAccent, type WispAction } from "./protocol";
 
 /**
  * Things a visitor can simply say to Wisp instead of looking for a button:
@@ -354,8 +354,22 @@ function placeCommand(said: string): WispAction | undefined {
 	return undefined;
 }
 
-/** The command a short utterance is, or null when it is anything else (a question for Wisp). */
-export function voiceCommand(text: string): VoiceCommand | null {
+/**
+ * The command a short utterance is, or null when it is anything else (a
+ * question for Wisp). With `allow` (the CMS's switches), a page action that is
+ * switched off isn't a command either: Wisp's brain answers it instead.
+ * Games are left to the caller, which explains when they're off.
+ */
+export function voiceCommand(
+	text: string,
+	allow?: Omit<ActionAllowance, "play">,
+): VoiceCommand | null {
+	const command = matchCommand(text);
+	if (!command || !allow || typeof command !== "object") return command;
+	return actionAllowed(command.action, allow) ? command : null;
+}
+
+function matchCommand(text: string): VoiceCommand | null {
 	if (text.length > 80) return null;
 	const said = normalizeUtterance(text);
 	if (!said || said.split(" ").length > 8) return null;

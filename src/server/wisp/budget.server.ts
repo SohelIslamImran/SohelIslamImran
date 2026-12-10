@@ -12,6 +12,8 @@ export interface Usage {
 	neurons: number;
 	studioChars: number;
 	studioNeurons: number;
+	/** The site only: Workers AI said the account's allocation is gone today (`markExhausted`). */
+	spent?: boolean;
 }
 
 export interface Spend {
@@ -30,6 +32,12 @@ export type TurnPlan =
 
 const EMPTY: Usage = { turns: 0, neurons: 0, studioChars: 0, studioNeurons: 0 };
 const SITE = "all";
+/**
+ * The day Workers AI refused for lack of allocation gets its own row, never
+ * touched by refunds: a turn settling after the mark can't make the site's
+ * total dip under the limit and quietly un-spend the day.
+ */
+const SPENT = "spent";
 
 export function utcDay(now: number): string {
 	return new Date(now).toISOString().slice(0, 10);
@@ -44,7 +52,7 @@ type UsageRow = {
 };
 
 const SELECT_USAGE = `SELECT scope, turns, neurons, studio_chars, studio_neurons
-	 FROM wisp_usage WHERE day = ?1 AND scope IN (?2, ?3)`;
+	 FROM wisp_usage WHERE day = ?1 AND scope IN (?2, ?3, ?4)`;
 
 function usageOf(rows: readonly UsageRow[], visitor: string): { site: Usage; visitor: Usage } {
 	const toUsage = (scope: string): Usage => {
@@ -58,7 +66,10 @@ function usageOf(rows: readonly UsageRow[], visitor: string): { site: Usage; vis
 				}
 			: EMPTY;
 	};
-	return { site: toUsage(SITE), visitor: toUsage(visitor) };
+	const site = rows.some((r) => r.scope === SPENT)
+		? { ...toUsage(SITE), spent: true }
+		: toUsage(SITE);
+	return { site, visitor: toUsage(visitor) };
 }
 
 export async function readUsage(
@@ -66,7 +77,10 @@ export async function readUsage(
 	day: string,
 	visitor: string,
 ): Promise<{ site: Usage; visitor: Usage }> {
-	const { results } = await db.prepare(SELECT_USAGE).bind(day, SITE, visitor).all<UsageRow>();
+	const { results } = await db
+		.prepare(SELECT_USAGE)
+		.bind(day, SITE, visitor, SPENT)
+		.all<UsageRow>();
 	return usageOf(results, visitor);
 }
 
@@ -87,9 +101,38 @@ export async function chargeTurn(
 	const spend = { neurons, studioChars: 0, studioNeurons: 0 };
 	const [, , read] = await db.batch<UsageRow>([
 		...upserts(db, day, visitor, spend, 1),
-		db.prepare(SELECT_USAGE).bind(day, SITE, visitor),
+		db.prepare(SELECT_USAGE).bind(day, SITE, visitor, SPENT),
 	]);
 	return usageOf(read?.results ?? [], visitor);
+}
+
+/**
+ * Holds the studio voice a turn plans to use before it speaks, and reads the
+ * day's totals with the hold, in one batch: like `chargeTurn`, so parallel
+ * turns can't all take the same share. Returns the totals as they were just
+ * before this hold (every earlier turn's hold included); the turn plans
+ * again from them and gives back what it may not use.
+ */
+export async function holdStudio(
+	db: D1Database,
+	day: string,
+	visitor: string,
+	chars: number,
+): Promise<{ site: Usage; visitor: Usage }> {
+	const neurons = speechNeurons(chars);
+	const spend = { neurons, studioChars: chars, studioNeurons: neurons };
+	const [, , read] = await db.batch<UsageRow>([
+		...upserts(db, day, visitor, spend, 0),
+		db.prepare(SELECT_USAGE).bind(day, SITE, visitor, SPENT),
+	]);
+	const totals = usageOf(read?.results ?? [], visitor);
+	const before = (usage: Usage): Usage => ({
+		...usage,
+		neurons: Math.max(0, usage.neurons - neurons),
+		studioChars: Math.max(0, usage.studioChars - chars),
+		studioNeurons: Math.max(0, usage.studioNeurons - neurons),
+	});
+	return { site: before(totals.site), visitor: before(totals.visitor) };
 }
 
 /** Totals as they were before this turn's own charge. */
@@ -108,7 +151,7 @@ export async function siteResting(
 	budget: typeof WISP_BUDGET = WISP_BUDGET,
 ): Promise<boolean> {
 	const { site } = await readUsage(db, day, SITE);
-	return site.neurons + budget.turnReserve > budget.dailyNeurons;
+	return !!site.spent || site.neurons + budget.turnReserve > budget.dailyNeurons;
 }
 
 /** Decides whether a turn may run and how much studio voice it may use. */
@@ -125,7 +168,9 @@ export function planTurn(
 	) {
 		return { ok: false, code: "visitor_limit" };
 	}
-	if (site.neurons + budget.turnReserve > budget.dailyNeurons) return { ok: false, code: "budget" };
+	if (site.spent || site.neurons + budget.turnReserve > budget.dailyNeurons) {
+		return { ok: false, code: "budget" };
+	}
 	if (!wantsVoice) return { ok: true, studioChars: 0 };
 	const bySite = (budget.studioNeurons - site.studioNeurons) / NEURON_RATES.speechPerChar;
 	const byDaily =
@@ -195,19 +240,16 @@ export async function recordUsage(
 
 /**
  * Workers AI said the account's daily allocation is gone (something else may
- * share the account). Mark the day spent so later turns skip the AI entirely.
+ * share the account). Mark the day spent so later turns skip the AI entirely,
+ * whatever limit the CMS set and whatever refunds land afterwards.
  */
-export async function markExhausted(
-	db: D1Database,
-	day: string,
-	budget: typeof WISP_BUDGET = WISP_BUDGET,
-): Promise<void> {
+export async function markExhausted(db: D1Database, day: string): Promise<void> {
 	await db
 		.prepare(
 			`INSERT INTO wisp_usage (day, scope, neurons) VALUES (?1, ?2, ?3)
 			 ON CONFLICT (day, scope) DO UPDATE SET neurons = MAX(neurons, excluded.neurons)`,
 		)
-		.bind(day, SITE, budget.dailyNeurons)
+		.bind(day, SPENT, 1)
 		.run();
 }
 

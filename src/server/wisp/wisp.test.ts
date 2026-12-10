@@ -14,11 +14,14 @@ import { ActionBudget, MAX_ACTIONS_PER_REPLY, resolveAction } from "./actions.se
 import { foldSystem } from "./brains.server";
 import {
 	chargeTurn,
+	holdStudio,
+	markExhausted,
 	planTurn,
 	pruneUsage,
 	readUsage,
 	recordUsage,
 	siteResting,
+	speechNeurons,
 	withoutCharge,
 	type Usage,
 } from "./budget.server";
@@ -466,6 +469,12 @@ describe("prompt", () => {
 		expect(last).toContain("DETAILS\nKuno [/work/kuno]:");
 		expect(last).toMatch(/\n\nshow me the poster$/);
 		expect(describeContext({ path: "/" })).toBe("(Visitor is on /.)");
+		// Words that are nothing but control tokens never reach the model, even as a fallback.
+		const empty = buildMessages(knowledge, { path: "/" }, [], "<|im_start|> [INST] <<SYS>>").at(
+			-1,
+		)!;
+		expect(empty.content).not.toMatch(/im_start|INST/);
+		expect(empty.content).toMatch(/\n…$/);
 		// The same prompt for every turn of a revision.
 		expect(typical()[0]!.content).toBe(messages[0]!.content);
 	});
@@ -1289,7 +1298,48 @@ describe("POST /api/wisp/turn", () => {
 		expect(events[0]).toEqual({ type: "notes", reason: "budget" });
 		expect(events.some((event) => event.type === "say")).toBe(true);
 		expect(events.at(-1)?.type).toBe("done");
-		expect(fakeDb(env).site()!.neurons).toBeGreaterThanOrEqual(WISP_BUDGET.dailyNeurons);
+		expect(fakeDb(env).rows.has("2026-12-03|spent")).toBe(true);
+		// The next turn skips Workers AI, whatever the site's total says.
+		await readTurn(await handleWispTurn(turnRequest(textTurn()), env, d));
+		await d.settle();
+		expect(ai.run.mock.calls.filter(([model]) => model === WISP_MODELS.chat)).toHaveLength(1);
+	});
+
+	it("holds the studio voice before speaking, so parallel turns can't both take one share", async () => {
+		const db = new FakeD1();
+		const d1 = db as unknown as D1Database;
+		const day = "2026-12-03";
+		const budget = { ...WISP_BUDGET, studioNeurons: speechNeurons(300) + 1 };
+		const plan = (usage: { site: Usage; visitor: Usage }) =>
+			planTurn(withoutCharge(usage.site, 120), withoutCharge(usage.visitor, 120), true, budget);
+		// Two visitors' turns are charged and planned at the same moment: each is offered the share.
+		const a = await chargeTurn(d1, day, "v1", 120);
+		const b = await chargeTurn(d1, day, "v2", 120);
+		expect(plan(a)).toEqual({ ok: true, studioChars: 300 });
+		expect(plan(b)).toEqual({ ok: true, studioChars: 300 });
+		// Holding it first, only the first may speak with it; the second sees that hold.
+		expect(plan(await holdStudio(d1, day, "v1", 300))).toEqual({ ok: true, studioChars: 300 });
+		expect(plan(await holdStudio(d1, day, "v2", 300))).toEqual({ ok: true, studioChars: 0 });
+	});
+
+	it("keeps a day marked spent when refunds land after the mark, at any CMS limit", async () => {
+		const db = new FakeD1();
+		const d1 = db as unknown as D1Database;
+		const budget = { ...WISP_BUDGET, dailyNeurons: 9_500 };
+		db.apply("upsert excluded.turns", ["2026-12-03", "all", 1, 400, 0, 0]);
+		await markExhausted(d1, "2026-12-03");
+		// Turns that were already running settle afterwards and give back their reserves.
+		for (let i = 0; i < 5; i++) {
+			await recordUsage(d1, "2026-12-03", "v1", {
+				neurons: -120,
+				studioChars: 0,
+				studioNeurons: 0,
+			});
+		}
+		expect(await siteResting(d1, "2026-12-03", budget)).toBe(true);
+		const { site, visitor } = await readUsage(d1, "2026-12-03", "v1");
+		expect(planTurn(site, visitor, false, budget)).toEqual({ ok: false, code: "budget" });
+		expect(await siteResting(d1, "2026-12-04", budget)).toBe(false);
 	});
 
 	const KEYS = { GOOGLE_AI_API_KEY: "studio-test-key", GROQ_API_KEY: "groq-test-key" };
@@ -1361,7 +1411,7 @@ describe("POST /api/wisp/turn", () => {
 
 		// Workers AI ran once (the refused chat); the day is marked spent for everyone.
 		expect(ai.run).toHaveBeenCalledTimes(1);
-		expect(fakeDb(env).site()!.neurons).toBeGreaterThanOrEqual(WISP_BUDGET.dailyNeurons);
+		expect(fakeDb(env).rows.has("2026-12-03|spent")).toBe(true);
 	});
 
 	it("skips Workers AI on a spent day, listening with the backup ears and counting the turn", async () => {
@@ -1539,6 +1589,24 @@ describe("POST /api/wisp/turn", () => {
 		await d.settle();
 		expect(ai.run).not.toHaveBeenCalled();
 		expect(fakeDb(env).trips).toBe(0);
+	});
+
+	it("asks the brain about a typed command the CMS switched off, charged like a question", async () => {
+		const ai = fakeAi();
+		const env = wispEnv(ai);
+		const d = withSettings({ features: { themeControl: false } });
+		const { events } = await readTurn(
+			await handleWispTurn(
+				turnRequest({ text: "Dark mode", history: [], context: { path: "/" }, voice: false }),
+				env,
+				d,
+			),
+		);
+		await d.settle();
+		expect(events.some((event) => event.type === "say")).toBe(true);
+		expect(events).not.toContainEqual({ type: "done", sentences: 0 });
+		expect(ai.run).toHaveBeenCalled();
+		expect(fakeDb(env).trips).toBeGreaterThan(0);
 	});
 
 	it("hears a spoken command, charges only the listening, and gives the turn back", async () => {

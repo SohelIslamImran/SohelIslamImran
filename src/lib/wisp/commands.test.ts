@@ -92,6 +92,26 @@ describe("voiceCommand", () => {
 		expect(voiceCommand("")).toBeNull();
 	});
 
+	it("leaves what the CMS switched off to Wisp's brain, and keeps its own controls", () => {
+		const noTheme = { actions: true, themeControl: false };
+		const noActions = { actions: false, themeControl: true };
+		expect(voiceCommand("Dark mode", noTheme)).toBeNull();
+		expect(voiceCommand("Make it violet", noTheme)).toBeNull();
+		expect(voiceCommand("Scroll down", noTheme)).toEqual(act({ kind: "scroll", to: "next" }));
+		expect(voiceCommand("Scroll down", noActions)).toBeNull();
+		expect(voiceCommand("Open the resume", noActions)).toBeNull();
+		expect(voiceCommand("Go to contact", noActions)).toBeNull();
+		expect(voiceCommand("Dark mode", noActions)).toEqual(act({ kind: "theme", mode: "dark" }));
+		// Games explain themselves when they're off; mute, goodbyes and hiding are Wisp's own.
+		expect(voiceCommand("Let's play hide and seek", noActions)).toEqual(
+			act({ kind: "play", game: "hide" }),
+		);
+		const none = { actions: false, themeControl: false };
+		expect(voiceCommand("Be quiet", none)).toBe("mute");
+		expect(voiceCommand("Bye", none)).toBe("end");
+		expect(voiceCommand("Go away", none)).toBe("hide");
+	});
+
 	it("normalizes punctuation, quotes and filler", () => {
 		expect(normalizeUtterance("  Um, OK... Wisp: that's IT, please!! ")).toBe("that's it");
 		expect(normalizeUtterance("Open the Résumé")).toBe("open the resume");

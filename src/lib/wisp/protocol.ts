@@ -162,6 +162,34 @@ export type WispAction =
 	| { kind: "play"; game: WispGame }
 	| { kind: "hide" };
 
+/** What the CMS lets Wisp do on the page. */
+export interface ActionAllowance {
+	/** Opening pages, showing, perching and scrolling (`features.actions`). */
+	actions: boolean;
+	/** Theme and accent (`features.themeControl`). */
+	themeControl: boolean;
+	/** Games with the visitor (`motion.playful` with `motion.roam`). On unless false. */
+	play?: boolean;
+}
+
+/** Whether the CMS lets Wisp run `action`. Its own goodbyes and celebrations always may. */
+export function actionAllowed(action: WispAction, allow: ActionAllowance): boolean {
+	switch (action.kind) {
+		case "navigate":
+		case "show":
+		case "perch":
+		case "scroll":
+			return allow.actions;
+		case "theme":
+		case "accent":
+			return allow.themeControl;
+		case "play":
+			return allow.play !== false;
+		default:
+			return true;
+	}
+}
+
 // ── Server → client ──────────────────────────────────────────────────────────
 
 export type WispErrorCode =

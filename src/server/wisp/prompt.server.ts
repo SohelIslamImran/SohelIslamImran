@@ -365,7 +365,8 @@ export function buildMessages(
 	question: string,
 	settings: WispSettings = DEFAULT_WISP_SETTINGS,
 ): ChatMessage[] {
-	const said = visitorWords(question) || question.trim();
+	// Nothing but control tokens or cues: the model sees that nothing was said, never the tokens.
+	const said = visitorWords(question) || "…";
 	const details = detailsFor(knowledge, {
 		question: said,
 		history,

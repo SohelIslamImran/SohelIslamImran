@@ -317,6 +317,8 @@ export class WispSession {
 	/** The on-device ears (Moonshine or Whistle, per the CMS), fetched after the first tap that opens the microphone. */
 	#localEars: LocalEars | undefined;
 	#localEarsLoad: Promise<LocalEars | null> | undefined;
+	/** Disposed: work still on its way (a module, a model, a timer) lands nowhere. */
+	#disposed = false;
 	/** The browser's speech recognition: the ears for a day nothing else can listen. */
 	#browserEars: BrowserEars | undefined;
 	#browserEarsLoad: Promise<BrowserEars | null> | undefined;
@@ -524,12 +526,14 @@ export class WispSession {
 			this.#audio = this.#createAudio();
 			this.#applySound();
 		}
+		const audio = this.#audio;
 		// Without permission to play, Chrome leaves resume() pending rather than failing it.
 		await Promise.race([
-			this.#audio.resume().catch(() => {}),
+			audio.resume().catch(() => {}),
 			new Promise((resolve) => setTimeout(resolve, 400)),
 		]);
-		if (this.#audio.ctx.state !== "running" || this.#snapshot.phase !== "closed") return false;
+		if (this.#disposed || audio !== this.#audio) return false;
+		if (audio.ctx.state !== "running" || this.#snapshot.phase !== "closed") return false;
 		await this.talk();
 		return true;
 	}
@@ -627,11 +631,12 @@ export class WispSession {
 	}
 
 	#loadLocalEars(): Promise<LocalEars | null> {
-		if (!this.#settings.features.deviceEars || !this.#settings.features.voiceInput) {
-			return Promise.resolve(null);
-		}
+		const { deviceEars, voiceInput } = this.#settings.features;
+		if (this.#disposed || !deviceEars || !voiceInput) return Promise.resolve(null);
 		this.#localEarsLoad ??= import("./local-ears").then(
 			({ LocalEars }) => {
+				// Gone while the code came: never start a model download for nobody.
+				if (this.#disposed) return null;
 				const ears = new LocalEars(this.#settings.features.deviceEarsModel);
 				this.#localEars = ears;
 				void ears.prepare();
@@ -648,25 +653,32 @@ export class WispSession {
 	#loadBrowserEars(): Promise<BrowserEars | null> {
 		this.#browserEarsLoad ??= import("./browser-ears").then(
 			({ BrowserEars }) =>
-				(this.#browserEars = new BrowserEars({
-					onSpeech: () => this.#hearing(),
-					onInterim: (text) => {
-						if (this.#listening) this.#set({ phase: "hearing", visitorLine: text });
-					},
-					onHeard: (text) => this.#heardWords(text),
-					onQuiet: () => this.#listenAgainInBrowser(),
-					onRefused: (reason) => {
-						this.#stopListening();
-						trace("browser-ears", { refused: reason });
-						// No speech service here: the device's own ears take over, for good this visit.
-						if (reason === "unavailable" && this.#settings.features.deviceEars && this.#audio) {
-							this.#browserEarsBroken = true;
-							void this.#listenWithMic(false);
-							return;
-						}
-						this.#say(MOMENTS.noMic, { phase: "idle", typing: true, mood: "sad", visitorLine: "" });
-					},
-				})),
+				this.#disposed
+					? null
+					: (this.#browserEars = new BrowserEars({
+							onSpeech: () => this.#hearing(),
+							onInterim: (text) => {
+								if (this.#listening) this.#set({ phase: "hearing", visitorLine: text });
+							},
+							onHeard: (text) => this.#heardWords(text),
+							onQuiet: () => this.#listenAgainInBrowser(),
+							onRefused: (reason) => {
+								this.#stopListening();
+								trace("browser-ears", { refused: reason });
+								// No speech service here: the device's own ears take over, for good this visit.
+								if (reason === "unavailable" && this.#settings.features.deviceEars && this.#audio) {
+									this.#browserEarsBroken = true;
+									void this.#listenWithMic(false);
+									return;
+								}
+								this.#say(MOMENTS.noMic, {
+									phase: "idle",
+									typing: true,
+									mood: "sad",
+									visitorLine: "",
+								});
+							},
+						})),
 			() => {
 				this.#browserEarsLoad = undefined;
 				return null;
@@ -915,6 +927,8 @@ export class WispSession {
 	close() {
 		this.#discardSuspended();
 		this.#dropReply();
+		// The microphone it would have explained is closed anyway.
+		this.#explainAfterReply = false;
 		this.#set({ consent: false });
 		this.#stopListening();
 		this.#set({
@@ -927,10 +941,12 @@ export class WispSession {
 	}
 
 	dispose() {
+		this.#disposed = true;
 		this.close();
 		clearTimeout(this.#stallTimer);
 		this.#stallTimer = undefined;
-		this.#device?.stop();
+		this.#device?.dispose();
+		this.#device = undefined;
 		this.#local?.dispose();
 		this.#local = undefined;
 		this.#localEars?.dispose();
@@ -979,7 +995,7 @@ export class WispSession {
 		setTimeout(() => {
 			void import("./local-voice")
 				.then(({ LocalVoice }) => {
-					if (!this.#audio || this.#local) return;
+					if (this.#disposed || !this.#audio || this.#local) return;
 					const local = new LocalVoice(speaker);
 					this.#local = local;
 					local.onProgress = (fraction) => this.#set({ voiceLoad: fraction });
@@ -1415,7 +1431,7 @@ export class WispSession {
 	 * Either way Wisp listens on, unless the command ended the conversation.
 	 */
 	#command(text: string): boolean {
-		const command = voiceCommand(text);
+		const command = voiceCommand(text, this.#settings.features);
 		if (!command || !this.#hooks.onCommand) return false;
 		trace("command", { command });
 		if (command === "stop") this.#discardSuspended();
@@ -1580,14 +1596,15 @@ export class WispSession {
 			event.type === "transcript" &&
 			this.#reply === reply &&
 			this.#hooks.onCommand &&
-			voiceCommand(event.text)
+			voiceCommand(event.text, this.#settings.features)
 		) {
 			this.#abandon(reply);
 			this.#command(event.text);
 			return;
 		}
 		// The visitor's new words arrived: whatever Wisp was saying before is over.
-		if (this.#reply === reply) this.#discardSuspended();
+		// An error decides for itself: "no_speech" (a cough) carries the paused reply on.
+		if (this.#reply === reply && event.type !== "error") this.#discardSuspended();
 		switch (event.type) {
 			case "transcript": {
 				// Heard on the device and put right by the server ("QNO" → "Kuno"): replace, don't add.
@@ -1731,10 +1748,17 @@ export class WispSession {
 
 	#onError(reply: Reply, code: WispErrorCode) {
 		trace("error", { turn: reply.id, code });
+		// The paused reply itself failed while the visitor was talking: let it go quietly.
+		if (this.#suspended?.reply === reply) {
+			this.#discardSuspended();
+			return;
+		}
 		const { question, frames } = reply;
-		this.#dropReply();
 		if (code === "no_speech") {
-			// Breath, a cough, or Wisp's own echo: carry on, or keep listening quietly.
+			// Breath, a cough, or Wisp's own echo: carry on, or keep listening quietly. This
+			// turn said nothing, so a paused reply's audio stays in the player to resume.
+			if (this.#suspended) this.#abandon(reply);
+			else this.#dropReply();
 			if (this.#resumeSuspended()) return;
 			if (this.#listening) {
 				this.#set({ phase: "listening", visitorLine: "" });
@@ -1744,6 +1768,7 @@ export class WispSession {
 			}
 			return;
 		}
+		this.#dropReply();
 		this.#discardSuspended();
 		if (code === "rate_limited") {
 			this.chirp("oops");
@@ -1834,7 +1859,9 @@ export class WispSession {
 				return;
 			}
 			reply.done = true;
-			notes.fallbackAnswer(question, this.#hooks.context().path).forEach((line, index) => {
+			const { features, motion } = this.#settings;
+			const allow = { ...features, play: motion.playful && motion.roam };
+			notes.fallbackAnswer(question, this.#hooks.context().path, allow).forEach((line, index) => {
 				this.#addSentence(reply, index, { ...line, mode: this.#modeFor("device") });
 			});
 			this.#advance();
@@ -2010,8 +2037,9 @@ export class WispSession {
 		this.#runTrailing(reply, Number.POSITIVE_INFINITY);
 		this.#deafUntil = performance.now() + DEAF_AFTER_SPEECH_MS;
 		reply.onEnd?.();
-		if (this.#explainAfterReply) {
-			this.#explainAfterReply = false;
+		const explain = this.#explainAfterReply && !this.#offlineExplained;
+		this.#explainAfterReply = false;
+		if (explain) {
 			this.#offlineExplained = true;
 			this.#say(this.#offlineLine(), { phase: "idle", typing: true, mood: "sleepy" });
 		} else if (this.#listening) {
@@ -2023,10 +2051,6 @@ export class WispSession {
 		}
 	}
 
-	/**
-	 * Forget the current reply: cancel its request, stop its audio and timers.
-	 * `paused`: it was suspended, so its tracks are still in the (paused) player.
-	 */
 	/** Lets go of a turn that never said anything, leaving playback alone (it may be paused). */
 	#abandon(reply: Reply) {
 		clearTimeout(reply.hmm);
@@ -2037,6 +2061,10 @@ export class WispSession {
 		if (this.#reply === reply) this.#reply = undefined;
 	}
 
+	/**
+	 * Forget the current reply: cancel its request, stop its audio and timers.
+	 * `paused`: it was suspended, so its tracks are still in the (paused) player.
+	 */
 	#dropReply(paused = false) {
 		const reply = this.#reply;
 		if (!reply) return;
