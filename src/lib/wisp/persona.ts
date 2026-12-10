@@ -6,25 +6,12 @@ import type { WispAction } from "./protocol";
  * content, through the model).
  *
  * Every visit opens with a silent welcome, a moment after the page loads: a
- * flip, a sparkle and one line (browsers allow no sound before a tap). A first
- * visit then says how to talk to it (`HOW_TO`), its only manual. The first tap
- * that opens its ears gets a spoken hello (`LISTEN_FIRST`). `{hello}` becomes
- * a greeting for the visitor's time of day.
+ * flip and one line (browsers allow no sound before a tap), composed for the
+ * visitor by `welcome.ts` from the words in `welcome-lines.ts`. A first visit
+ * then says how to talk to it (`HOW_TO`), its only manual. The first tap that
+ * opens its ears gets a spoken hello, also composed there (`LISTEN_FIRST` is
+ * the stock one). `{hello}` becomes a greeting for the visitor's time of day.
  */
-export const INTRO_LINES = [
-	"{hello}. I'm Wisp. I live here.",
-	"{hello}. I'm Wisp, the small light around here.",
-	"{hello}. Wisp. I know this place by heart.",
-];
-
-/**
- * A first visit to the home page while Wisp sleeps as the full stop at the
- * end of the headline (`appearance.home`): it was the dot all along.
- */
-export const HOME_INTRO_LINES = [
-	"Psst. The full stop up there? That was me.",
-	"{hello}. That full stop in the headline? Me. I'm Wisp.",
-];
 
 /**
  * A first visit's second line: how to talk to Wisp. Every control is a
@@ -51,18 +38,11 @@ export function welcome(line: string, hour: number): string {
 	return line.replaceAll("{hello}", timeHello(hour));
 }
 
-export const RETURNING_INTRO_LINES = [
-	"{hello}. You're back.",
-	"Welcome back. Tap me if you want to talk.",
-];
-
-/** Returning visitors who can look-to-talk: no tap needed any more. */
-export const LOOK_INTRO_LINES = [
-	"Welcome back. Rest your cursor on me and talk.",
-	"{hello}. Hover on me a second, then talk.",
-];
-
-/** Said aloud when the microphone first opens: Wisp's spoken hello, and what to do. */
+/**
+ * The stock spoken hello as the microphone first opens: kept while the
+ * browser's speech service listens, whose note the presence layer shows
+ * beside exactly this line (`WispPresence.tsx`).
+ */
 export const LISTEN_FIRST =
 	"Hello. I'm Wisp. Ask me anything about this place, or say “show me the work”.";
 export const LISTEN_AGAIN = ["Listening.", "Go on.", "Yes?"];

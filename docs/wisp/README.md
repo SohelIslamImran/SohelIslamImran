@@ -44,15 +44,25 @@ live in the source docblocks (start at `src/components/wisp/session.ts` and
    never covers the last letter. While it is out, the glyph is hidden
    (`html[data-wisp-out]`) so the headline doesn't show two dots.
 3. **Welcome.** A moment later it does a little flip and a silent welcome
-   appears beside it (browsers allow no sound before a tap). A first visit
-   then adds how to talk to it, its only manual.
+   appears beside it (browsers allow no sound before a tap), with a small
+   act: a wave, a peek at someone it knows, a blep for a joke. The line is
+   composed for this visit from what the device knows (`lib/wisp/welcome.ts`):
+   a first visit or a return (how long away, how many visits, the last
+   project read), the visitor's clock, the page, and the kind of site that
+   sent them. It never opens the same way twice running, and rare moments
+   get rare lines (a tenth visit, midnight on the dot). A first visit then
+   adds how to talk to it, its only manual. The owner's own lines in the CMS
+   replace the composed ones.
 4. **Living.** It perches where full stops go: the end of a heading, the top
    edge of a card. It rides the page as it scrolls and hops ahead when the
    visitor scrolls on. With nowhere to sit it hovers in a margin; on a phone
    it peeks in from the window's edge. While the visitor reads it keeps
    still: blinking and breathing, and an idle act at most every forty seconds.
-5. **Talking.** The first tap asks, in words, for the microphone, then says
-   hello aloud. From then on it is hands-free, like a phone call: Wisp
+5. **Talking.** The first tap asks, in words, for the microphone, then
+   introduces itself aloud in a line made for this visitor ("Hi, I'm Wisp.
+   Ask me anything about Kuno."). With the browser's own ears it keeps the
+   stock hello, beside the note on whose service hears them. From then on
+   it is hands-free, like a phone call: Wisp
    listens, answers and listens again. The visitor can talk over it, and it
    pauses and keeps its place.
 6. **Goodbye.** Held down, Wisp curls back into its full stop.
@@ -127,7 +137,9 @@ to it, and the same controls exist for keyboards.
 - **Spoken or typed commands** (`lib/wisp/commands.ts`) run locally, never as
   an AI turn: "be quiet", "show captions", "bye", "dark mode", "make it
   violet", "go home", "take me to the story", "contact", "scroll down",
-  "back to top", "let's play hide and seek".
+  "back to top", "let's play hide and seek". They keep to the same CMS
+  switches as replies (page actions, theme control, play): with one off,
+  Wisp says so briefly instead.
 - **Keyboard.** Focusing Wisp reveals the same controls as buttons, and typing
   on it opens the text box.
 

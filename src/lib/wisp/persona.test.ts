@@ -1,14 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import { INITIAL_PORTFOLIO_CONTENT } from "../../content/initial";
 import {
-	HOME_INTRO_LINES,
 	HOW_TO,
-	INTRO_LINES,
+	LISTEN_AGAIN,
 	LISTEN_FIRST,
-	LOOK_INTRO_LINES,
 	MOMENTS,
 	REFUSALS,
-	RETURNING_INTRO_LINES,
 	refusalFor,
 	timeHello,
 	welcome,
@@ -29,15 +26,9 @@ describe("welcome", () => {
 		expect(timeHello(2)).toBe("Hello, night owl");
 	});
 
-	it("fills every intro line's greeting", () => {
-		for (const line of INTRO_LINES) {
-			const said = welcome(line, 9);
-			expect(said).not.toContain("{hello}");
-			expect(said.startsWith("Good morning")).toBe(true);
-		}
-		for (const line of [...HOME_INTRO_LINES, ...RETURNING_INTRO_LINES, ...LOOK_INTRO_LINES]) {
-			expect(welcome(line, 23)).not.toContain("{hello}");
-		}
+	it("fills a line's greeting", () => {
+		expect(welcome("{hello}. I'm Wisp.", 9)).toBe("Good morning. I'm Wisp.");
+		expect(welcome("{hello}. You're back.", 23)).toBe("Hello, night owl. You're back.");
 	});
 
 	it("teaches the gestures on a first visit", () => {
@@ -49,12 +40,9 @@ describe("welcome", () => {
 
 	it("speaks in Wisp's voice: short, calm, and about no one by name", () => {
 		const lines = [
-			...INTRO_LINES,
-			...HOME_INTRO_LINES,
 			...Object.values(HOW_TO),
-			...RETURNING_INTRO_LINES,
-			...LOOK_INTRO_LINES,
 			LISTEN_FIRST,
+			...LISTEN_AGAIN,
 			...Object.values(MOMENTS),
 			...Object.values(REFUSALS),
 		];

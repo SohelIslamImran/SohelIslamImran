@@ -7,8 +7,8 @@ import {
 	freshSoul,
 	learnName,
 	nameWords,
+	projectTitleFrom,
 	readSoul,
-	returningHello,
 	visitorNote,
 } from "./soul";
 
@@ -16,8 +16,12 @@ const NOW = 1_800_000_000_000;
 
 describe("soul", () => {
 	it("reads what it stored and survives anything odd", () => {
-		const soul = { ...freshSoul(NOW), visits: 3, name: "Sam", chats: 2 };
+		const soul = { ...freshSoul(NOW), visits: 3, name: "Sam", chats: 2, lastProject: "Kuno" };
 		expect(readSoul(JSON.stringify(soul), NOW)).toEqual(soul);
+		expect(readSoul(JSON.stringify({ lastProject: "{name}<b>" }), NOW).lastProject).toBeUndefined();
+		expect(
+			readSoul(JSON.stringify({ lastProject: "x".repeat(61) }), NOW).lastProject,
+		).toBeUndefined();
 		expect(readSoul("{not json", NOW)).toEqual(freshSoul(NOW));
 		expect(readSoul(JSON.stringify({ visits: -4, name: "<script>" }), NOW)).toMatchObject({
 			visits: 1,
@@ -63,15 +67,15 @@ describe("soul", () => {
 	});
 
 	it("sends only a name, a visit count, and the hour", () => {
-		const soul = { ...freshSoul(NOW), visits: 4, name: "Sam" };
+		const soul = { ...freshSoul(NOW), visits: 4, name: "Sam", lastProject: "Kuno" };
 		expect(visitorNote(soul, 9)).toEqual({ name: "Sam", visits: 4, hour: 9 });
 		expect(visitorNote(freshSoul(NOW), 9)).toEqual({ visits: 1, hour: 9 });
 	});
 
-	it("greets a returning friend by name, and stays quiet for strangers", () => {
-		const soul = { ...freshSoul(NOW), visits: 2, name: "Sam" };
-		expect(returningHello(soul, 3_600_000, 14)).toContain("Sam");
-		expect(returningHello(soul, 3_600_000, 3)).toContain("Up late");
-		expect(returningHello(freshSoul(NOW), 0, 14)).toBeNull();
+	it("keeps a case study's title as the page shows it, and nothing else", () => {
+		expect(projectTitleFrom("  Android\n Mac   Display ")).toBe("Android Mac Display");
+		expect(projectTitleFrom("")).toBeUndefined();
+		expect(projectTitleFrom(null)).toBeUndefined();
+		expect(projectTitleFrom("{hello}")).toBeUndefined();
 	});
 });

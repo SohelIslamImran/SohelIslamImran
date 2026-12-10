@@ -1,18 +1,16 @@
 import type * as Offers from "../../lib/wisp/offers";
-import {
-	HOW_TO,
-	HOME_INTRO_LINES,
-	INTRO_LINES,
-	LOOK_INTRO_LINES,
-	MOMENTS,
-	RETURNING_INTRO_LINES,
-	refusalFor,
-	welcome,
-} from "../../lib/wisp/persona";
+import { MOMENTS, refusalFor } from "../../lib/wisp/persona";
 import { allowanceFrom, commandSwitch, type VoiceCommand } from "../../lib/wisp/commands";
 import type { WispAction, WispContext } from "../../lib/wisp/protocol";
 import type { WispClientSettings } from "../../lib/wisp/settings";
 import type { Point } from "../../lib/wisp/spatial";
+import type * as Welcome from "../../lib/wisp/welcome";
+import {
+	EMPTY_WELCOME_MEMORY,
+	clockOf,
+	type ArrivalSource,
+	type WelcomeContext,
+} from "../../lib/wisp/welcome-context";
 import type { DirectorHooks, WispDirector } from "./director";
 import type * as Haptics from "./haptics";
 import type { Haptic } from "./haptics";
@@ -20,7 +18,15 @@ import { WispLife, type LifeElements } from "./life";
 import { WispSession, type WispPhase } from "./session";
 import { SoulStore } from "./soul-store";
 import type * as Tricks from "./tricks";
-import { headingsInView, recentDeeds, recentPaths, recordDeeds, siteLook } from "./visit";
+import {
+	arrival,
+	headingsInView,
+	landing,
+	recentDeeds,
+	recentPaths,
+	recordDeeds,
+	siteLook,
+} from "./visit";
 
 /**
  * Everything the companion does that isn't rendering: it owns the session,
@@ -44,6 +50,10 @@ const LOOK_RETRY_MS = 15_000;
 const DOUBLE_TAP_MS = 280;
 /** On a first visit, the welcome shows this long before Wisp explains how to talk to it. */
 const HOW_TO_AFTER_MS = 5500;
+/** A welcome's second act follows its first this much later. */
+const ACT_GAP_MS = 1200;
+/** An act the body was too busy for (still landing) is tried once more this much later. */
+const ACT_RETRY_MS = 700;
 /** How long a whisper (a status or a one-time tip) stays beside Wisp. */
 const WHISPER_MS = 2600;
 const TIP_MS = 7000;
@@ -202,6 +212,11 @@ export class WispController {
 	#awaken: boolean;
 	/** What Wisp remembers of this visitor, across visits, in their own browser. */
 	#soul: SoulStore | undefined;
+	/** How this visit began, read once before a tap or the welcome marks the visitor as met. */
+	#arrival: { firstVisit: boolean; source: ArrivalSource } | undefined;
+	/** The welcome's composer and words: their own chunk, fetched as Wisp appears. */
+	#welcome: typeof Welcome | undefined;
+	#welcomeLoad: Promise<typeof Welcome | null> | undefined;
 
 	constructor(settings: WispClientSettings, path: string, awaken = false) {
 		this.#settings = settings;
@@ -238,6 +253,7 @@ export class WispController {
 			onVisitorWords: (text) => this.#heardWords(text),
 			onVoiceReady: () => this.#foundVoice(),
 			onCommand: (command) => this.#command(command),
+			hello: () => this.#spokenHello(),
 			consented: () => this.#micGranted || readStored("wisp:voice") === "1",
 		});
 	}
@@ -836,60 +852,57 @@ export class WispController {
 	}
 
 	/**
-	 * Every visit opens with a welcome: a moment after the page loads, Wisp does
-	 * a flip to catch the eye and, as it lands, greets the visitor (by time of
-	 * day, or personally if it remembers them). On a first visit it introduces
-	 * itself, then explains how to talk to it: tap, double-tap, hold, or words.
-	 * Silently: browsers allow no sound before the visitor's first tap, which
-	 * then gets Wisp's spoken hello.
+	 * Every visit opens with a silent welcome, composed for this visitor from
+	 * what the device knows (`lib/wisp/welcome.ts`): a first visit or a return,
+	 * their clock, the page, how they arrived. A moment after the page loads,
+	 * Wisp does a flip to catch the eye and, as it lands, says it in a thought
+	 * with a small act (a wave, a peek). On a first visit it then explains how
+	 * to talk to it: tap, double-tap, hold, or words. Silently: browsers allow
+	 * no sound before the visitor's first tap, which then gets Wisp's spoken
+	 * introduction (`#spokenHello`). A tap, a scroll or a word ends it.
 	 */
 	#scheduleIntro() {
-		const { intro, introDelay, introLines } = this.#settings.proactive;
+		this.#arrived();
+		// The words load now: the greeting needs them, and so does the first spoken hello.
+		const words = this.#loadWelcome();
+		const { intro, introDelay } = this.#settings.proactive;
 		if (!intro || readStored("wisp:intro", "session") === "1") return;
-		const returning = readStored("wisp:met") === "1";
-		this.#introTimer = window.setTimeout(() => {
-			if (this.session.getSnapshot().phase !== "closed") return;
+		this.#introTimer = window.setTimeout(async () => {
+			const welcome = await words;
+			// Offline or a new deploy: no welcome this visit.
+			if (!welcome || this.session.getSnapshot().phase !== "closed") return;
 			writeStored("wisp:intro", "1", "session");
 			writeStored("wisp:met", "1");
 			this.#offers.lastAt = performance.now() / 1000;
-			// No talking today (no ears can listen, or no microphone): don't invite speech.
-			const typingOnly = !this.session.canListen();
-			const lines = introLines.length
-				? introLines
-				: returning
-					? this.#canLook()
-						? LOOK_INTRO_LINES
-						: RETURNING_INTRO_LINES
-					: this.#life?.startedHome
-						? HOME_INTRO_LINES
-						: INTRO_LINES;
-			const personal = introLines.length ? null : (this.#soul?.hello() ?? null);
-			const line = personal ?? welcome(pick(lines), new Date().getHours());
-			// A first visit: after the welcome, how to talk to Wisp (its only manual).
-			const touch = window.matchMedia?.("(pointer: coarse)").matches;
-			const howTo = returning
-				? null
-				: typingOnly
-					? touch
-						? HOW_TO.touchTyping
-						: HOW_TO.mouseTyping
-					: touch
-						? HOW_TO.touch
-						: HOW_TO.mouse;
 			const hello = () => {
 				if (this.session.getSnapshot().phase !== "closed") return;
-				const greeting: Thought = { line, intro: true };
-				this.#setThought(greeting);
-				this.director.sparkle();
-				if (!howTo) return;
-				this.#introTimer = window.setTimeout(() => {
-					// Only if the welcome is still up: the visitor hasn't tapped, scrolled on, or started talking.
-					if (this.#thought !== greeting || this.session.getSnapshot().phase !== "closed") return;
+				const context = this.#welcomeContext();
+				const { greeting, howTo, celebrate } = welcome.composeWelcome(context);
+				this.#soul?.usedWelcome("greeting", greeting.keys);
+				const thought: Thought = { line: greeting.text, intro: true };
+				this.#setThought(thought);
+				if (celebrate) this.director.sparkle();
+				const [act, next] = greeting.acts;
+				if (act) this.#life?.perform(act);
+				// Only while the welcome is still up: the visitor hasn't tapped, scrolled on, or started talking.
+				const still = () =>
+					this.#thought === thought && this.session.getSnapshot().phase === "closed";
+				const explain = () => {
+					if (!howTo || !still()) return;
 					this.#setThought({ line: howTo, intro: true });
 					this.#life?.greet();
 					// The gestures are explained now; no need for the tip after the first answer.
-					if (!typingOnly) writeStored("wisp:tips", "1");
-				}, HOW_TO_AFTER_MS);
+					if (context.canListen) writeStored("wisp:tips", "1");
+				};
+				if (!next) {
+					if (howTo) this.#introTimer = window.setTimeout(explain, HOW_TO_AFTER_MS);
+					return;
+				}
+				this.#introTimer = window.setTimeout(() => {
+					if (!still()) return;
+					this.#life?.perform(next);
+					if (howTo) this.#introTimer = window.setTimeout(explain, HOW_TO_AFTER_MS - ACT_GAP_MS);
+				}, ACT_GAP_MS);
 			};
 			// Wait for Wisp to reach its perch (its first flight can take up to 3 s),
 			// so the flip starts from a standstill: it arrives, then flips.
@@ -903,6 +916,71 @@ export class WispController {
 			};
 			flip(25);
 		}, introDelay * 1000);
+	}
+
+	/** The welcome's chunk; null if it can't load (offline, or a new deploy). */
+	#loadWelcome(): Promise<typeof Welcome | null> {
+		this.#welcomeLoad ??= import("../../lib/wisp/welcome").then(
+			(welcome) => (this.#welcome = welcome),
+			() => {
+				this.#welcomeLoad = undefined;
+				return null;
+			},
+		);
+		return this.#welcomeLoad;
+	}
+
+	/** How this visit began: a first meeting or not, and the kind of site that sent the visitor. */
+	#arrived() {
+		return (this.#arrival ??= {
+			firstVisit: readStored("wisp:met") !== "1",
+			source: arrival(),
+		});
+	}
+
+	/** What the welcome knows of this visit, all of it read here on the device (`welcome.ts`). */
+	#welcomeContext(): WelcomeContext {
+		const soul = this.#soul?.arrived;
+		const { firstVisit, source } = this.#arrived();
+		return {
+			firstVisit,
+			visits: soul?.visits ?? 1,
+			awayMs: this.#soul?.awayMs ?? 0,
+			name: soul?.name,
+			chats: soul?.chats ?? 0,
+			lastProject: soul?.lastProject,
+			clock: clockOf(new Date()),
+			landing: landing(this.#path),
+			source,
+			touch: !!window.matchMedia?.("(pointer: coarse)").matches,
+			theme: siteLook().theme,
+			reducedMotion: !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
+			fromHome: !!this.#life?.startedHome,
+			canListen: this.session.canListen(),
+			canLook: this.#canLook(),
+			allow: allowanceFrom(this.#settings),
+			memory: this.#soul?.welcomeMemory ?? EMPTY_WELCOME_MEMORY,
+			ownerLines: this.#settings.proactive.introLines,
+		};
+	}
+
+	/**
+	 * What Wisp says aloud the first time its ears open on a page, inside the
+	 * visitor's tap: who it is (to someone new) and one thing to ask, composed
+	 * for this visitor (`composeIntro`), with a bow or a wave as it starts.
+	 * Before the welcome's chunk arrives, the session's stock hello.
+	 */
+	#spokenHello(): string | undefined {
+		if (!this.#welcome) return undefined;
+		const line = this.#welcome.composeIntro(this.#welcomeContext());
+		this.#soul?.usedWelcome("spoken", line.keys);
+		const [act] = line.acts;
+		if (act && !this.#life?.perform(act)) {
+			// Busy for a moment (still landing from the tap's hop): once more as it settles.
+			window.clearTimeout(this.#introTimer);
+			this.#introTimer = window.setTimeout(() => this.#life?.perform(act), ACT_RETRY_MS);
+		}
+		return line.text;
 	}
 
 	/**

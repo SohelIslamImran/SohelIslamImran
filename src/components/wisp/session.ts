@@ -181,6 +181,11 @@ export interface SessionHooks {
 	 */
 	onCommand?: (command: VoiceCommand) => void;
 	/**
+	 * What Wisp says aloud the first time its ears open on this page, composed
+	 * for the visitor (`lib/wisp/welcome.ts`). Without one, `LISTEN_FIRST`.
+	 */
+	hello?: () => string | undefined;
+	/**
 	 * Whether the visitor has already agreed to the microphone (on this visit
 	 * or before, or the browser already allows it). Until then a tap asks first.
 	 */
@@ -1201,10 +1206,20 @@ export class WispSession {
 		// The first time its ears open (inside the tap, so the browser allows them),
 		// Wisp says hello out loud while they listen, as it would any answer.
 		if (!this.#reply) {
-			if (first) this.#sayAloud(LISTEN_FIRST, "happy");
+			if (first) this.#sayAloud(this.#firstHello(heardBy), "happy");
 			else this.#say(pick(LISTEN_AGAIN));
 		}
 		this.#armListenTimer();
+	}
+
+	/**
+	 * The first hello: the visitor's own (`hooks.hello`), except while the
+	 * browser's speech service listens. Then it is `LISTEN_FIRST`, the line the
+	 * presence layer shows that service's note beside (`WispPresence.tsx`).
+	 */
+	#firstHello(heardBy: WispSnapshot["heardBy"]): string {
+		if (heardBy === "browser") return LISTEN_FIRST;
+		return this.#hooks.hello?.() ?? LISTEN_FIRST;
 	}
 
 	/** The browser's speech recognition, one utterance at a time. */

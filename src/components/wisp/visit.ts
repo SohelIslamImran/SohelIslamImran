@@ -8,6 +8,13 @@ import {
 	type WispAction,
 	type WispContext,
 } from "../../lib/wisp/protocol";
+import { projectTitleFrom } from "../../lib/wisp/soul";
+import {
+	arrivalSource,
+	landingAt,
+	type ArrivalSource,
+	type Landing,
+} from "../../lib/wisp/welcome-context";
 
 /**
  * What Wisp notices about this visit beyond the page itself, for each turn's
@@ -15,6 +22,8 @@ import {
  * one, the headings in view, and the site's look. Kept in memory for this
  * page load only (a reload starts afresh), within the protocol's caps, and
  * in shapes the server accepts (one bad value would refuse the whole turn).
+ * The welcome also reads how the visitor arrived and the page it greets them
+ * on; those stay on the device (`lib/wisp/welcome.ts`).
  */
 
 const deeds: string[] = [];
@@ -114,4 +123,33 @@ export function siteLook(): Pick<WispContext, "theme" | "accent"> {
 			? (accent as WispAccent)
 			: "cobalt",
 	};
+}
+
+/** A case study's address: `/work/<slug>`. */
+const PROJECT_PATH = /^\/work\/[^/]+\/?$/;
+
+/**
+ * The case study on screen, by its headline, or undefined anywhere else.
+ * The page's title starts with the same name, so a headline the router
+ * hasn't swapped yet never counts.
+ */
+export function projectOnPage(): string | undefined {
+	if (!PROJECT_PATH.test(location.pathname)) return undefined;
+	const title = projectTitleFrom(document.querySelector("main h1")?.textContent);
+	if (!title || !document.title.replace(/\s+/g, " ").startsWith(title)) return undefined;
+	return title;
+}
+
+/** The kind of page the welcome happens on (a case study by its name). */
+export function landing(path: string): Landing {
+	return landingAt(path, projectOnPage());
+}
+
+/** How the visitor arrived, by kind: read from the referrer's host here, never kept or sent. */
+export function arrival(): ArrivalSource {
+	try {
+		return arrivalSource(document.referrer, location.hostname);
+	} catch {
+		return "direct";
+	}
 }

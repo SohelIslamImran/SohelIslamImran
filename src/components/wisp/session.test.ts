@@ -6,10 +6,10 @@ import {
 	type WispAction,
 	type WispEvent,
 } from "../../lib/wisp/protocol";
-import { MOMENTS } from "../../lib/wisp/persona";
-import { DEFAULT_WISP_CLIENT_SETTINGS } from "../../lib/wisp/settings";
+import { LISTEN_FIRST, MOMENTS } from "../../lib/wisp/persona";
+import { DEFAULT_WISP_CLIENT_SETTINGS, type WispClientSettings } from "../../lib/wisp/settings";
 import { installWebAudio } from "../../test-support/web-audio";
-import { WispSession } from "./session";
+import { WispSession, type SessionHooks } from "./session";
 
 const hide: WispAction = { kind: "hide" };
 
@@ -84,17 +84,22 @@ function browserVoice() {
 }
 
 /** A session with the CMS defaults, minus chirps and the on-device voice (they have their own tests). */
-function startSession() {
+function startSession(
+	hooks: Partial<SessionHooks> = {},
+	settings: Partial<WispClientSettings> = {},
+) {
 	const handed: { actions: WispAction[]; replying: boolean }[] = [];
 	const session = new WispSession({
 		context: () => ({ path: "/" }),
 		onActions: (actions) => handed.push({ actions, replying: session.replying }),
+		...hooks,
 	});
 	const defaults = DEFAULT_WISP_CLIENT_SETTINGS;
 	session.configure({
 		...defaults,
 		sounds: { ...defaults.sounds, enabled: false },
 		voice: { ...defaults.voice, local: "off" },
+		...settings,
 	});
 	return { session, handed };
 }
@@ -269,6 +274,55 @@ describe("WispSession microphone", () => {
 		await talking;
 		expect(web.track.stopped).toBe(true);
 		expect(session.getSnapshot()).toMatchObject({ phase: "closed", caption: "", canUseMic: true });
+		session.dispose();
+	});
+});
+
+describe("WispSession hello", () => {
+	const line = "Hi, I'm Wisp. What would you like to know?";
+
+	it("says the visitor's own hello as its ears first open, and only then", async () => {
+		installWebAudio({ isSecureContext: true });
+		serve([]);
+		const hello = vi.fn(() => line);
+		const { session } = startSession({ hello });
+		await session.talk();
+		expect(session.getSnapshot()).toMatchObject({
+			phase: "listening",
+			heardBy: "server",
+			caption: line,
+		});
+
+		session.stopListening();
+		await session.talk();
+		expect(session.getSnapshot().phase).toBe("listening");
+		expect(session.getSnapshot().caption).not.toBe(line);
+		expect(hello).toHaveBeenCalledTimes(1);
+		session.dispose();
+	});
+
+	it("keeps the stock hello while the browser's speech service listens", async () => {
+		class Recognition {
+			lang = "";
+			start() {}
+			stop() {}
+			abort() {}
+		}
+		installWebAudio({ isSecureContext: true, SpeechRecognition: Recognition });
+		Object.assign(document, { documentElement: { lang: "en" } });
+		serve([]);
+		const hello = vi.fn(() => line);
+		const defaults = DEFAULT_WISP_CLIENT_SETTINGS;
+		const { session } = startSession(
+			{ hello },
+			{ resting: true, features: { ...defaults.features, deviceEars: false } },
+		);
+		await session.talk();
+		expect(session.getSnapshot()).toMatchObject({
+			heardBy: "browser",
+			caption: LISTEN_FIRST,
+		});
+		expect(hello).not.toHaveBeenCalled();
 		session.dispose();
 	});
 });

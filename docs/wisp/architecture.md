@@ -21,6 +21,9 @@ components/wisp/Wisp.tsx            static, tiny: settings, the stirring full st
       │  ├─ voices: local-voice.ts (Pocket) │ studio, streamed │ device-voice.ts │ captions
       │  └─ link.ts                  bot-check pass, then the streamed turn request
       ├─ director.ts                 runs actions: pages, spotlights, perches, scroll, games
+      ├─ lib/wisp/welcome.ts         the visit's welcome and spoken hello (its own chunk)
+      │  ├─ lib/wisp/welcome-lines.ts    its words: openers, bodies, rare lines, spoken parts
+      │  └─ lib/wisp/welcome-context.ts  what it reads: arrival, landing, clock, lines used
       ├─ visit.ts                    what this visit has seen and done, for each turn
       └─ soul-store.ts               what Wisp remembers about a returning visitor (their device only)
 
@@ -40,7 +43,49 @@ routes/api/wisp/{config,pass,turn}.ts → server/wisp/*.server.ts
   it while Wisp is out (`html[data-wisp-out]`).
 - Heavy parts load only when needed: the voice detector and ears after the
   first tap (`ears.ts`), the on-device voice in the background after the
-  first tap on capable devices, haptics only on touch devices.
+  first tap on capable devices, haptics only on touch devices. The
+  welcome's words (`lib/wisp/welcome.ts`) are fetched as Wisp appears,
+  during the intro's delay.
+
+## The welcome
+
+Every visit opens with a silent welcome; the first tap that opens the ears
+gets a spoken one. Both are composed on the device, instantly and for free,
+by `lib/wisp/welcome.ts` (never the AI), from what
+`lib/wisp/welcome-context.ts` gathers:
+
+- **What it reads.** A first visit or a return (`wisp:met`), and from
+  `soul-store.ts` the visit count, time away, a name the visitor offered,
+  earlier conversations and the last case study they opened (noted from the
+  page's headline). From `visit.ts`: the page (a case study by its title)
+  and how the visitor arrived, by kind only (search, social, code host,
+  another page here, nothing, elsewhere), worked out from the referrer's
+  host and then dropped. Plus the visitor's clock, touch or mouse, theme,
+  reduced motion, whether any ears can listen, and the CMS switches. None of
+  it is sent; each turn's context carries only the name, visit count and
+  hour, as before.
+- **Grammar.** Weighted fragments in `welcome-lines.ts`: an opener ("Good
+  evening.", "Psst.") and a body that fit the context and share no topic,
+  or now and then a body alone. Rare lines take over for rare moments (the
+  tenth visit, midnight, straight to a project from outside), each at most
+  once in a while. The spoken intro pairs a hello (with Wisp's name for
+  someone new) with one thing to ask or say, suggesting only commands the
+  CMS allows. Lines stay under 100 characters, in Wisp's voice
+  (`welcome.test.ts` checks every context).
+- **Memory.** The keys of the last four lines of each kind live in
+  `localStorage` (`wisp:welcome`): the last one's fragments never repeat,
+  older ones are unlikely.
+- **Body.** Each line carries up to two acts for `WispLife.perform` (a wave
+  for hello, a bow as it introduces itself, a peek for a returning visitor,
+  a blep for a joke). Under reduced motion it does one calm act and no
+  sparkles. A first visit or a rare moment adds the director's sparkle pop.
+- **Flow** (`controller.ts`): `#scheduleIntro` waits `introDelay`, flips,
+  then shows the greeting as a thought; on a first visit the how-to follows.
+  A tap, a scroll or a word ends it. `session.ts` asks the `hello` hook for
+  the first line its ears open with, except on the browser's own ears,
+  which keep `LISTEN_FIRST` so the presence layer can show whose service
+  hears the visitor. CMS `proactive.intro` turns the welcome off, and
+  `proactive.introLines` replaces the composed greeting with the owner's.
 
 ## The body and its frame
 
@@ -182,7 +227,9 @@ pass (bot check, while the body arrives) → rate limit (speculative turns on th
   (Gemma on Google AI Studio, then Groq) when their keys are set and the CMS
   allows them, then Wisp's notes (`notes.server.ts`), which need no AI.
 - **Knowledge and prompt** (`knowledge.server.ts`, `prompt.server.ts`) come
-  from the published portfolio and the CMS. The stable part is about 9k
+  from the published portfolio and the CMS. The case-study demos Wisp can
+  point at come from `components/work/case-moments.ts`, the list the
+  project page renders. The stable part is about 9k
   characters; each turn adds up to 3k characters of details matched to the
   question.
 - **Replies** are spoken text with inline cues (`lib/wisp/markup.ts`):

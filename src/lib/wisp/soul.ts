@@ -2,9 +2,10 @@
  * Wisp's memory of a visitor: a few facts kept only in the visitor's own
  * browser (localStorage), never on the server. It lets Wisp behave like the
  * same little creature from one visit to the next: it knows your name if you
- * told it, notices you came back, and gets sleepy when it's late where you
- * are. Each turn carries a tiny summary (`WispVisitor`) so the reply can be
- * warm; nothing else is shared.
+ * told it, notices you came back (and what you last read), and gets sleepy
+ * when it's late where you are. The welcome reads all of it on the device
+ * (`welcome.ts`); each turn carries only a tiny summary (`WispVisitor`: the
+ * name, the visit count, the hour) so the reply can be warm.
  *
  * Pure functions here; `components/wisp/soul-store.ts` reads and writes them.
  */
@@ -20,6 +21,8 @@ export interface Soul {
 	name?: string | undefined;
 	/** Conversations had, across visits. */
 	chats: number;
+	/** The title of the last case study the visitor opened, for the next welcome. Never sent. */
+	lastProject?: string | undefined;
 }
 
 /** A gap this long between page views starts a new visit. */
@@ -30,6 +33,14 @@ export function freshSoul(now: number): Soul {
 }
 
 const NAME = /^[\p{L}][\p{L}'-]{0,23}$/u;
+/** A project title as a page shows it: short, one line, nothing that could pass for a slot. */
+const TITLE = /^[^\p{Cc}{}<>]{1,60}$/u;
+
+/** A case study's title, tidied for keeping, or undefined if it doesn't look like one. */
+export function projectTitleFrom(text: string | null | undefined): string | undefined {
+	const title = (text ?? "").replace(/\s+/g, " ").trim();
+	return TITLE.test(title) ? title : undefined;
+}
 
 /** Reads a stored soul; anything odd starts afresh rather than breaking Wisp. */
 export function readSoul(raw: string | null, now: number): Soul {
@@ -44,6 +55,8 @@ export function readSoul(raw: string | null, now: number): Soul {
 			lastAt: num(value.lastAt, now),
 			name: typeof value.name === "string" && NAME.test(value.name) ? value.name : undefined,
 			chats: Math.floor(num(value.chats, 0)),
+			lastProject:
+				typeof value.lastProject === "string" ? projectTitleFrom(value.lastProject) : undefined,
 		};
 	} catch {
 		return freshSoul(now);
@@ -134,20 +147,4 @@ export function visitorNote(soul: Soul, hour: number): WispVisitor {
 		visits: soul.visits,
 		hour,
 	};
-}
-
-/**
- * A silent hello for a returning visitor, or null for the usual ones: their
- * name if Wisp knows it, a nod to a long absence, a sleepy one in the night.
- */
-export function returningHello(soul: Soul, awayMs: number, hour: number): string | null {
-	if (soul.visits < 2) return null;
-	const who = soul.name ? `, ${soul.name}` : "";
-	const night = drowsinessAt(hour) >= 0.4;
-	const days = awayMs / 86_400_000;
-	if (night) return `Oh. Hi${who}. I was asleep. Up late too?`;
-	if (days >= 14) return `You're back${who}. It's been a while. I kept the dot warm.`;
-	if (soul.name) return `${soul.name}. Good to see you again.`;
-	if (soul.chats > 0) return "Hello again. I remember you.";
-	return null;
 }
