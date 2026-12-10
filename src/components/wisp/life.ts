@@ -104,7 +104,7 @@ export interface LifeHooks {
 	/** A calm moment to offer something. Return true if an offer was shown. */
 	onOfferMoment?: (section: string | undefined) => boolean;
 	/** A reaction the body just made; the session voices it with a matching sound. */
-	onReact?: (reaction: LifeReaction) => void;
+	onReact?: (reaction: LifeReaction, detail?: { pan?: number; strength?: number }) => void;
 	/** Press and hold on Wisp: goodbye. */
 	onLongPress?: () => void;
 	/** Found in hide and seek (a tap on the dot it was hiding in). */

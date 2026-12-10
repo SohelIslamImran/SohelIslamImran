@@ -24,6 +24,9 @@ const PATTERNS: Partial<Record<Haptic, number | number[]>> = {
 	grab: 12,
 	throw: [6, 40, 10],
 	land: 14,
+	// A hop is a flick; a splash is a plop and droplets falling back.
+	hop: 6,
+	splash: [12, 50, 5, 40, 4],
 	pet: PET,
 	purr: PET,
 	celebrate: CHEER,
