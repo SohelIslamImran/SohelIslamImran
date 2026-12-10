@@ -340,10 +340,12 @@ export function buildKnowledge(content: PortfolioContent): WispKnowledge {
 	}
 	const storyTopic =
 		/\b(story|start\w*|began|begin\w*|learn\w*|first (code|computer|job|line)|journey|how did he|school|exams?|family|phone|grew|grow\w*|path|became|self taught|origin\w*)\b/;
+	/** The employers a line of the story names. */
+	const employersIn = (line: string) => employers.filter((company) => line.includes(company));
 	for (const [n, chapter] of story.chapters.entries()) {
 		entries.push({
 			id: `story:${n}`,
-			names: employers.filter((company) => clean(chapter.eyebrow).includes(company)).map(term),
+			names: employersIn(clean(chapter.eyebrow)).map(term),
 			tech: [],
 			topic:
 				n === 0
@@ -583,7 +585,7 @@ export function detailsFor(knowledge: WispKnowledge, request: DetailsRequest): s
 			.join(" \n "),
 	);
 	const { path, section } = request.context;
-	const here = [path, ...(path === "/" && section ? [`/#${section}`] : [])];
+	const here = new Set([path, ...(path === "/" && section ? [`/#${section}`] : [])]);
 	const hiring = HIRING.test(request.question);
 	const favorite = !!request.favorite && FAVORITE.test(request.question);
 	const scored = knowledge.entries
@@ -593,7 +595,7 @@ export function detailsFor(knowledge: WispKnowledge, request: DetailsRequest): s
 			if (entry.topic?.test(question)) score += 4;
 			const tech = entry.tech.filter((name) => says(question, name)).length;
 			if (tech) score += 2 + Math.min(tech, 2);
-			if (entry.places.some((place) => here.includes(place))) score += 3;
+			if (entry.places.some((place) => here.has(place))) score += 3;
 			if (entry.names.some((name) => says(recent, name))) score += 2;
 			if (hiring && (entry.id === "contact" || entry.id === "testimonials")) score += 4;
 			if (hiring && entry.id.startsWith("job:") && entry.topic?.source.includes("currently"))

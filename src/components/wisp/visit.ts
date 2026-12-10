@@ -43,7 +43,7 @@ export function forgetDeeds(): void {
 
 /** The section headings on screen, top first. */
 export function headingsInView(root: ParentNode = document): string[] {
-	const out: string[] = [];
+	const out = new Set<string>();
 	const bottom = window.innerHeight;
 	for (const heading of root.querySelectorAll<HTMLElement>("main h1, main h2, main h3")) {
 		const box = heading.getBoundingClientRect();
@@ -52,10 +52,10 @@ export function headingsInView(root: ParentNode = document): string[] {
 			.replace(/\s+/g, " ")
 			.trim()
 			.slice(0, WISP_LIMITS.headingChars);
-		if (text && !out.includes(text)) out.push(text);
-		if (out.length >= WISP_LIMITS.headings) break;
+		if (text) out.add(text);
+		if (out.size >= WISP_LIMITS.headings) break;
 	}
-	return out;
+	return [...out];
 }
 
 interface HistoryEntry {
@@ -87,7 +87,7 @@ export function recentPaths(current: string): string[] {
 	} catch {
 		urls = [];
 	}
-	const out: string[] = [];
+	const out = new Set<string>();
 	for (const url of urls.reverse()) {
 		let path: string;
 		try {
@@ -97,12 +97,12 @@ export function recentPaths(current: string): string[] {
 		} catch {
 			continue;
 		}
-		if (path === current || out.includes(path)) continue;
+		if (path === current || out.has(path)) continue;
 		if (path.length > 200 || !WISP_TRAIL_PATH.test(path)) continue;
-		out.push(path);
-		if (out.length >= WISP_LIMITS.recentPaths) break;
+		out.add(path);
+		if (out.size >= WISP_LIMITS.recentPaths) break;
 	}
-	return out.reverse();
+	return [...out].reverse();
 }
 
 /** The site's theme and accent right now (`appearance.ts` keeps them on `<html>`; no accent means cobalt). */

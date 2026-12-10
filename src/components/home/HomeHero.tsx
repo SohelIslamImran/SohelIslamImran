@@ -29,12 +29,17 @@ const MAX_STAGGERED_WORDS = 10;
 function Headline({ title }: { title: string }) {
 	const { lead, accent } = splitHeadline(title);
 	const last = lead.length + accent.length - 1;
+	// Each word is keyed by its text and which occurrence it is, so an edited
+	// headline keeps the words it still has.
+	const seen = new Map<string, number>();
 	const word = (text: string, index: number, accented: boolean) => {
 		// The headline's closing full stop is where Wisp sleeps (and what it wakes up from).
 		const [stem, stop] = index === last ? splitStop(text) : [text, ""];
+		const occurrence = (seen.get(text) ?? 0) + 1;
+		seen.set(text, occurrence);
 		return (
 			<span
-				key={`${text}-${index}`}
+				key={`${text}~${occurrence}`}
 				className={cn("hero-word", accented && "text-accent-gradient pr-[0.04em] pb-[0.06em]")}
 				style={{ "--w": index } as CSSProperties}
 			>
