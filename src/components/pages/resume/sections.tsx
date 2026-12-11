@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { ProjectPreviewLink } from "@/components/work/ProjectPreviewLink";
 import { dateTimeFromPeriod } from "@/lib/content-dates";
 import type {
 	CredentialContent,
@@ -212,13 +212,12 @@ function ProjectLinks({ project, className }: { project: ProjectContent; classNa
 			)}
 		>
 			{slug ? (
-				<Link
+				<ProjectPreviewLink
+					project={project}
 					className="pressable inline-flex min-h-11 items-center gap-1.5 rounded-full print:hidden"
-					to="/work/$slug"
-					params={{ slug }}
 				>
 					Project <span aria-hidden="true">→</span>
-				</Link>
+				</ProjectPreviewLink>
 			) : null}
 			{href ? <ExternalLink href={href}>Visit site</ExternalLink> : null}
 			{repository ? <ExternalLink href={repository}>Source</ExternalLink> : null}

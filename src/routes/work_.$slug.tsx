@@ -9,6 +9,7 @@ import { CountUp, Reveal, useHydrated } from "../components/motion";
 import { PageShell, TagList } from "../components/ui/portfolio";
 import { LayerStrip } from "../components/work/LayerStrip";
 import { ProjectPoster } from "../components/work/ProjectPoster";
+import { ProjectPreviewLink } from "../components/work/ProjectPreviewLink";
 import { GhostReplay } from "../components/work/GhostReplay";
 import { HighlightList, StackAnatomy } from "../components/work/StackAnatomy";
 import { UpdateFlow, updateFlowModel } from "../components/work/UpdateFlow";
@@ -351,10 +352,9 @@ function ProjectDetail({
 				) : null}
 				<div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
 					{previous && previous !== next ? (
-						<Link
-							to="/work/$slug"
-							params={{ slug: projectSlug(previous) }}
-							state={{ workGroup: origin }}
+						<ProjectPreviewLink
+							project={previous}
+							workGroup={origin}
 							viewTransition
 							className="pressable group/prev -ml-3 inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full px-3 text-small text-ink-soft no-underline hover:bg-ink/5 hover:text-foreground"
 						>
@@ -366,7 +366,7 @@ function ProjectDetail({
 							<span className="min-w-0 truncate font-medium text-foreground">
 								{previous.title.trim()}
 							</span>
-						</Link>
+						</ProjectPreviewLink>
 					) : (
 						<span />
 					)}
