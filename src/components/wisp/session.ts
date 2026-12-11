@@ -1120,7 +1120,7 @@ export class WispSession {
 		return new Promise((resolve) => {
 			const check = () => {
 				if (this.#disposed) return resolve(false);
-				if (this.#localReady()) return resolve(true);
+				if (this.#local?.ready) return resolve(true);
 				const state = this.#local?.state;
 				const coming =
 					this.#localLoading || state === "idle" || state === "downloading" || state === "loading";
@@ -1243,9 +1243,9 @@ export class WispSession {
 	}
 
 	/** Whether the on-device voice can speak right now (its audio clock runs, or may). */
-	/** Wisp's own voice (on this device) is loaded and can speak at once. */
+	/** Wisp's own voice (on this device) is loaded: it can speak as soon as sound may play. */
 	get voiceReady(): boolean {
-		return this.#localReady();
+		return !!this.#local?.ready;
 	}
 
 	#localReady(): boolean {

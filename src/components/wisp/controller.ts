@@ -57,7 +57,7 @@ const ACT_RETRY_MS = 700;
 /** After Wisp's first frame, its own voice starts loading (at the next idle moment). */
 const VOICE_AFTER_DRAW_MS = 600;
 /** The welcome waits this long at most for its own voice, still loading from the device, to say it aloud. */
-const WELCOME_VOICE_WAIT_MS = 2000;
+const WELCOME_VOICE_WAIT_MS = 4000;
 /** How long a whisper (a status or a one-time tip) stays beside Wisp. */
 const WHISPER_MS = 2600;
 const TIP_MS = 7000;
