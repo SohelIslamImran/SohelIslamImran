@@ -501,8 +501,8 @@ function ProactiveMomentsGroup() {
 				<SwitchField
 					path="wisp.proactive.intro"
 					optional={false}
-					label="First-visit hello"
-					description="A one-time wave and greeting."
+					label="Welcome"
+					description="A greeting made for each visitor, once a visit, with the how-to on a first visit."
 				/>
 				<NumberField
 					path="wisp.proactive.introDelay"

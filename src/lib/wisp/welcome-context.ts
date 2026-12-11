@@ -1,4 +1,4 @@
-import type { ActionAllowance } from "./commands";
+import type { ActionAllowance } from "./protocol";
 
 /**
  * What Wisp's welcome knows about this visit (`welcome.ts` composes it), and

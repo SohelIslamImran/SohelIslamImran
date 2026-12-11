@@ -6,7 +6,7 @@ import {
 	type WispAction,
 	type WispEvent,
 } from "../../lib/wisp/protocol";
-import { LISTEN_FIRST, MOMENTS } from "../../lib/wisp/persona";
+import { MOMENTS } from "../../lib/wisp/persona";
 import { DEFAULT_WISP_CLIENT_SETTINGS, type WispClientSettings } from "../../lib/wisp/settings";
 import { installWebAudio } from "../../test-support/web-audio";
 import { WispSession, type SessionHooks } from "./session";
@@ -301,7 +301,7 @@ describe("WispSession hello", () => {
 		session.dispose();
 	});
 
-	it("keeps the stock hello while the browser's speech service listens", async () => {
+	it("says the visitor's own hello while the browser's speech service listens, noting it", async () => {
 		class Recognition {
 			lang = "";
 			start() {}
@@ -318,11 +318,9 @@ describe("WispSession hello", () => {
 			{ resting: true, features: { ...defaults.features, deviceEars: false } },
 		);
 		await session.talk();
-		expect(session.getSnapshot()).toMatchObject({
-			heardBy: "browser",
-			caption: LISTEN_FIRST,
-		});
-		expect(hello).not.toHaveBeenCalled();
+		// The presence layer shows the browser's privacy note beside the hello it said.
+		expect(session.getSnapshot()).toMatchObject({ heardBy: "browser", caption: line, hello: line });
+		expect(hello).toHaveBeenCalledTimes(1);
 		session.dispose();
 	});
 });

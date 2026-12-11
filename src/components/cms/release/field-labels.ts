@@ -185,7 +185,7 @@ const LABELS: Record<string, string> = {
 	"wisp.sounds.petting": "Petting sounds",
 	"wisp.sounds.moods": "Mood sounds",
 	"wisp.sounds.expressions": "Expression sounds",
-	"wisp.proactive.intro": "First-visit hello",
+	"wisp.proactive.intro": "Welcome",
 	"wisp.proactive.introDelay": "Hello delay",
 	"wisp.proactive.introLines": "Hello lines",
 	"wisp.proactive.offers": "Section thoughts",

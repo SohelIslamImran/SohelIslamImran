@@ -5,7 +5,6 @@ import {
 	captionHoldMs,
 	captionIsLive,
 } from "../../lib/wisp/caption-timing";
-import { LISTEN_FIRST } from "../../lib/wisp/persona";
 import type { Thought, Whisper } from "./controller";
 import type { SpeechEngine, WispSnapshot } from "./session";
 import "../../styles/wisp-presence.css";
@@ -65,7 +64,7 @@ interface PresenceProps {
  */
 /** Which words show beside Wisp right now. */
 function wordsFor(snapshot: WispSnapshot, captionsOn: boolean) {
-	const { phase, consent, muted, caption, visitorLine, heardBy } = snapshot;
+	const { phase, consent, muted, caption, visitorLine, heardBy, hello } = snapshot;
 	// Muted, the words are the only way Wisp's lines arrive: they show either way.
 	const captions = captionsOn || muted;
 	const visitor = captions && !!visitorLine && (phase === "hearing" || phase === "thinking");
@@ -73,7 +72,7 @@ function wordsFor(snapshot: WispSnapshot, captionsOn: boolean) {
 	return {
 		visitor,
 		line: (captions || consent) && !!caption && !(phase === "thinking" && visitor),
-		note: listening && caption === LISTEN_FIRST && heardBy === "browser",
+		note: listening && !!caption && caption === hello && heardBy === "browser",
 	};
 }
 

@@ -125,6 +125,8 @@ export interface WispSnapshot {
 	canUseMic: boolean;
 	/** Who turns the visitor's speech into words, for the privacy note. */
 	heardBy: "device" | "server" | "browser";
+	/** The first hello said this visit ("" before it): the privacy note shows beside it. */
+	hello: string;
 	/** Asking the visitor, in words, whether Wisp may use the microphone (before the browser asks). */
 	consent: boolean;
 	/** Wisp is fetching its own voice: 0–1 while it downloads, null otherwise. */
@@ -374,6 +376,7 @@ export class WispSession {
 			voiceOn: false,
 			canUseMic: micSupported(),
 			heardBy: "server",
+			hello: "",
 			consent: false,
 			voiceLoad: null,
 			engine: null,
@@ -1206,19 +1209,21 @@ export class WispSession {
 		// The first time its ears open (inside the tap, so the browser allows them),
 		// Wisp says hello out loud while they listen, as it would any answer.
 		if (!this.#reply) {
-			if (first) this.#sayAloud(this.#firstHello(heardBy), "happy");
-			else this.#say(pick(LISTEN_AGAIN));
+			if (first) {
+				const hello = this.#firstHello();
+				this.#set({ hello });
+				this.#sayAloud(hello, "happy");
+			} else this.#say(pick(LISTEN_AGAIN));
 		}
 		this.#armListenTimer();
 	}
 
 	/**
-	 * The first hello: the visitor's own (`hooks.hello`), except while the
-	 * browser's speech service listens. Then it is `LISTEN_FIRST`, the line the
-	 * presence layer shows that service's note beside (`WispPresence.tsx`).
+	 * The first hello: the visitor's own (`hooks.hello`), or `LISTEN_FIRST`
+	 * before the welcome's words have loaded. The presence layer notes beside
+	 * it whose service listens, when it's the browser's (`WispPresence.tsx`).
 	 */
-	#firstHello(heardBy: WispSnapshot["heardBy"]): string {
-		if (heardBy === "browser") return LISTEN_FIRST;
+	#firstHello(): string {
 		return this.#hooks.hello?.() ?? LISTEN_FIRST;
 	}
 

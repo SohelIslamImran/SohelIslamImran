@@ -39,12 +39,11 @@ export function welcome(line: string, hour: number): string {
 }
 
 /**
- * The stock spoken hello as the microphone first opens: kept while the
- * browser's speech service listens, whose note the presence layer shows
- * beside exactly this line (`WispPresence.tsx`).
+ * The stock spoken hello as the microphone first opens, before the welcome's
+ * own words have loaded (`welcome.ts` composes the real one). It suggests no
+ * command, so it never offers what the CMS switched off.
  */
-export const LISTEN_FIRST =
-	"Hello. I'm Wisp. Ask me anything about this place, or say “show me the work”.";
+export const LISTEN_FIRST = "Hello. I'm Wisp. Ask me anything about this place.";
 export const LISTEN_AGAIN = ["Listening.", "Go on.", "Yes?"];
 
 /** Lines for moments around the conversation. */
