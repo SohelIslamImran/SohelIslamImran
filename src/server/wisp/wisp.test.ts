@@ -1632,6 +1632,20 @@ describe("POST /api/wisp/turn", () => {
 		// The notes still come, in case the device's model can't answer.
 		expect(thinking.events.filter((e) => e.type === "say").length).toBeGreaterThan(0);
 
+		// The owner's private notes never reach the browser.
+		const secretive = await readTurn(
+			await handleWispTurn(
+				turnRequest({ ...textTurn(), thinks: true }),
+				env,
+				withSettings({
+					personality: { guidance: "Owner-only note: zebra.", lore: ["Fears the zebra."] },
+					knowledge: { facts: ["Zebra fact."], avoid: ["zebras"] },
+				}),
+			),
+		);
+		expect(JSON.stringify(secretive.events[0])).not.toMatch(/zebra/i);
+		expect((secretive.events[0] as { brief?: unknown }).brief).toBeDefined();
+
 		const plain = await readTurn(await handleWispTurn(turnRequest(textTurn()), env, deps()));
 		expect(plain.events[0]).toEqual({ type: "notes", reason: "budget" });
 		const off = await readTurn(

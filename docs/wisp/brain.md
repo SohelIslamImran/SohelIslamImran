@@ -55,6 +55,9 @@ What keeps this fast and reliable:
     answer.
   - Its moods are its own. Its cues can't be checked on the device, so the
     notes' actions, which the server did check, ride on its first sentence.
+  - The brief is built from the public settings only: the owner's private
+    notes, lore, extra knowledge and topics to avoid never leave the Worker,
+    so the device's model knows a little less than the server's brains.
   - The browser keeps the last brief's instructions, so it can still answer
     when the server can't be reached.
 

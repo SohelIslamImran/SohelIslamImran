@@ -15,7 +15,7 @@ import {
 	type WispTurnRequest,
 	type WispVoice,
 } from "../../lib/wisp/protocol";
-import { DEFAULT_WISP_SETTINGS } from "../../lib/wisp/settings";
+import { DEFAULT_WISP_SETTINGS, publicWispSettings } from "../../lib/wisp/settings";
 import { wispTurnRequest } from "./schemas.server";
 import { getWispPublication, type WispPublication } from "../cms-storage.server";
 import {
@@ -442,9 +442,23 @@ export async function handleWispTurn(
 	const primary = primaryBrain(env.AI, brainOptions);
 	/** Workers AI is resting after a stall or an outage a moment ago: the backups answer first. */
 	const primaryResting = !brainReady(primary, brainOptions);
-	/** The device's own model can answer when no brain does: send it the prompt with the notes. */
-	const briefFor = (messages: readonly ChatMessage[] | undefined) =>
-		body.thinks && settings.features.deviceBrain && messages ? briefOf(messages) : undefined;
+	/**
+	 * The device's own model can answer when no brain does: send it the prompt with the
+	 * notes. Built from the public settings only: the owner's private notes, lore, extra
+	 * knowledge and topics to avoid never leave the Worker.
+	 */
+	const briefFor = (question: string) =>
+		body.thinks && settings.features.deviceBrain
+			? briefOf(
+					buildMessages(
+						knowledge,
+						body.context,
+						body.history,
+						question,
+						publicWispSettings(settings),
+					),
+				)
+			: undefined;
 	const budget = budgetFor(settings);
 	// A device with its own voice gets words only: no studio audio, no studio allowance.
 	const wantsStudio = body.voice && !body.local;
@@ -481,11 +495,7 @@ export async function handleWispTurn(
 		// Typed questions still get an answer, from the notes, at no AI cost.
 		if (body.text && !body.audio) {
 			const lines = notesAnswer(publication.content, settings, body.text, body.context.path);
-			const brief = briefFor(
-				body.thinks
-					? buildMessages(knowledge, body.context, body.history, body.text, settings)
-					: undefined,
-			);
+			const brief = briefFor(body.text);
 			return eventsResponse(notesEvents(lines, plan.code, body.voice, corrected, brief));
 		}
 		return jsonError(429, plan.code);
@@ -746,7 +756,7 @@ export async function handleWispTurn(
 							: "unavailable";
 					const lines = notesAnswer(publication.content, settings, question, body.context.path);
 					await Promise.all(
-						notesEvents(lines, reason, body.voice, undefined, briefFor(messages)).map(send),
+						notesEvents(lines, reason, body.voice, undefined, briefFor(question)).map(send),
 					);
 				} else if (!signal.aborted) {
 					await send({ type: "error", code: "unavailable" });
