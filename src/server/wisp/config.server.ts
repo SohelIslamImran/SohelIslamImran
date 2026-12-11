@@ -151,7 +151,8 @@ export const WISP_PROOF_BITS = 18;
  */
 export const WISP_MISHEARINGS: Readonly<Record<string, readonly string[]>> = {
 	Wisp: ["Wisconsin", "whisp", "risk"],
-	Sohel: ["Soho", "Sahel", "So hell"],
+	// Said with a Bangla lilt, Sohel often comes back as "Shohel" or loses its l ("Saho").
+	Sohel: ["Soho", "Sahel", "So hell", "Saho", "Shohel", "Sohail", "Suhail"],
 	Kuno: ["Qno", "Kono", "Cuno"],
 	ghosttime: ["ghost time"],
 	TailSync: ["tail sync"],
