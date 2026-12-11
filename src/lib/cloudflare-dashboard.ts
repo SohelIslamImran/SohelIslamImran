@@ -7,9 +7,9 @@
  * account ID is stored in the app.
  */
 
-/** The Worker `name` in `wrangler.jsonc`. */
+/** The Worker `name` in `cloudflare.config.ts`. */
 export const CLOUDFLARE_WORKER_NAME = "portfolio";
-/** The `MEDIA` bucket in `wrangler.jsonc`. */
+/** The `MEDIA` bucket in `cloudflare.config.ts`. */
 export const CLOUDFLARE_MEDIA_BUCKET = "portfolio-media-production";
 
 const DASHBOARD = "https://dash.cloudflare.com/?to=/:account";

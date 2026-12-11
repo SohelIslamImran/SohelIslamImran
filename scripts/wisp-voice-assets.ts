@@ -4,7 +4,7 @@
  * Apache 2.0, whichever the CMS picks) as static assets:
  * `bun run wisp:voice [folder]`, by default `public/wisp-voice/`.
  * `dev` runs it into `public/`; the deploy commands run it into the built
- * `dist/client/wisp-voice/` after `vite build`, so the build itself stays
+ * `.cloudflare/output/v1/workers/default/assets/wisp-voice/` after `vite build`, so the build itself stays
  * offline and fast (CI never downloads the model).
  *
  * - Downloads the pinned int8 model files from Hugging Face once (cached in

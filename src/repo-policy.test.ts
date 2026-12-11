@@ -76,7 +76,7 @@ describe("documents", () => {
 			...sources,
 			...scan("**/*.{ts,mjs}", "scripts"),
 			...scan("**/*.css"),
-			"wrangler.jsonc",
+			"cloudflare.config.ts",
 			...[...new Bun.Glob("*.md").scanSync(root)],
 			...scan("**/*.md", "docs"),
 		];

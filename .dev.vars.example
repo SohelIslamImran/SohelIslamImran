@@ -16,6 +16,6 @@ ENVIRONMENT="development"
 # use the real models (and the backup brains below) locally.
 # WISP_DEV_AI="1"
 # Wisp's free backup brains, used once the day's Workers AI allowance is spent
-# (Worker secrets in production: `bunx wrangler secret put GOOGLE_AI_API_KEY`).
+# (Worker secrets in production: `cf workers secrets update` or `cf deploy --secrets-file`).
 # GOOGLE_AI_API_KEY="your-google-ai-studio-key"
 # GROQ_API_KEY="your-groq-key"

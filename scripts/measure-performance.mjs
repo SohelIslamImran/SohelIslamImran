@@ -5,7 +5,7 @@ import { brotliCompress, constants } from "node:zlib";
 import { chromium, expect } from "playwright/test";
 
 const origin = process.env.PREVIEW_URL ?? "http://127.0.0.1:4173";
-const directory = process.env.CLIENT_DIST ?? "dist/client";
+const directory = process.env.CLIENT_DIST ?? ".cloudflare/output/v1/workers/default/assets";
 const baseline = process.env.PERF_BASELINE === "1";
 const smoke = process.argv.includes("--smoke");
 const runs = smoke ? 1 : Number(process.env.PERF_RUNS ?? 5);
