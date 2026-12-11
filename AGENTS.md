@@ -7,11 +7,10 @@ Workers with D1 and R2. Bun only.
   `scripts/ci/*` stop early on any other Bun.
 - Repo rules are code: lint rules in `bunfig.toml` and checks in
   `src/repo-policy.test.ts`. Change a rule there, not in prose.
-- Avoid comments. Names, types, and structure carry the meaning. Do not add
-  comments, docblocks, or commented-out code. Keep a comment only when a tool
-  requires it (`@vite-ignore`, `@ts-expect-error`, `@ts-nocheck`,
-  `react-doctor-disable`). `src/routeTree.gen.ts` is generated,
-  and an applied D1 migration is left as it was applied.
+- Names, types, and structure carry the meaning, so keep source free of
+  comments except a toolchain directive (`@vite-ignore`, `@ts-expect-error`,
+  `@ts-nocheck`, `react-doctor-disable`), the generated route tree, and an
+  applied D1 migration.
 - Validate: `bun scripts/ci/checks.ts`, `bun scripts/ci/tests.ts`, `bun run build`.
 
 Wisp is the voice companion: the headline's full stop, alive, a drop of living
