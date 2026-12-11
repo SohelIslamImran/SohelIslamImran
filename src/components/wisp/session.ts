@@ -229,6 +229,8 @@ interface SentenceState {
 	held?: ReturnType<typeof setTimeout>;
 	/** Already held once: it goes ahead as words. */
 	waited?: boolean;
+	/** Wisp's own voice made nothing for it: another voice (or words) only. */
+	noLocal?: boolean;
 }
 
 interface Reply {
@@ -345,6 +347,8 @@ export class WispSession {
 	 * voice: lines it can no longer say in that voice are shown as words.
 	 */
 	#spokeWith: SentenceMode | null = null;
+	/** A sentence is changing voice: the player's callbacks don't move the reply on meanwhile. */
+	#holdAdvance = false;
 	/** The spoken welcome was heard (in part, at least): the first tap needs no second hello. */
 	#welcomeHeard = false;
 	/** A spoken welcome being heard (`announce`). */
@@ -1207,6 +1211,8 @@ export class WispSession {
 	#endAnnounce() {
 		const track = this.#announcing;
 		if (!track) return;
+		// Heard if any of it sounded, judged on the audio clock (not a timer).
+		if (this.#audio?.player.heard(track)) this.#welcomeHeard = true;
 		this.#announcing = undefined;
 		this.#audio?.player.cancel(track);
 		this.#local?.stop();
@@ -1254,7 +1260,7 @@ export class WispSession {
 	#toLocal(reply: Reply, sentence: SentenceState) {
 		const audio = this.#audio;
 		const local = this.#local;
-		if (!audio || !local || !this.#localReady()) return;
+		if (!audio || !local || !this.#localReady() || sentence.noLocal) return;
 		if (this.#spokeWith && this.#spokeWith !== "local") return;
 		trace("upgrade", { turn: reply.id, index: sentence.index });
 		sentence.mode = "local";
@@ -1295,8 +1301,6 @@ export class WispSession {
 		const player = audio.player;
 		player.onTrackStart = (track) => {
 			trace("track-start", { turn: track.turn, index: track.index, have: track.duration });
-			// The welcome is heard once it really starts sounding, not when its audio arrives.
-			if (track === this.#announcing && this.#audio?.running) this.#welcomeHeard = true;
 			const sentence = this.#sentenceFor(track);
 			if (!sentence || sentence.status === "done") return;
 			sentence.status = "playing";
@@ -2009,7 +2013,6 @@ export class WispSession {
 			return;
 		}
 		this.#rehome(sentence);
-		if (sentence.status !== "done") sentence.status = "waiting";
 		this.#advance();
 	}
 
@@ -2033,13 +2036,25 @@ export class WispSession {
 				if (player.park(later.track)) later.status = "waiting";
 			}
 		}
-		if (sentence.track) player?.cancel(sentence.track);
+		const track = sentence.track;
+		if (sentence.mode === "local") sentence.noLocal = true;
 		clearTimeout(sentence.timer);
 		sentence.timer = undefined;
 		sentence.track = undefined;
 		const spoke = this.#spokeWith;
 		const mayChange = this.#clockStopped || !spoke || spoke === "device";
 		sentence.mode = mayChange && this.#canUseDeviceVoice(true) ? "device" : "caption";
+		if (sentence.status !== "done") sentence.status = "waiting";
+		// Its track goes last, and the player going quiet doesn't move the reply on
+		// mid-change: the caller does, once.
+		if (track && player) {
+			this.#holdAdvance = true;
+			try {
+				player.cancel(track);
+			} finally {
+				this.#holdAdvance = false;
+			}
+		}
 	}
 
 	/** Gives a sentence's audio a while to start; after that another voice reads it. */
@@ -2224,6 +2239,7 @@ export class WispSession {
 	 * sentence has been heard to its end.
 	 */
 	#advance() {
+		if (this.#holdAdvance) return;
 		const reply = this.#reply;
 		if (!reply || reply.finished || !reply.committed) return;
 		while (reply.sentences.get(reply.cursor)?.status === "done") reply.cursor++;
@@ -2265,6 +2281,8 @@ export class WispSession {
 		const audioMode = sentence.mode === "local" || sentence.mode === "studio";
 		if (audioMode && this.#spokeWith && this.#spokeWith !== sentence.mode && !sentence.shown) {
 			this.#rehome(sentence);
+			// The conversation is in Wisp's own voice and it is ready: it says this one too.
+			if (this.#spokeWith === "local") this.#toLocal(reply, sentence);
 		}
 		// Chosen before the conversation was heard in another voice: shown instead.
 		const spoke = this.#spokeWith;

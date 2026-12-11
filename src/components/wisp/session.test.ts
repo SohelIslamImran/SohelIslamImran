@@ -307,6 +307,39 @@ describe("WispSession empty audio", () => {
 	});
 });
 
+describe("WispSession empty first sentence", () => {
+	it("shows an empty first sentence before the one queued after it plays", async () => {
+		const { synth } = browserVoice();
+		const web = installWebAudio({ speechSynthesis: synth });
+		serve(
+			[
+				say(0, "One.", { voice: "studio" }),
+				say(1, "Two.", { voice: "studio" }),
+				{ type: "done", sentences: 2 },
+			],
+			{
+				open: true,
+				speech: [1],
+				after: [
+					{ type: "spoken", index: 0, ok: true },
+					{ type: "spoken", index: 1, ok: true },
+				],
+			},
+		);
+		const { session } = startSession();
+		const shown: string[] = [];
+		session.subscribe(() => {
+			const { caption } = session.getSnapshot();
+			if (caption && shown.at(-1) !== caption) shown.push(caption);
+		});
+		await session.ask("count to two", { voice: true });
+		const clock = setInterval(() => web.context.advance(0.1), 10);
+		await until(() => shown.includes("Two."), 3000).finally(() => clearInterval(clock));
+		expect(shown.filter((line) => /^(One|Two)\.$/.test(line))).toEqual(["One.", "Two."]);
+		session.dispose();
+	});
+});
+
 describe("WispSession hello and the conversation's voice", () => {
 	it("lets the first real answer choose the voice, not the hello the browser read", async () => {
 		const { said, synth } = browserVoice();

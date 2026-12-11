@@ -54,6 +54,8 @@ export class SpeechTrack {
 	/** Chunks handed to the audio clock (reset by a pause). */
 	scheduled = 0;
 	started = false;
+	/** When its first sound is due on the audio clock (s), once scheduled. */
+	firstAt: number | undefined;
 	ended = false;
 	/** Playback rate, fixed when the track starts, so a sentence never changes pitch. */
 	rate = 1;
@@ -154,6 +156,12 @@ export class SpeechPlayer {
 		this.#pump();
 	}
 
+	/** Whether any of this track has sounded, by the audio clock. */
+	heard(track: SpeechTrack): boolean {
+		if (track.ended && track.firstAt !== undefined) return true;
+		return track.firstAt !== undefined && this.#ctx.currentTime >= track.firstAt;
+	}
+
 	/** Whether this track is queued or playing. */
 	has(track: SpeechTrack): boolean {
 		return this.#queue.includes(track);
@@ -179,6 +187,7 @@ export class SpeechPlayer {
 		}
 		track.scheduled = 0;
 		track.started = false;
+		track.firstAt = undefined;
 		this.#queue.splice(at, 1);
 		// What follows is scheduled from the end of what still plays.
 		let next = 0;
@@ -229,6 +238,7 @@ export class SpeechPlayer {
 		for (const track of this.#queue) {
 			track.scheduled = 0;
 			track.started = false;
+			track.firstAt = undefined;
 		}
 		this.#rebuffering = false;
 		this.#nextTime = 0;
@@ -332,6 +342,7 @@ export class SpeechPlayer {
 		if (this.#nextTime < now + SCHEDULE_AHEAD_S) this.#nextTime = now + SCHEDULE_AHEAD_S;
 		if (!track.started) {
 			track.started = true;
+			track.firstAt = this.#nextTime;
 			track.rate = easedRate(this.#rate, track.source.speed);
 			const timers = this.#timers;
 			const timer = setTimeout(
