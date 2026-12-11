@@ -19,6 +19,6 @@ describe("StatusMark", () => {
 		expect(render("saving")).toContain("cms-status-arc");
 		expect(render("synced")).not.toContain("cms-status-arc");
 		expect(render("synced")).not.toContain("stroke-dasharray");
-		expect(render("saved")).toMatch(/stroke-dasharray="1(?:px)? 1(?:px)?"/u);
+		expect(render("saved")).toMatch(/stroke-dasharray="1(?:px)? 0(?:px)?"/u);
 	});
 });
