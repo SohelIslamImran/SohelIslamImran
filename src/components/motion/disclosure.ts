@@ -29,7 +29,9 @@ export function animateDisclosure(
 	const to = opening ? content.scrollHeight : 0;
 	const animation = content.animate(
 		[
+			// react-doctor-disable-next-line react-doctor/no-layout-property-animation
 			{ height: `${from}px`, opacity: fromOpacity },
+			// react-doctor-disable-next-line react-doctor/no-layout-property-animation
 			{ height: `${to}px`, opacity: opening ? 1 : 0 },
 		],
 		{ duration: opening ? OPEN_MS : CLOSE_MS, easing: EASE },
