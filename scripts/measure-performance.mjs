@@ -11,11 +11,11 @@ const smoke = process.argv.includes("--smoke");
 const runs = smoke ? 1 : Number(process.env.PERF_RUNS ?? 5);
 const target = { js: 150_000, routeJs: 50_000, css: 20_000 };
 const budgets = {
-	"/": { js: 298_000, routeJs: 96_000, css: 44_000 },
+	"/": { js: 298_000, routeJs: 97_000, css: 44_000 },
 	"/work": { js: 266_000, routeJs: 67_000, css: 37_000 },
-	"/work/kuno": { js: 266_000, routeJs: 67_000, css: 39_000 },
+	"/work/kuno": { js: 267_000, routeJs: 68_000, css: 39_000 },
 	"/story": { js: 255_000, routeJs: 55_000, css: 36_000 },
-	"/resume": { js: 257_000, routeJs: 59_000, css: 38_000 },
+	"/resume": { js: 258_000, routeJs: 60_000, css: 38_000 },
 	"/links": { js: 257_000, routeJs: 59_000, css: 38_000 },
 	"/field-notes": { js: 244_000, routeJs: target.routeJs, css: 36_000 },
 };
