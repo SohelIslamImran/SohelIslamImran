@@ -5,6 +5,7 @@ import {
 	bubbleRect,
 	chooseBubbleSide,
 	choosePerch,
+	OBSTACLE_WEIGHTS,
 	overlapArea,
 	type BubbleInput,
 	type Obstacle,
@@ -163,5 +164,63 @@ describe("chooseBubbleSide", () => {
 		const top = bubbleRect(phone, "top")!;
 		const headline: Obstacle = { ...top, weight: 1 };
 		expect(chooseBubbleSide({ ...phone, obstacles: [headline] }).side).toBe("bottom");
+	});
+
+	it("slides along a side to clear the headline", () => {
+		const phone: BubbleInput = {
+			...base,
+			viewport: { w: 390, h: 844 },
+			anchor: { x: 360, y: 400 },
+			size: { w: 280, h: 60 },
+		};
+		// The headline starts just below Wisp's middle; the page's header sits above.
+		const headline: Obstacle = { x: 0, y: 418, w: 390, h: 300, weight: OBSTACLE_WEIGHTS.headline };
+		const header: Obstacle = { x: 0, y: 0, w: 390, h: 300, weight: OBSTACLE_WEIGHTS.chrome };
+		const placed = chooseBubbleSide({ ...phone, obstacles: [headline, header] });
+		expect(placed).toMatchObject({ side: "left", slide: 1 });
+		expect(placed.rect.y + placed.rect.h).toBeLessThanOrEqual(headline.y);
+	});
+
+	it("covers paragraph text before the headline", () => {
+		const phone: BubbleInput = {
+			...base,
+			viewport: { w: 390, h: 844 },
+			anchor: { x: 200, y: 400 },
+			size: { w: 300, h: 80 },
+		};
+		const top = bubbleRect(phone, "top")!;
+		const bottom = bubbleRect(phone, "bottom")!;
+		// Too tall to clear by going above it.
+		const headline: Obstacle = {
+			...top,
+			y: top.y - 200,
+			h: top.h + 200,
+			weight: OBSTACLE_WEIGHTS.headline,
+		};
+		const paragraph: Obstacle = { ...bottom, weight: OBSTACLE_WEIGHTS.text };
+		expect(chooseBubbleSide({ ...phone, obstacles: [headline, paragraph] }).side).toBe("bottom");
+	});
+
+	it("moves a little further from Wisp to clear the headline", () => {
+		const phone: BubbleInput = {
+			...base,
+			viewport: { w: 390, h: 844 },
+			anchor: { x: 370, y: 230 },
+			size: { w: 288, h: 57 },
+		};
+		// The headline runs beside and below Wisp from a little above it; room above that.
+		const headline: Obstacle = { x: 20, y: 150, w: 350, h: 170, weight: OBSTACLE_WEIGHTS.headline };
+		const placed = chooseBubbleSide({ ...phone, obstacles: [headline] });
+		expect(placed).toMatchObject({ side: "top", slide: 3 });
+		expect(placed.rect.y + placed.rect.h).toBeLessThanOrEqual(headline.y);
+		expect(bubbleRect(phone, "top", 0)!.y - placed.rect.y).toBeLessThanOrEqual(96);
+	});
+
+	it("holds its slide as well as its side", () => {
+		const left2 = bubbleRect(base, "left", 2)!;
+		const button: Obstacle = { ...left2, weight: OBSTACLE_WEIGHTS.control };
+		const input = { ...base, obstacles: [button], current: "left" as const, slide: 2 };
+		expect(chooseBubbleSide({ ...input, hold: true })).toMatchObject({ side: "left", slide: 2 });
+		expect(chooseBubbleSide(input)).not.toMatchObject({ side: "left", slide: 2 });
 	});
 });

@@ -434,7 +434,12 @@ export class WispLife {
 	#bubbleObserver: ResizeObserver | undefined;
 	#bubbleSize = { w: 0, h: 0 };
 	#bubbleSide: BubbleSide | "" = "";
+	#bubbleSlide = 0;
 	#bubbleSideAt = 0;
+	/** Where Wisp was (viewport px) when the bubble last changed spot; unset for a fresh caption. */
+	#bubbleFrom: Point | undefined;
+	/** The bubble's area (px²) when its spot was last weighed. */
+	#bubbleArea = 0;
 	/** The custom properties last written on the bubble (`#placeBubble`). */
 	#bubbleLook: Record<string, string> = {};
 	#bubbleObstacles: { at: number; list: Obstacle[]; scrolled?: boolean } | undefined;
@@ -768,13 +773,18 @@ export class WispLife {
 					? { w: box.inlineSize, h: box.blockSize }
 					: { w: element.offsetWidth, h: element.offsetHeight };
 				if (!this.#bubbleSize.w || !this.#bubbleSize.h) return;
-				if (empty) this.#bubbleSideAt = 0;
+				if (empty) {
+					this.#bubbleSideAt = 0;
+					this.#bubbleFrom = undefined;
+				}
 				this.#placeBubble();
 			});
 			this.#bubbleObserver.observe(element);
 		}
 		this.#bubbleSide = "";
+		this.#bubbleSlide = 0;
 		this.#bubbleSideAt = 0;
+		this.#bubbleFrom = undefined;
 		this.#bubbleLook = {};
 		this.#bubbleObstacles = undefined;
 	}
@@ -2819,12 +2829,16 @@ export class WispLife {
 			const weight =
 				tag === "NAV" || tag === "HEADER"
 					? OBSTACLE_WEIGHTS.chrome
-					: /^(A|BUTTON|INPUT|TEXTAREA|SELECT|LABEL)$/.test(tag) ||
-						  el.getAttribute("role") === "button"
-						? OBSTACLE_WEIGHTS.control
-						: /^(IMG|VIDEO|CANVAS|FIGURE|TABLE)$/.test(tag)
-							? OBSTACLE_WEIGHTS.media
-							: OBSTACLE_WEIGHTS.text;
+					: tag === "H1"
+						? OBSTACLE_WEIGHTS.headline
+						: /^(A|BUTTON|INPUT|TEXTAREA|SELECT|LABEL)$/.test(tag) ||
+							  el.getAttribute("role") === "button"
+							? OBSTACLE_WEIGHTS.control
+							: /^(IMG|VIDEO|CANVAS|FIGURE|TABLE)$/.test(tag)
+								? OBSTACLE_WEIGHTS.media
+								: /^H[23]$/.test(tag)
+									? OBSTACLE_WEIGHTS.title
+									: OBSTACLE_WEIGHTS.text;
 			out.push({ x: r.left, y: r.top, w: r.width, h: r.height, weight });
 			if (out.length > 320) break;
 		}
@@ -2835,8 +2849,10 @@ export class WispLife {
 
 	/**
 	 * Captions sit beside Wisp and move with it, in the same frame and the
-	 * same document space, so words and creature scroll together. The side
-	 * changes only when it must, at most once a second.
+	 * same document space, so words and creature scroll together. A caption
+	 * keeps its spot while it grows and while Wisp stays put: it moves only
+	 * when that spot stops fitting or Wisp goes elsewhere, at most once a
+	 * second.
 	 */
 	#placeBubble(view: View = this.#readView()) {
 		const bubble = this.#bubble;
@@ -2850,18 +2866,28 @@ export class WispLife {
 		}
 		const c = this.#creature;
 		const pos = { x: c.x - view.sx, y: c.y - this.#radius * c.size.value - view.sy };
-		const { side, rect } = chooseBubbleSide({
+		const from = this.#bubbleFrom;
+		const stayed = !!from && Math.hypot(pos.x - from.x, pos.y - from.y) < this.#radius * 3;
+		// Words still arriving (the visitor's, as they speak) grow it: its spot is weighed again.
+		const grew = w * h > this.#bubbleArea * 1.5;
+		const hold = (stayed && !grew) || now - this.#bubbleSideAt < BUBBLE_HOLD_S;
+		const { side, slide, rect } = chooseBubbleSide({
 			viewport: { w: view.w, h: view.h },
 			anchor: pos,
 			body: this.#radius * this.#creature.size.value * 1.3,
 			gap: 12,
 			size: { w, h },
 			obstacles: obstacles.list,
-			...(this.#bubbleSide && { current: this.#bubbleSide }),
-			hold: now - this.#bubbleSideAt < BUBBLE_HOLD_S,
+			...(this.#bubbleSide && { current: this.#bubbleSide, slide: this.#bubbleSlide }),
+			hold,
 		});
-		if (side !== this.#bubbleSide) this.#bubbleSideAt = now;
+		if (side !== this.#bubbleSide || slide !== this.#bubbleSlide || !from) {
+			this.#bubbleSideAt = now;
+			this.#bubbleFrom = pos;
+		}
+		if (!hold) this.#bubbleArea = w * h;
 		this.#bubbleSide = side;
+		this.#bubbleSlide = slide;
 		// On the page with Wisp; in the window while it rides the window.
 		const x = rect.x + (this.#fixed ? 0 : view.sx);
 		const y = rect.y + (this.#fixed ? 0 : view.sy);
