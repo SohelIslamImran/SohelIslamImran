@@ -164,9 +164,16 @@ describe("chooseBubbleSide", () => {
 
 	it("holds a side it just moved to while it still fits", () => {
 		const left = bubbleRect(base, "left")!;
-		const button: Obstacle = { ...left, weight: 1.8 };
-		const input = { ...base, obstacles: [button], current: "left" as const };
+		const corner: Obstacle = { ...left, w: left.w / 2, h: left.h / 2, weight: 1.8 };
+		const input = { ...base, obstacles: [corner], current: "left" as const };
 		expect(chooseBubbleSide({ ...input, hold: true }).side).toBe("left");
+		expect(chooseBubbleSide(input).side).not.toBe("left");
+	});
+
+	it("leaves a held side once the page lies under it and a clear spot is free", () => {
+		const left = bubbleRect(base, "left")!;
+		const button: Obstacle = { ...left, weight: 1.8 };
+		const input = { ...base, obstacles: [button], current: "left" as const, hold: true };
 		expect(chooseBubbleSide(input).side).not.toBe("left");
 	});
 
@@ -234,7 +241,12 @@ describe("chooseBubbleSide", () => {
 
 	it("holds its slide as well as its side", () => {
 		const left2 = bubbleRect(base, "left", 2)!;
-		const button: Obstacle = { ...left2, weight: OBSTACLE_WEIGHTS.control };
+		const button: Obstacle = {
+			...left2,
+			w: left2.w / 2,
+			h: left2.h / 2,
+			weight: OBSTACLE_WEIGHTS.control,
+		};
 		const input = { ...base, obstacles: [button], current: "left" as const, slide: 2 };
 		expect(chooseBubbleSide({ ...input, hold: true })).toMatchObject({ side: "left", slide: 2 });
 		expect(chooseBubbleSide(input)).not.toMatchObject({ side: "left", slide: 2 });

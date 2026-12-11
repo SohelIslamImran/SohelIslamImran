@@ -178,7 +178,7 @@ export interface BubbleInput {
 	current?: BubbleSide;
 	/** Where along that side it sits now (`BubblePlacement.slide`). */
 	slide?: number;
-	/** Keep `current` (and its slide) whatever the cost while it still fits. */
+	/** Keep `current` (and its slide) while it still fits, unless it is buried and a clear spot is free. */
 	hold?: boolean;
 }
 
@@ -197,6 +197,10 @@ export interface BubblePlacement {
 const BUBBLE_MARGIN = 8;
 /** How much less content another side must cover before the bubble jumps there. */
 const BUBBLE_STICKINESS = 0.12;
+/** A held bubble covering this much (weighted) gives way to a clear spot. */
+const BUBBLE_BURIED = 0.5;
+/** A spot this clear is worth moving to from a buried one. */
+const BUBBLE_CLEAR = 0.05;
 /** On wide screens a bubble beside Wisp reads better than one above or below. */
 const BUBBLE_STACKED_PENALTY = 0.06;
 /** A slid bubble must cover this much less than the usual spot to be worth it. */
@@ -334,7 +338,13 @@ export function chooseBubbleSide(input: BubbleInput): BubblePlacement {
 	const current = options.find(
 		(option) => option.side === input.current && option.slide === (input.slide ?? 0),
 	);
-	if (current && input.hold) return current;
+	if (current && input.hold) {
+		// Held, unless the page has come to lie under it (a reflow, a resize)
+		// and a clear spot is free: then it moves once, rather than sit on words.
+		const buried = bubbleCost(current.rect, input.obstacles) >= BUBBLE_BURIED;
+		const clear = options.some((o) => bubbleCost(o.rect, input.obstacles) < BUBBLE_CLEAR);
+		if (!buried || !clear) return current;
+	}
 	const besideFits = options.some((o) => o.side === "left" || o.side === "right");
 	const centre = input.anchor.y;
 	const cost = (option: BubblePlacement) =>
