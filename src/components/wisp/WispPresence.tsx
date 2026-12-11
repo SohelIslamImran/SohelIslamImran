@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import {
 	PRESENCE_EXIT_MS,
 	VISITOR_EXIT_MS,
@@ -109,7 +109,10 @@ function usePieces(props: PresenceProps) {
 	const note = useLinger(show.note ? BROWSER_EARS_NOTE : null, (value) => value);
 	const offer = useLinger(phase === "closed" ? thought : null, (value) => value.line);
 	const said = useLinger(whisper, (value) => value.id);
-	return { line, you, note, offer, said };
+	// The microphone ask and the text box leave the way they came, too.
+	const ask = useLinger(snapshot.consent ? true : null, () => 1);
+	const box = useLinger(snapshot.typing && phase !== "closed" ? true : null, () => 1);
+	return { line, you, note, offer, said, ask, box };
 }
 
 /** One drop of glass beside Wisp: grows out of it, and sinks back while `leaving`. */
@@ -133,15 +136,52 @@ function Piece(props: {
 	);
 }
 
+/** How long a piece takes to glide to its new place when one beside it comes or goes. */
+const REFLOW_MS = 380;
+
+/**
+ * Pieces that move because another came or went glide to their new place
+ * instead of jumping there (FLIP: each is drawn where it was, then eases
+ * home). Offsets are within the layer, which life.ts glides on its own.
+ */
+function useGlidingReflow(layer: { current: HTMLElement | null }) {
+	const last = useRef(new WeakMap<Element, { x: number; y: number }>());
+	useLayoutEffect(() => {
+		const root = layer.current;
+		if (!root) return;
+		const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+		for (const el of root.querySelectorAll<HTMLElement>(":scope > .wisp-bubble")) {
+			const at = { x: el.offsetLeft, y: el.offsetTop };
+			const was = last.current.get(el);
+			last.current.set(el, at);
+			if (!was || still || typeof el.animate !== "function") continue;
+			const dx = was.x - at.x;
+			const dy = was.y - at.y;
+			if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+			el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], {
+				duration: REFLOW_MS,
+				easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+				composite: "add",
+			});
+		}
+	});
+}
+
 export function WispPresence(props: PresenceProps) {
 	const { ref, snapshot, whisper } = props;
-	const { phase, consent, typing, muted } = snapshot;
+	const { phase, muted } = snapshot;
 	const open = phase !== "closed";
-	const { line, you, note, offer, said } = usePieces(props);
+	const { line, you, note, offer, said, ask, box } = usePieces(props);
+	const layer = useRef<HTMLDivElement | null>(null);
+	useGlidingReflow(layer);
 
 	return (
 		<div
-			ref={ref}
+			ref={(element) => {
+				layer.current = element;
+				if (typeof ref === "function") return ref(element);
+				if (ref) ref.current = element;
+			}}
 			className="wisp-presence"
 			role="group"
 			aria-label="Wisp"
@@ -189,7 +229,9 @@ export function WispPresence(props: PresenceProps) {
 					{note.value}
 				</Piece>
 			) : null}
-			{consent ? <ConsentAsk onDecline={props.onDecline} /> : null}
+			{ask ? (
+				<ConsentAsk key={`ask-${ask.entry}`} leaving={ask.leaving} onDecline={props.onDecline} />
+			) : null}
 			{said ? (
 				<Piece key={`whisper-${said.entry}`} kind="whisper" leaving={said.leaving} silent>
 					<span key={said.value.id} className="wisp-presence__text">
@@ -197,8 +239,14 @@ export function WispPresence(props: PresenceProps) {
 					</span>
 				</Piece>
 			) : null}
-			{typing && open ? (
-				<AskForm draft={props.draft} onDraftChange={props.onDraftChange} onAsk={props.onAsk} />
+			{box ? (
+				<AskForm
+					key={`box-${box.entry}`}
+					leaving={box.leaving}
+					draft={props.draft}
+					onDraftChange={props.onDraftChange}
+					onAsk={props.onAsk}
+				/>
 			) : null}
 			{open ? (
 				<Controls
@@ -337,9 +385,13 @@ function ThoughtLine({
  * Before the browser's own prompt, Wisp asks in plain words (its line says
  * "tap me"): tapping Wisp is the yes. The only other choice is a quiet link.
  */
-function ConsentAsk({ onDecline }: { onDecline: () => void }) {
+function ConsentAsk({ leaving, onDecline }: { leaving: boolean; onDecline: () => void }) {
 	return (
-		<p className="wisp-bubble wisp-presence__note wisp-presence__consent">
+		<p
+			className="wisp-bubble wisp-presence__note wisp-presence__consent"
+			data-leaving={leaving || undefined}
+			inert={leaving}
+		>
 			I listen only while my eyes are wide, and nothing you say is stored.{" "}
 			<button type="button" className="wisp-presence__link" onClick={onDecline}>
 				Type instead
@@ -441,10 +493,11 @@ function Controls({
 
 /** The text box, shown only when typing is the way in. */
 function AskForm({
+	leaving,
 	draft,
 	onDraftChange,
 	onAsk,
-}: Pick<PresenceProps, "draft" | "onDraftChange" | "onAsk">) {
+}: Pick<PresenceProps, "draft" | "onDraftChange" | "onAsk"> & { leaving: boolean }) {
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	useEffect(() => {
@@ -463,6 +516,8 @@ function AskForm({
 	return (
 		<form
 			className="wisp-bubble wisp-presence__form"
+			data-leaving={leaving || undefined}
+			inert={leaving}
 			onSubmit={(event) => {
 				event.preventDefault();
 				submit();
