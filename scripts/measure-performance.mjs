@@ -5,7 +5,7 @@ import { brotliCompress, constants } from "node:zlib";
 import { chromium, expect } from "playwright/test";
 
 const origin = process.env.PREVIEW_URL ?? "http://127.0.0.1:4173";
-const directory = process.env.CLIENT_DIST ?? "dist/client";
+const directory = process.env.CLIENT_DIST ?? ".cloudflare/output/v1/workers/default/assets";
 const baseline = process.env.PERF_BASELINE === "1";
 const smoke = process.argv.includes("--smoke");
 const runs = smoke ? 1 : Number(process.env.PERF_RUNS ?? 5);
@@ -13,14 +13,16 @@ const runs = smoke ? 1 : Number(process.env.PERF_RUNS ?? 5);
 // the measured payload plus 1%, rounded up to the next decimal kilobyte.
 // This baseline includes complete utility CSS and offline-capable shared controls.
 const target = { js: 150_000, routeJs: 50_000, css: 20_000 };
+// Motion 15 split its layout features into more chunks (gestures, MeasureLayout,
+// drag): the routes that use them were measured again after that upgrade.
 const budgets = {
 	"/": { js: 298_000, routeJs: 96_000, css: 44_000 },
-	"/work": { js: 266_000, routeJs: 64_000, css: 37_000 },
-	"/work/kuno": { js: 266_000, routeJs: 65_000, css: 39_000 },
-	"/story": { js: 251_000, routeJs: target.routeJs, css: 36_000 },
-	"/resume": { js: 256_000, routeJs: 55_000, css: 38_000 },
-	"/links": { js: 257_000, routeJs: 55_000, css: 38_000 },
-	"/field-notes": { js: 239_000, routeJs: target.routeJs, css: 36_000 },
+	"/work": { js: 266_000, routeJs: 67_000, css: 37_000 },
+	"/work/kuno": { js: 266_000, routeJs: 67_000, css: 39_000 },
+	"/story": { js: 255_000, routeJs: 55_000, css: 36_000 },
+	"/resume": { js: 256_000, routeJs: 59_000, css: 38_000 },
+	"/links": { js: 257_000, routeJs: 59_000, css: 38_000 },
+	"/field-notes": { js: 244_000, routeJs: target.routeJs, css: 36_000 },
 };
 const manifest =
 	baseline || smoke
@@ -40,6 +42,14 @@ if (entry) include(entry, shared);
 // LazyMotion requests these on every root mount, even when fonts finish first.
 const rootMotion = new Set();
 include(manifest?.["src/components/motion/features.ts"], rootMotion);
+// Wisp loads on purpose once the page has hydrated (`components/wisp/Wisp.tsx`),
+// so it starts inside the window measured here. Its code has its own budget,
+// apart from what the page itself needs.
+const wispCode = new Set();
+for (const [key, asset] of Object.entries(manifest ?? {})) {
+	if (asset.isDynamicEntry && /^src\/(components|lib)\/wisp\//u.test(key)) include(asset, wispCode);
+}
+const wispBudget = 82_000;
 
 const brotliSizes = new Map();
 const assets = new Map(Object.values(manifest ?? {}).map((asset) => [asset.file, asset]));
@@ -162,7 +172,24 @@ try {
 					include(assets.get(file), closure);
 					for (const dependency of closure) startupFiles.add(dependency);
 				}
+				// What the page's own HTML and entry need is the page's, even if Wisp uses it too.
+				const pageFiles = new Set([...shared, ...rootMotion]);
+				for (const tag of html.matchAll(/<(?:link|script)\b[^>]*>/giu)) {
+					const url = /\b(?:href|src)="([^"]+)"/iu.exec(tag[0])?.[1];
+					const file = url && assetPath(url);
+					if (file) include(assets.get(file) ?? { file }, pageFiles);
+				}
+				const wispFiles = new Set(
+					[...startupFiles].filter((file) => wispCode.has(file) && !pageFiles.has(file)),
+				);
+				for (const file of wispFiles) startupFiles.delete(file);
 				const size = await bytes(startupFiles);
+				const wisp = await bytes(wispFiles);
+				if (wispFiles.size) console.log(route, "wisp", { js: wisp.js, css: wisp.css });
+				if (wisp.js + wisp.css > wispBudget) {
+					console.error(`Wisp's code exceeded its budget on ${route} (limit: ${wispBudget})`);
+					process.exitCode = 1;
+				}
 				if (inline) size.css += (await compress(inline, brotliOptions)).length;
 				console.log(
 					route,

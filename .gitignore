@@ -6,6 +6,7 @@
 /.tanstack/
 
 # Cloudflare
+.cloudflare/
 .mf
 .wrangler
 .dev.vars*

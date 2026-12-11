@@ -36,7 +36,7 @@ runs:
       with:
         node-version: 24
     - id: cache
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: |
           ~/.bun/bin
@@ -71,7 +71,7 @@ runs:
         fi
     - if: inputs.browser == 'true'
       id: chromium
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: |
           ~/.cache/ms-playwright/chromium_headless_shell-*
@@ -84,7 +84,7 @@ runs:
       run: bun run playwright install --only-shell chromium
     - if: inputs.browser == 'true'
       id: compiler
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: .ci/react-compiler
         key: compiler-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'package.json', 'vite.config.ts', 'scripts/ci/react-compiler.ts') }}-${{ github.sha }}
@@ -99,14 +99,14 @@ runs:
         echo "Setup: ${elapsed}ms / 10000ms"
         echo "ms=$elapsed" >> "$GITHUB_OUTPUT"
     - if: inputs.seed == 'true' && steps.cache.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v5
+      uses: actions/cache/save@v6
       with:
         path: |
           ~/.bun/bin
           node_modules
         key: ${{ steps.cache.outputs.cache-primary-key }}
     - if: inputs.browser == 'true' && steps.chromium.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v5
+      uses: actions/cache/save@v6
       with:
         path: |
           ~/.cache/ms-playwright/chromium_headless_shell-*

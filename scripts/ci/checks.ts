@@ -1,6 +1,6 @@
 import "./toolchain";
 
-const source = ["src", "scripts", "public/sw.js", "vite.config.ts"];
+const source = ["src", "scripts", "public/sw.js", "vite.config.ts", "cloudflare.config.ts"];
 const commands = [
 	{ name: "Lint", args: ["bun", "lint", ...source], budget: 1_000 },
 	{
