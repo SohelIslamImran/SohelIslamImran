@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import {
 	PRESENCE_EXIT_MS,
 	VISITOR_EXIT_MS,
@@ -76,13 +76,16 @@ function wordsFor(snapshot: WispSnapshot, captionsOn: boolean) {
 	};
 }
 
-export function WispPresence(props: PresenceProps) {
-	const { ref, snapshot, thought, whisper } = props;
-	const { phase, consent, typing, muted } = snapshot;
-	const open = phase !== "closed";
+/**
+ * The pieces showing now, each held a moment longer while it leaves
+ * (`useLinger`): Wisp's line, the visitor's words, the browser-ears note, an
+ * offered thought, and a whisper.
+ */
+function usePieces(props: PresenceProps) {
+	const { snapshot, thought, whisper } = props;
+	const { phase } = snapshot;
 	const show = wordsFor(snapshot, props.captions);
 	const lineShown = useCaptionHold(snapshot, show.line);
-
 	const line = useLinger(
 		lineShown ? { id: snapshot.captionId, text: snapshot.caption } : null,
 		(value) => value.id,
@@ -93,8 +96,37 @@ export function WispPresence(props: PresenceProps) {
 		VISITOR_EXIT_MS,
 	);
 	const note = useLinger(show.note ? BROWSER_EARS_NOTE : null, (value) => value);
-	const offer = useLinger(!open ? thought : null, (value) => value.line);
+	const offer = useLinger(phase === "closed" ? thought : null, (value) => value.line);
 	const said = useLinger(whisper, (value) => value.id);
+	return { line, you, note, offer, said };
+}
+
+/** One drop of glass beside Wisp: grows out of it, and sinks back while `leaving`. */
+function Piece(props: {
+	kind: "you" | "line" | "note" | "whisper";
+	leaving: boolean;
+	live?: boolean;
+	/** Screen readers hear it through the layer's live regions instead. */
+	silent?: boolean;
+	children: ReactNode;
+}) {
+	return (
+		<p
+			className={`wisp-bubble wisp-presence__${props.kind}`}
+			data-live={props.live || undefined}
+			data-leaving={props.leaving || undefined}
+			aria-hidden={props.silent || undefined}
+		>
+			{props.children}
+		</p>
+	);
+}
+
+export function WispPresence(props: PresenceProps) {
+	const { ref, snapshot, whisper } = props;
+	const { phase, consent, typing, muted } = snapshot;
+	const open = phase !== "closed";
+	const { line, you, note, offer, said } = usePieces(props);
 
 	return (
 		<div
@@ -124,48 +156,29 @@ export function WispPresence(props: PresenceProps) {
 				/>
 			) : null}
 			{you ? (
-				<p
-					key={`you-${you.entry}`}
-					className="wisp-bubble wisp-presence__you"
-					data-live={you.value.live || undefined}
-					data-leaving={you.leaving || undefined}
-				>
+				<Piece key={`you-${you.entry}`} kind="you" leaving={you.leaving} live={you.value.live}>
 					<span className="wisp-presence__text">{you.value.text}</span>
-				</p>
+				</Piece>
 			) : null}
 			{line ? (
-				<p
-					key={`line-${line.entry}`}
-					className="wisp-bubble wisp-presence__line"
-					data-leaving={line.leaving || undefined}
-					aria-hidden="true"
-				>
+				<Piece key={`line-${line.entry}`} kind="line" leaving={line.leaving} silent>
 					<span key={line.value.id} className="wisp-presence__text">
 						{line.value.text}
 					</span>
-				</p>
+				</Piece>
 			) : null}
 			{note ? (
-				<p
-					key={`note-${note.entry}`}
-					className="wisp-bubble wisp-presence__note"
-					data-leaving={note.leaving || undefined}
-				>
+				<Piece key={`note-${note.entry}`} kind="note" leaving={note.leaving}>
 					{note.value}
-				</p>
+				</Piece>
 			) : null}
 			{consent ? <ConsentAsk onDecline={props.onDecline} /> : null}
 			{said ? (
-				<p
-					key={`whisper-${said.entry}`}
-					className="wisp-bubble wisp-presence__whisper"
-					data-leaving={said.leaving || undefined}
-					aria-hidden="true"
-				>
+				<Piece key={`whisper-${said.entry}`} kind="whisper" leaving={said.leaving} silent>
 					<span key={said.value.id} className="wisp-presence__text">
 						{said.value.text}
 					</span>
-				</p>
+				</Piece>
 			) : null}
 			{typing && open ? (
 				<AskForm draft={props.draft} onDraftChange={props.onDraftChange} onAsk={props.onAsk} />

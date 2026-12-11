@@ -114,9 +114,13 @@ function lineOf(c: WelcomeContext, ...fragments: Fragment[]): WelcomeLine | null
 	return { text, acts: actsFor(c, ...fragments), keys: fragments.map((fragment) => fragment.key) };
 }
 
-const clash = (opener: Fragment, body: Fragment) =>
-	(opener.tags ?? []).some((tag) => body.tags?.includes(tag)) ||
-	(opener.with !== undefined && !body.tags?.includes(opener.with));
+const clash = (opener: Fragment, body: Fragment) => {
+	const tags = new Set(body.tags);
+	return (
+		(opener.tags ?? []).some((tag) => tags.has(tag)) ||
+		(opener.with !== undefined && !tags.has(opener.with))
+	);
+};
 
 /** An opener and a body that go together and fit, or a body alone; null if nothing fits. */
 function compose(
