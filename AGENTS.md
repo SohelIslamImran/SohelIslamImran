@@ -47,10 +47,11 @@ standards, architecture, costs and checks are in `docs/wisp/README.md`):
   aloud only where the browser already allows sound (`probeAutoplay`) and
   Wisp's own voice is ready; otherwise it is silent, and the first tap that
   opens its ears gets a spoken hello (none if the welcome was heard).
-- Loading: the head script asks for the settings before hydration
-  (`wispBootScript`), and Wisp starts a beat after `load`; Wisp's code is
-  never fetched when the CMS has it off. While it loads the round full stop
-  gathers itself (`html[data-wisp-stirring]`), and once drawn the fireflies
+- Loading: the head script asks for the settings first thing
+  (`wispBootScript`) and, when Wisp sleeps on the page, sets the round full
+  stop gathering itself (`html[data-wisp-stirring]`) from the first paint.
+  Wisp starts a beat after `load` (at most 0.9 s after hydration); its code
+  is never fetched when the CMS has it off. While it loads the dot breathes, and once drawn the fireflies
   gather in as its voice loads (`life.ts` `#stepGather`). The shader builds
   off the main thread where it can, and Wisp takes the full stop only once
   the headline has risen in.

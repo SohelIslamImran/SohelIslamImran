@@ -11,6 +11,8 @@ import "../../styles/wisp-home.css";
 
 /** A beat after `load`, so Wisp's code never competes with the page for first paint or input. */
 const SETTLE_MS = 120;
+/** After hydration, the longest Wisp waits for `load` (images still arriving don't hold it back). */
+const HYDRATED_MS = 900;
 /** The longest Wisp then waits for an idle moment. */
 const IDLE_TIMEOUT_MS = 300;
 /** Where the head script leaves the settings request it started (`wispBootScript`). */
@@ -23,15 +25,29 @@ const INHALE_MS = 1600;
 const HIDDEN: WispClientSettings = { ...DEFAULT_WISP_CLIENT_SETTINGS, enabled: false };
 
 /**
- * Runs in the document's head, before anything else is known. It marks a
- * visitor who tucked Wisp away (the companion then shows its tab, and the
- * full stop stays a full stop), and asks for Wisp's settings while the page
- * is still being parsed, so they are back by the time the page has
- * hydrated instead of being asked for only then.
+ * The first thing in the document's head (before the stylesheets, which hold
+ * back any script after them): asks for Wisp's settings, a few hundred bytes,
+ * so a slow phone's styles, scripts and images don't hold them back.
+ */
+export const wispConfigScript = `try{window.${EARLY_CONFIG}=fetch("/api/wisp/config",{headers:{Accept:"application/json"},priority:"high"})}catch{}`;
+
+/**
+ * Runs in the document's head, once the styles are in. It marks a visitor
+ * who tucked Wisp away (the companion then shows its tab, and the full stop
+ * stays a full stop) and reads the settings `wispConfigScript` asked for. As
+ * soon as they say Wisp sleeps here, the full stop starts gathering itself
+ * (`STIRRING`), often from the first paint: Wisp is alive from the moment the
+ * page shows, long before its code arrives. The companion checks the
+ * settings properly and stops the stirring if they were read wrong.
  */
 export const wispBootScript =
 	'try{localStorage.getItem("wisp:hidden")==="1"&&document.documentElement.setAttribute("data-wisp-away","")}catch{}' +
-	`try{window.${EARLY_CONFIG}=fetch("/api/wisp/config",{headers:{Accept:"application/json"},priority:"low"})}catch{}`;
+	`try{var w=window,q=w.${EARLY_CONFIG};q&&(w.${EARLY_CONFIG}=q` +
+	".then(function(r){return r.ok?r.json().then(function(b){return{ok:!0,body:b}}):{ok:!1}})" +
+	".then(function(c){var b=c.body,h=document.documentElement,p=location.pathname;" +
+	'if(c.ok&&b&&b.enabled!==!1&&!(b.appearance&&b.appearance.home===!1)&&!h.hasAttribute("data-wisp-away")' +
+	'&&!(b.hiddenOn||[]).some(function(x){x=String(x).replace(/\\/+$/,"")||"/";return x==="/"?p==="/":p===x||p.indexOf(x+"/")===0}))' +
+	`h.setAttribute("${STIRRING}","");return c}))}catch{}`;
 
 /** Wisp is optional: if it ever throws, it quietly leaves instead of taking the page down. */
 class WispBoundary extends Component<
@@ -59,20 +75,25 @@ class WispBoundary extends Component<
  */
 async function loadSettings(): Promise<WispClientSettings> {
 	try {
-		// The head script's request when there is one (taken once: a body reads once).
-		const early = (window as unknown as Record<string, Promise<Response> | undefined>)[
-			EARLY_CONFIG
-		];
+		// The head script's request when there is one (taken once).
+		const early = (
+			window as unknown as Record<string, Promise<EarlyConfig | Response> | undefined>
+		)[EARLY_CONFIG];
 		(window as unknown as Record<string, unknown>)[EARLY_CONFIG] = undefined;
-		const response =
-			(await (early?.catch(() => null) ?? null)) ??
-			(await fetch("/api/wisp/config", {
-				headers: { Accept: "application/json" },
-				priority: "low",
-			}));
-		if (!response.ok) return HIDDEN;
+		const read = async (response: Response): Promise<EarlyConfig> =>
+			response.ok ? { ok: true, body: await response.json() } : { ok: false };
+		const taken = await (early?.catch(() => null) ?? null);
+		let config: EarlyConfig;
+		// The head's second script never ran: the request is there, unread.
+		if (taken instanceof Response) config = await read(taken);
+		else if (taken) config = taken;
+		else
+			config = await fetch("/api/wisp/config", { headers: { Accept: "application/json" } }).then(
+				read,
+			);
+		if (!config.ok) return HIDDEN;
 		// Read through the same validator as the CMS, so a bad value can't break the page.
-		const body: unknown = await response.json();
+		const body: unknown = config.body;
 		const settings = clientWispSettings(readWispSettings(body));
 		const status = body as { resting?: unknown; backupEars?: unknown } | null;
 		if (status?.resting !== true) return settings;
@@ -80,6 +101,12 @@ async function loadSettings(): Promise<WispClientSettings> {
 	} catch {
 		return HIDDEN;
 	}
+}
+
+/** What the head script leaves: the settings, read. */
+interface EarlyConfig {
+	ok: boolean;
+	body?: unknown;
 }
 
 type CompanionModule = typeof import("./WispCompanion");
@@ -95,7 +122,8 @@ const SERVER_BOOT: Boot = { settings: null, Companion: null };
 /**
  * Wisp's start-up, once per page. Its settings (a few hundred bytes) are asked
  * for as soon as the page has hydrated, so they are back by the time the page
- * has settled (a beat after `load`, then an idle moment); Wisp wakes then, or
+ * has settled (a beat after `load`, or 0.9 s after hydration if images are
+ * still loading, then an idle moment); Wisp wakes then, or
  * at once when the visitor pokes the headline's full stop, which is Wisp
  * asleep. Its code is only fetched once the settings say it is on: the full
  * stop stirs (`styles/wisp-home.css`) while it loads, and the companion then
@@ -191,7 +219,12 @@ const boot = (() => {
 		};
 		const afterLoad = () => window.setTimeout(whenIdle, SETTLE_MS);
 		if (document.readyState === "complete") afterLoad();
-		else window.addEventListener("load", afterLoad, { once: true });
+		else {
+			window.addEventListener("load", afterLoad, { once: true });
+			// A slow page (big images on a phone) can take seconds more to load
+			// after it is on screen and running: Wisp doesn't wait for all of it.
+			window.setTimeout(whenIdle, HYDRATED_MS);
+		}
 	};
 	return {
 		subscribe(listener: () => void) {

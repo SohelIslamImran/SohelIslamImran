@@ -20,7 +20,7 @@ import {
 	useRouterState,
 } from "@tanstack/react-router";
 import { LazyMotion, MotionConfig } from "motion/react";
-import { Wisp, wispBootScript } from "../components/wisp/Wisp";
+import { Wisp, wispBootScript, wispConfigScript } from "../components/wisp/Wisp";
 import { Beacon } from "../components/analytics/Beacon";
 import { railBootScript } from "../components/cms/shell/rail-preference";
 import { accentBootScript, themeColors } from "../components/appearance";
@@ -424,6 +424,8 @@ function RootDocument({ children, cms }: Readonly<{ children: ReactNode; cms?: b
 	return (
 		<html lang="en" suppressHydrationWarning>
 			<head>
+				{/* Before the stylesheets, which hold back any script after them. */}
+				{!cms && <script dangerouslySetInnerHTML={{ __html: wispConfigScript }} />}
 				<HeadContent />
 				<script dangerouslySetInnerHTML={{ __html: accentBootScript }} />
 				{cms ? (
