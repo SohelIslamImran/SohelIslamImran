@@ -8,23 +8,11 @@ import {
 import type { Point } from "../../lib/wisp/spatial";
 import type { WispLife } from "./life";
 
-/**
- * Page tricks, in the browser (rules and lines: `src/lib/wisp/tricks.ts`).
- * A separate chunk, loaded a few seconds after Wisp appears when the CMS
- * allows tricks, so it never weighs on the companion's first load. Everything
- * here is silent: thoughts, glances, and Wisp's own reaction sounds after
- * the visitor's opt-in tap.
- */
-
 export interface TrickHost {
 	life: () => WispLife | null;
-	/** No conversation is open. */
 	closed: () => boolean;
-	/** The node is part of Wisp (its body, bubble, or thought). */
 	owns: (node: Node) => boolean;
-	/** A silent thought bubble; tapping it asks the question. */
 	think: (thought: TrickThought) => void;
-	/** Confetti and a spin (respects the CMS celebrations switch). */
 	celebrate: () => void;
 	sparkle: () => void;
 }
@@ -34,7 +22,6 @@ const SELECTIONS_PER_VISIT = 3;
 const SELECTION_GAP_MS = 20_000;
 const TWIRL_GAP_MS = 8_000;
 const CONTACT = 'a[href^="mailto:"], [data-wisp-target="contact-email"]';
-/** Things worth asking about when Wisp is dropped on them, most specific first. */
 const DROP_TARGETS =
 	'[data-wisp-target], a[href^="/work/"], article, li, h1, h2, h3, figure, main section[id]';
 
@@ -45,7 +32,6 @@ function typing(target: EventTarget | null): boolean {
 	);
 }
 
-/** Starts every page trick; returns the cleanup. */
 export function startTricks(host: TrickHost): () => void {
 	const stops: (() => void)[] = [];
 	const on = <K extends keyof DocumentEventMap>(
@@ -57,7 +43,6 @@ export function startTricks(host: TrickHost): () => void {
 		stops.push(() => target.removeEventListener(type, listener as EventListener));
 	};
 
-	// Select some text and pause: "want me to explain this bit?"
 	let selectionTimer = 0;
 	let selections = 0;
 	let lastSelection = -Infinity;
@@ -86,7 +71,6 @@ export function startTricks(host: TrickHost): () => void {
 	});
 	stops.push(() => window.clearTimeout(selectionTimer));
 
-	// Type "wisp" anywhere (outside a text field): a loop-the-loop.
 	const secret = new SecretWord();
 	let lastTwirl = -Infinity;
 	on("keydown", (event) => {
@@ -99,7 +83,6 @@ export function startTricks(host: TrickHost): () => void {
 		host.sparkle();
 	});
 
-	// The very end of a long page: a little cheer, once per page.
 	let cheered = "";
 	on(
 		"scroll",
@@ -115,7 +98,6 @@ export function startTricks(host: TrickHost): () => void {
 		window,
 	);
 
-	// The visitor reaches for the email: Wisp is delighted (once a visit).
 	let contacted = false;
 	const contact = (target: EventTarget | null) => {
 		if (contacted || !host.closed() || !(target instanceof Element)) return;
@@ -137,7 +119,6 @@ export function startTricks(host: TrickHost): () => void {
 
 let marked: HTMLElement | null = null;
 
-/** What Wisp would land on at this point (never Wisp itself), with a label to ask about. */
 export function dropTarget(
 	point: Point,
 	owns: (node: Node) => boolean,
@@ -157,7 +138,6 @@ export function dropTarget(
 	return null;
 }
 
-/** Outlines what Wisp is being carried over, so the visitor sees what a drop will ask about. */
 export function markDrop(element: HTMLElement | null) {
 	if (marked === element) return;
 	marked?.removeAttribute("data-wisp-drop");

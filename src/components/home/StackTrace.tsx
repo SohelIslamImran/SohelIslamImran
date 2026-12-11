@@ -30,7 +30,6 @@ const RUN_LABELS = {
 	done: "Replay request",
 } as const;
 
-/** The send button's icon for one run state; idle and done share the arrow. */
 function RunGlyph({ status }: { status: keyof typeof RUN_LABELS }) {
 	return (
 		<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -49,10 +48,6 @@ function RunGlyph({ status }: { status: keyof typeof RUN_LABELS }) {
 	);
 }
 
-/**
- * Spin follows the finger up to 30°, then resists: each extra degree of drag
- * turns it less, approaching 50°, instead of stopping dead at a wall.
- */
 function rubberbandSpin(raw: number): number {
 	const free = 30;
 	const give = 20;
@@ -63,64 +58,25 @@ function rubberbandSpin(raw: number): number {
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
-/** The calm tour: how long each layer stays before the pulse moves on. */
 const TOUR_MS = 4500;
-/** "Send a request": one hop per layer, then a longer beat to land. */
 const SEND_STEP_MS = 760;
 const SEND_LAND_MS = 1500;
-/** Reduced motion: the selection steps on this beat with nothing travelling. */
 const STILL_STEP_MS = 260;
-/**
- * The first run plays by itself once the stack is in view. On load it waits
- * for the headline to settle; scrolled into view later, it starts sooner.
- */
 const AUTO_RUN_LOAD_MS = 900;
 const AUTO_RUN_SCROLL_MS = 350;
 
-/**
- * The Stack Trace: six isometric glass planes, one per layer of his work,
- * stacked in real CSS 3D with a trace line through their centres.
- *
- * - It opens by itself: once the stack is first in view, one request runs
- *   down the planes (silently for screen readers), then the calm tour takes
- *   over from where it landed. The pause button stops both.
- * - A calm tour: each layer stays for a few seconds while the depth rail's
- *   thumb fills like a timer, then the pulse drops to the next plane and the
- *   card crossfades to it (old copy leaves toward where it now sits, new copy
- *   arrives from the other side), the counter rolls, and the trace highlight
- *   glides. It holds while the pointer or keyboard focus is on it and while
- *   off-screen, has a pause button, and stops for good once a layer is picked.
- * - The labels beside the stack are a vertical tablist (arrows, Home, End);
- *   planes are clickable and tappable too. Hovering a label only points at
- *   its layer. The selected plane lifts, lights, and its miniature comes
- *   alive. The request trace always shows all six lines; the lines the
- *   request has reached are lit.
- * - "Send a request" plays one run: a pulse travels down the trace line,
- *   layer by layer, and the inspector follows it, then it rests. With reduced
- *   motion nothing travels; the selection steps on a short beat instead.
- * - The stack tilts with the pointer and eases apart while the pointer is
- *   over it or on a sideways drag (touch too). "Pull apart" pins it wider
- *   still, with each layer's name written on its plane.
- * - Every label and panel is in the server HTML; with JS off or reduced
- *   motion it is a still, complete composition. Sizes never change.
- */
 export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps) {
 	const baseId = useId();
 	const count = layers.length;
 	const [selected, setSelected] = useState(0);
 	const [pinned, setPinned] = useState(false);
-	/** Mouse over the 3D scene: eases the stack apart. */
 	const [hovering, setHovering] = useState(false);
 	const [dragging, setDragging] = useState(false);
 	const [run, dispatch] = useReducer(runReducer, initialRun);
 	const [announcement, setAnnouncement] = useState("");
-	/** Mouse over a label: highlights that layer without changing the selection. */
 	const [hovered, setHovered] = useState<number | null>(null);
-	/** The calm tour; off for good once the visitor picks a layer. */
 	const [touring, setTouring] = useState(true);
-	/** The first run plays by itself; the tour waits for it, and any choice cancels it. */
 	const [autoRun, setAutoRun] = useState<"pending" | "playing" | "off">("pending");
-	/** Pointer or keyboard focus inside: the tour holds while someone reads. */
 	const [pointerInside, setPointerInside] = useState(false);
 	const [focusWithin, setFocusWithin] = useState(false);
 	const hydrated = useHydrated();
@@ -149,7 +105,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 				: SEND_STEP_MS
 		: TOUR_MS;
 	const moving = (sending && !reducedMotion) || tourOn;
-	/** Playing by itself (the opening run, then the tour): the pause button stops both. */
 	const autoplaying =
 		hydrated && touring && !reducedMotion && count > 1 && (sending ? autoRun === "playing" : true);
 
@@ -162,7 +117,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			} else {
 				setSelected(last);
 				dispatch({ type: "finish" });
-				// The visitor didn't ask for the opening run, so it plays silently.
 				if (autoRun !== "playing") setAnnouncement(`The request reached ${lastLayerName}.`);
 				setAutoRun("off");
 			}
@@ -170,8 +124,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 		return () => window.clearTimeout(timer);
 	}, [sending, runPaused, count, active, last, lastLayerName, run.key, stepMs, autoRun]);
 
-	// The opening run: once the stack is first in view, and only while nobody is
-	// reading it (pointer or keyboard inside). Under reduced motion nothing plays.
 	const holding = pointerInside || focusWithin;
 	useEffect(() => {
 		if (!firstView || autoRun !== "pending" || reducedMotion || holding || !runVisible) return;
@@ -187,7 +139,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 
 	if (count === 0) return null;
 
-	// A run eases the stack apart so the pulse has room to travel between planes.
 	const open = pinned || hovering || dragging || (sending && !reducedMotion);
 
 	const select = (index: number, { focus = false } = {}) => {
@@ -210,15 +161,12 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			);
 			return;
 		}
-		// The tour waits out the run and picks up again from where it lands.
 		setAutoRun("off");
 		dispatch({ type: "send" });
 		setAnnouncement("Tracing a request through the stack.");
 	};
 
 	const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-		// In a narrow container the labels form a two-column grid: Up and Down
-		// move by a row there, Left and Right by one label.
 		const row = (rootRef.current?.offsetWidth ?? Infinity) <= 480 ? 2 : 1;
 		let next: number;
 		switch (event.key) {
@@ -251,7 +199,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 		rigRef.current?.style.setProperty(name, `${value.toFixed(2)}deg`);
 	};
 
-	// Pointer tilt (mouse only): a few degrees, eased by a CSS transition.
 	const onRootPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
 		if (reducedMotion || event.pointerType !== "mouse" || drag.current?.moved) return;
 		const rect = event.currentTarget.getBoundingClientRect();
@@ -265,7 +212,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 		setRigVar("--st-tilt-x", 0);
 	};
 
-	// A sideways drag spins the stack and pulls it apart; vertical stays scroll.
 	const onScenePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
 		if (reducedMotion || event.button !== 0) return;
 		drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
@@ -291,8 +237,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 		window.setTimeout(() => {
 			suppressClick.current = false;
 		}, 0);
-		// The stack springs back quicker than a tour step turns: a slow return
-		// reads as the UI disagreeing with the drag.
 		const rig = rigRef.current;
 		if (rig) {
 			rig.style.transitionDuration = "420ms";
@@ -392,7 +336,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			</div>
 
 			<div className="st-body">
-				{/* Decorative 3D scene. The tablist beside it is the real control. */}
 				<div
 					className="st-scene"
 					aria-hidden="true"
@@ -471,7 +414,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 								onClick={() => select(index)}
 								data-hover={index === hovered ? "" : undefined}
 								onPointerEnter={(event) => {
-									// Hover only points at the layer; a click, tap, or key selects it.
 									if (event.pointerType === "mouse") setHovered(index);
 								}}
 								onPointerLeave={() => setHovered(null)}
@@ -500,7 +442,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 						</span>
 						<span>/ {pad(count)}</span>
 					</span>
-					{/* Depth rail: one segment per layer; the thumb glides to the selection. */}
 					<span className="st-rail" aria-hidden="true">
 						{layers.map((layer, index) => (
 							<span

@@ -12,7 +12,6 @@ import {
 } from "./persona";
 import { nameWords } from "./soul";
 
-/** The site owner's names, from the content: Wisp's own lines never use them. */
 const OWNER = new RegExp(
 	`\\b(?:${nameWords(INITIAL_PORTFOLIO_CONTENT.identity.name).join("|")})\\b`,
 	"iu",

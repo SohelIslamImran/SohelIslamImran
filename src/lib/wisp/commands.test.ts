@@ -60,11 +60,9 @@ describe("voiceCommand", () => {
 		expect(voiceCommand("Take me to his story")).toEqual(act({ kind: "navigate", href: "/story" }));
 		expect(voiceCommand("Open the links")).toEqual(act({ kind: "navigate", href: "/links" }));
 		expect(voiceCommand("Field notes")).toEqual(act({ kind: "navigate", href: "/field-notes" }));
-		// Contact is the email on the home page: Wisp goes and sits in it, as its dot.
 		expect(voiceCommand("Go to contact")).toEqual(
 			act({ kind: "perch", target: "contact-email", path: "/" }),
 		);
-		// Words that are also ordinary words need a verb in front.
 		expect(voiceCommand("Work")).toBeNull();
 		expect(voiceCommand("Story")).toBeNull();
 		expect(voiceCommand("Resume")).toBeNull();

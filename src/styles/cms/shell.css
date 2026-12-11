@@ -1,5 +1,3 @@
-/* CMS workspace chrome and transitions. */
-
 @layer components {
 	.cms-overlay {
 		--cms-dur-press: 100ms;
@@ -12,7 +10,6 @@
 		color: color-mix(in srgb, var(--theme-muted) 64%, var(--theme-ink));
 	}
 
-	/* Over the accent-tinted highlight the muted mix drops below 4.5:1. */
 	.cms-command-row[aria-selected="true"] .cms-command-secondary {
 		color: var(--theme-ink-soft);
 	}
@@ -27,7 +24,6 @@
 	html:has(.cms-layout) {
 		--cms-chrome-inset: 10px;
 		--cms-topbar-inset: max(var(--cms-chrome-inset), env(safe-area-inset-top));
-		/* The session notice strip adds its height while it is open. */
 		--cms-topbar-height: calc(3.5rem + var(--cms-topbar-inset) + var(--cms-topbar-extra, 0px));
 		overflow-anchor: none;
 		scroll-padding-top: var(--cms-topbar-height);
@@ -40,8 +36,6 @@
 		box-shadow: var(--cms-ring);
 	}
 
-	/* Programmatic focus targets after a command-bar jump (the destination
-	   heading) or a Publish hand-off (the release gate) are not controls. */
 	#main-content h1[tabindex="-1"]:focus,
 	#release-gate[tabindex="-1"]:focus {
 		outline: none;
@@ -221,7 +215,6 @@
 		scale: 0.96;
 	}
 
-	/* Once one rail tooltip is open, the next opens with no delay and no fade. */
 	.cms-rail-tooltip-popup[data-instant] {
 		transition-duration: 0ms;
 	}
@@ -375,7 +368,6 @@
 			overflow: clip;
 		}
 
-		/* Switch the footer at the start of resizing, alongside the rail labels. */
 		:is(
 				.cms-layout[data-rail="collapsed"],
 				html[data-cms-rail="collapsed"] .cms-layout:not([data-rail-ready])
@@ -487,8 +479,6 @@
 		}
 	}
 
-	/* Keep the wrapper free of opacity and filters so the glass can sample
-	   the page during entry and exit. */
 	.cms-release-positioner {
 		transition: translate 200ms var(--ease-trace);
 	}
@@ -555,7 +545,6 @@
 	.cms-drawer-popup {
 		container: cms-rail / inline-size;
 		touch-action: pan-y;
-		/* Base UI tracks the gesture. A dismissed swipe settles with Motion. */
 		transform: translateX(var(--drawer-swipe-movement-x, 0px));
 		transition:
 			transform 360ms cubic-bezier(0.19, 0.82, 0.26, 1),
@@ -630,7 +619,6 @@
 		.cms-drawer-popup,
 		.cms-drawer-popup[data-starting-style],
 		.cms-drawer-popup[data-ending-style] {
-			/* Base UI writes the drag position inline. */
 			transform: none !important;
 		}
 		.cms-drawer-popup,
@@ -641,7 +629,6 @@
 		.cms-layout[data-rail]
 			.cms-rail-desktop
 			:is(.cms-rail-label, .cms-rail-brand, .cms-rail-badge-full, .cms-rail-badge-dot) {
-			/* Keep the opacity transition through the site's reduced-motion reset. */
 			transition-duration: 150ms !important;
 		}
 		.cms-drawer-scrim:not([data-starting-style], [data-ending-style]) {
@@ -745,7 +732,6 @@
 	}
 }
 
-/* The router still drives navigation. Exclude the live shell from its route snapshot. */
 html[data-route-vt]:has(.cms-layout):not([data-theme-transitioning]) {
 	--cms-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 	view-transition-name: none;
@@ -781,7 +767,6 @@ html[data-route-vt]:has(.cms-layout):not([data-theme-transitioning])::view-trans
 	animation: none;
 	mix-blend-mode: normal;
 }
-/* Hand off at matching opacity so two sets of text never share a frame. */
 ::view-transition-old(cms-section-out) {
 	animation: cms-section-out 60ms ease-out backwards;
 	opacity: 0;
@@ -796,7 +781,6 @@ html[data-route-vt]:has(.cms-layout):not([data-theme-transitioning])::view-trans
 	mix-blend-mode: normal;
 	pointer-events: none;
 }
-/* Entered under a route view transition: the snapshot already rises. */
 [data-slot="cms-section"] .cms-enter[data-cms-vt-enter] {
 	animation: none;
 }
@@ -809,8 +793,6 @@ html[data-route-vt]:has(.cms-layout):not([data-theme-transitioning])::view-trans
 	}
 }
 
-/* Reduced motion keeps the short opacity fade (no movement). The site-wide
-   reset shortens every animation to 0.01ms, so this one opts back in. */
 @media (prefers-reduced-motion: reduce) {
 	[data-slot="cms-section"] {
 		animation: cms-fade 150ms linear both;

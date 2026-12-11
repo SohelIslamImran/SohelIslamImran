@@ -16,7 +16,6 @@ type Platform = "android" | "ios";
 type Step =
 	"idle" | "checking" | "available" | "downloading" | "ready" | "restarting" | "done" | "store";
 
-/** The visible step list for each platform, in order. */
 const STAGES: Record<Platform, { id: string; label: string; steps: Step[] }[]> = {
 	android: [
 		{ id: "check", label: "Check", steps: ["checking", "available"] },
@@ -63,12 +62,6 @@ function useUpdatePhone(): UpdatePhoneState {
 	return value;
 }
 
-/**
- * Shared playback state provider for the expo-in-app-updates phone demo:
- * Android checks Play Core, downloads in the background, and restarts; iOS
- * looks the version up and sends people to the App Store. Plays while on
- * screen (never under reduced motion) and supports keyboard stepping.
- */
 function UpdatePhoneProvider({ className, children }: { className?: string; children: ReactNode }) {
 	const rootRef = useRef<HTMLDivElement>(null);
 	const onScreen = useOnScreen(rootRef);
@@ -116,7 +109,6 @@ function UpdatePhoneProvider({ className, children }: { className?: string; chil
 		[],
 	);
 
-	// Autoplay: loop the chosen platform while on screen.
 	useEffect(() => {
 		if (reduceMotion || !onScreen) return;
 		const abort = new AbortController();
@@ -140,7 +132,6 @@ function UpdatePhoneProvider({ className, children }: { className?: string; chil
 		[reduceMotion],
 	);
 
-	/** Reduced motion and keyboard friendly: advance one step per press. */
 	const stepForward = useCallback(() => {
 		setManual(true);
 		const order: Step[] =
@@ -263,7 +254,6 @@ function UpdatePhoneDevice({
 						</div>
 					</div>
 				</div>
-				{/* Layers that float in front of the glass. */}
 				<div
 					className="phone-float-card pointer-events-none absolute inset-x-1.5 bottom-3 rounded-[22px] bg-surface-solid px-3.5 pt-2.5 pb-3.5"
 					data-on={sheetUp ? "" : undefined}
@@ -363,7 +353,6 @@ function UpdatePhoneStages({
 	const current = stageIndex(platform, step);
 	return (
 		<>
-			{/* One line for both platforms, so switching never changes the height. */}
 			<ol
 				className={cn(
 					"m-0 flex min-h-5 max-w-full list-none flex-nowrap items-center p-0 whitespace-nowrap",
@@ -402,7 +391,6 @@ function UpdatePhoneStages({
 	);
 }
 
-/** Full-size interactive 3D phone update flow demo. */
 const phoneToastClass =
 	"phone-toast inline-flex items-center gap-1.5 rounded-full bg-surface-solid px-2.5 py-[5px] text-[10.5px] font-medium text-foreground shadow-float";
 
@@ -412,7 +400,6 @@ function PhoneSpinner() {
 	);
 }
 
-/** Compact 3D phone update flow variant for bento tiles. */
 export function CompactUpdatePhone({ className }: { className?: string }) {
 	return (
 		<UpdatePhoneProvider className={cn("justify-items-center gap-3", className)}>

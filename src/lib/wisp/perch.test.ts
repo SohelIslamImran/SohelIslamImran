@@ -85,7 +85,6 @@ describe("Attention", () => {
 		}
 		expect(a.spend()).toBe(true);
 		expect(a.spend()).toBe(false);
-		// Reading: nothing earned.
 		for (let t = 100; t < 200; t += 0.5) a.step(0.5, t);
 		expect(a.spend()).toBe(false);
 	});

@@ -163,9 +163,6 @@ export function CollectionEditor<T extends { id: string }>({
 	const duplicates = duplicateIds(rowIds.map((id) => ({ id })));
 	const fade = useScrollFade(list);
 
-	// Phones show one pane at a time. Opening an item slides its pane in from
-	// the trailing edge over the list; Back slides it out again. `pane`
-	// keeps both panes painted while they move.
 	const [pane, setPane] = useState<"idle" | "entering" | "leaving">("idle");
 	const leavingId = useRef<string | undefined>(undefined);
 	const shownId = activeId ?? (pane === "leaving" ? leavingId.current : undefined);
@@ -174,8 +171,6 @@ export function CollectionEditor<T extends { id: string }>({
 	const detailOpen = item !== undefined || pane === "leaving";
 	const listHidden = item !== undefined && pane === "idle";
 
-	// Start sliding in once the router has committed the item, so the pane
-	// arrives with its content.
 	const paneReady = pane === "leaving" || (pane === "entering" && shownId !== undefined);
 	const paneMoving = useRef(false);
 	const settledScroll = useRef<number | undefined>(undefined);
@@ -184,14 +179,9 @@ export function CollectionEditor<T extends { id: string }>({
 		const panel = listPane.current;
 		if (!paneReady || !detail || !panel) return;
 		const entering = pane === "entering";
-		// A reversal (Back during the entry, or opening during Back) carries on
-		// from where both panes are now instead of jumping to the start.
 		const resume = paneMoving.current;
 		paneMoving.current = true;
 		const from = <V,>(rest: V, to: V): V | [V, V] => (resume ? to : [rest, to]);
-		// Position the incoming pane at its destination scroll while the
-		// outgoing pane still uses the current scroll. Release the offset
-		// and restore the document scroll together when the slide settles.
 		if (entering && !resume) {
 			const back = detail.querySelector<HTMLElement>(".cms-collection-back button");
 			const top = detail.getBoundingClientRect().top;
@@ -227,8 +217,6 @@ export function CollectionEditor<T extends { id: string }>({
 						SPRING_MOVE,
 					),
 				];
-		// Motion commits the final keyframe after the promise settles; clear
-		// the inline styles a frame later so neither pane keeps an offset.
 		void Promise.all(controls).then(() => {
 			if (stopped) return;
 			frame = requestAnimationFrame(() => {
@@ -240,11 +228,9 @@ export function CollectionEditor<T extends { id: string }>({
 		return () => {
 			stopped = true;
 			cancelAnimationFrame(frame);
-			// Leave the styles where the motion stopped; the next run resumes from them.
 			for (const control of controls) control.stop();
 		};
 	}, [pane, paneReady, reduced]);
-	// A slide cut short without a reversal, such as removing the open item.
 	useLayoutEffect(() => {
 		const detail = detailPanel.current;
 		const panel = listPane.current;
@@ -269,7 +255,6 @@ export function CollectionEditor<T extends { id: string }>({
 		[],
 	);
 
-	// Reserve the space above the list, including any settings or tabs.
 	useLayoutEffect(() => {
 		const panel = listPanel.current;
 		const collection = panel?.closest<HTMLElement>(".cms-collection");
@@ -318,14 +303,12 @@ export function CollectionEditor<T extends { id: string }>({
 		const scroller = list.current;
 		const row = rowButton(activeId)?.closest("li");
 		if (!scroller || !row || scroller.scrollHeight <= scroller.clientHeight) return;
-		// Match scrollIntoView({ block: "nearest" }) inside the list alone.
 		const bounds = scroller.getBoundingClientRect();
 		const target = row.getBoundingClientRect();
 		if (target.top < bounds.top) scroller.scrollTop += target.top - bounds.top;
 		else if (target.bottom > bounds.bottom) scroller.scrollTop += target.bottom - bounds.bottom;
 	}, [activeId, filter, narrow, rowButton]);
 
-	// Wait until the detail and any page settings have settled before restoring the list.
 	useLayoutEffect(() => {
 		const pending = pendingListFocus.current;
 		if (detailOpen || !pending) return;
@@ -348,7 +331,6 @@ export function CollectionEditor<T extends { id: string }>({
 
 	const focusAfterNavigation = useCallback(
 		(id: string, callback: () => void) => {
-			// Router navigation may settle before React commits the next pane.
 			const ready = () =>
 				document.querySelector(`[id="${CSS.escape(detailHeadingId(id))}"]:not([inert] *)`);
 			const wait = (attempts: number) => {
@@ -403,7 +385,6 @@ export function CollectionEditor<T extends { id: string }>({
 			if (movedKey !== undefined) {
 				markMoved(movedKey, rowLabel, from, to, rows.length);
 			}
-			// The menu restores focus to the row trigger on close.
 			if (focused?.matches("[role=menuitem]")) return;
 			requestAnimationFrame(() => {
 				if (
@@ -491,12 +472,10 @@ export function CollectionEditor<T extends { id: string }>({
 			data-slot="cms-field"
 			tabIndex={-1}
 		>
-			{/* The page heading already names the section; the toolbar leads with the count. */}
 			<header className="cms-collection-toolbar">
 				<h2 id={headingId} className="sr-only">
 					{label}
 				</h2>
-				{/* An empty list says so in its empty state instead. */}
 				{length || adding ? (
 					<>
 						<p className="cms-collection-count m-0 text-[13px] font-medium tabular-nums">
@@ -728,7 +707,6 @@ export function CollectionEditor<T extends { id: string }>({
 					!detailOpen && "hidden",
 				)}
 			>
-				{/* Phones keep Back in a sticky bar; desktop sets it in the header card. */}
 				{detailOpen ? (
 					<div className="cms-collection-back cms-glass sticky z-10 w-fit rounded-full p-1">
 						<BackButton label={label} onClick={() => back()} disabled={pane === "leaving"} />
@@ -862,7 +840,6 @@ function CollectionDetailPane(props: ComponentPropsWithRef<typeof m.div>) {
 	const present = useIsPresent();
 	useLayoutEffect(() => {
 		const active = document.activeElement;
-		// Chromium can retain focus briefly on an element that just became inert.
 		if (!present && active instanceof HTMLElement && active.closest("[data-detail-pane][inert]"))
 			active.blur();
 	}, [present]);
@@ -871,10 +848,6 @@ function CollectionDetailPane(props: ComponentPropsWithRef<typeof m.div>) {
 
 const NARROW_QUERY = "(max-width: 63.999rem)";
 
-/**
- * Marks which edges of a scrolling list hide rows ("top", "bottom", or
- * both), so CSS can fade those edges. Undefined while nothing overflows.
- */
 function useScrollFade(ref: React.RefObject<HTMLElement | null>): string | undefined {
 	const [fade, setFade] = useState<string | undefined>(undefined);
 	useLayoutEffect(() => {
@@ -925,7 +898,6 @@ function subscribeMedia(query: string) {
 	};
 }
 
-/** SSR-safe media query: false on the server and during hydration. */
 function useMediaQuery(query: string): boolean {
 	return useSyncExternalStore(
 		useCallback((onChange: () => void) => subscribeMedia(query)(onChange), [query]),
@@ -950,8 +922,6 @@ function CollectionTitle<T extends { id: string }>({
 	return title || `Untitled ${itemLabel.toLowerCase()}`;
 }
 
-// memo preserves the row component across unrelated draft edits. Each row
-// reads its own data and validation count.
 function CollectionRow<T extends { id: string }>({
 	rowKey,
 	id,
@@ -1016,7 +986,6 @@ function CollectionRow<T extends { id: string }>({
 				/>
 			) : null}
 			<SortableRow.Handle />
-			{/* The button's hit area spans the row under the handle and the menu. */}
 			<button
 				type="button"
 				data-row={id}

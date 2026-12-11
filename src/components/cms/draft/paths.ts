@@ -1,8 +1,3 @@
-/**
- * Content paths in the validator's format: `projects[2].metrics[0].label`.
- * Field components, validation issues, and change marks all key off the same
- * string, so an error from `validatePortfolioContent` lands on its control.
- */
 import type { ValidationIssue } from "../../../lib/validation";
 
 export type PathSegment = string | number;
@@ -28,7 +23,6 @@ export function formatPath(segments: readonly PathSegment[]): string {
 	return out;
 }
 
-/** Join a base path and a child key or index. */
 export function childPath(base: string, child: PathSegment): string {
 	if (typeof child === "number") return `${base}[${child}]`;
 	return base === "" ? child : `${base}.${child}`;
@@ -44,11 +38,6 @@ export function getAt(root: unknown, path: string | readonly PathSegment[]): unk
 	return current;
 }
 
-/**
- * Immutable set. Copies each container on the way down so unchanged branches
- * keep their identity, which lets field subscriptions skip re-rendering.
- * `undefined` deletes an object key (optional fields stay absent, not null).
- */
 export function setAt<T>(root: T, path: string | readonly PathSegment[], value: unknown): T {
 	const segments = typeof path === "string" ? parsePath(path) : path;
 	if (segments.length === 0) return value as T;
@@ -71,7 +60,6 @@ export function setAt<T>(root: T, path: string | readonly PathSegment[], value: 
 	return copy as T;
 }
 
-/** Array helpers that return new arrays. */
 export function insertItem<V>(list: readonly V[], index: number, item: V): V[] {
 	const copy = list.slice();
 	copy.splice(Math.max(0, Math.min(index, copy.length)), 0, item);
@@ -99,7 +87,6 @@ function hasId(value: unknown): value is { id: string } {
 	);
 }
 
-/** IDs that occur more than once within one list. */
 export function duplicateIds(rows: readonly unknown[]): Set<string> {
 	const seen = new Set<string>();
 	const duplicates = new Set<string>();
@@ -111,12 +98,6 @@ export function duplicateIds(rows: readonly unknown[]): Set<string> {
 	return duplicates;
 }
 
-/**
- * Map a draft path to the matching path in another document (usually the
- * published one). Rows that carry an `id` are matched by id, so reordering a
- * collection does not mark every row as changed. Returns `null` when a row
- * with that id does not exist on the other side (a new row).
- */
 export function correspondingPath(
 	draft: unknown,
 	other: unknown,
@@ -152,11 +133,9 @@ export function correspondingPath(
 	return out;
 }
 
-/** Structural equality for JSON-shaped content. */
 export function jsonEqual(a: unknown, b: unknown): boolean {
 	if (Object.is(a, b)) return true;
 	if (a === null || b === null || typeof a !== "object" || typeof b !== "object") {
-		// Treat a missing optional string and an empty one as the same value.
 		return (a ?? "") === (b ?? "");
 	}
 	if (Array.isArray(a) !== Array.isArray(b)) return false;
@@ -170,7 +149,6 @@ export function jsonEqual(a: unknown, b: unknown): boolean {
 	return true;
 }
 
-/** True when `path` is `prefix` or a descendant of it, by parsed segments. */
 export function isPathWithin(path: string, prefix: string): boolean {
 	const target = parsePath(prefix);
 	const candidate = parsePath(path);
@@ -180,9 +158,7 @@ export function isPathWithin(path: string, prefix: string): boolean {
 
 export interface IssueIndex {
 	readonly all: readonly ValidationIssue[];
-	/** Issues whose path is exactly this one. Stable array identity per index. */
 	at(path: string): readonly ValidationIssue[];
-	/** Issues at this path or under it. Stable array identity per index. */
 	under(path: string): readonly ValidationIssue[];
 }
 

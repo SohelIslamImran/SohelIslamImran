@@ -3,7 +3,6 @@ import { animate, useMotionValue } from "motion/react";
 import { REDUCED, SPRING_SNAPPY } from "../motion";
 import { useLiveReducedMotion } from "./use-live-reduced-motion";
 
-/** Keep one highlight in the list's coordinate space, even while the list scrolls. */
 export function useSlidingRowHighlight() {
 	const y = useMotionValue(0);
 	const height = useMotionValue(0);

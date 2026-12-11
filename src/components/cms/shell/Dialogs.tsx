@@ -1,7 +1,3 @@
-/**
- * Conflict resolution dialog (`@base-ui/react/alert-dialog`) and
- * reusable publish confirmation dialog for the Control Plane shell.
- */
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Link } from "@tanstack/react-router";
@@ -71,12 +67,10 @@ function ConflictDialogBody() {
 		};
 	}, [liveConflict, draft, liveDraftRevision, liveDraftUpdatedAt]);
 
-	// Keep the last conflict visible during the portal's exit animation.
 	const [lastView, setLastView] = useState(activeView);
 	if (activeView && activeView !== lastView) setLastView(activeView);
 	const view = activeView ?? lastView;
 	if (!view) return null;
-	// The store ignores both resolutions once the conflict is gone.
 	const { conflict, draftRevision, draftUpdatedAt, diffSections } = view;
 
 	const handleOverwrite = async () => {
@@ -211,9 +205,6 @@ function PublishConfirmDialogBody({
 	const error = useDraftSelector((state) => (state.status === "error" ? state.error : null));
 	const authExpired = useDraftSelector((state) => state.authExpired);
 
-	// A successful publish updates the store while the popup is still fading
-	// out. Keep rendering the last "Publishing…" frame until it is gone, so the
-	// diff, revisions, and button never change under the exit animation.
 	const [publishing, setPublishing] = useState<{
 		published: typeof livePublished;
 		draftRevision: number;

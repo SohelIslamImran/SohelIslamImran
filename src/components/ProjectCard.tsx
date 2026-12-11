@@ -22,10 +22,6 @@ import {
 
 export type ProjectCardVariant = "feature" | "split" | "compact";
 
-/**
- * Secondary destinations (site, package, source). They sit above the card's
- * stretched link, so the card stays one big target without nesting links.
- */
 export function ProjectExternalLinks({
 	project,
 	links = projectLinks(project),
@@ -121,7 +117,6 @@ function CardMetrics({ project, compact }: { project: ProjectContent; compact: b
 		<dl
 			className={cn(
 				"m-0 grid min-w-0 gap-x-4 gap-y-3 rounded-inner bg-ink/3 px-4 py-3.5",
-				// Below 420px each metric is a value-then-label row, so it needs the full width.
 				metrics.length >= 3
 					? "grid-cols-1 min-[420px]:grid-cols-3"
 					: "grid-cols-1 min-[420px]:grid-cols-2",
@@ -144,17 +139,6 @@ function CardMetrics({ project, compact }: { project: ProjectContent; compact: b
 	);
 }
 
-/**
- * A project as an Apple-style card: generated poster, title, one sentence,
- * role · period · status, a few tools, dated metrics, and a clear way in.
- *
- * - `feature`: poster on top. Used in two-column grids.
- * - `split`: poster beside the copy on large screens. Used for a lead project.
- * - `compact`: the tighter "lab" card for experiments.
- *
- * The project link stretches over the whole card (one target, one name); the
- * external links sit above it, so nothing interactive is nested.
- */
 export function ProjectCard({
 	project,
 	variant = "feature",
@@ -167,9 +151,7 @@ export function ProjectCard({
 	project: ProjectContent;
 	variant?: ProjectCardVariant;
 	headingLevel?: 2 | 3 | 4;
-	/** `split` only: put the poster on the right on large screens. */
 	reverse?: boolean;
-	/** What follows the layer ticks. Defaults to names, or a count on compact cards. */
 	layerCaption?: LayerStripCaption;
 	fromGroup?: WorkGroup;
 	className?: string;
@@ -194,7 +176,6 @@ export function ProjectCard({
 			data-poster-host=""
 			className={cn(
 				"group/card relative flex h-full min-w-0 flex-col p-2 transition-[box-shadow,border-color,scale] duration-500 ease-trace",
-				// The whole card is one link: it presses in like a button, quickly.
 				"has-[[data-card-link]:active]:scale-[0.99] has-[[data-card-link]:active]:duration-150",
 				"pointer-fine:hover:shadow-surface",
 				"has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-4 has-[[data-card-link]:focus-visible]:outline-ring",

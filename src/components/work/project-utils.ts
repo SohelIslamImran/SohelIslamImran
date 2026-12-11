@@ -1,15 +1,8 @@
 import { PROJECT_CATEGORIES, type ProjectCategory, type ProjectContent } from "../../types/content";
 
-/*
- * Pure helpers shared by the work index, the project cards, the detail route,
- * and the posters. No React, no DOM: everything here is safe on the server and
- * deterministic, so markup never differs between SSR and hydration.
- */
-
 export const workGroups = ["all", ...PROJECT_CATEGORIES] as const;
 export type WorkGroup = (typeof workGroups)[number];
 
-/** Short labels for the filter control. */
 export const workGroupLabels: Record<WorkGroup, string> = {
 	all: "All work",
 	product: "Products",
@@ -17,7 +10,6 @@ export const workGroupLabels: Record<WorkGroup, string> = {
 	experiment: "Experiments",
 };
 
-/** One plain sentence per group (copy deck: Work → groups). */
 export const workGroupDescriptions: Record<WorkGroup, string> = {
 	all: "Products, tools, and experiments in one place.",
 	product: "Products that shipped to real users.",
@@ -25,14 +17,12 @@ export const workGroupDescriptions: Record<WorkGroup, string> = {
 	experiment: "Small projects where I try an idea.",
 };
 
-/** Singular label for a project's category, used as a card or page eyebrow. */
 export const categoryLabels: Record<ProjectCategory, string> = {
 	product: "Product",
 	"open-source": "Open source",
 	experiment: "Experiment",
 };
 
-/** Index order: products, then open source, then experiments; content order inside each. */
 export function orderProjects(projects: readonly ProjectContent[]): ProjectContent[] {
 	return PROJECT_CATEGORIES.flatMap((category) =>
 		projects.filter((project) => project.category === category),
@@ -43,7 +33,6 @@ export function projectSlug(project: ProjectContent): string {
 	return project.slug.trim();
 }
 
-/** Projects that can have a detail page (a usable slug and a title). */
 export function linkableProjects(projects: readonly ProjectContent[]): ProjectContent[] {
 	const seen = new Set<string>();
 	return orderProjects(projects).filter((project) => {
@@ -63,10 +52,6 @@ export function findProjectBySlug(
 	return linkableProjects(projects).find((project) => projectSlug(project) === wanted);
 }
 
-/**
- * The linkable projects a reader is stepping through: one group when they came
- * from a filtered /work view and the project belongs to it, otherwise all work.
- */
 export function projectsInGroup(
 	projects: readonly ProjectContent[],
 	slug: string,
@@ -78,7 +63,6 @@ export function projectsInGroup(
 	return scoped.some((project) => projectSlug(project) === slug.trim()) ? scoped : list;
 }
 
-/** Previous and next projects in index order within the group, wrapping at the ends. */
 export function adjacentProjects(
 	projects: readonly ProjectContent[],
 	slug: string,
@@ -99,7 +83,6 @@ const liveStatus = /\b(?:current|live|active|maintained|shipped|production)\b/i;
 
 export type StatusTone = "neutral" | "signal" | "success";
 
-/** Tone for a free-text status: cautionary words win over "live" words. */
 export function statusTone(status: string): StatusTone {
 	if (cautionaryStatus.test(status)) return "signal";
 	if (liveStatus.test(status)) return "success";
@@ -110,7 +93,6 @@ export interface ProjectLink {
 	kind: "site" | "package" | "source";
 	label: string;
 	href: string;
-	/** Opens in a new tab (absolute web URL). */
 	external: boolean;
 }
 
@@ -134,7 +116,6 @@ function hostOf(href: string) {
 	}
 }
 
-/** The public destinations of a project, labelled with the copy deck's card actions. */
 export function projectLinks(project: ProjectContent): ProjectLink[] {
 	const links: ProjectLink[] = [];
 	const href = project.href?.trim();
@@ -159,7 +140,6 @@ export function projectLinks(project: ProjectContent): ProjectLink[] {
 	return links;
 }
 
-/** Accessible name for an external project link, e.g. "View source for TailSync (opens in a new tab)". */
 export function projectLinkName(link: ProjectLink, title: string) {
 	return `${link.label} for ${title.trim() || "this project"}${link.external ? " (opens in a new tab)" : ""}`;
 }
@@ -174,7 +154,6 @@ export function projectMetrics(project: ProjectContent) {
 		.filter((metric) => metric.value && metric.label);
 }
 
-/** 32-bit FNV-1a. Stable across server and client. */
 export function hashString(value: string): number {
 	let hash = 0x811c9dc5;
 	for (let index = 0; index < value.length; index += 1) {
@@ -184,7 +163,6 @@ export function hashString(value: string): number {
 	return hash >>> 0;
 }
 
-/** Deterministic PRNG (mulberry32) for seeded artwork. */
 export function seededRandom(seed: number): () => number {
 	let state = seed >>> 0;
 	return () => {
@@ -196,7 +174,6 @@ export function seededRandom(seed: number): () => number {
 	};
 }
 
-/** Up to two initials from a title: "Android Mac Display" → "AM", "ghosttime" → "GH". */
 export function monogram(title: string): string {
 	const words = title
 		.replace(/[^\p{Letter}\p{Number}]+/gu, " ")

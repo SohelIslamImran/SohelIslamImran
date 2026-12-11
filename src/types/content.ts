@@ -1,9 +1,3 @@
-/**
- * The JSON document stored in D1 and consumed by the public portfolio.
- * Keep this file free of server-only imports so the same shape can be used by
- * loaders, editor forms, and lightweight client components.
- */
-
 import { DEFAULT_WISP_SETTINGS, type WispSettings } from "../lib/wisp/settings";
 
 export const CONTENT_SCHEMA_VERSION = 3 as const;
@@ -67,11 +61,6 @@ export interface ExperienceContent {
 	href?: string;
 }
 
-/**
- * How much weight a project carries. `product` is paid work on a real product,
- * `open-source` is published and maintained, `experiment` is a prototype. The
- * work page groups and orders by this, so it also controls emphasis.
- */
 export type ProjectCategory = "product" | "open-source" | "experiment";
 
 export const PROJECT_CATEGORIES = ["product", "open-source", "experiment"] as const;
@@ -88,7 +77,6 @@ export interface ProjectContent {
 	tags: string[];
 	category: ProjectCategory;
 	highlights: string[];
-	/** Public adoption numbers. Keep the measurement date inside the label. */
 	metrics?: MetricContent[];
 	href?: string;
 	repository?: string;
@@ -145,12 +133,6 @@ export interface SocialLinkContent {
 	handle?: string;
 }
 
-/**
- * A public profile/contact link with a stable ID for the /links/:linkId
- * redirect. Keep this separate from `social` for backwards-compatible
- * rendering of existing surfaces while the links page becomes the canonical
- * editable list.
- */
 export interface ProfileLinkContent {
 	id: string;
 	platform: string;
@@ -237,7 +219,6 @@ export interface PortfolioContent {
 	story: StoryContent;
 	travel: TravelContent;
 	media: MediaAsset[];
-	/** Wisp, the site's companion. Missing in documents saved before it existed (defaults apply). */
 	wisp: WispSettings;
 }
 

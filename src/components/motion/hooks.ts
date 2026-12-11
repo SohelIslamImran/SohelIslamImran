@@ -2,7 +2,6 @@ import { useEffect, useEffectEvent, useSyncExternalStore, type RefObject } from 
 
 const noopSubscribe = () => () => {};
 
-/** False during SSR and the hydration render, true afterwards. */
 export function useHydrated(): boolean {
 	return useSyncExternalStore(
 		noopSubscribe,
@@ -11,10 +10,6 @@ export function useHydrated(): boolean {
 	);
 }
 
-/**
- * Subscribes to a media query. Returns `serverValue` during SSR and hydration,
- * then the live value — so markup never mismatches.
- */
 export function useMediaQuery(query: string, serverValue = false): boolean {
 	return useSyncExternalStore(
 		(onChange) => {
@@ -27,12 +22,10 @@ export function useMediaQuery(query: string, serverValue = false): boolean {
 	);
 }
 
-/** True when the user asked for reduced motion (false on the server). */
 export function usePrefersReducedMotion(): boolean {
 	return useMediaQuery("(prefers-reduced-motion: reduce)");
 }
 
-/** True for a precise hovering pointer (mouse / trackpad). */
 export function usePointerFine(): boolean {
 	return useMediaQuery("(hover: hover) and (pointer: fine)");
 }
@@ -43,17 +36,12 @@ export function prefersReducedMotion(): boolean {
 	);
 }
 
-/** Whether an element is at least partly inside the viewport right now. */
 export function isInViewport(element: Element, bottomInset = 0): boolean {
 	const rect = element.getBoundingClientRect();
 	const height = window.innerHeight || document.documentElement.clientHeight;
 	return rect.top < height - bottomInset && rect.bottom > 0;
 }
 
-/**
- * Sets `data-paused` on the element while it is off-screen or the tab is
- * hidden, so CSS loops (`animation-play-state`) stop costing frames.
- */
 export function useOffscreenPause(ref: RefObject<HTMLElement | null>, enabled = true) {
 	useEffect(() => {
 		const element = ref.current;
@@ -80,11 +68,6 @@ export function useOffscreenPause(ref: RefObject<HTMLElement | null>, enabled = 
 	}, [ref, enabled]);
 }
 
-/**
- * Runs `onEnter` once when the element first scrolls into view. Returns
- * nothing; if the element is already visible on mount, `onEnter` receives
- * `true` for `wasVisibleOnMount` so callers can skip entrance effects.
- */
 export function useEnterViewportOnce(
 	ref: RefObject<Element | null>,
 	onEnter: (wasVisibleOnMount: boolean) => void | (() => void),
@@ -121,10 +104,6 @@ export function useEnterViewportOnce(
 	}, [ref, rootMargin, threshold]);
 }
 
-/**
- * Sets `data-stuck` on a `position: sticky` element while it is pinned at its
- * `top` offset, so CSS can paint a backdrop above it only while stuck.
- */
 export function useStuckAttribute(ref: RefObject<HTMLElement | null>) {
 	useEffect(() => {
 		const element = ref.current;

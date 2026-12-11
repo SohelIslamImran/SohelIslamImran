@@ -1,12 +1,5 @@
 import { layerLabels, type StoryChapterItem } from "./chapters";
 
-/**
- * One chapter. Its heading sits on a plane that is pushed in from a little
- * further back as it scrolls into view (CSS scroll-driven 3D; static where
- * unsupported or under reduced motion), so reading on reads as going deeper.
- * The layer stack lives once, in the rail; on narrow screens the plane names
- * the layers this chapter reaches, in words. The reading copy never moves.
- */
 export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 	const eyebrow = chapter.eyebrow.trim();
 	const title = chapter.title.trim();

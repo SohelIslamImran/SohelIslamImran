@@ -1,9 +1,3 @@
-/**
- * CMS layout route. On the CMS host every path is rewritten under `/cms`
- * (see `src/lib/cms-host.ts`), so `cms.sohelislamimran.com/analytics` renders
- * `/cms/analytics` here. The loader is the owner gate for the UI; each private
- * server function still authorizes itself.
- */
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -18,8 +12,6 @@ import { getCmsSnapshot, publishDraft, saveDraft } from "../server/cms.functions
 
 export const Route = createFileRoute("/cms")({
 	loader: () => getCmsSnapshot(),
-	// The draft lives in the layout; re-running the gate on every child
-	// navigation would refetch the whole document for nothing.
 	staleTime: Number.POSITIVE_INFINITY,
 	shouldReload: false,
 	head: () => ({
@@ -78,7 +70,6 @@ function CmsWorkspace({
 					};
 				},
 				(next) => {
-					// Mutation retries can run before React commits the refreshed context.
 					currentSession.current = next;
 					setSession(next);
 				},

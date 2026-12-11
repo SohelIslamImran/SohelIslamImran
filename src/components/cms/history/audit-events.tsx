@@ -1,7 +1,3 @@
-/**
- * One description of every audit event, shared by Overview's Recent activity
- * and the Activity page so the same event reads the same everywhere.
- */
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { cn } from "../../../lib/utils";
@@ -18,11 +14,9 @@ import {
 
 export interface AuditEventDescription {
 	label: string;
-	/** Quiet text after the label ("back to live"). */
 	detail?: string;
 	icon: (className: string) => ReactNode;
 	toneClass: string;
-	/** The one revision worth linking for this event, if any. */
 	revision: number | null;
 }
 
@@ -76,7 +70,6 @@ export function describeAuditEvent(event: AuditEventItem): AuditEventDescription
 				revision: event.revision,
 			};
 		case "revision.restore": {
-			// Link the revision that was restored; the new draft is simply "your draft".
 			const source = numberDetail(event, "sourceRevision");
 			const kind = typeof event.details?.sourceKind === "string" ? event.details.sourceKind : null;
 			return {
@@ -180,12 +173,10 @@ function AuditEventSummaryView({
 	);
 }
 
-/** Icon tile, label, optional detail, and one revision link (full activity feed density). */
 export function AuditEventSummary({ event }: { event: AuditEventItem }) {
 	return <AuditEventSummaryView event={event} density={DEFAULT_DENSITY} />;
 }
 
-/** Compact audit event summary for dashboard overview cards. */
 export function CompactAuditEventSummary({ event }: { event: AuditEventItem }) {
 	return <AuditEventSummaryView event={event} density={COMPACT_DENSITY} />;
 }

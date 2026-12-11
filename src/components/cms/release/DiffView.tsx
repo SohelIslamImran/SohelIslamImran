@@ -1,8 +1,3 @@
-/**
- * Shared diff renderer for Release (draft vs live), History (revision vs draft),
- * and Raw JSON import preview. Pairs every state with an icon and text label
- * (never hue alone) and supports smooth collapsible section groups.
- */
 import { useId, useLayoutEffect, useState, type ReactNode } from "react";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
 import { Link } from "@tanstack/react-router";
@@ -22,20 +17,14 @@ import { ListDiff, MediaDiff, ProseDiff, ShortDiff, StatusGlyph, TagsDiff } from
 
 interface DiffViewProps {
 	diff: DocumentDiff;
-	/** Labels for the left/right sides (default: Live → Draft). */
 	beforeLabel?: string;
 	afterLabel?: string;
-	/** When supplied, renders a per-field "Revert" button for revertible paths. */
 	onRevertField?: (path: string) => void;
-	/** Show "Edit →" deep links to section editors. Default true. */
 	showEditLinks?: boolean;
-	/** Show collapsed unchanged sections below changed ones. Default true. */
 	showUnchanged?: boolean;
 	showIndex?: boolean;
-	/** Copy shown when `diff.changedSections.length === 0`. */
 	emptyTitle?: string;
 	emptyDescription?: string;
-	/** Optional action rendered inside the empty state. */
 	emptyAction?: ReactNode;
 }
 
@@ -150,7 +139,6 @@ function FieldDiffRow({
 	);
 }
 
-/** One collection row: status, title (a quiet link to the item), and its changed fields. */
 function RowDiffBlock({
 	sectionId,
 	row,
@@ -220,7 +208,6 @@ function RowDiffBlock({
 	);
 }
 
-/** "1 added · 2 edited" for a section header; plain text, no chips. */
 function sectionSummary(entry: SectionDiff): string {
 	const parts: string[] = [];
 	if (entry.counts.added > 0) parts.push(`${entry.counts.added} added`);
@@ -253,14 +240,12 @@ function SectionDiffCard({
 	afterLabel: string;
 	onRevertField?: (path: string) => void;
 	showEditLinks: boolean;
-	/** Off when the page already states the totals (a single changed section). */
 	showSummary: boolean;
 	headingId: string;
 	landed: boolean;
 	stagger: number;
 }) {
 	const bodyId = useId();
-	// Deep-link straight to the item when the section has exactly one changed row.
 	const onlyItem =
 		entry.fields.length === 0 && entry.rows.length === 1 && entry.rows[0]!.status !== "removed"
 			? entry.rows[0]!.itemId
@@ -369,7 +354,6 @@ export function DiffView({
 		const heading = document.getElementById(`${indexId}-${landing.id}`);
 		heading?.focus({ preventScroll: true });
 		heading?.scrollIntoView({ behavior: landing.behavior, block: "start" });
-		// The preference is sampled on activation. Toggling it does not refocus the heading.
 	}, [indexId, landing]);
 
 	if (diff.changedSections.length === 0) {

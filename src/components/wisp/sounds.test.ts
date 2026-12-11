@@ -3,7 +3,6 @@ import { WISP_MOODS } from "../../lib/wisp/protocol";
 import { SOUND_FAMILY, SOUND_KINDS, type SoundKind } from "../../lib/wisp/sound-gate";
 import { CEILING_HZ, layerEnd, recipe, VOWELS, WispSounds, type Recipe } from "./sounds";
 
-/** A seeded generator, so a failing scatter can be replayed. */
 function seeded(seed: number) {
 	let state = seed >>> 0 || 1;
 	return () => {
@@ -16,11 +15,6 @@ function seeded(seed: number) {
 
 const length = (r: Recipe) => Math.max(...r.layers.map(layerEnd));
 
-/**
- * The longest each family may last. Loudness is set per sound (`level`) from
- * measurements of real renders (the listening page): droplets need more level
- * than coos to sound as loud, so the test only bounds it.
- */
 const LIMITS = {
 	cue: { seconds: 1.3 },
 	touch: { seconds: 1.3 },
@@ -29,7 +23,6 @@ const LIMITS = {
 	expression: { seconds: 0.4 },
 } as const;
 
-/** Every take of every sound: many scatters at three strengths. */
 function* takes(): Generator<[SoundKind, number, Recipe]> {
 	for (const kind of SOUND_KINDS) {
 		for (const strength of [0, 0.5, 1]) {
@@ -68,7 +61,6 @@ describe("the palette", () => {
 					expect(hz, where).toBeLessThanOrEqual(CEILING_HZ);
 				}
 				if (layer.type === "drop") {
-					// A droplet is a blink: it rises (or falls, a bloop) and is gone.
 					expect(layer.dur, where).toBeLessThanOrEqual(0.16);
 					expect(layer.rise, where).toBeGreaterThan(0.5);
 					expect(layer.rise, where).toBeLessThan(2.5);
@@ -108,14 +100,12 @@ describe("the palette", () => {
 		expect(types("happy").has("bell")).toBe(true);
 		expect(types("twirl").has("bell")).toBe(true);
 		expect(types("purr")).toEqual(new Set(["purr"]));
-		// The wiggle steps side to side; the twirl sweeps across.
 		const wiggle = recipe("wiggle", 1, seeded(5)).layers.map((l) => Math.sign(l.pan ?? 0));
 		expect(wiggle).toEqual([-1, 1, -1]);
 		const twirl = recipe("twirl", 1, seeded(5)).layers.flatMap((l) =>
 			l.type === "bell" ? [l.pan ?? 0] : [],
 		);
 		expect(twirl).toEqual([...twirl].sort((a, b) => a - b));
-		// A yawn opens wide and closes; a sneeze breathes in before it bursts.
 		const yawn = recipe("yawn").layers.find((l) => l.type === "coo");
 		expect(yawn?.type === "coo" && [yawn.vowel, yawn.toVowel]).toEqual(["ah", "oo"]);
 		const [inhale] = recipe("sneeze").layers;
@@ -138,8 +128,6 @@ describe("the palette", () => {
 		expect(plip(1)).toBeLessThan(plip(0));
 	});
 });
-
-// ── A Web Audio that records the graph each sound builds ─────────────────
 
 type Event = { method: string; value: number; time: number; constant?: number };
 
@@ -243,7 +231,6 @@ describe("WispSounds", () => {
 				const sources = nodes.filter((n) => n.started !== undefined);
 				expect(sources.length, kind).toBeGreaterThan(0);
 				for (const node of nodes) {
-					// Sine voices stay under the ceiling (quiet overtones meet the low-pass).
 					const voice = node.kind === "oscillator" && node.type === "sine";
 					if (voice) expect(node.frequency.value, kind).toBeLessThanOrEqual(CEILING_HZ);
 					for (const [name, param] of node.params) {
@@ -251,7 +238,6 @@ describe("WispSounds", () => {
 							const where = `${kind} ${mood} ${node.kind}.${name}.${e.method}`;
 							expect(Number.isFinite(e.value) && Number.isFinite(e.time), where).toBe(true);
 							expect(e.time, where).toBeGreaterThanOrEqual(context.currentTime);
-							// An exponential ramp to zero or below throws in a real browser.
 							if (e.method === "exponential") expect(e.value, where).toBeGreaterThan(0);
 							if (e.method === "target") expect(e.constant!, where).toBeGreaterThan(0);
 							if (voice && name === "frequency") {
@@ -275,7 +261,6 @@ describe("WispSounds", () => {
 		for (const kind of SOUND_KINDS) {
 			nodes = [];
 			sounds().render(kind);
-			// Each envelope belongs to the source made next to it (a tie goes to the later one).
 			const sources = nodes.flatMap((n, i) => (n.stopped === undefined ? [] : [[i, n.stopped]]));
 			nodes.forEach((node, i) => {
 				const last = node.kind === "gain" ? node.gain.events.at(-1) : undefined;
@@ -287,7 +272,6 @@ describe("WispSounds", () => {
 					if (distance < nearest) [nearest, stop] = [distance, stopped!];
 				}
 				if (last.method === "target") {
-					// An exponential tail: 60 dB down by the time the sources stop.
 					expect(Math.exp(-(stop - last.time) / last.constant!), kind).toBeLessThan(0.002);
 				} else if (last.method !== "set") {
 					expect(last.value, kind).toBeLessThanOrEqual(1e-3);
@@ -313,11 +297,9 @@ describe("WispSounds", () => {
 		const bus = (kind: SoundKind, strength?: number) => {
 			nodes = [];
 			sounds().render(kind, { strength });
-			// The sound's bus is the first gain made after the output.
 			return nodes.find((n) => n.kind === "gain")!.gain.value;
 		};
 		expect(bus("plip", 1)).toBeGreaterThan(bus("plip", 0) * 2);
-		// Movement defaults to a gentle landing; other sounds play in full.
 		expect(bus("plip")).toBeCloseTo(bus("plip", 0.5));
 		expect(bus("chirp")).toBeCloseTo(recipe("chirp").level);
 

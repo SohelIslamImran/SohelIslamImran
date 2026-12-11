@@ -161,7 +161,6 @@ describe("ChaseTracker", () => {
 		expect(chase.feed(200, 1500, 0)).toBe(false);
 		expect(chase.feed(200, 1500, 1)).toBe(false);
 		expect(chase.feed(200, 1500, 2)).toBe(true);
-		// And starts counting afresh.
 		expect(chase.feed(200, 1500, 3)).toBe(false);
 	});
 
@@ -170,9 +169,9 @@ describe("ChaseTracker", () => {
 		expect(chase.feed(200, 600, 0)).toBe(false);
 		expect(chase.feed(400, 1500, 0)).toBe(false);
 		chase.feed(200, 1500, 0);
-		chase.feed(200, 1500, 0.2); // the same run
+		chase.feed(200, 1500, 0.2);
 		chase.feed(200, 1500, 1);
-		expect(chase.feed(200, 1500, 8)).toBe(false); // the first two were too long ago
+		expect(chase.feed(200, 1500, 8)).toBe(false);
 	});
 
 	it("forgets runs that ended on Wisp: the visitor was reaching for it", () => {

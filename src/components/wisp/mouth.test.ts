@@ -4,7 +4,6 @@ import { CLOSED_MOUTH, speechMouth, syllables, wordMouth, wordSeconds } from "./
 const RATE = 48_000;
 const BINS = 512;
 
-/** A frame of a steady tone at `db` dBFS, and a spectrum with energy at `peaks` Hz. */
 function frame(db: number, peaks: number[]) {
 	const amplitude = 10 ** (db / 20) * Math.SQRT2;
 	const time = new Float32Array(1024);

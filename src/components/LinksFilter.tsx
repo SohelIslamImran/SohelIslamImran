@@ -23,7 +23,6 @@ export function LinksFilter({
 	counts?: Record<LinkKind, number>;
 	onChange: (value: LinkKind) => void;
 }) {
-	// Kinds with nothing in them are noise on a phone; keep "all" and the current one.
 	const kinds = linkKinds.filter(
 		(kind) => kind === "all" || kind === value || !counts || counts[kind] > 0,
 	);

@@ -103,9 +103,6 @@ export async function uploadMedia(
 			}),
 		]);
 	} catch (error) {
-		// The key cannot be logged per the security rules, but leaving the object
-		// behind forever is worse than a generic signal, so surface that the
-		// rollback itself failed.
 		const rolledBack = await bucket.delete(key).then(
 			() => true,
 			() => false,
@@ -143,10 +140,6 @@ export async function getPublishedMedia(env: MediaEnvironment, assetId: string) 
 	};
 }
 
-/**
- * Any image asset, published or not, for the owner-only library preview at
- * `/draft-media/:id`. The caller must check the owner first.
- */
 export async function getOwnerMediaPreview(env: MediaEnvironment, assetId: string) {
 	const { db, bucket } = requireBindings(env);
 	const [row] = await drizzle(db, { logger: false })
@@ -160,7 +153,6 @@ export async function getOwnerMediaPreview(env: MediaEnvironment, assetId: strin
 	return { object, mimeType: row.mimeType };
 }
 
-/** Find every reference to a media asset id in a portfolio draft. */
 export function findMediaReferences(content: PortfolioContent): Map<string, MediaReference[]> {
 	const refs = new Map<string, MediaReference[]>();
 	const add = (id: string | undefined | null, ref: MediaReference) => {
@@ -203,7 +195,6 @@ export function findMediaReferences(content: PortfolioContent): Map<string, Medi
 	return refs;
 }
 
-/** List media assets recorded in D1 along with where each is used in the draft. */
 export async function listMediaAssets(
 	env: MediaEnvironment,
 	draft: PortfolioContent,
@@ -263,7 +254,6 @@ export async function listMediaAssets(
 	};
 }
 
-/** Update a media asset's default alt text in D1 and write an audit event. */
 export async function updateMediaAlt(
 	env: MediaEnvironment,
 	input: { id: string; alt: string; actor: CmsActor },

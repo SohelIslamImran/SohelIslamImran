@@ -5,35 +5,19 @@ import type { WispAction, WispScroll } from "../../lib/wisp/protocol";
 import type { WispLife } from "./life";
 import { dotOf } from "./stage";
 
-/**
- * Wisp's stage hands. Actions arrive as Wisp starts each sentence and run one
- * after another: open a page, then fly a loop around the thing it's talking
- * about while a glowing ring and a soft spotlight pick it out of the page,
- * hop over and sit by something (on the contact email it becomes the dot in
- * the address), scroll the page, hide in the page's punctuation for a game of
- * hide and seek, sprinkle sparkles, flip the theme, or throw confetti.
- * Everything is purely visual; under reduced motion Wisp skips the flying and
- * particles and the spotlight simply appears.
- */
-
 export interface DirectorHooks {
 	life: () => WispLife | null;
-	/** Wisp's own element, where theme reveals start. */
 	origin: () => Element | null;
 	path: () => string;
 	navigate: (href: string) => Promise<void>;
 	onHide: () => void;
-	/** Hide and seek was asked for with no full stop on screen to hide in. */
 	onNowhereToHide?: () => void;
-	/** CMS `motion.celebrations`: false keeps the spins but drops confetti and sparkles. */
 	effects?: () => boolean;
 }
 
 const SPOTLIGHT_MS = 5600;
 const FIND_TIMEOUT_MS = 3000;
-/** Seconds Wisp stays the dot in the email before hopping back out. */
 const EMAIL_DOT_S = 6;
-/** Where "next" and "previous" scroll to. */
 const SECTION_SELECTOR = "main section[id], main [data-wisp-section]";
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -62,14 +46,8 @@ function scrollPadding(side: "top" | "bottom"): number {
 	return Number.parseFloat(value) || 0;
 }
 
-/** Inputs that mean the visitor is taking the page back. */
 const TAKEOVER_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
-/**
- * Glides the page to `top` with an eased, distance-scaled curve and resolves
- * when it lands, or at once if the visitor scrolls, taps, or presses a key:
- * Wisp never fights the visitor for the page.
- */
 function glideTo(top: number): Promise<void> {
 	const start = window.scrollY;
 	const distance = top - start;
@@ -78,8 +56,6 @@ function glideTo(top: number): Promise<void> {
 	return new Promise<void>((resolve) => {
 		let raf = 0;
 		let done = false;
-		// Progress advances by frame, at most 50 ms per frame: a stalled frame
-		// slows the glide down instead of turning its landing into a jump.
 		let elapsed = 0;
 		let last = performance.now();
 		const finish = () => {
@@ -95,7 +71,6 @@ function glideTo(top: number): Promise<void> {
 			elapsed += Math.min(50, Math.max(0, now - last));
 			last = now;
 			const t = Math.min(1, elapsed / duration);
-			// "instant": the root's CSS smooth scrolling would otherwise lag every step.
 			window.scrollTo({ top: start + distance * easeInOut(t), behavior: "instant" });
 			if (t < 1) raf = requestAnimationFrame(tick);
 			else finish();
@@ -106,7 +81,6 @@ function glideTo(top: number): Promise<void> {
 	});
 }
 
-/** Scrolls an element into a comfortable view and resolves once the page has settled. */
 async function bringIntoView(element: HTMLElement) {
 	const rect = element.getBoundingClientRect();
 	const vh = window.innerHeight;
@@ -117,7 +91,6 @@ async function bringIntoView(element: HTMLElement) {
 		? rect.top >= Math.max(40, padTop) && rect.top < vh * 0.35
 		: rect.top >= Math.max(60, padTop) && rect.bottom <= vh - Math.max(60, padBottom);
 	if (comfortable) return;
-	// Tall: its top just under the header. Otherwise centred in the visible band.
 	const band = vh - padTop - padBottom;
 	const offset = tall ? padTop + 24 : padTop + (band - rect.height) / 2;
 	const max = Math.max(0, document.documentElement.scrollHeight - vh);
@@ -130,21 +103,14 @@ async function bringIntoView(element: HTMLElement) {
 	await glideTo(top);
 }
 
-/** The one warm note in Wisp's effects, nudged towards the accent in CSS. */
 const WARM_GLINT = "#ffd36e";
 
 const css = ([r, g, b]: Rgb) =>
 	`rgb(${Math.round(r * 255)} ${Math.round(g * 255)} ${Math.round(b * 255)})`;
 
-/**
- * Colours that belong to the accent, as plain rgb() for the canvas (which
- * can't be trusted with color-mix): the accent, a light tint of it, and its
- * analogous neighbours 40° to either side.
- */
 function accentFamily() {
 	const value = accentColor();
 	const channels = value.match(/[\d.]+/g)?.map(Number);
-	// `--theme-accent` is a registered colour, so it computes to rgb(); hex is the fallback.
 	const rgb: Rgb =
 		!value.startsWith("#") && channels && channels.length >= 3
 			? [channels[0]! / 255, channels[1]! / 255, channels[2]! / 255]
@@ -166,16 +132,12 @@ function accentColor(): string {
 	return value || "#4c9aff";
 }
 
-// ── Spotlight ──────────────────────────────────────────────────────────────
-
-/** A glowing ring that hugs an element and follows it while the page moves. */
 class Spotlight {
 	#node: HTMLDivElement;
 	#element: HTMLElement;
 	#raf = 0;
 	#timer: ReturnType<typeof setTimeout>;
 	#gone = false;
-	/** What was last written, so a still page writes nothing (and lays nothing out) each frame. */
 	#at = "";
 	#size = "";
 
@@ -210,13 +172,11 @@ class Spotlight {
 		const rect = this.#element.getBoundingClientRect();
 		const pad = 10;
 		const vh = window.innerHeight;
-		// A very tall element: ring the part that is on screen.
 		const top = Math.max(rect.top, -pad * 2);
 		const bottom = Math.min(rect.bottom, vh + pad * 2);
 		const style = this.#node.style;
 		const at = `${rect.left - pad}px ${top - pad}px`;
 		if (at !== this.#at) style.translate = this.#at = at;
-		// Size changes are rare (a tall element scrolling past an edge): only then does it lay out.
 		const width = Math.round(rect.width + pad * 2);
 		const height = Math.round(Math.max(0, bottom - top) + pad * 2);
 		const size = `${width}x${height}`;
@@ -237,8 +197,6 @@ class Spotlight {
 	}
 }
 
-// ── Sparkles ───────────────────────────────────────────────────────────────
-
 interface Particle {
 	x: number;
 	y: number;
@@ -253,7 +211,6 @@ interface Particle {
 	gravity: number;
 }
 
-/** A full-screen, click-through particle layer that only runs while particles live. */
 class Sparkles {
 	#canvas: HTMLCanvasElement | undefined;
 	#ctx: CanvasRenderingContext2D | null = null;
@@ -286,7 +243,6 @@ class Sparkles {
 		return [accent, accent, "#ffffff", WARM_GLINT, light];
 	}
 
-	/** A few twinkles trailing behind Wisp as it flies. */
 	trail(x: number, y: number) {
 		if (reducedMotion()) return;
 		this.#ensure();
@@ -309,7 +265,6 @@ class Sparkles {
 		this.#start();
 	}
 
-	/** A ring of stars around a point (a pop of magic). */
 	pop(x: number, y: number, count = 18) {
 		if (reducedMotion()) return;
 		this.#ensure();
@@ -334,11 +289,9 @@ class Sparkles {
 		this.#start();
 	}
 
-	/** Confetti fountain for celebrations. */
 	confetti(x: number, y: number) {
 		if (reducedMotion()) return;
 		this.#ensure();
-		// Festive but in key: the accent, its neighbours either side, a warm glint, white.
 		const { accent, light, before, after } = accentFamily();
 		const colors = [accent, light, before, after, WARM_GLINT, "#ffffff"];
 		for (let i = 0; i < 90; i++) {
@@ -383,7 +336,6 @@ class Sparkles {
 		const ctx = this.#ctx;
 		const canvas = this.#canvas;
 		if (!ctx || !canvas) return;
-		// The window changed size or moved to another screen.
 		const dpr = Math.min(2, window.devicePixelRatio || 1);
 		if (
 			dpr !== this.#dpr ||
@@ -443,8 +395,6 @@ class Sparkles {
 	}
 }
 
-// ── Director ───────────────────────────────────────────────────────────────
-
 export class WispDirector {
 	#hooks: DirectorHooks;
 	#queue: Promise<void> = Promise.resolve();
@@ -452,19 +402,16 @@ export class WispDirector {
 	#spotlight: Spotlight | undefined;
 	#sparkles = new Sparkles();
 	#trailRaf = 0;
-	/** Called when new actions arrive, so a long orbit can make way for them. */
 	#nudge: (() => void) | undefined;
 
 	constructor(hooks: DirectorHooks) {
 		this.#hooks = hooks;
 	}
 
-	/** Queues a sentence's actions behind whatever is still running. */
 	run(actions: readonly WispAction[]) {
 		if (!actions.length) return;
 		this.#nudge?.();
 		const generation = this.#generation;
-		// One after another: each action waits for the one before (a page to open, a loop to end).
 		for (const action of actions) {
 			this.#queue = this.#queue
 				.then(() =>
@@ -474,10 +421,8 @@ export class WispDirector {
 		}
 	}
 
-	/** The visitor moved on: drop queued actions and dim the spotlight. */
 	cancel() {
 		this.#generation++;
-		// A loop around something ends now, not when it would have.
 		this.#nudge?.();
 		this.#spotlight?.fade();
 		this.#spotlight = undefined;
@@ -487,13 +432,11 @@ export class WispDirector {
 		return this.#hooks.effects?.() ?? true;
 	}
 
-	/** A little sparkle pop at Wisp (for greetings and reactions). */
 	sparkle() {
 		const at = this.#hooks.life()?.position;
 		if (at && this.#effects()) this.#sparkles.pop(at.x, at.y, 12);
 	}
 
-	/** Releases the overlay and particles. Safe to use again afterwards (effects may re-run). */
 	dispose() {
 		this.cancel();
 		cancelAnimationFrame(this.#trailRaf);
@@ -560,7 +503,6 @@ export class WispDirector {
 		await frame();
 	}
 
-	/** The element an action names, opening its page first if it lives elsewhere. */
 	async #find(target: string, path: string | undefined, generation: number) {
 		let element = findTarget(target);
 		if (!element && path && path !== this.#hooks.path()) {
@@ -571,7 +513,6 @@ export class WispDirector {
 		return element && generation === this.#generation ? element : null;
 	}
 
-	/** Hop over and sit by it; on the contact email, become the dot in the address for a moment. */
 	async #perch(target: string, path: string | undefined, generation: number) {
 		const element = await this.#find(target, path, generation);
 		if (!element) return;
@@ -585,7 +526,6 @@ export class WispDirector {
 		else await life.perchBy(element);
 	}
 
-	/** To either end of the page, or one section on or back. */
 	async #scroll(to: WispScroll) {
 		const vh = window.innerHeight;
 		const max = Math.max(0, document.documentElement.scrollHeight - vh);
@@ -636,13 +576,11 @@ export class WispDirector {
 		this.#startTrail();
 		const nextArrived = new Promise<void>((resolve) => (this.#nudge = resolve));
 		try {
-			// Finish the loop, unless the next sentence already wants something else.
 			await Promise.race([life.showcase(focus), nextArrived.then(() => wait(450))]);
 		} finally {
 			this.#nudge = undefined;
 			this.#stopTrail();
 		}
-		// Cancelled or disposed during the loop: no sparkles (they would bring the canvas back).
 		if (generation !== this.#generation) return;
 		const at = life.position;
 		if (this.#effects()) this.#sparkles.pop(at.x, at.y, 10);

@@ -138,7 +138,6 @@ export function MediaField({ path, label }: { path: string; label: string }) {
 
 	const asset = field.value;
 	const unavailable = !loading && !id && library.length === 0;
-	// The empty card already says where to upload; other problems keep their message.
 	const description =
 		unavailable && libraryDescription === EMPTY_LIBRARY ? undefined : libraryDescription;
 	const descriptionId = describedBy(path, Boolean(description), pickerIssues);

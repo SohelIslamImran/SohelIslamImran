@@ -4,11 +4,6 @@ import type { LinkContent } from "../../types/content";
 
 export type LinkKind = "internal" | "hash" | "mail" | "tel" | "external";
 
-/**
- * Classifies a CMS link so it renders as the right element: a router `Link`
- * for internal paths, a plain anchor for hashes and mail/tel, and a new-tab
- * anchor for anything with a protocol or a protocol-relative host.
- */
 export function classifyLink(href: string, markedExternal = false): LinkKind {
 	const value = href.trim();
 	const lower = value.toLowerCase();
@@ -21,7 +16,6 @@ export function classifyLink(href: string, markedExternal = false): LinkKind {
 	return "internal";
 }
 
-/** U+2709 falls back to a glyph that reads like a close control, so email uses "@". */
 export const LINK_ARROWS: Record<LinkKind, string> = {
 	internal: "→",
 	hash: "↓",
@@ -38,10 +32,6 @@ export const LINK_DESTINATIONS: Record<LinkKind, string> = {
 	external: "External destination, opens in a new tab",
 };
 
-/**
- * Renders a CMS link with the right element for its kind. `children` is the
- * visible label; the arrow and the new-tab hint are added here.
- */
 export function SmartLink({
 	link,
 	className,
@@ -52,7 +42,6 @@ export function SmartLink({
 	link: LinkContent;
 	className?: string;
 	children?: ReactNode;
-	/** Add the destination type to the accessible name (contact lists). */
 	describe?: boolean;
 	arrow?: boolean;
 }) {

@@ -1,15 +1,4 @@
-/**
- * Deep links from the CMS into the Cloudflare dashboard.
- *
- * The dashboard refuses to render inside a frame (`X-Frame-Options:
- * SAMEORIGIN`), so the CMS links out instead. Links use the dashboard's
- * `?to=/:account/...` form, which resolves the signed-in account, so no
- * account ID is stored in the app.
- */
-
-/** The Worker `name` in `cloudflare.config.ts`. */
 export const CLOUDFLARE_WORKER_NAME = "portfolio";
-/** The `MEDIA` bucket in `cloudflare.config.ts`. */
 export const CLOUDFLARE_MEDIA_BUCKET = "portfolio-media-production";
 
 const DASHBOARD = "https://dash.cloudflare.com/?to=/:account";
@@ -25,12 +14,10 @@ export interface CloudflareLink {
 	href: string;
 }
 
-/** A dashboard page for the signed-in account, from its account-relative path. */
 export function dashboardUrl(path: string): string {
 	return `${DASHBOARD}${path}`;
 }
 
-/** Deep links used by the Infrastructure page panels. */
 export const CLOUDFLARE_PAGES = {
 	deployments: dashboardUrl(`${WORKER_PATH}/deployments`),
 	logs: dashboardUrl(`${WORKER_PATH}/observability`),
@@ -40,13 +27,8 @@ export const CLOUDFLARE_PAGES = {
 	bucket: dashboardUrl(`/r2/default/buckets/${CLOUDFLARE_MEDIA_BUCKET}`),
 } as const;
 
-/** The Worker overview: the dashboard entry point the CMS opens by default. */
 export const CLOUDFLARE_DASHBOARD_URL = dashboardUrl(WORKER_PATH);
 
-/**
- * The zone that serves the public site, from its origin (`www.` dropped), or
- * null for a local origin such as `127.0.0.1` or `localhost`.
- */
 export function cloudflareZone(publicOrigin: string): string | null {
 	const host = new URL(publicOrigin).hostname.replace(/^www\./u, "");
 	const local = !host.includes(".") || /^[\d.]+$/u.test(host) || host.endsWith(".localhost");
@@ -101,26 +83,21 @@ export function cloudflareLinks(publicOrigin: string): CloudflareLink[] {
 	];
 }
 
-/** Ranges the Infrastructure page offers (GraphQL allows at most 32 days per query). */
 export const INSIGHTS_RANGES = ["24h", "7d", "30d"] as const;
 export type InsightsRange = (typeof INSIGHTS_RANGES)[number];
 
-/** The live Worker version, from the version metadata binding. */
 export interface CmsBuildInfo {
 	id: string;
 	tag: string;
-	/** ISO timestamp of when the version was created; empty when unknown. */
 	timestamp: string;
 }
 
-/** Versions are shown by the same 8-character prefix the dashboard uses. */
 export function shortVersionId(id: string): string {
 	return id.slice(0, 8);
 }
 
 const MERGE_PR_PATTERN = /^Merge pull request #(\d+) from [^/\s]+\/(.+)$/iu;
 
-/** Compact GitHub merge-commit subjects ("PR #16 · branch"); keep the raw message in `title`. */
 export function formatDeploymentMessage(message: string): string {
 	const trimmed = message.trim();
 	const match = MERGE_PR_PATTERN.exec(trimmed);
@@ -130,10 +107,6 @@ export function formatDeploymentMessage(message: string): string {
 
 const NON_ERROR_WORKER_STATUSES = new Set(["success", "clientDisconnected"]);
 
-/**
- * Total Worker errors across Cloudflare's `sum.errors` metric and failure
- * invocation statuses, shared by Overview's Hosting card and Infrastructure.
- */
 export function countWorkerErrors(worker: {
 	errors: number;
 	statuses: readonly { status: string; requests: number }[];

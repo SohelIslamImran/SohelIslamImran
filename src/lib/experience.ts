@@ -14,10 +14,6 @@ function periodBounds(period: string): [string, string] {
 	return parts.length < 2 ? [period, period] : [parts[0], parts[parts.length - 1]];
 }
 
-/**
- * Collapses consecutive roles at the same employer into one entry so a
- * promotion reads as progression instead of three separate jobs.
- */
 export function groupExperienceByCompany(experience: ExperienceContent[]): CompanyGroup[] {
 	const groups: CompanyGroup[] = [];
 	for (const item of experience) {

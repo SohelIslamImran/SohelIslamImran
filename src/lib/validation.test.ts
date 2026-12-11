@@ -181,8 +181,6 @@ describe("portfolio content validation", () => {
 	});
 
 	it("backfills blank required href fields so a legacy document stays readable", () => {
-		// A blank required href used to make the whole document unupgradable, which
-		// took every SSR route down with a 500.
 		for (const [section, key] of [
 			["story", "sourceHref"],
 			["resume", "href"],

@@ -1,21 +1,8 @@
 import type { CapabilityContent, ExperienceContent, ProjectContent } from "../../../types/content";
 
-/*
- * Skills on the résumé, grouped by the layer of the stack they live in, and
- * linked to the roles and projects that name them. Everything is read from
- * content: the capability tool lists, role technologies/summary/highlights,
- * and project tags/summary/highlights. Nothing here adds a fact. Pure and
- * deterministic, so server and client render the same thing.
- */
-
 export type SkillLayerId =
 	"interface" | "api" | "data" | "access" | "infrastructure" | "release" | "across";
 
-/**
- * The layers a request crosses, front to back (the home page's planes). Each
- * pattern places a tool name in a layer; it never adds a tool. Owned here so
- * the résumé does not shift when other pages retune their own readings.
- */
 const LAYERS: readonly {
 	id: Exclude<SkillLayerId, "across">;
 	label: string;
@@ -60,7 +47,6 @@ const LAYERS: readonly {
 	},
 ];
 
-/** Tools a single pattern would misplace ("Bun Test" is release, not the Bun runtime). */
 const LAYER_HINTS: Partial<Record<SkillLayerId, readonly string[]>> = {
 	release: ["Bun Test", "GitHub Actions", "Playwright", "EAS"],
 };
@@ -73,7 +59,6 @@ export const SKILL_LAYERS: readonly { id: SkillLayerId; label: string; meaning: 
 export interface Skill {
 	name: string;
 	layer: SkillLayerId;
-	/** Names this skill may appear under in content ("TanStack Router/Query" → "TanStack Router", "TanStack Query"). */
 	variants: string[];
 }
 
@@ -84,15 +69,12 @@ export interface SkillGroup {
 	skills: Skill[];
 }
 
-/** A role or project the résumé can light up. */
 export interface SkillTarget {
 	id: string;
 	kind: "role" | "project";
 	title: string;
 	subtitle: string;
-	/** Technologies or tags, matched as whole tokens. */
 	tokens: string[];
-	/** Prose (summary, highlights), matched as whole words. */
 	texts: string[];
 }
 
@@ -109,7 +91,6 @@ export function skillVariants(name: string): string[] {
 	const firstWords = first.split(/\s+/);
 	const variants = [first];
 	for (const part of rest) {
-		// "TanStack Router/Query": a one-word tail shares the head's first word.
 		variants.push(firstWords.length > 1 && !/\s/.test(part) ? `${firstWords[0]} ${part}` : part);
 	}
 	return variants;
@@ -128,7 +109,6 @@ function layerFor(variants: string[], capabilityId: string): SkillLayerId {
 	return layer?.id ?? "across";
 }
 
-/** Capability tools, de-duplicated, grouped front-to-back by layer. Empty groups are dropped. */
 export function groupSkills(capabilities: CapabilityContent[]): SkillGroup[] {
 	const seen = new Set<string>();
 	const skills: Skill[] = [];
@@ -169,7 +149,6 @@ export function projectTargets(projects: ProjectContent[]): SkillTarget[] {
 	}));
 }
 
-/** Every name that could shadow a shorter one ("React Native" shadows "React"). */
 export function knownNames(skills: Skill[], targets: SkillTarget[]): string[] {
 	const names = new Set<string>();
 	for (const skill of skills) for (const variant of skill.variants) names.add(variant);
@@ -179,7 +158,6 @@ export function knownNames(skills: Skill[], targets: SkillTarget[]): string[] {
 
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Ranges in `text` where one of `variants` appears as a whole word, ignoring longer known names. */
 export function findSkillRanges(
 	text: string,
 	variants: string[],
@@ -189,7 +167,6 @@ export function findSkillRanges(
 	for (const variant of variants) {
 		const v = lower(variant);
 		if (!v) continue;
-		// Blank out longer names that start with this one, so "React" never lights "React Native".
 		let masked = text;
 		for (const name of known) {
 			const n = lower(name);
@@ -231,10 +208,6 @@ export function skillUses(
 	return uses;
 }
 
-/**
- * Token match used by the page: exact, or a broad token that is not itself a
- * listed skill ("TanStack" → "TanStack Router/Query", but "React" ↛ "React Native").
- */
 export function tokenMatchesSkill(token: string, skill: Skill, skillNames: string[]): boolean {
 	const t = lower(token);
 	const isSkill = skillNames.some((name) => lower(name) === t);
@@ -247,7 +220,6 @@ export function tokenMatchesSkill(token: string, skill: Skill, skillNames: strin
 export interface SkillIndex {
 	groups: SkillGroup[];
 	targets: SkillTarget[];
-	/** Skill name → where it is used (roles first, then projects, content order). */
 	uses: Record<string, SkillUse[]>;
 	known: string[];
 	skillNames: string[];
@@ -268,7 +240,6 @@ export function buildSkillIndex(
 	return { groups, targets, uses, known, skillNames };
 }
 
-/** Splits text into plain and marked parts for the active skill. */
 export function markSkill(
 	text: string,
 	skill: Skill | null,
@@ -288,15 +259,9 @@ export function markSkill(
 	return parts;
 }
 
-/* ── Years: when each skill first shows up, read from role and project dates ── */
-
 const YEAR = /\b(?:19|20)\d{2}\b/gu;
 const ONGOING = /\b(?:present|now|current)\b/iu;
 
-/**
- * "Dec 2023 — Jan 2025" → [2023, 2025]; "Mar 2026 — present" → [2026, latest];
- * "2024" → [2024, 2024]. Null when the text carries no year.
- */
 export function periodYears(period: string, latest: number): [number, number] | null {
 	const years = (period.match(YEAR) ?? []).map(Number);
 	if (!years.length) return null;
@@ -306,12 +271,9 @@ export function periodYears(period: string, latest: number): [number, number] | 
 }
 
 export interface SkillTimeline {
-	/** First and last year any role covers. */
 	min: number;
 	max: number;
-	/** Role or project target id → the years it covers. */
 	spans: Record<string, [number, number]>;
-	/** Skill name → the first year a dated role or project named it (null for no dated mention). */
 	firstYear: Record<string, number | null>;
 }
 
@@ -345,7 +307,6 @@ export function buildSkillTimeline(
 	return { min, max, spans, firstYear };
 }
 
-/** Where a role or project sits relative to the chosen year. */
 export function eraAt(span: [number, number] | undefined, year: number) {
 	if (!span) return undefined;
 	if (span[0] > year) return "later" as const;
@@ -362,7 +323,6 @@ export function skillYearCounts(firstYears: (number | null)[], year: number) {
 	};
 }
 
-/** An undated layer stays neutral; otherwise its first dated mention sets its reach. */
 export function skillLayerReached(firstYears: (number | null)[], year: number): boolean {
 	const { namedByYear, datedTotal } = skillYearCounts(firstYears, year);
 	return datedTotal === 0 || namedByYear > 0;

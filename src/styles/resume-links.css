@@ -1,7 +1,5 @@
-/* depth pass: resume+links */
 @layer components {
 	@media screen {
-		/* ── Résumé: a sheet resting on two others ─────────────────────────── */
 		[data-slot="resume-desk"] {
 			--sheet-radius: 22px;
 			isolation: isolate;
@@ -62,7 +60,6 @@
 		[data-slot="resume-desk"][data-tilting] [data-sheet-light] {
 			opacity: 1;
 		}
-		/* Print: the sheet lifts off the stack for a beat before the dialog opens. */
 		[data-slot="resume-desk"][data-printing] [data-slot="resume-sheet"] {
 			transform: translateY(-10px);
 			box-shadow:
@@ -90,7 +87,6 @@
 			}
 		}
 
-		/* Roles at one company share a rail; the newest node is lit. */
 		[data-slot="resume-roles"] [data-slot="resume-node"] {
 			display: none;
 		}
@@ -132,7 +128,6 @@
 			background: var(--theme-line-strong);
 		}
 
-		/* Skill and era highlight cascades. */
 		[data-page="resume"] [data-slot="resume-entry"],
 		[data-page="resume"] [data-slot="resume-side-entry"] {
 			transition:
@@ -150,7 +145,6 @@
 				stroke 260ms var(--theme-ease);
 		}
 
-		/* The year scrubber: a real range input, styled as a trace. */
 		[data-slot="resume-years"] input[type="range"] {
 			--thumb: 18px;
 			display: block;
@@ -216,7 +210,6 @@
 				height: 40px;
 			}
 		}
-		/* Roles and projects against the chosen year. */
 		[data-page="resume"] [data-era="later"] {
 			border-radius: 6px;
 			outline: 1px dashed var(--theme-line-strong);
@@ -284,7 +277,6 @@
 }
 
 @media print {
-	/* Black on white whatever the theme: no dark canvas around the page. */
 	html,
 	html[data-theme-resolved],
 	body,
@@ -351,15 +343,9 @@
 	[data-page="resume"] .mono-label {
 		font-size: 6.8pt !important;
 	}
-	/* The glance row is for the screen; paper carries location in the contact line. */
 	[data-page="resume"] [data-slot="resume-glance"] {
 		display: none !important;
 	}
-	/*
-	 * One A4 page: Experience runs down the left; Skills, Reference, and
-	 * Courses stack in the right column beside it (the flexible third row
-	 * absorbs Experience's extra height); Projects follow Experience.
-	 */
 	[data-page="resume"] [data-slot="resume-layout"] {
 		display: grid !important;
 		grid-template-columns: minmax(0, 1fr) 52mm !important;
@@ -495,7 +481,6 @@
 		background: none !important;
 		color: #4b5563 !important;
 	}
-	/* Never strand a company name at the foot of a page. */
 	[data-page="resume"] [data-slot="resume-company"] > div:first-child {
 		break-after: avoid !important;
 	}
@@ -560,7 +545,6 @@
 }
 @layer components {
 	@media screen {
-		/* ── Links: 3D pointer tilt and specular light ──────────────────────── */
 		[data-slot="links-profile"] > [data-card-back] {
 			position: absolute;
 			inset: 0 0 18px;
@@ -662,4 +646,3 @@
 		}
 	}
 }
-/* end depth pass: resume+links */

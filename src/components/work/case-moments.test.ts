@@ -7,7 +7,6 @@ describe("case moments", () => {
 		expect(caseDemo({ id: "ghosttime" })).toBe("try-it");
 		expect(caseDemo({ id: "expo-in-app-updates" })).toBe("how-it-works");
 		expect(caseDemo({ id: "kuno" })).toBeUndefined();
-		// Only the list's own entries, never what every object inherits.
 		expect(caseDemo({ id: "constructor" })).toBeUndefined();
 		expect(caseDemo({ id: "toString" })).toBeUndefined();
 	});

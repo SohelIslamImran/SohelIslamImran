@@ -5,11 +5,6 @@ export interface PreviewSoundGroup {
 	sounds: readonly { kind: SoundKind; label: string }[];
 }
 
-/**
- * Every sound Wisp makes, grouped by when it makes them, for the CMS sound
- * board (`wisp-editor.tsx`). Every kind in `sound-gate.ts` must be here, so
- * the owner can hear each one before visitors do (`wisp-sounds.test.ts`).
- */
 export const PREVIEW_SOUNDS: readonly PreviewSoundGroup[] = [
 	{
 		title: "Talking",

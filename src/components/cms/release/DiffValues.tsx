@@ -88,13 +88,11 @@ export function TagsDiff({ before, after }: { before: unknown; after: unknown })
 	);
 }
 
-/** Split a changed run into leading space, the changed words, and trailing space. */
 function splitEdges(text: string): [string, string, string] {
 	const match = /^(\s*)([\s\S]*?)(\s*)$/u.exec(text);
 	return match ? [match[1] ?? "", match[2] ?? "", match[3] ?? ""] : ["", text, ""];
 }
 
-/** Inline word diff. Whitespace around a change stays outside the highlight. */
 function WordDiffText({ before, after }: { before: string; after: string }) {
 	const parts = diffWords(before, after);
 	const whitespaceChanged = isWhitespaceChange(before, after);
@@ -259,7 +257,6 @@ export function MediaDiff({
 	);
 }
 
-/** Multi-word strings past this length read better as an inline word diff. */
 const WORD_DIFF_MIN_LENGTH = 24;
 
 function wantsWordDiff(before: unknown, after: unknown): before is string {
@@ -288,7 +285,6 @@ export function ShortDiff({
 			</p>
 		);
 	}
-	// Stacked on narrow screens (no arrow), inline with an arrow from `sm`.
 	return (
 		<div className="grid min-w-0 gap-1.5 text-[13px] sm:flex sm:flex-wrap sm:items-center sm:gap-2">
 			<span

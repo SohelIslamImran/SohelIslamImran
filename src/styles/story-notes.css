@@ -1,6 +1,3 @@
-/* depth pass: story+notes */
-/* Story and Field notes: 3D stacks, scroll-driven planes, keyframes, and pseudo-elements.
-   Layout, spacing, typography, and colors live in src/components/pages/{story,notes}/*. */
 @layer components {
 	.sd-stack-rig {
 		transform-style: preserve-3d;
@@ -25,7 +22,6 @@
 	.sd-opening:focus-within .sd-plate {
 		--spread: 1.22;
 	}
-	/* Gated: a tap on a phone would leave the stack spread until the next tap elsewhere. */
 	@media (hover: hover) and (pointer: fine) {
 		.sd-opening:hover .sd-plate {
 			--spread: 1.22;
@@ -44,7 +40,6 @@
 		}
 	}
 
-	/* The one layer stack: six isometric planes, a trace dot falling through them. */
 	.sd-depth-plane {
 		position: absolute;
 		top: calc(50% - 22px);
@@ -80,10 +75,8 @@
 		}
 	}
 	.sd-depth-dot-track {
-		/* Rest on the deepest lit plane: 0 = Interface, 1 = Release. */
 		translate: 0 calc(var(--depth, 0) * 100%);
 	}
-	/* One pulse per chapter change: start at the interface, fall to the deepest lit layer. */
 	@keyframes sd-depth-pulse {
 		from {
 			translate: 0 0;
@@ -129,8 +122,6 @@
 		}
 	}
 
-	/* While stuck, paper fades in from the viewport top to the bar's bottom edge so
-	   body text never shows in the slit between the dock and the bar. */
 	.sd-bar::before {
 		content: "";
 		position: absolute;
@@ -172,7 +163,6 @@
 		}
 	}
 
-	/* Field notes draft stack: 3D pointer tilt and character typing keyframes. */
 	.fn-rig {
 		transform-style: preserve-3d;
 		transform: rotateX(calc(12deg + var(--wp-rx, 0deg))) rotateY(calc(-16deg + var(--wp-ry, 0deg)))
@@ -254,4 +244,3 @@
 		}
 	}
 }
-/* end depth pass: story+notes */

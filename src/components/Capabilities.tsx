@@ -8,7 +8,6 @@ import { plateSag, supportsFor } from "./home/supports";
 
 const BUILD_START_MS = 260;
 const BUILD_STEP_MS = 320;
-/** The final support's landing effect lasts 380ms + 900ms. */
 const BUILD_SETTLE_MS = 1280;
 const BUILD_IN_VIEW = 0.6;
 const DEMO_HOLD_MS = 2600;
@@ -18,21 +17,6 @@ const supportHeadlineClass =
 
 type Phase = "standing" | "waiting" | "armed" | "building" | "demonstrating";
 
-/**
- * How I work, as one object anyone can read: a plate ("Your product") resting
- * on one support per capability. Take a support out and it slides away, the
- * plate tilts toward the gap with a hairline crack, and the headline says in
- * plain words what users would feel without it; below, the capability's own
- * copy says what Sohel does about it. Put it back and everything settles.
- *
- * - The supports' labels are toggle buttons (aria-pressed), one out at a time.
- * - On their first entrance, the supports rise from the floor one by one, with
- *   an impact line per landing and a sweep across the plate at the end.
- * - After the build, each support comes out and goes back once, in order.
- * - A visitor's selection ends playback and persists across scrolls.
- * - Every readout is in the server HTML (stacked in one cell, so the height
- *   never changes), and the server HTML shows the finished object.
- */
 export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }) {
 	const baseId = useId();
 	const supports = supportsFor(capabilities);
@@ -52,7 +36,6 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 	const checkedScene = useRef(false);
 	const controlRefs = useRef(new Map<string, HTMLButtonElement>());
 	const hasSupports = count > 0;
-	// Odd steps take a support out. Even steps let the plate settle.
 	const demoOut = demoStep % 2 === 1;
 	const demoIndex = Math.floor(demoStep / 2);
 	const gone =
@@ -135,15 +118,12 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 	const restore = () => {
 		takeOver();
 		setGoneId(null);
-		// The restore button hides itself, so focus goes back to that support's toggle.
 		if (goneId !== null) controlRefs.current.get(goneId)?.focus();
 	};
 
 	const placed =
 		!reducedMotion && (phase === "armed" || phase === "building") ? buildPlaced : count;
 	const building = placed < count;
-	// While building, the plate pivots on its supported (left) end and sags
-	// toward the right, less with every support that lands.
 	const missing = building ? (count - placed) / count : 0;
 	const { tilt, drop } = building
 		? { tilt: Number((missing * 2.4).toFixed(2)), drop: Number((missing * 12).toFixed(1)) }
@@ -197,7 +177,6 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 					className="hw-glow pointer-events-none absolute inset-x-0 -top-40 -z-10 mx-auto h-[420px] w-[min(900px,100%)] rounded-full"
 				/>
 
-				{/* Readout: one state per support plus the whole one, stacked in one cell. */}
 				<div className="grid min-w-0" aria-live={announce ? "polite" : "off"} aria-atomic="true">
 					<div className="hw-readout" data-on={gone < 0 ? "" : undefined} inert={gone >= 0}>
 						<p
@@ -213,7 +192,6 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 									building ? "bg-primary" : "bg-success",
 								)}
 							/>
-							{/* The count is visual only, so the live region doesn't read every step. */}
 							<span aria-hidden="true">
 								{building ? `${placed} of ${count} in place` : `All ${count} in place`}
 							</span>
@@ -254,7 +232,6 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 					))}
 				</div>
 
-				{/* The object. Decorative; the buttons below are the controls. */}
 				<div
 					ref={sceneRef}
 					aria-hidden="true"
@@ -301,7 +278,6 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 					<span className="hw-rule block h-px" />
 				</div>
 
-				{/* Controls, under their supports on wide screens. */}
 				<div
 					role="group"
 					aria-labelledby={`${baseId}-controls`}

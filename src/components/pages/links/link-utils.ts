@@ -21,7 +21,6 @@ export function classifyDestination(href: string): DestinationKind {
 	return "internal";
 }
 
-/** What a person would paste: the address for email/phone, an absolute URL otherwise. */
 export function copyValue(link: ProfileLinkContent, siteUrl?: string): string {
 	const href = link.href.trim();
 	const kind = classifyDestination(href);
@@ -35,7 +34,6 @@ export function copyValue(link: ProfileLinkContent, siteUrl?: string): string {
 	return href;
 }
 
-/** Short, readable form of what was copied, for the toast. */
 export function displayValue(value: string): string {
 	return value
 		.replace(/^https?:\/\//iu, "")
@@ -43,10 +41,6 @@ export function displayValue(value: string): string {
 		.replace(/\/$/u, "");
 }
 
-/**
- * The line a person scans: platform for profiles ("GitHub"), the title for
- * pieces of writing ("From first computer to lead engineer").
- */
 export function linkTitles(link: ProfileLinkContent) {
 	const platform = link.platform.trim() || "Link";
 	const label = link.label.trim();

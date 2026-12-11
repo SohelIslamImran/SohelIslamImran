@@ -8,12 +8,6 @@ function coordinate(value: number | undefined, positive: string, negative: strin
 	return `${Math.abs(value).toFixed(2)}°${value >= 0 ? positive : negative}`;
 }
 
-/**
- * Published notes as a logbook: a trace line runs from the origin down
- * through every entry. Each note is a sheet with its place, season and (when
- * given) coordinates; the reflection gets its own pull-quote. All fields are
- * optional and trimmed, so CMS gaps never leave empty chrome.
- */
 export function NotesList({
 	eyebrow,
 	title,

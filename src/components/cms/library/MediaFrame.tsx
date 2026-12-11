@@ -1,9 +1,3 @@
-/**
- * Owner-only media preview frame for CMS fields, pickers, and library cards.
- * Always loads images through `/draft-media/:id` (via `ownerMediaPreviewSrc`),
- * reserves space from intrinsic dimensions, shows a skeleton until load, fades
- * and settles the image in, and falls back cleanly for PDFs or broken assets.
- */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "../../../lib/utils";
 import { CheckIcon } from "../fields/field-icons";

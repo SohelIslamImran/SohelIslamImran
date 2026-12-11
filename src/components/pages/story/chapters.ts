@@ -1,24 +1,15 @@
 import type { StoryChapterContent, StoryContent } from "../../../types/content";
 
-/**
- * Pure helpers for the story page. Nothing here adds a fact: chapter ids,
- * labels and layers are all readings of the published story content.
- */
-
 export type StoryChapterItem = StoryChapterContent & {
 	domId: string;
 	label: string;
 	titleId: string;
-	/** Two-digit numeral shown on the plane and the rail (00, 01, …). */
 	numeral: string;
 	paragraphs: string[];
-	/** Layers this chapter's own words name, front to back. */
 	layers: StoryLayerId[];
-	/** Every layer named so far, this chapter included. */
 	reached: StoryLayerId[];
 };
 
-/** The layers of a product, front (the interface) to back (the release). */
 export const STORY_LAYERS = [
 	{ id: "screen", label: "Interface" },
 	{ id: "api", label: "API" },
@@ -30,11 +21,6 @@ export const STORY_LAYERS = [
 
 export type StoryLayerId = (typeof STORY_LAYERS)[number]["id"];
 
-/*
- * A chapter "touches" a layer when its title, paragraphs or takeaway name
- * work there. Kept deliberately narrow so early chapters (before any product
- * work) read as "before the stack" instead of borrowing a layer.
- */
 const SIGNALS: Record<StoryLayerId, RegExp> = {
 	screen: /\b(screens?|react native|mobile app(?:lication)?s?|interfaces?)\b/iu,
 	api: /\b(services?|apis?|backend|elysia|integrations?)\b/iu,
@@ -89,7 +75,6 @@ export function chapterItems(chapters: StoryContent["chapters"]): StoryChapterIt
 	});
 }
 
-/** For each layer, the first chapter whose own words name it (or undefined). */
 export function layerEntries(chapters: readonly StoryChapterItem[]) {
 	return STORY_LAYERS.map((layer) => ({
 		...layer,
@@ -97,7 +82,6 @@ export function layerEntries(chapters: readonly StoryChapterItem[]) {
 	}));
 }
 
-/** "From first computer to lead engineer." → lead + optional second sentence. */
 export function splitStoryTitle(title: string) {
 	const dot = title.indexOf(". ");
 	if (dot === -1) return { lead: title, rest: "" };

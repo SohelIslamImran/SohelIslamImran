@@ -22,7 +22,6 @@ function activeChapter(chapters: StoryChapterItem[], activeId: string) {
 	return { index, chapter: chapters[index] };
 }
 
-/** "3 of 6 layers reached" — counts the planes that are lit, so the two always agree. */
 export function depthText(chapter: StoryChapterItem | undefined) {
 	if (!chapter || chapter.reached.length === 0) return "Before the stack";
 	return `${chapter.reached.length} of ${STORY_LAYERS.length} layers reached`;
@@ -37,7 +36,6 @@ function layerState(
 	return undefined;
 }
 
-/** Index (0 = Interface) of the deepest layer this chapter has lit, or -1 before the stack. */
 export function deepestReached(chapter: StoryChapterItem | undefined) {
 	if (!chapter) return -1;
 	let deepest = -1;
@@ -47,14 +45,6 @@ export function deepestReached(chapter: StoryChapterItem | undefined) {
 	return deepest;
 }
 
-/**
- * The one stack on the page: six planes, interface in front, release at the
- * back. Planes light cumulatively as chapters reach them (the ones the
- * current chapter names are pulled forward). The trace dot rests on the
- * deepest lit plane; each chapter change sends one pulse from the interface
- * down to it. Each reached plane is a link to the chapter where that layer
- * first appears.
- */
 function LayerStack({
 	chapters,
 	active,
@@ -76,7 +66,6 @@ function LayerStack({
 					className="absolute inset-y-[17px] left-[37.5px] w-px bg-line-strong"
 				/>
 				{deepest >= 0 ? (
-					// Keyed by chapter so the pulse replays once per chapter change.
 					<span
 						key={active?.domId}
 						aria-hidden="true"
@@ -148,11 +137,6 @@ function LayerStack({
 	);
 }
 
-/**
- * Wide screens: a sticky rail beside the reading column. The layer stack on
- * top carries the depth; the chapter list under it is plain anchor links
- * (they work without JavaScript).
- */
 export function DepthRail({ chapters, activeId, onSelect, progress }: RailProps) {
 	const { index: activeIndex, chapter: active } = activeChapter(chapters, activeId);
 	const listRef = useRef<HTMLOListElement>(null);
@@ -224,7 +208,6 @@ export function DepthRail({ chapters, activeId, onSelect, progress }: RailProps)
 	);
 }
 
-/** Six tiny stacked planes for the narrow bar; lit cumulatively. */
 function MiniStack({ chapter }: { chapter: StoryChapterItem | undefined }) {
 	return (
 		<svg aria-hidden="true" viewBox="0 0 20 26" className="sd-mini-stack" focusable="false">
@@ -242,12 +225,6 @@ function MiniStack({ chapter }: { chapter: StoryChapterItem | undefined }) {
 	);
 }
 
-/**
- * Narrow screens: a slim bar pinned to the top (the dock lives at the bottom
- * there). It shows the chapter being read, a compact layer stack, and the
- * reading progress; opening it lists every chapter and every layer. A native
- * <details>, so it works without JS.
- */
 export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) {
 	const navRef = useRef<HTMLElement>(null);
 	const detailsRef = useRef<HTMLDetailsElement>(null);
@@ -257,7 +234,6 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 		chapters.length ? (index + fraction) / chapters.length : 0,
 	);
 	const entries = layerEntries(chapters);
-	// The list grows from the bar and folds back into it (250ms in, 200ms out).
 	const setOpen = (opening: boolean) => {
 		const details = detailsRef.current;
 		const content = contentRef.current;
@@ -265,14 +241,12 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 	};
 	const close = () => setOpen(false);
 
-	// Reading on to a new chapter folds the list away so it never covers the text.
 	useEffect(() => {
 		const details = detailsRef.current;
 		const content = contentRef.current;
 		if (details && content) animateDisclosure(details, content, false);
 	}, [activeId]);
 
-	// Marks the bar while it is stuck so CSS can fade the page out above it.
 	useStuckAttribute(navRef);
 
 	return (
@@ -285,7 +259,6 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 				ref={detailsRef}
 				className="group/bar overflow-hidden rounded-[22px] border border-glass-border bg-glass shadow-glass backdrop-blur-[20px] backdrop-saturate-160"
 				onToggle={(event) => {
-					// Opened natively (find-in-page): keep the chevron in step.
 					const details = event.currentTarget;
 					if (details.open && !isDisclosureClosing(contentRef.current))
 						details.dataset.state = "open";

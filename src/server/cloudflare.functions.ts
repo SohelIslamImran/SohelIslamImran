@@ -19,11 +19,6 @@ interface InsightsEnvironment {
 	CF_D1_DATABASE_ID?: string;
 }
 
-/**
- * Owner-only Cloudflare metrics for the Infrastructure page and the Overview
- * card. Returns a result instead of throwing so the page can explain a missing
- * token or an API outage in place.
- */
 export const getCloudflareInsights = createServerFn({ method: "GET" })
 	.validator(insightsSearch)
 	.handler(async ({ data }): Promise<CloudflareInsightsResult> => {
@@ -49,7 +44,6 @@ export const getCloudflareInsights = createServerFn({ method: "GET" })
 			);
 			return { ok: true, insights };
 		} catch (error) {
-			// The message carries no token or request details, only the API status.
 			console.warn("cloudflare insights unavailable", error instanceof Error ? error.message : "");
 			return {
 				ok: false,

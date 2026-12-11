@@ -12,7 +12,6 @@ const height = 188;
 const padX = 12;
 const padTop = 14;
 const padBottom = 14;
-/** Height of the floating readout band above the plot in Analytics tooltip mode. */
 const BAND_PX = 54;
 const HOUR_MS = 3_600_000;
 
@@ -29,10 +28,6 @@ const hour = new Intl.DateTimeFormat("en", {
 	timeZone: "UTC",
 });
 
-/**
- * Round the axis maximum up so the middle gridline lands on a whole number
- * (a max of 7 becomes 8, so the mid label reads 4 on the 4 line).
- */
 export function niceAxisMax(rawMax: number): number {
 	const half = Math.max(1, rawMax / 2);
 	if (half <= 10) return Math.ceil(half) * 2;
@@ -46,10 +41,6 @@ interface Coord {
 	y: number;
 }
 
-/**
- * Monotone cubic Hermite spline (Fritsch-Carlson) so curves stay smooth like
- * Apple Stocks / Analytics without ever overshooting below zero or above peaks.
- */
 function monotonePath(coords: readonly Coord[]): string {
 	if (coords.length === 0) return "";
 	if (coords.length === 1) return `M${coords[0]!.x.toFixed(1)},${coords[0]!.y.toFixed(1)}`;
@@ -108,12 +99,10 @@ function monotonePath(coords: readonly Coord[]): string {
 	return d;
 }
 
-/** Names for one plotted series: legend label, and singular/plural nouns. */
 export interface ChartSeriesText {
 	name: string;
 	one: string;
 	many: string;
-	/** Shorter nouns for the tooltip ("view", "views"); defaults to one/many. */
 	short?: readonly [string, string];
 }
 
@@ -121,12 +110,6 @@ export type ChartSecondaryTone = "accent" | "destructive";
 export type ChartAreaTone = "accent" | "ink";
 export type ChartReadoutMode = "tooltip" | "inline";
 
-/**
- * Plots two series: `pageviews` as the solid primary line with an area fill,
- * and `visitorDays` as the dashed secondary line. Defaults preserve Analytics
- * (accent fill + floating callout in a fixed band); Infrastructure opts into
- * the ink fill, destructive secondary tone, and zero-shift inline readout.
- */
 export function TrafficChart({
 	points,
 	hourly = false,
@@ -143,19 +126,13 @@ export function TrafficChart({
 	points: TrafficPoint[];
 	hourly?: boolean;
 	title?: string;
-	/** "the last 30 days", for the screen-reader summary. */
 	rangeLabel?: string;
 	stagger?: number;
 	series?: { primary: ChartSeriesText; secondary: ChartSeriesText };
-	/** Area fill under the primary line: accent (Analytics) or neutral ink (Infrastructure). */
 	areaTone?: ChartAreaTone;
-	/** Readout style: floating glass callout (Analytics) or inline legend/readout bar (Infrastructure). */
 	readout?: ChartReadoutMode;
-	/** Visual tone for the secondary series: default accent (Analytics) or destructive (Infrastructure errors). */
 	secondaryTone?: ChartSecondaryTone;
-	/** When set and every secondary value is zero, omit the dashed baseline line and show this explicit summary instead. */
 	zeroSecondarySummary?: string;
-	/** Tone of `zeroSecondarySummary`: `"ok"` when aggregate is also zero, `"warn"` when errors lack a time breakdown. */
 	zeroSecondaryTone?: "ok" | "warn";
 }) {
 	const reduced = useLiveReducedMotion();
@@ -188,7 +165,6 @@ export function TrafficChart({
 		[hourly, series?.secondary],
 	);
 	const visitorLabel = secondary.name;
-	// Default pageview copy keeps "visitor-day this hour" for hourly ranges.
 	const secondaryLive = series
 		? ([secondary.one, secondary.many] as const)
 		: hourly
@@ -234,7 +210,6 @@ export function TrafficChart({
 		[max, plotBottom, plotTop],
 	);
 
-	// Hourly buckets roll with the clock; label each by the hour it falls in.
 	const format = useCallback(
 		(point: TrafficPoint | undefined) => {
 			if (!point) return "";
@@ -303,7 +278,6 @@ export function TrafficChart({
 	const activePv = activeIndex !== null ? pvCoords[activeIndex] : undefined;
 	const activeVd = activeIndex !== null ? vdCoords[activeIndex] : undefined;
 
-	// Floating callout geometry for Analytics tooltip mode.
 	const tooltipWidth = Math.min(264, Math.max(0, canvasWidth - 8));
 	const crossPx = activePv ? (activePv.x / width) * canvasWidth : 0;
 	const tooltipLeft = Math.max(
@@ -365,7 +339,6 @@ export function TrafficChart({
 						<stop offset="100%" stopColor={areaStopColor} stopOpacity="0" />
 					</linearGradient>
 					<clipPath id={clipId}>
-						{/* originX 0: Motion defaults SVG transforms to the box centre. */}
 						<m.rect
 							x={0}
 							y={0}
@@ -393,7 +366,6 @@ export function TrafficChart({
 					/>
 				))}
 
-				{/* Series revealed left to right once; reduced motion fades instead. */}
 				<m.g
 					className="cms-chart-series"
 					clipPath={reduced ? undefined : `url(#${clipId})`}
@@ -436,7 +408,6 @@ export function TrafficChart({
 				</m.g>
 			</svg>
 
-			{/* Crosshair and dots move together in one frame. */}
 			{activePoint && activePv && activeVd ? (
 				<>
 					<span
@@ -554,7 +525,6 @@ export function TrafficChart({
 				<div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 gap-y-2">
 					{isInlineReadout ? (
 						<>
-							{/* Inline readout / legend band: both states share one grid cell so wrapped height is reserved at rest with 0px shift. */}
 							<span aria-hidden="true" />
 							<div
 								aria-hidden="true"
@@ -635,7 +605,6 @@ export function TrafficChart({
 						</>
 					) : null}
 
-					{/* Y-axis labels sit directly on their SVG gridlines. */}
 					<div
 						aria-hidden="true"
 						className="relative min-w-[2ch] font-mono text-[12px] tabular-nums text-muted-foreground"
@@ -705,7 +674,6 @@ export function TrafficChart({
 					>
 						{!isInlineReadout ? (
 							<>
-								{/* Analytics readout band: legend at rest, floating glass callout while inspecting. */}
 								<div
 									aria-hidden="true"
 									className={cn(
@@ -773,7 +741,6 @@ export function TrafficChart({
 						{plotElement}
 					</div>
 
-					{/* X-axis labels share the plot's column, so they line up with it. */}
 					<span aria-hidden="true" />
 					<div
 						aria-hidden="true"
@@ -803,7 +770,6 @@ export function TrafficChart({
 	);
 }
 
-/** Legend and readout swatch: solid primary line, dashed secondary line. */
 function SeriesSwatch({
 	kind,
 	tone = "accent",

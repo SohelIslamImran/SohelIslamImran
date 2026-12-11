@@ -44,10 +44,6 @@ function layerNames(layers: CareerLayerId[]) {
 	return CAREER_LAYERS.filter((layer) => activeLayers.has(layer.id)).map((layer) => layer.label);
 }
 
-/**
- * A core sample: six cells, front (interface) to back (release), lit where the
- * role did work. The text alternative names the layers.
- */
 function CoreSample({ layers, className }: { layers: CareerLayerId[]; className?: string }) {
 	return (
 		<span className={cn("inline-flex items-center gap-[3px]", className)}>
@@ -67,11 +63,6 @@ function CoreSample({ layers, className }: { layers: CareerLayerId[]; className?
 	);
 }
 
-/**
- * The depth gauge: six planes in real 3D, the interface (a browser window) in front, release at the
- * back. The role being read lights the layers it reached and a probe drops to
- * the deepest one. Decorative; each row's core sample carries the same facts.
- */
 function DepthGauge({ role, layers }: { role?: ExperienceContent; layers: CareerLayerId[] }) {
 	const deepest = CAREER_LAYERS.reduce(
 		(max, layer, index) => (layers.includes(layer.id) ? index : max),
@@ -123,12 +114,6 @@ function DepthGauge({ role, layers }: { role?: ExperienceContent; layers: Career
 	);
 }
 
-/**
- * The path, oldest role first. Every role is a disclosure that animates in all
- * browsers (and still works without JavaScript); the current role starts
- * open. On wide screens a 3D depth gauge shows the role you opened or
- * focused; while nothing was opened by hand, it follows the role in view.
- */
 export function CareerTimeline({
 	experience,
 	title = "From frontend to full stack.",
@@ -139,14 +124,12 @@ export function CareerTimeline({
 	const accordion = useId();
 	const railRef = useRef<HTMLDivElement>(null);
 	const roleRefs = useRef(new Map<string, HTMLElement>());
-	// Oldest first: scrolling down is going deeper.
 	const groups = groupExperienceByCompany(experience)
 		.map((group) => ({ ...group, roles: [...group.roles].reverse() }))
 		.reverse();
 	const roles = groups.flatMap((group) => group.roles);
 	const currentId = (roles.find((role) => role.current) ?? roles.at(-1))?.id;
 	const [activeId, setActiveId] = useState(currentId);
-	// A role opened by hand holds the gauge; scroll only moves it when none is.
 	const pinnedId = useRef<string | null>(null);
 	const pressedId = useRef<string | null>(null);
 	const active = roles.find((role) => role.id === activeId) ?? roles.at(-1);
@@ -300,7 +283,6 @@ export function CareerTimeline({
 																	</span>
 																	<span className="flex shrink-0 items-center gap-3">
 																		<CoreSample layers={layers} />
-																		{/* Fixed width so the core samples line up down the column. */}
 																		<MonoLabel className="tabular-nums whitespace-nowrap md:min-w-[23ch] md:text-right">
 																			<time dateTime={dateTimeFromPeriod(role.period)}>
 																				{role.period}

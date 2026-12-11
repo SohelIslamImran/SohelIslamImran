@@ -1,7 +1,3 @@
-/**
- * Hosting summary card for Overview (`/cms`) and compact "Open in Cloudflare"
- * link group for Infrastructure (`/cms/infrastructure`).
- */
 import {
 	cloudflareLinks,
 	countWorkerErrors,
@@ -83,7 +79,6 @@ function DashboardLinkChip({ link }: { link: CloudflareLink }) {
 	);
 }
 
-/** Compact "Open in Cloudflare" link group for the Infrastructure page. */
 export function CloudflareDashboardLinks({ stagger }: { stagger?: number }) {
 	const publicOrigin = usePublicOrigin();
 	return (
@@ -100,7 +95,6 @@ export function CloudflareDashboardLinks({ stagger }: { stagger?: number }) {
 	);
 }
 
-/** Running version line: id, commit tag, and how long ago it was deployed. */
 function CurrentBuild() {
 	const { build } = useCmsSession();
 	if (!build) {
@@ -139,12 +133,6 @@ type HealthState =
 	| { kind: "ready"; worker: WorkerInsights }
 	| { kind: "unavailable"; notConfigured: boolean };
 
-/**
- * Compact Hosting summary card for Overview: live version/commit + last-24h
- * Worker health (requests, errors, median response), linking to Infrastructure.
- * Reserves its footprint while loading and shows a quiet unavailable line on
- * failure instead of vanishing.
- */
 export function CloudflarePanel({ stagger }: { stagger?: number }) {
 	const fetchInsights = useServerFn(getCloudflareInsights);
 	const [health, setHealth] = useState<HealthState>({ kind: "loading" });

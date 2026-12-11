@@ -1,12 +1,3 @@
-/**
- * Sticky 56px Pipeline Bar: a five-state machine (synced, dirty, saving,
- * draft ahead, invalid) visualizing `Draft r42 ──●── Valid ── Live r39`.
- *
- * Never relies on hue alone: every state pairs color with an icon/glyph,
- * dash pattern, or explicit label. Includes the clickable issue jump list,
- * hydration-safe relative save timestamp, ⌘K trigger, single accent Publish
- * button, and the phone top bar + bottom glass action bar.
- */
 import {
 	type ComponentProps,
 	type ReactNode,
@@ -306,7 +297,6 @@ export function PipelineBar({
 	});
 	const announcedRevision =
 		stage === "ahead" ? (phase === "saved" ? draftRevision : lastAnnouncement.revision) : null;
-	// The live region stays quiet during saves and announces distinct saved revisions.
 	const announcement =
 		stage === "dirty" || stage === "saving"
 			? lastAnnouncement.text
@@ -435,7 +425,6 @@ export function useSaveFeedback(): SaveFeedback {
 	const savingSince = useRef(0);
 
 	useLayoutEffect(() => {
-		// Count the minimum from the committed label, including on a fast save.
 		if (feedback === "saving") savingSince.current = performance.now();
 	}, [feedback]);
 
@@ -528,7 +517,6 @@ function PipelineActions({
 	);
 }
 
-/** Keep mobile actions visible while there are draft changes to save or publish. */
 export function MobileActionBar({
 	onRequestPublish,
 	saveFeedback,
@@ -536,7 +524,6 @@ export function MobileActionBar({
 }: {
 	onRequestPublish: () => void;
 	saveFeedback: SaveFeedback;
-	/** Owned by the shell so the bar and the content padding agree. */
 	visible: boolean;
 }) {
 	const reduce = useLiveReducedMotion();
@@ -562,7 +549,6 @@ export function MobileActionBar({
 					transition={reduce ? REDUCED : SPRING_MOVE}
 				>
 					{errors > 0 ? (
-						// Save and Publish are both blocked: offer the one useful action.
 						<Button
 							variant="outline"
 							size="sm"

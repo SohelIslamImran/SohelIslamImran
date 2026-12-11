@@ -1,8 +1,3 @@
-/**
- * History inspector: the selected revision's header, details, and its diff
- * against the current draft, plus the restore confirmation dialog. While a new
- * revision loads, the previous one stays on screen at reduced opacity.
- */
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { cn } from "../../../lib/utils";
 import type { RevisionDetail, RevisionSummary } from "../../../server/cms-storage.server";
@@ -80,7 +75,6 @@ export function RevisionInspector({
 	detail: RevisionDetail;
 	selected: RevisionSummary;
 	diff: DocumentDiff;
-	/** A different revision is loading; keep this one visible but dimmed. */
 	stale: boolean;
 	baselineBytes: number | null;
 	restoring: boolean;
@@ -199,10 +193,6 @@ export function RestoreDialog({
 	diff: DocumentDiff | null;
 	open: boolean;
 	restoring: boolean;
-	/**
-	 * Where focus lands once the dialog has closed (the trigger is disabled
-	 * after a restore); null keeps Base UI's default return to the trigger.
-	 */
 	finalFocus: () => HTMLElement | null;
 	onCancel: () => void;
 	onConfirm: () => void;
@@ -251,7 +241,6 @@ export function RestoreDialog({
 						>
 							Cancel
 						</AlertDialog.Close>
-						{/* aria-disabled, not disabled: the button keeps focus while restoring. */}
 						<Button
 							variant="default"
 							size="sm"

@@ -1,9 +1,3 @@
-/**
- * Land on a 2.5° grid, from Natural Earth 1:50m land (public domain) via the
- * world-atlas package. One string per row from 75°N to 55°S; each hex digit
- * holds four cells from 180°W eastward, set where the cell centre is on land.
- * Generated once and checked in, so the site ships no map library.
- */
 export const WORLD_STEP = 2.5;
 export const WORLD_TOP_LAT = 75;
 export const WORLD_COLS = 144;

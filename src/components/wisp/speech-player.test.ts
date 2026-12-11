@@ -1,7 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { SpeechPlayer, type SpeechTrack } from "./speech-player";
 
-/** A tiny audio clock: sources play at their start time and end after their buffer's length. */
 class FakeContext {
 	currentTime = 0;
 	sources: FakeSource[] = [];
@@ -12,7 +11,6 @@ class FakeContext {
 		return source;
 	}
 
-	/** Moves time forward, ending sources whose audio has played out (in order). */
 	advance(seconds: number) {
 		const until = this.currentTime + seconds;
 		for (;;) {
@@ -66,7 +64,6 @@ function setup() {
 	return { ctx, player, events };
 }
 
-/** Lets the start-notification timers fire. */
 const tick = () => new Promise((resolve) => setTimeout(resolve, 80));
 
 describe("SpeechPlayer", () => {
@@ -76,7 +73,6 @@ describe("SpeechPlayer", () => {
 		player.play(track);
 		track.push(chunk(0.5));
 		await tick();
-		// The first half plays out and nothing more has arrived: that's a pause, not the end.
 		ctx.advance(1);
 		expect(events).toEqual(["start 0"]);
 		expect(player.speaking).toBe(true);
@@ -89,7 +85,6 @@ describe("SpeechPlayer", () => {
 
 	it("waits for enough audio before starting a slow source", async () => {
 		const { ctx, player, events } = setup();
-		// 4 s expected, made at half real time: it must not start on the first scrap.
 		const track = player.track(1, 0, 4, { speed: 0.5 });
 		player.play(track);
 		track.push(chunk(0.2));
@@ -101,10 +96,6 @@ describe("SpeechPlayer", () => {
 		expect(events).toEqual(["start 0"]);
 	});
 
-	/**
-	 * Feeds a track the way an on-device voice does: `first` seconds, then
-	 * `grain` seconds at a time, each made at `speed`. Returns how often it ran dry.
-	 */
 	function stream(source: { speed: number; grain?: number }, first: number, grain: number) {
 		const { ctx, player } = setup();
 		player.rate = 1.24;
@@ -114,7 +105,6 @@ describe("SpeechPlayer", () => {
 		let made = 0;
 		for (let size = first; made < total; size = grain) {
 			const piece = Math.min(size, total - made);
-			// Time passes while the piece is made, then it arrives.
 			ctx.advance(piece / source.speed);
 			made += piece;
 			track.push(chunk(piece));
@@ -125,11 +115,8 @@ describe("SpeechPlayer", () => {
 	}
 
 	it("holds enough in hand to last from one chunk to the next", () => {
-		// Pocket's old chunks (0.24 s, then 0.96 s): planned as if audio flowed, it ran dry.
 		expect(stream({ speed: 2.3 }, 0.24, 0.96)).toBeGreaterThan(0);
-		// Told the chunk size, the player waits for the second chunk and never runs dry.
 		expect(stream({ speed: 2.3, grain: 0.96 }, 0.24, 0.96)).toBe(0);
-		// Small, steady chunks on a fast or a slow device.
 		expect(stream({ speed: 2.3, grain: 0.24 }, 0.16, 0.24)).toBe(0);
 		expect(stream({ speed: 1.1, grain: 0.24 }, 0.16, 0.24)).toBe(0);
 	});
@@ -142,7 +129,6 @@ describe("SpeechPlayer", () => {
 		player.play(second);
 		first.push(chunk(0.5));
 		ctx.advance(1);
-		// Its producer says "done" only after the last sound: it still ends, and the next plays.
 		first.finish();
 		expect(events.filter((e) => e.startsWith("end"))).toEqual(["end 0"]);
 		second.push(chunk(0.5));
@@ -158,7 +144,6 @@ describe("SpeechPlayer", () => {
 		player.play(track);
 		track.push(chunk(0.5));
 		const [first] = ctx.sources;
-		// 10 ms before the first chunk runs out, the next arrives.
 		ctx.advance(first!.endsAt - 0.01);
 		track.push(chunk(0.5));
 		expect(ctx.sources[1]!.startAt).toBeCloseTo(first!.endsAt, 6);
@@ -168,7 +153,6 @@ describe("SpeechPlayer", () => {
 	it("after a stall, waits for enough to finish at the speed audio really arrives", () => {
 		const { ctx, player } = setup();
 		player.rate = 1.24;
-		// Planned at 2.3x, but the device slows to 0.8x: one stall, then no more.
 		const source = { speed: 2.3, grain: 0.24 };
 		const total = 6;
 		const track = player.track(1, 0, total, source);
@@ -200,7 +184,6 @@ describe("SpeechPlayer", () => {
 		player.play(track);
 		track.push(chunk(0.5));
 		const [first] = ctx.sources;
-		// 4 ms before the first chunk runs out: too soon to keep its exact place.
 		ctx.advance(first!.endsAt - 0.004);
 		track.push(chunk(0.5));
 		expect(ctx.sources[1]!.startAt! - first!.endsAt).toBeLessThan(0.01);
@@ -213,7 +196,6 @@ describe("SpeechPlayer", () => {
 		const realNow = performance.now;
 		performance.now = () => clock * 1000;
 		try {
-			// Three seconds arriving at 3x, then two at 0.5x.
 			for (let i = 0; i < 10; i++) {
 				clock += 0.1;
 				track.push(chunk(0.3));
@@ -223,7 +205,6 @@ describe("SpeechPlayer", () => {
 				track.push(chunk(0.1));
 			}
 			expect(track.arrivalSpeed).toBeCloseTo(0.5, 1);
-			// Nothing for a while: arrival is slower still.
 			clock += 1;
 			expect(track.arrivalSpeed!).toBeLessThan(0.3);
 		} finally {
@@ -271,7 +252,6 @@ describe("SpeechPlayer", () => {
 		player.play(second);
 		first.push(chunk(1));
 		first.finish();
-		// The first is fully scheduled and the second is waiting for audio.
 		player.pause();
 		player.resume();
 		second.push(chunk(1));
@@ -309,7 +289,6 @@ describe("SpeechPlayer", () => {
 		const slow = player.track(1, 0, 1, voice);
 		player.play(slow);
 		slow.push(chunk(0.6));
-		// Measured faster mid-sentence: the sentence keeps the pitch it started with.
 		voice.speed = 1.3;
 		slow.push(chunk(0.6));
 		slow.finish();
@@ -317,7 +296,6 @@ describe("SpeechPlayer", () => {
 		expect(rates).toHaveLength(2);
 		for (const rate of rates) expect(rate).toBeCloseTo(1.18);
 		expect(ctx.sources[1]!.startAt).toBeCloseTo(ctx.sources[0]!.endsAt);
-		// The next sentence is planned with the speed known by then: the voice's own rate.
 		const next = player.track(1, 1, 1, voice);
 		player.play(next);
 		next.push(chunk(0.5));

@@ -1,6 +1,5 @@
 type RefreshResult<T> = { ok: true; owner: string; session: T } | { ok: false };
 
-/** Share an owner session refresh across the draft API and its UI consumers. */
 export function createSessionRefresh<T>(
 	owner: string,
 	read: () => Promise<RefreshResult<T>>,

@@ -99,7 +99,6 @@ describe("paletteProjects", () => {
 			makeProject({ id: "b", title: "Kuno", slug: "kuno", category: "product" }),
 			makeProject({ id: "c", title: "Lab again", slug: "lab", category: "product" }),
 		]);
-		// The category-ordered helper still picks the duplicate's winner ("Lab again").
 		expect(result.map((item) => item.label)).toEqual(["Kuno", "Lab again"]);
 		const ordered = paletteProjects([
 			makeProject({ id: "x", title: "Experiment", slug: "x", category: "experiment" }),

@@ -337,7 +337,6 @@ describe("DraftStore.importDraft", () => {
 
 		const action = store.importDraft(imported, reviewedDraft);
 		await vi.waitFor(() => expect(save).toHaveBeenCalledOnce());
-		// Working copy stays untouched while the save is in flight.
 		expect(store.getState().draft).toBe(reviewedDraft);
 		expect(store.getState().status).toBe("saving");
 		expect(save).toHaveBeenCalledWith({ content: imported, expectedRevision: 5 });

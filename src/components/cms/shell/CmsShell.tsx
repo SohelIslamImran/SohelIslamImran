@@ -1,16 +1,4 @@
 import "@/styles/cms-entry.css";
-/**
- * Control Plane CMS Shell:
- * - Skip link + exactly one `<main id="main-content" tabIndex={-1}>`
- * - Responsive Layer Rail (248px at >=1280px, 56px icon rail at 1024-1279px,
- *   collapsible via ⌘\ / Ctrl+\, slide-over glass drawer on phones/tablets)
- * - Live visitor count in the pipeline bar
- * - Release group pinned to the bottom of the rail + AccentSwitcher + Live site ↗ + Cloudflare ↗
- * - Sticky 56px five-state Pipeline Bar + phone bottom action bar while dirty
- * - ⌘K Command Bar, ⌘S save shortcut, Conflict AlertDialog, Auth expired banner
- * - On the Changes page, the command bar and release status can focus the
- *   page's publish gate. The gate owns the primary Publish button.
- */
 import {
 	useCallback,
 	useEffect,
@@ -75,20 +63,8 @@ import { useCmsScrollbars } from "./use-cms-scrollbars";
 
 const RAIL_PILL_FADE = { duration: 0.16, ease: [0.22, 1, 0.36, 1] } as const;
 
-/** Near-critically damped; physics options so the release velocity carries over. */
 const DRAWER_SPRING = { stiffness: 300, damping: 34 } as const;
 
-/**
- * The active-link pill of one rail region (the scrolling nav, or the pinned
- * Release group). It slides between links of its own region and fades out or
- * in when the active link moves to the other region, so it never has to cross
- * two clipping scroll containers.
- *
- * Its position is the link's `offsetTop` inside the region, which neither the
- * window scroll (reset by the router on navigation) nor the nav's own scroll
- * changes. Shared-layout (`layoutId`) measurement mixed the pre- and
- * post-navigation window scroll and started the slide from the wrong place.
- */
 function RailIndicator({
 	active,
 	openGroups,
@@ -125,7 +101,6 @@ function RailIndicator({
 		shown.current = true;
 	}, [active, openGroups, collapsed, opacity, reduce, y]);
 
-	// Link heights change with the pointer type; keep the pill on its link.
 	useEffect(() => {
 		const indicator = ref.current;
 		const region = indicator?.parentElement;
@@ -155,7 +130,6 @@ function RailIndicator({
 	);
 }
 
-/** Each clipped rail region owns its hover surface and active route surface. */
 function RailHoverRegion({ children, className }: { children: ReactNode; className?: string }) {
 	const { move, style } = useSlidingRowHighlight();
 
@@ -179,7 +153,6 @@ function RailHoverRegion({ children, className }: { children: ReactNode; classNa
 	);
 }
 
-/** Element id of the Changes page's publish gate. See the file comment. */
 export const RELEASE_GATE_ID = "release-gate";
 
 export const CMS_NAV = {
@@ -519,7 +492,6 @@ function LayerRailContent({
 			else if (item.bottom > bottom) nav.scrollTop += item.bottom - bottom;
 		};
 		reveal();
-		// Also reveal when a previously hidden desktop rail gains a viewport.
 		const observer = new ResizeObserver(reveal);
 		observer.observe(nav);
 		return () => observer.disconnect();
@@ -568,7 +540,6 @@ function LayerRailContent({
 				</div>
 			</div>
 
-			{/* Scrollable middle sections */}
 			<nav
 				ref={railScroll}
 				aria-label="CMS"
@@ -677,7 +648,6 @@ function LayerRailContent({
 				</RailHoverRegion>
 			</nav>
 
-			{/* Bottom pinned Release zone + Appearance & Live site */}
 			<div className="cms-rail-footer shrink-0 border-t border-line bg-ink/2 px-2 pb-2.5">
 				<RailHeading>Release</RailHeading>
 				<RailHoverRegion className="grid grid-cols-1 gap-0.5">
@@ -774,12 +744,6 @@ function NavigationProgress() {
 
 type SessionNotice = { kind: "expired" } | { kind: "publish" } | { kind: "save"; message: string };
 
-/**
- * Save, publish, and expired-session notices: an in-flow strip under the top
- * bar, inside its content width, so it never covers page controls. It opens
- * and closes with a height spring (a fade under reduced motion). Save and
- * publish notices can be dismissed; the status pill keeps the state.
- */
 function SessionBanners({
 	publishFailed,
 	publishDialogOpen,
@@ -832,7 +796,6 @@ function SessionBanners({
 		}
 	}, [visible]);
 
-	// Scroll targets and the route transition clip sit below the taller bar.
 	useEffect(() => {
 		const body = strip.current?.firstElementChild;
 		const root = document.documentElement;
@@ -1008,7 +971,7 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 			const saved = localStorage.getItem(RAIL_STORAGE_KEY);
 			if (saved === "collapsed" || saved === "expanded") setRailMode(saved);
 		} catch {
-			// The rail still works when storage is unavailable.
+			void 0;
 		}
 		setRailReady(true);
 		return () => query.removeEventListener("change", sync);
@@ -1018,7 +981,7 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 		try {
 			localStorage.setItem(RAIL_STORAGE_KEY, railMode);
 		} catch {
-			// Keep the in-memory preference.
+			void 0;
 		}
 	}, [railMode]);
 	const [commandOpen, setCommandOpen] = useState(false);
@@ -1066,11 +1029,6 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 		setDrawerOpen(open);
 	};
 
-	/**
-	 * After a swipe, Motion carries the drawer from where the finger left it,
-	 * starting at the finger's speed, so release never jumps or stalls. Used for
-	 * both outcomes: dismissed (to off-screen) and not dismissed (back to 0).
-	 */
 	const settleDrawer = (
 		{ x: from, velocity, time }: NonNullable<typeof release.current>,
 		to: number,
@@ -1099,8 +1057,6 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 				drawerFrame.current = requestAnimationFrame(tick);
 			}
 		};
-		// Sample now, then before each paint. The first frame uses elapsed time
-		// since release and the measured velocity, even if Base UI took a beat.
 		tick();
 	};
 
@@ -1114,8 +1070,6 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 			if (event.type === "touchstart") {
 				swipe.current = [];
 				if (drawerFrame.current !== 0 || release.current) {
-					// Base UI reads the current transform when the next drag starts.
-					// Leave the drawer at that position and stop writing to it.
 					cancelAnimationFrame(drawerFrame.current);
 					drawerFrame.current = 0;
 					drawerDismissSettling.current = false;
@@ -1124,12 +1078,9 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 			}
 			const samples = swipe.current;
 			samples.push({ x: touch.clientX, time: event.timeStamp });
-			// Velocity over the last ~100ms of movement, not just the last event pair.
 			while (samples.length > 2 && event.timeStamp - (samples[0]?.time ?? 0) > 100) samples.shift();
 			release.current = null;
 		};
-		// Base UI claims touchmove in document capture. Sample on the window
-		// before it stops propagation to the drawer's React handlers.
 		window.addEventListener("touchstart", trackSwipe, { capture: true, passive: true });
 		window.addEventListener("touchmove", trackSwipe, { capture: true, passive: true });
 		return () => {
@@ -1164,8 +1115,6 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 				: 0;
 		const position = { x: popup.getBoundingClientRect().x, velocity, time: performance.now() };
 		release.current = position;
-		// Hold the drawer where the finger left it while Base UI decides, in this
-		// same touchend, whether the swipe dismisses it (see changeDrawerOpen).
 		popup.style.transition = "none";
 		popup.style.transform = `translateX(${position.x}px)`;
 		requestAnimationFrame(() => {
@@ -1179,8 +1128,6 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 		const position = release.current;
 		release.current = null;
 		if (!open && details.reason === "swipe" && position && drawer.current) {
-			// Keep Base UI's gesture handlers and modal active until the drawer
-			// is offscreen so a new touch can still take over the spring.
 			details.cancel();
 			drawerDismissSettling.current = true;
 			settleDrawer(position, -drawer.current.offsetWidth, () => {
@@ -1191,8 +1138,6 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 		}
 		setDrawerVisible(open);
 	};
-	// The drawer is hidden by CSS at `lg`, but an open Base UI dialog would
-	// keep its scroll lock and focus trap. Close it when the viewport grows.
 	useEffect(() => {
 		if (!drawerOpen) return;
 		const desktop = window.matchMedia("(min-width: 1024px)");
@@ -1210,8 +1155,6 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 	const [publishDialogOpen, setPublishDialogOpen] = useState(false);
 	const [publishFailed, setPublishFailed] = useState(false);
 	useEffect(() => {
-		// Observe the serialized operation before the store replaces its busy
-		// status with the generic error status. This also covers the release gate.
 		let previous = store.getState().status;
 		return store.subscribe(() => {
 			const { status } = store.getState();
@@ -1223,14 +1166,13 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 	const pathname = useCommittedPathname();
 	const router = useRouter();
 	const [initialGroups] = useState(() => initialOpenGroups(pathname));
-	// Null means the route defaults are still in use. An empty set can be saved.
 	const [savedGroups, setSavedGroups] = useState<ReadonlySet<FoldableGroup> | null>(null);
 	const openGroups = savedGroups ?? initialGroups;
 	useLayoutEffect(() => {
 		try {
 			setSavedGroups(parseStoredOpenGroups(localStorage.getItem(RAIL_GROUPS_STORAGE_KEY)));
 		} catch {
-			// Keep the route defaults when storage is unavailable.
+			void 0;
 		}
 	}, []);
 	useEffect(() => {
@@ -1238,7 +1180,7 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 		try {
 			localStorage.setItem(RAIL_GROUPS_STORAGE_KEY, JSON.stringify([...savedGroups]));
 		} catch {
-			// Keep the in-memory preference.
+			void 0;
 		}
 	}, [savedGroups]);
 	useEffect(
@@ -1288,8 +1230,6 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 	const [publishSweepKey, setPublishSweepKey] = useState(0);
 	const publishedRevision = useDraftSelector((state) => state.publishedRevision);
 	const prevPublishedRev = useRef(publishedRevision);
-	// On Changes the page's release gate owns Publish and error status, so the
-	// phone action bar only appears there while there is something to save.
 	const onReleasePage = useCommittedPathname() === "/cms/release";
 	const mobileActionVisible = useDraftSelector(
 		(state) =>
@@ -1299,7 +1239,6 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 				(state.ahead || state.issues.all.length > 0 || state.status === "publishing")),
 	);
 
-	// Trigger a single trace sweep across the pipeline bar whenever a new revision publishes.
 	useEffect(() => {
 		if (publishedRevision > prevPublishedRev.current) {
 			setPublishSweepKey((count) => count + 1);
@@ -1311,14 +1250,12 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 		setRailMode((current) => {
 			if (current === "collapsed") return "expanded";
 			if (current === "expanded") return "collapsed";
-			// In `auto` mode, resolve against the current viewport breakpoint (xl = 1280px).
 			const isWide =
 				typeof window !== "undefined" && window.matchMedia("(min-width: 1280px)").matches;
 			return isWide ? "collapsed" : "expanded";
 		});
 	}, []);
 
-	// Global CMS shortcuts for the command bar, save, and desktop rail.
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.defaultPrevented || event.isComposing) return;
@@ -1430,7 +1367,6 @@ function CmsShellLayout({ children }: { children: ReactNode }) {
 				</div>
 			</div>
 
-			{/* Phone & tablet navigation drawer */}
 			<Drawer.Root open={drawerOpen} onOpenChange={changeDrawerOpen} swipeDirection="left">
 				<Drawer.Portal>
 					<Drawer.Backdrop

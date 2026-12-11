@@ -11,10 +11,6 @@ function hashId() {
 	}
 }
 
-/**
- * Which chapter sits on the reading line (28% down the viewport). A chapter
- * hash in the URL wins on load and on `hashchange`; scrolling takes over after.
- */
 export function useStoryProgress(chapterIds: string[]) {
 	const firstId = chapterIds[0] ?? "";
 	const [activeId, setActiveId] = useState(firstId);
@@ -57,15 +53,11 @@ export function useStoryProgress(chapterIds: string[]) {
 			schedule();
 		};
 
-		// The browser can still be smoothing its initial fragment jump when
-		// hydration starts. Land on that chapter before the first progress sample.
 		const initialHash = hashId();
 		elements.find((element) => element.id === initialHash)?.scrollIntoView({ behavior: "instant" });
 		syncHash();
 		window.addEventListener("hashchange", syncHash);
 		window.addEventListener("resize", schedule);
-		// Scroll keeps the reading line exact (smooth scrolls and jumps can end
-		// without an intersection change); the observer covers layout shifts.
 		window.addEventListener("scroll", schedule, { passive: true });
 		if (typeof IntersectionObserver === "undefined") {
 			schedule();

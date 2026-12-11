@@ -1,12 +1,3 @@
-/**
- * Cloudflare insights for the CMS Infrastructure page.
- *
- * Reads the GraphQL Analytics API (Worker, D1, R2, and cron metrics) and the
- * Workers REST API (deployments and versions) with a read-only API token
- * (Account Analytics Read, Workers Scripts Read). The token stays on the
- * server; only normalized numbers reach the browser. Results are cached per
- * isolate for a minute because the analytics data lags by a minute or two.
- */
 import {
 	CLOUDFLARE_MEDIA_BUCKET,
 	CLOUDFLARE_WORKER_NAME,
@@ -24,7 +15,6 @@ export interface InsightsConfig {
 }
 
 export interface RequestPoint {
-	/** ISO start of the bucket (UTC). */
 	at: string;
 	requests: number;
 	errors: number;
@@ -34,13 +24,10 @@ export interface WorkerInsights {
 	requests: number;
 	errors: number;
 	subrequests: number;
-	/** Median and 99th percentile CPU time per request, in milliseconds. */
 	cpuP50Ms: number | null;
 	cpuP99Ms: number | null;
-	/** Median and 99th percentile wall time per request, in milliseconds. */
 	wallP50Ms: number | null;
 	wallP99Ms: number | null;
-	/** Requests per invocation outcome (`success`, `clientDisconnected`, ...), largest first. */
 	statuses: { status: string; requests: number }[];
 	series: RequestPoint[];
 }
@@ -58,7 +45,6 @@ export interface DatabaseInsights {
 export interface StorageInsights {
 	objects: number;
 	bytes: number;
-	/** Operations by R2 action (`GetObject`, `PutObject`, ...), largest first. */
 	operations: { action: string; requests: number }[];
 }
 
@@ -73,16 +59,13 @@ export interface DeploymentItem {
 	versionId: string;
 	createdOn: string;
 	source: string;
-	/** Commit subject when the deploy passed `--message`. */
 	message: string | null;
-	/** Short commit SHA when the deploy passed `--tag`. */
 	tag: string | null;
 	rollback: boolean;
 }
 
 export interface CloudflareInsights {
 	range: InsightsRange;
-	/** Bucket size of `worker.series`. */
 	bucket: "hour" | "sixHours" | "day";
 	from: string;
 	to: string;
@@ -91,7 +74,6 @@ export interface CloudflareInsights {
 	database: DatabaseInsights | null;
 	storage: StorageInsights | null;
 	cron: CronRun[];
-	/** Null when the deployments request failed; the rest of the page still renders. */
 	deployments: DeploymentItem[] | null;
 }
 
@@ -106,7 +88,6 @@ const RANGE_MS: Record<InsightsRange, number> = {
 	"7d": 7 * 24 * HOUR_MS,
 	"30d": 30 * 24 * HOUR_MS,
 };
-/** `workersInvocationsScheduled` accepts at most a 7-day window. */
 const CRON_WINDOW_MS = 7 * 24 * HOUR_MS;
 const CACHE_TTL_MS = 60_000;
 const TIMEOUT_MS = 8_000;
@@ -121,7 +102,6 @@ export function bucketFor(range: InsightsRange): CloudflareInsights["bucket"] {
 	return range === "24h" ? "hour" : range === "7d" ? "sixHours" : "day";
 }
 
-/** One GraphQL document for every account-level dataset the page shows. */
 export function insightsQuery(bucket: CloudflareInsights["bucket"], withDatabase: boolean): string {
 	const field = BUCKETS[bucket].field;
 	const database = withDatabase
@@ -190,16 +170,13 @@ interface GraphqlAccount {
 }
 
 const n = (value: Num) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
-/** Microseconds to milliseconds with one decimal; null when there is no data. */
 const ms = (value: Num, requests: number) =>
 	requests > 0 && typeof value === "number" ? Math.round(value / 100) / 10 : null;
 
-/** Bucket keys from the API are hour/six-hour timestamps or a bare date. */
 function bucketStart(key: string): number {
 	return Date.parse(key.length === 10 ? `${key}T00:00:00Z` : key);
 }
 
-/** Every bucket in the window, zero-filled, so the chart never skips gaps. */
 export function fillSeries(
 	rows: GraphqlAccount["series"],
 	bucket: CloudflareInsights["bucket"],
@@ -397,7 +374,6 @@ async function readDeployments(
 
 const cache = new Map<string, { expires: number; value: CloudflareInsights }>();
 
-/** Clears the per-isolate cache (tests). */
 export function clearInsightsCache(): void {
 	cache.clear();
 }

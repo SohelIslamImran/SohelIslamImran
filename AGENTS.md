@@ -7,6 +7,11 @@ Workers with D1 and R2. Bun only.
   `scripts/ci/*` stop early on any other Bun.
 - Repo rules are code: lint rules in `bunfig.toml` and checks in
   `src/repo-policy.test.ts`. Change a rule there, not in prose.
+- Avoid comments. Names, types, and structure carry the meaning. Do not add
+  comments, docblocks, or commented-out code. Keep a comment only when a tool
+  requires it (`@vite-ignore`, `@ts-expect-error`, `@ts-nocheck`,
+  `oxlint-disable`, `eslint-disable`). `src/routeTree.gen.ts` is generated,
+  and an applied D1 migration is left as it was applied.
 - Validate: `bun scripts/ci/checks.ts`, `bun scripts/ci/tests.ts`, `bun run build`.
 
 Wisp (the voice companion, `src/components/wisp/`, `src/server/wisp/`; the
@@ -74,7 +79,7 @@ standards, architecture, costs and checks are in `docs/wisp/README.md`):
   English (`listen-locale.ts`).
 - Which voice speaks is logged (`Wisp voice · …` in the console), shown on
   `.wisp[data-voice]`, and live at `?wisp-debug`.
-- Architecture lives in docblocks; start at `session.ts`. Cost stays near $0:
+- Architecture lives in `docs/wisp/architecture.md`. Cost stays near $0:
   the on-device voice speaks for free, Workers AI runs within a D1 daily
   neuron budget, and free fallbacks (device ears, notes) cover the rest.
 - Brains (`brains.server.ts`, `docs/wisp/brain.md`): Gemma on Workers AI,

@@ -1,18 +1,7 @@
-/**
- * Hydration-safe relative time and byte formatting helpers for the CMS.
- * Never calls `Date.now()` during render: SSR and first client paint show a
- * neutral placeholder, then an effect ticks the relative label.
- */
 import { useEffect, useState } from "react";
 
 const ZONELESS_TIMESTAMP = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/u;
 
-/**
- * Milliseconds for a CMS timestamp. D1's `CURRENT_TIMESTAMP` stores UTC
- * without a zone (`2026-11-22 11:17:00`), which `Date.parse` would read in the
- * runtime's local zone, so the Worker and the browser disagree. Treat
- * zone-less values as UTC.
- */
 export function parseCmsTimestamp(value: string): number {
 	const trimmed = value.trim();
 	return Date.parse(ZONELESS_TIMESTAMP.test(trimmed) ? `${trimmed.replace(" ", "T")}Z` : trimmed);
@@ -36,10 +25,6 @@ export function formatRelativeFromNow(iso: string | null | undefined, nowMs: num
 	return `${Math.floor(months / 12)}y ago`;
 }
 
-/**
- * Returns a ticking relative time string (e.g. `"12s ago"`), or `null` during
- * SSR and before hydration completes so server and client HTML always match.
- */
 export function useRelativeTime(
 	iso: string | null | undefined,
 	intervalMs = 10_000,
@@ -56,7 +41,6 @@ export function useRelativeTime(
 	return formatRelativeFromNow(iso, nowMs);
 }
 
-/** Deterministic UTC timestamp string safe for SSR & tooltips. */
 export function formatUtcTimestamp(iso: string | null | undefined): string {
 	if (!iso) return "—";
 	const date = new Date(parseCmsTimestamp(iso));

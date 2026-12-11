@@ -1,8 +1,3 @@
-/**
- * CMS Command Bar (`⌘K` / `Ctrl+K` only — no bare `/`).
- * Fuzzy searches pages, content sections, individual collection items from the
- * draft store, release actions, analytics opt-out, and theme mode switches.
- */
 import {
 	useEffect,
 	useId,
@@ -47,7 +42,6 @@ import { useScrollFade } from "./use-scroll-fade";
 import { draftActionAvailability, saveDraftIfAvailable } from "./draft-actions";
 import { useSlidingRowHighlight } from "./use-sliding-row-highlight";
 
-/** After a navigation command, land on the destination's heading (or `main`). */
 function focusDestination(previousPath: string) {
 	const main = document.getElementById("main-content");
 	const heading = main?.querySelector<HTMLElement>("h1");
@@ -57,7 +51,6 @@ function focusDestination(previousPath: string) {
 	const rect = target.getBoundingClientRect();
 	if (rect.top < toolbar || rect.top >= window.innerHeight) {
 		if (location.pathname === previousPath) {
-			// An item-only jump keeps the editor's scroll position.
 			document
 				.querySelector<HTMLElement>('[data-slot="cms-command-trigger"]')
 				?.focus({ preventScroll: true });
@@ -100,11 +93,6 @@ interface CommandEntry {
 	external?: boolean;
 	disabled?: boolean;
 	stayOpen?: boolean;
-	/**
-	 * A returned promise is a navigation: focus moves to the destination heading
-	 * once it commits. A returned function runs after the bar has closed and
-	 * released focus. Otherwise focus returns to the opener.
-	 */
 	run: (origin?: Element | null) => void | Promise<void> | (() => void);
 }
 
@@ -121,7 +109,6 @@ export function CommandBar({
 	onRequestPublish: () => void;
 	onToggleRail: () => void;
 }) {
-	// The portal retains the content through the closing transition.
 	return (
 		<Dialog.Root open={open} onOpenChange={onOpenChange}>
 			<Dialog.Portal>
@@ -155,7 +142,6 @@ function CommandBarOpen({
 	const finalFocus = () => {
 		const next = afterClose.current;
 		if (!next) return opener.current;
-		// Run once the dialog's focus trap has been removed.
 		requestAnimationFrame(next);
 		return false;
 	};
@@ -209,7 +195,6 @@ function CommandBarOpen({
 				detail: "Visitors, pages, referrers, countries",
 				keywords: pageKeywords["page-analytics"],
 				icon: <AnalyticsIcon />,
-				// `/cms/analytics` is owned by the analytics workstream; keep wide string until merged.
 				run: () => navigate({ to: "/cms/analytics" as string }),
 			},
 			{
@@ -513,7 +498,6 @@ function CommandBarOpen({
 		if (!trimmed) {
 			return GROUP_ORDER.map((group) => ({
 				group,
-				// Keep the initial list compact; items appear cleanly as you search or browse.
 				items: entries
 					.filter((item) => item.group === group)
 					.slice(0, group === "Items" ? 6 : undefined),
@@ -589,7 +573,6 @@ function CommandBarOpen({
 		const popup = popupRef.current;
 		if (!trigger || !popup) return;
 
-		// offsetWidth/Height are the resting size, independent of the entry scale.
 		const anchor = trigger.getBoundingClientRect();
 		const box = popup.getBoundingClientRect();
 		popup.style.transformOrigin = `${anchor.left + anchor.width / 2 - (box.left + box.width / 2) + popup.offsetWidth / 2}px ${anchor.bottom - box.top}px`;
@@ -671,8 +654,6 @@ function CommandBarOpen({
 						id={listboxId}
 						role="listbox"
 						aria-label="Commands"
-						// Options are driven from the combobox (aria-activedescendant); keep
-						// the scrollable list itself out of the Tab sequence too.
 						tabIndex={-1}
 						className="cms-scroll-fade relative isolate min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-2"
 					>
@@ -710,8 +691,6 @@ function CommandBarOpen({
 												aria-disabled={item.disabled || undefined}
 												onPointerMove={(event) => {
 													if (event.pointerType !== "mouse" || item.disabled) return;
-													// Scrolling the active option into view moves rows under a
-													// resting pointer; only a real move takes over from the keys.
 													const last = pointer.current;
 													pointer.current = { x: event.screenX, y: event.screenY };
 													if (

@@ -28,11 +28,6 @@ export function dockKeyForPath(pathname: string): DockKey | null {
 
 const DESKTOP_QUERY = "(min-width: 768px)";
 
-/**
- * Floating glass navigation. Desktop: centered pill at the top. Below 768px:
- * a thumb-reach dock at the bottom (icons + labels). One `<nav>` serves both,
- * so there are no duplicate landmarks and no disclosure to manage.
- */
 export function NavDock() {
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	const current = dockKeyForPath(pathname);
@@ -50,9 +45,6 @@ export function NavDock() {
 		if (!/mac|iphone|ipad|ipod/iu.test(platform)) setShortcut("Ctrl K");
 	}, []);
 
-	// Condense once the page scrolls, note the direction (the mobile dock eases
-	// down a touch while reading), and feed the progress trace. Attributes and a
-	// custom property only: no React re-render per frame.
 	useEffect(() => {
 		const nav = navRef.current;
 		if (!nav) return;
@@ -61,8 +53,6 @@ export function NavDock() {
 		const update = () => {
 			frame = 0;
 			const y = window.scrollY;
-			// While a menu from the dock is open, hold the dock's size still: a
-			// scale change would move the button the menu is anchored to.
 			if (!nav.querySelector('[aria-expanded="true"]')) {
 				nav.toggleAttribute("data-condensed", y > 12);
 			}
@@ -94,8 +84,6 @@ export function NavDock() {
 		if (nav) nav.dataset.scrollDir = "up";
 	}, [pathname]);
 
-	// Some controls exist only at one size. If the breakpoint flips while one of
-	// them has focus, hand focus to the current page link instead of <body>.
 	useEffect(() => {
 		const query = window.matchMedia(DESKTOP_QUERY);
 		const reconcile = () => {
@@ -124,8 +112,6 @@ export function NavDock() {
 			<MenuIndicator
 				layoutId="dock-indicator"
 				className={cn(
-					// Behind every label in the dock (the surface isolates), so the pill
-					// never paints over a link it passes on its way.
 					"-z-1! max-md:rounded-[18px]",
 					key === "home" && "md:hidden",
 					key === current
@@ -190,22 +176,17 @@ export function NavDock() {
 				}}
 				className={cn(
 					"glass relative isolate flex items-center rounded-full p-1 transition-[box-shadow,background-color,scale,translate] duration-300 ease-trace",
-					// Phones: fixed tracks (Home, four pages, Search). Each item owns its
-					// slot even while the streamed HTML is still arriving, so nothing in
-					// the dock resizes as its later items land.
 					"max-md:grid max-md:h-(--dock-height-mobile) max-md:grid-cols-[minmax(0,1fr)_minmax(0,4fr)_minmax(0,1fr)] max-md:gap-0.5 max-md:rounded-[24px] max-md:p-[5px]",
 					"max-md:group-data-[scroll-dir=down]/dock:translate-y-1 max-md:group-data-[scroll-dir=down]/dock:scale-[.96]",
 					"md:h-(--dock-height) md:gap-0.5",
 					"md:group-data-[condensed]/dock:scale-[.97] md:group-data-[condensed]/dock:shadow-[0_1px_1px_var(--theme-shadow-soft),0_16px_44px_var(--theme-shadow-strong),inset_0_1px_var(--theme-highlight),inset_0_0_0_1px_var(--theme-glass-border)]",
 				)}
 			>
-				{/* Specular light that follows the pointer across the glass. */}
 				<span
 					aria-hidden="true"
 					data-slot="dock-light"
 					className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-200 ease-trace max-md:hidden pointer-fine:group-hover/dock:opacity-100"
 				/>
-				{/* Reading progress: a trace with a lit head along the dock's edge. */}
 				<span
 					aria-hidden="true"
 					data-slot="dock-progress"

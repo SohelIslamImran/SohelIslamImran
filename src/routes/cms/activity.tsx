@@ -1,9 +1,3 @@
-/**
- * Activity log page (`/cms/activity`, served at `/activity` on the CMS host).
- * Owner audit events grouped by UTC day, newest first. Filters run on the
- * server, so a filter's list, pagination, and empty state cover every event,
- * not just the loaded page.
- */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -104,7 +98,6 @@ function ActivityRoute() {
 	const request = useRef(0);
 	const [todayKeys, setTodayKeys] = useState<{ today: string; yesterday: string } | null>(null);
 
-	// Hydration-safe "Today" / "Yesterday" labels (populated post-mount only).
 	useEffect(() => {
 		let timeout: number;
 		const refresh = () => {
@@ -153,7 +146,6 @@ function ActivityRoute() {
 		[fetchEvents],
 	);
 
-	// Saves, publishes, restores, and discards move a revision and add an event.
 	const draftRevision = useDraftSelector((state) => state.draftRevision);
 	const publishedRevision = useDraftSelector((state) => state.publishedRevision);
 
@@ -164,7 +156,6 @@ function ActivityRoute() {
 		};
 	}, [filter, loadInitial, draftRevision, publishedRevision]);
 
-	// A failed "Load older" keeps the list and offers a retry beside the button.
 	const loadMore = async () => {
 		if (!nextBefore || loadingMore || loading) return;
 		const current = request.current;
@@ -207,7 +198,6 @@ function ActivityRoute() {
 		return groups;
 	}, [visible]);
 
-	// Stagger index of each group's first row, so rows enter in reading order.
 	const groupOffsets = useMemo(() => {
 		let offset = 0;
 		return groupedByDay.map((group) => {
@@ -313,7 +303,6 @@ function ActivityRoute() {
 					{groupedByDay.map((group, groupIndex) => (
 						<section key={group.dayKey} className="cms-panel overflow-hidden">
 							<h2 className="m-0 border-b border-line px-4 py-2.5 text-[16px] font-semibold tracking-[-0.01em] sm:px-5">
-								{/* After hydration the date may become "Today"; fade the swap. */}
 								<DayLabel
 									label={formatDayHeading(
 										group.dayKey,

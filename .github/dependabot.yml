@@ -4,7 +4,6 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
-    # One PR for every dependency bump instead of one PR per package.
     groups:
       all-dependencies:
         patterns:

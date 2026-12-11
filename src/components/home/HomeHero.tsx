@@ -14,26 +14,13 @@ import { StackTrace } from "./StackTrace";
 const FALLBACK_PORTRAIT = "/images/sohel-linkedin-400.webp";
 const WORD_START_MS = 160;
 const WORD_STEP_MS = 50;
-/** Matches the `min(var(--w), 10)` cap on the word stagger in home.css. */
 const MAX_STAGGERED_WORDS = 10;
 
-/**
- * The CMS headline, word by word, for a CSS-only rise. The text is final in
- * the server HTML; the animation only plays as styles arrive and is skipped
- * under reduced motion. The clause after the last comma (or the last word)
- * takes the accent ink. The whole headline balances as one block, so its
- * lines come out close in length instead of a short clause stacked on a long
- * one, and short words ("a", "of", "to") stay with the word after them, so
- * no line ends on one.
- */
 function Headline({ title }: { title: string }) {
 	const { lead, accent } = splitHeadline(title);
 	const last = lead.length + accent.length - 1;
-	// Each word is keyed by its text and which occurrence it is, so an edited
-	// headline keeps the words it still has.
 	const seen = new Map<string, number>();
 	const word = (text: string, index: number, accented: boolean) => {
-		// The headline's closing full stop is where Wisp sleeps (and what it wakes up from).
 		const [stem, stop] = index === last ? splitStop(text) : [text, ""];
 		const occurrence = (seen.get(text) ?? 0) + 1;
 		seen.set(text, occurrence);
@@ -87,9 +74,6 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 	const afterTitle = WORD_START_MS + Math.min(wordCount, MAX_STAGGERED_WORDS) * WORD_STEP_MS;
 	const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
-	// The glow behind the stack trace spills sideways, so the section clips it.
-	// The clip sits at the page column's outer edge (out through the gutter),
-	// not at the content edge, so the buttons' hover motion and shadows fit.
 	return (
 		<section
 			ref={sectionRef}
@@ -134,7 +118,6 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 							className="hero-fade mt-8 flex min-w-0 items-start gap-2.5 text-ink-soft"
 							style={delay(70)}
 						>
-							{/* Top-aligned to the first line, so a long status that wraps keeps its dot. */}
 							<StatusDot className="mt-[calc((1lh-0.5rem)/2)]" />
 							{availability}
 						</MonoLabel>

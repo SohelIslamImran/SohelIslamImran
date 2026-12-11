@@ -1,7 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { Dyn, ScrollSway, easeInOut, glideDuration, heartbeat } from "./motion";
 
-/** Scrolls at `speed` px/s for `seconds`, then rests for `rest`; returns every offset. */
 function simulate(sway: ScrollSway, speed: number, seconds: number, rest: number): number[] {
 	const out: number[] = [];
 	const dt = 1 / 60;
@@ -24,7 +23,6 @@ describe("ScrollSway", () => {
 
 	it("eases back to rest without overshooting the other way", () => {
 		const offsets = simulate(new ScrollSway(), 2000, 0.5, 2);
-		// No swing past rest: never noticeably positive after scrolling down.
 		expect(Math.max(...offsets)).toBeLessThan(0.25);
 		expect(Math.abs(offsets.at(-1) ?? 1)).toBeLessThan(0.2);
 	});

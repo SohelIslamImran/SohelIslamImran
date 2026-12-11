@@ -278,7 +278,6 @@ describe("analytics in Miniflare D1", () => {
 		const replace = (column: "draft_json" | "published_json", value: string) =>
 			test.db.prepare(`UPDATE portfolio_documents SET ${column} = ?`).bind(value).run();
 		const draft = JSON.parse(doc!.draft_json);
-		// The initializer's published content includes these IDs. The draft does not grant access.
 		draft.projects = [{ slug: "draft-only" }];
 		draft.profileLinks = [{ id: "draft-only" }];
 		const outbound = (link_id: string) => ({

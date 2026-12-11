@@ -154,7 +154,6 @@ function LinkListItem({
 	);
 }
 
-/** One small, calm confirmation for every copy on the page (screen readers hear the button's own announcement). */
 function CopyToast({ toast }: { toast: { id: number; text: string } | null }) {
 	return (
 		<div
@@ -200,7 +199,6 @@ function Links() {
 			allLinks.filter((link) => item === "all" || (link.kind ?? "other") === item).length,
 		]),
 	) as Record<LinkKind, number>;
-	// "All" lists what the tiles above do not; a category shows everything in it.
 	const links = allLinks.filter((link) =>
 		kind === "all" ? !link.featured : (link.kind ?? "other") === kind,
 	);

@@ -20,7 +20,6 @@ function ShareGlyph() {
 	);
 }
 
-/** Native share sheet where the browser has one (most phones); otherwise copies the page link. */
 function ShareButton({
 	url,
 	title,
@@ -63,10 +62,6 @@ function ShareButton({
 	);
 }
 
-/**
- * The hub's calling card: a solid card resting on two others, tilting toward
- * a mouse with a soft light; still for touch, keyboard, and reduced motion.
- */
 export function ProfileCard({
 	content,
 	onCopied,
@@ -97,7 +92,6 @@ export function ProfileCard({
 				className="relative isolate rounded-tile border border-line bg-surface-solid p-[clamp(20px,5vw,28px)] shadow-card-lg"
 			>
 				<span aria-hidden="true" data-card-light="" />
-				{/* The name column wraps under the portrait when it would be narrower than 12rem. */}
 				<div className="flex flex-wrap items-center gap-4">
 					<div data-depth="" className="shrink-0">
 						<PortfolioImage

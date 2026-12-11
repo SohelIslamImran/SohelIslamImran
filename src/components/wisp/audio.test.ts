@@ -17,11 +17,9 @@ describe("WispAudio microphone", () => {
 		const audio = new WispAudio();
 		web.context.worklet = () => Promise.reject(new DOMException("offline", "AbortError"));
 		await expect(audio.startMic()).rejects.toBeInstanceOf(CaptureError);
-		// The recording indicator goes off, and nothing claims the microphone is open.
 		expect(web.track.stopped).toBe(true);
 		expect(audio.micActive).toBe(false);
 		expect(web.session.type).toBe("playback");
-		// The next tap tries again.
 		web.context.worklet = async () => {};
 		await audio.startMic();
 		expect(audio.micActive).toBe(true);
@@ -68,16 +66,13 @@ describe("WispAudio clock", () => {
 		const audio = new WispAudio();
 		const changes: boolean[] = [];
 		audio.onRunningChange = (running) => changes.push(running);
-		// Created inside the tap, it starts running at once.
 		await audio.resume();
 		expect(audio.running).toBe(true);
-		// A phone call: the browser stops the clock, and nothing resumes it during the call.
 		web.context.become("interrupted");
 		expect(audio.running).toBe(false);
 		const asked = web.context.resumes;
 		document.dispatchEvent(new Event("pointerup"));
 		expect(web.context.resumes).toBe(asked + 1);
-		// The call ends and the browser leaves it suspended: the next tap anywhere starts it.
 		web.context.become("suspended");
 		document.dispatchEvent(new Event("touchend"));
 		await Promise.resolve();

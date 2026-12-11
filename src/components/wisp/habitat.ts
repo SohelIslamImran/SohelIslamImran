@@ -1,50 +1,19 @@
-/**
- * Wisp's habitat: what a little living light does to the page it lives on.
- *
- * Wisp isn't drawn in a box over the site; it is a light *in* it. This layer
- * sits between the page and Wisp (under the dock and the caption bubble) and
- * holds what that light touches:
- *
- * - **The lantern.** A soft pool of Wisp's own colour falls on the page
- *   around it. It brightens as Wisp speaks (its words light the page, syllable
- *   by syllable) and as the visitor talks to it, keeps time with a slow
- *   heartbeat, and dims when Wisp dozes. In the dark theme it really lights the
- *   text near it; on a light page it tints the paper like coloured light.
- * - **Rings.** Landing after a flight, a purr, the lights going out: a ring of
- *   light spreads through the page from where Wisp is.
- * - **Motes.** Flying fast, Wisp sheds a few glowing motes behind it; happy
- *   moments throw a handful of sparkles. They drift up and fade.
- * - **Fireflies.** After dark, a few fireflies wander the page, blinking
- *   slowly. They scatter from the pointer, wander over to Wisp now and then,
- *   and gather in a slow ring round it while it naps.
- *
- * Everything is a transform or an opacity on a few fixed elements (the
- * compositor's work, never layout or paint), and nothing is written while
- * nothing is alive. Reduced motion keeps only a still, soft lantern.
- */
-
 export interface HabitatFrame {
 	now: number;
 	dt: number;
-	/** Wisp's centre and velocity, in viewport pixels. */
 	x: number;
 	y: number;
 	vx: number;
 	vy: number;
-	/** Body radius in pixels. */
 	radius: number;
-	/** Just behind Wisp as it flies, where the motes it sheds start. */
 	trail: { x: number; y: number };
-	/** 0–1: liveliness, Wisp's voice, the visitor's voice (while listening), sleep. */
 	energy: number;
 	level: number;
 	voice: number;
 	sleep: number;
-	/** 0–1 heartbeat pulse. */
 	beat: number;
 	napping: boolean;
 	dark: boolean;
-	/** Mood colours, 0–1 RGB. */
 	colorA: readonly number[];
 	colorB: readonly number[];
 	accent: readonly number[];
@@ -78,14 +47,12 @@ interface Firefly {
 	retargetAt: number;
 	phase: number;
 	rate: number;
-	/** Place in the ring round a napping Wisp. */
 	angle: number;
 	shown: number;
 }
 
 const MOTES = 22;
 const FIREFLIES = 3;
-/** Rings at once; more would read as noise. */
 const MAX_RINGS = 3;
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -103,9 +70,7 @@ export class Habitat {
 	#rings = 0;
 	#reduced = false;
 	#dark: boolean | undefined;
-	/** A bloom on top of the lantern (lights out, a celebration), decaying. */
 	#flash = 0;
-	/** 0→1 after the theme flips, so the blend change happens while the light is out. */
 	#fade = 1;
 	#emitDebt = 0;
 	#color = "";
@@ -114,7 +79,6 @@ export class Habitat {
 	#lightOn = false;
 	#last: HabitatFrame | undefined;
 	#bornAt = performance.now() / 1000;
-	/** Fireflies arrive one at a time. */
 	#flyAt = 0;
 
 	constructor(options: HabitatOptions) {
@@ -145,7 +109,6 @@ export class Habitat {
 		}
 	}
 
-	/** A ring of light spreading through the page from here. */
 	ring(x: number, y: number, strength = 1) {
 		const last = this.#last;
 		if (!this.#options.light || this.#reduced || !last || this.#rings >= MAX_RINGS) return;
@@ -173,7 +136,6 @@ export class Habitat {
 		animation.oncancel = done;
 	}
 
-	/** A handful of sparkles thrown from Wisp (happy moments). */
 	sparkle(count = 8) {
 		const last = this.#last;
 		if (this.#reduced || !last) return;
@@ -191,7 +153,6 @@ export class Habitat {
 		}
 	}
 
-	/** The lantern blooms for a moment. */
 	flash(amount = 1) {
 		this.#flash = Math.max(this.#flash, amount);
 	}
@@ -217,8 +178,6 @@ export class Habitat {
 		this.#root.remove();
 	}
 
-	// ── The lantern ─────────────────────────────────────────────────────────
-
 	#lantern(f: HabitatFrame) {
 		const on = this.#options.light;
 		if (on !== this.#lightOn) {
@@ -231,7 +190,6 @@ export class Habitat {
 			this.#lightSize = size;
 			this.#light.style.width = this.#light.style.height = `${size}px`;
 		}
-		// The colour changes slowly (moods glide): restyle the gradient a few times a second at most.
 		if (f.now - this.#colorAt > 0.15) {
 			this.#colorAt = f.now;
 			const glow = [0, 1, 2].map((i) =>
@@ -254,13 +212,10 @@ export class Habitat {
 			(1 + 0.07 * beat) *
 			this.#fade;
 		const scale = 1 + 0.06 * beat + 0.18 * lift + 0.25 * this.#flash;
-		// The light falls a little below Wisp, on the page it floats over.
 		const half = size / 2;
 		this.#light.style.transform = `translate3d(${(f.x - half).toFixed(1)}px, ${(f.y - half + f.radius * 0.35).toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
 		this.#light.style.opacity = clamp01(intensity).toFixed(3);
 	}
-
-	// ── Motes ───────────────────────────────────────────────────────────────
 
 	#emit(f: HabitatFrame) {
 		const speed = Math.hypot(f.vx, f.vy);
@@ -286,7 +241,6 @@ export class Habitat {
 	#spawn(x: number, y: number, vx: number, vy: number, life: number, size: number) {
 		let el = this.#spare.pop();
 		if (!el) {
-			// Out of motes: recycle the oldest.
 			const oldest = this.#motes.shift();
 			if (!oldest) return;
 			el = oldest.el;
@@ -324,8 +278,6 @@ export class Habitat {
 		this.#motes = alive;
 	}
 
-	// ── Fireflies ───────────────────────────────────────────────────────────
-
 	#stepFlies(f: HabitatFrame) {
 		const wanted = f.dark && this.#options.fireflies && f.now - this.#bornAt > 6 ? FIREFLIES : 0;
 		if (!wanted && !this.#flies.length) return;
@@ -343,7 +295,6 @@ export class Habitat {
 			if (!fly.shown && !wanted) gone++;
 			let maxSpeed = 34;
 			if (f.napping) {
-				// Gathered round the sleeper, circling slowly.
 				fly.angle += f.dt * 0.35;
 				const r = f.radius * (2.4 + 0.5 * Math.sin(fly.angle * 1.7 + fly.phase));
 				fly.tx = f.x + Math.cos(fly.angle) * r;
@@ -352,7 +303,6 @@ export class Habitat {
 			} else if (f.now > fly.retargetAt) {
 				fly.retargetAt = f.now + 4 + Math.random() * 6;
 				if (Math.random() < 0.2) {
-					// A curious visit to Wisp.
 					fly.tx = f.x + (Math.random() - 0.5) * f.radius * 6;
 					fly.ty = f.y + (Math.random() - 0.5) * f.radius * 4;
 				} else {
@@ -365,7 +315,6 @@ export class Habitat {
 			const d = Math.hypot(ax, ay) || 1;
 			ax = (ax / d) * 30;
 			ay = (ay / d) * 30;
-			// A pointer close by sends it darting off.
 			if (f.pointer) {
 				const px = fly.x - f.pointer.x;
 				const py = fly.y - f.pointer.y;
@@ -378,7 +327,6 @@ export class Habitat {
 					fly.retargetAt = f.now;
 				}
 			}
-			// A little wander, so the flight is never a straight line.
 			ax += Math.sin(f.now * 1.3 + fly.phase * 3) * 18;
 			ay += Math.cos(f.now * 1.1 + fly.phase * 5) * 18;
 			fly.vx += ax * f.dt;
@@ -392,7 +340,6 @@ export class Habitat {
 			fly.x += fly.vx * f.dt;
 			fly.y += fly.vy * f.dt;
 			fly.phase += f.dt * fly.rate;
-			// Slow blinks: mostly a dim ember, now and then a warm glow.
 			const blink = Math.pow(Math.max(0, Math.sin(fly.phase)), 3);
 			const glow = (0.18 + 0.82 * blink) * fly.shown;
 			fly.el.style.transform = `translate3d(${fly.x.toFixed(1)}px, ${fly.y.toFixed(1)}px, 0) scale(${(0.7 + 0.3 * blink).toFixed(2)})`;

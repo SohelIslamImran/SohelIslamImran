@@ -2,11 +2,8 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export interface LocalTimeState {
-	/** Formatted clock, e.g. "14:05". Null on the server and before mount. */
 	time: string | null;
-	/** UTC offset label, e.g. "UTC+6". Null until mounted. */
 	offset: string | null;
-	/** ISO timestamp for `<time dateTime>`. */
 	iso: string | null;
 }
 
@@ -22,10 +19,6 @@ function formatOffset(timeZone: string, now: Date): string | null {
 	}
 }
 
-/**
- * Live wall-clock time for an IANA zone. Hydration-safe: returns nulls until
- * mounted, then ticks on the minute (or second) boundary. Invalid zones stay null.
- */
 export function useLocalTime(
 	timeZone: string,
 	options: { seconds?: boolean; hour12?: boolean } = {},
@@ -74,18 +67,14 @@ export function useLocalTime(
 }
 
 interface LocalTimeProps {
-	/** IANA zone, e.g. "Asia/Dhaka". */
 	timeZone: string;
 	seconds?: boolean;
 	hour12?: boolean;
-	/** Append the UTC offset ("14:05 UTC+6"). */
 	showOffset?: boolean;
-	/** Shown on the server and before mount; keep it the same width as the clock. */
 	placeholder?: string;
 	className?: string;
 }
 
-/** Renders a `<time>` with the live local time for `timeZone`. */
 export function LocalTime({
 	timeZone,
 	seconds = false,

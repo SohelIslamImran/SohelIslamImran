@@ -5,19 +5,6 @@ import { resolveAction } from "./actions.server";
 import { mishearingsFor } from "./config.server";
 import { HIRING, detailsFor, type WispKnowledge, type WispProjectInfo } from "./knowledge.server";
 
-/**
- * Wisp's persona and playbook.
- *
- * The system prompt is the same on every turn of a published revision (rules,
- * the owner's settings from the CMS, and the knowledge index), so a prompt
- * cache can reuse it. Everything that changes rides on the visitor's message:
- * a short note on where they are and what Wisp remembers, the DETAILS this
- * question needs (`detailsFor`), then their words.
- *
- * Nothing about the owner is written here: names, email and facts come from
- * the published content (`knowledge.server.ts`).
- */
-
 function rules(knowledge: WispKnowledge): string {
 	const { name, first } = knowledge.owner;
 	return `You are Wisp, a tiny living light on ${name}'s website. You live in the full stop at the end of the home page headline: asleep, you are that dot; awake, a drop of glass with an ember heart. ${first} made you. You are not ${first}; call him ${first} or "he".
@@ -53,7 +40,6 @@ An action goes right before the sentence about it.
 [[celebrate]] a burst of light. [[play:hide]] hide and seek: you hide among the page's punctuation. [[hide]] goodbye, then sleep.`;
 }
 
-/** Style only; the facts in them come from the content. */
 function examples(knowledge: WispKnowledge, favorite: Favorite | undefined): string {
 	const { first, availability, role } = knowledge.owner;
 	const pairs: [string, string][] = [
@@ -99,10 +85,8 @@ const LENGTHS: Record<WispSettings["personality"]["replyLength"], string> = {
 	detailed: "Length: up to four sentences and about 70 words when the question deserves it.",
 };
 
-/** Most characters of the owner's extra facts and prepared answers in the prompt. */
 const MORE_KNOWLEDGE_CHARS = 2_400;
 
-/** One line, no line breaks or cue syntax, so owner text can't masquerade as rules or actions. */
 function clean(text: string): string {
 	return text
 		.replace(/\[\[|\]\]|[{}]/g, "")
@@ -110,20 +94,16 @@ function clean(text: string): string {
 		.trim();
 }
 
-/** A sentence that ends with a stop, added only when it has none. */
 function stop(text: string): string {
 	const value = clean(text);
 	return /[.!?…]["'”’)]*$/.test(value) ? value : `${value}.`;
 }
 
 interface Favorite extends WispProjectInfo {
-	/** In Wisp's words, for the example and the prompt. */
 	why: string;
-	/** The owner wrote the reason; otherwise Wisp works it out from the details. */
 	given: boolean;
 }
 
-/** Wisp's favourite project: the owner's pick, else the first featured project, else the first. */
 function favoriteOf(knowledge: WispKnowledge, settings: WispSettings): Favorite | undefined {
 	const chosen = settings.personality.favorite;
 	const project =
@@ -136,7 +116,6 @@ function favoriteOf(knowledge: WispKnowledge, settings: WispSettings): Favorite 
 	return { ...project, why: reason ? stop(reason) : summary, given: !!reason };
 }
 
-/** The owner's settings from the CMS, as prompt sections. Empty when everything is default. */
 export function describeSettings(
 	settings: WispSettings,
 	knowledge?: WispKnowledge,
@@ -204,14 +183,12 @@ export function describeSettings(
 	return parts.join("\n\n");
 }
 
-/** Hide and seek needs Wisp free to move about the page. */
 export function canPlay(settings: WispSettings): boolean {
 	return settings.motion.playful && settings.motion.roam;
 }
 
 const systems = new WeakMap<WispKnowledge, WeakMap<WispSettings, string>>();
 
-/** The stable prefix: rules, the owner's settings, the knowledge index. Memoised per revision. */
 export function buildSystemPrompt(
 	knowledge: WispKnowledge,
 	settings: WispSettings = DEFAULT_WISP_SETTINGS,
@@ -238,7 +215,6 @@ export function buildSystemPrompt(
 	return prompt;
 }
 
-/** Page text the visitor's browser reported, made safe to quote: no cues, quotes, brackets or line breaks. */
 function quoted(text: string, max: number): string {
 	return stripCues(text)
 		.replace(/[\p{Cc}"()<>]/gu, " ")
@@ -247,10 +223,8 @@ function quoted(text: string, max: number): string {
 		.slice(0, max);
 }
 
-/** A short note in front of the visitor's words: where they are, what's there, what Wisp remembers. */
 export function describeContext(context: WispContext, hiring = false): string {
 	const section = context.section ? quoted(context.section, 60) : "";
-	// Paths are checked only for a leading slash by the schema: keep the characters a path uses.
 	const path = context.path.replace(/[^A-Za-z0-9\-._~/%]/g, "").slice(0, 200) || "/";
 	const where = section ? `${path}, section "${section}"` : path;
 	const title = context.title ? quoted(context.title, 80) : "";
@@ -275,7 +249,6 @@ export function describeContext(context: WispContext, hiring = false): string {
 	return `(${parts.join(" ")})`;
 }
 
-/** What Wisp remembers of the visitor, in a few words, so it can be warm without being creepy. */
 function describeVisitor(visitor: WispContext["visitor"]): string {
 	if (!visitor) return "";
 	const parts: string[] = [];
@@ -301,27 +274,17 @@ function describeVisitor(visitor: WispContext["visitor"]): string {
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
-/** The history a turn sends: the last few lines, newest kept first, within a character budget. */
 export const HISTORY_ITEMS = 8;
 export const HISTORY_CHARS = 2_400;
 
-/** Chat-template control tokens a visitor could type to fake a turn boundary. */
 const CONTROL_TOKENS =
 	/<\/?(?:start_of_turn|end_of_turn|bos|eos|pad|s|system|user|assistant|model)>|<\|[^|<>]{1,40}\|>|\[\/?INST\]|<<\/?SYS>>/gi;
-/** Private-use characters: never typed by people, and used below as markers. */
 const PRIVATE_USE = /[-]/g;
 
-/** A visitor's words, made inert: no cues, no control tokens. */
 export function visitorWords(text: string): string {
 	return stripCues(text.replace(PRIVATE_USE, "").replace(CONTROL_TOKENS, " "));
 }
 
-/**
- * One of Wisp's past replies as the browser reported it. The browser can send
- * anything, so the cues are checked again: a tag is kept (in its canonical
- * form) only if it names something real, every other cue is dropped, and
- * control tokens go.
- */
 export function wispWords(text: string, knowledge: WispKnowledge): string {
 	const tags: string[] = [];
 	const marked = text
@@ -336,7 +299,6 @@ export function wispWords(text: string, knowledge: WispKnowledge): string {
 	return stripCues(marked).replace(/(\d+)/g, (_mark, n: string) => tags[Number(n)] ?? "");
 }
 
-/** Recent history for the model: safe, short, user and assistant turns. */
 export function recentHistory(
 	history: readonly WispHistoryItem[],
 	knowledge: WispKnowledge,
@@ -354,10 +316,6 @@ export function recentHistory(
 	return out;
 }
 
-/**
- * Everything a turn sends: the stable system prompt, recent history, and the
- * visitor's message (the note, the details the question needs, their words).
- */
 export function buildMessages(
 	knowledge: WispKnowledge,
 	context: WispContext,
@@ -365,7 +323,6 @@ export function buildMessages(
 	question: string,
 	settings: WispSettings = DEFAULT_WISP_SETTINGS,
 ): ChatMessage[] {
-	// Nothing but control tokens or cues: the model sees that nothing was said, never the tokens.
 	const said = visitorWords(question) || "…";
 	const details = detailsFor(knowledge, {
 		question: said,

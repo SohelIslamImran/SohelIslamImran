@@ -1,9 +1,3 @@
-/**
- * One terminal line. A line with a description (help, ls work, ls links) is a
- * two-column row whose name column is the same width on every row; on a
- * narrow interface the description drops under the name instead of wrapping
- * into a wall of space-padded text.
- */
 export function TerminalLineText({ text, description }: { text: string; description?: string }) {
 	if (!description) return <>{text}</>;
 	return (

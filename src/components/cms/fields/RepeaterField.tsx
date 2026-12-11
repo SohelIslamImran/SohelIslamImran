@@ -246,7 +246,6 @@ function RepeaterRow<T extends object>({
 	onDragEnd: () => void;
 	Editor: ComponentType<{ path: string }>;
 }) {
-	// Mount the editor on first open and keep it, so closing can animate.
 	const [opened, setOpened] = useState(targeted);
 	const summary = useDraftSelector((_state, store) => {
 		const row = store.valueAt(path) as T | undefined;
@@ -281,7 +280,6 @@ function RepeaterRow<T extends object>({
 					aria-keyshortcuts={reorderable ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
 					className="cms-repeater-summary"
 				>
-					{/* The count sits beside the name so a truncated name never hides it. */}
 					<span className="flex min-w-0 flex-1 items-baseline gap-2">
 						<span className={cn("min-w-0 wrap-break-word", summaryClassName)}>{name}</span>
 						{issueCount ? (

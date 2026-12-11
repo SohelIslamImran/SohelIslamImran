@@ -1,4 +1,3 @@
-/** The single "storage not connected" card shown when `MEDIA` (R2) is unbound. */
 import { inlineLinkClass, panelHeadingClass, staggerStyle } from "../analytics/Widgets";
 import { ExternalArrowIcon } from "../shell/cms-icons";
 

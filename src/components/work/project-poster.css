@@ -1,17 +1,3 @@
-/*
- * Styles for the generated project posters. Shared by the home and work routes.
- *
- * Rules of the road:
- * - Colours come only from the theme tokens, so posters follow light/dark and
- *   all six accents.
- * - The un-animated state of every element is a finished composition. Loops
- *   only run with `prefers-reduced-motion: no-preference`, so reduced motion
- *   shows a calm still.
- * - Loops pause while the poster is off-screen (`data-paused`, set by
- *   useOffscreenPause). `.wp-h` elements only play while the card that hosts
- *   the poster is hovered or focused, which is how the art "wakes up".
- * - Motion is transform/opacity, plus stroke-dashoffset on small paths.
- */
 [data-poster] {
 	--wp-ink-1: color-mix(in srgb, var(--theme-ink) 5%, transparent);
 	--wp-ink-2: color-mix(in srgb, var(--theme-ink) 10%, transparent);
@@ -47,11 +33,6 @@
 html[data-theme-resolved="dark"] [data-poster] {
 	background-color: color-mix(in srgb, var(--theme-ink) 3.5%, var(--theme-surface-solid));
 }
-/*
- * Depth. The stage rotates with --wp-rx/--wp-ry (set by useDepthTilt); each
- * plane sits at its own Z, scaled by --wp-sep. At rest the planes line up into
- * one picture; hover, focus, or tilt pulls them apart.
- */
 [data-poster] {
 	--wp-sep: 5px;
 	--wp-sep-open: 26px;
@@ -101,7 +82,6 @@ html[data-theme-resolved="dark"] [data-poster] {
 	--wp-sep: var(--wp-sep-open);
 }
 
-/* A soft light that follows the pointer (or the device) across the planes. */
 [data-poster] [data-poster-light] {
 	position: absolute;
 	inset: 0;
@@ -130,7 +110,6 @@ html[data-theme-resolved="dark"] [data-poster] [data-poster-light] {
 [data-poster][data-depth="flat"] [data-poster-light] {
 	display: none;
 }
-/* Only animated pieces get a local origin, so plain transform attributes stay exact. */
 .wp-o,
 .wp-ping,
 .wp-sway,
@@ -159,7 +138,6 @@ html[data-theme-resolved="dark"] [data-poster] [data-poster-light] {
 	font-variant-numeric: tabular-nums;
 }
 
-/* Paint */
 .wp-surface {
 	fill: var(--theme-surface-solid);
 	stroke: var(--theme-line-strong);
@@ -294,7 +272,6 @@ html[data-theme-resolved="dark"] [data-poster] [data-poster-light] {
 		opacity: 1;
 	}
 }
-/* Keyboard: focusing the card opens the layers at a fixed angle, the same view a pointer gets. */
 [data-poster-host]:has(:focus-visible) [data-poster]:not([data-tilt]):not([data-depth="flat"]) {
 	--wp-sep: var(--wp-sep-open);
 	--wp-rx: 5deg;
@@ -313,7 +290,6 @@ html[data-theme-resolved="dark"] [data-poster] [data-poster-light] {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	/* Travelling lit segment on a path with pathLength="100". */
 	.wp-run {
 		stroke-dasharray: 12 120;
 		animation: wp-run var(--wp-d, 3.6s) var(--wp-soft) infinite;
@@ -343,7 +319,6 @@ html[data-theme-resolved="dark"] [data-poster] [data-poster-light] {
 		animation: wp-spin 26s linear infinite reverse;
 	}
 
-	/* kuno: peers take turns speaking while the pathway fills and the reflection lands */
 	.wp-kuno-ring-a {
 		animation: wp-kuno-ring-a 8s var(--wp-ease) infinite;
 	}
@@ -366,7 +341,6 @@ html[data-theme-resolved="dark"] [data-poster] [data-poster-light] {
 		animation: wp-kuno-pip 8s var(--wp-ease) infinite;
 	}
 
-	/* expo-in-app-updates: sheet rises, ring fills, check lands, sheet leaves */
 	.wp-upd-sheet {
 		animation: wp-upd-sheet 6.4s var(--wp-ease) infinite;
 	}
@@ -383,7 +357,6 @@ html[data-theme-resolved="dark"] [data-poster] [data-poster-light] {
 		animation: wp-upd-bar 3.2s var(--wp-soft) infinite;
 	}
 
-	/* tilleli */
 	.wp-pin {
 		animation: wp-pin 3.2s var(--wp-ease) infinite;
 	}
@@ -391,7 +364,6 @@ html[data-theme-resolved="dark"] [data-poster] [data-poster-light] {
 		animation: wp-pin-shadow 3.2s var(--wp-ease) infinite;
 	}
 
-	/* portfolio: SSR chunks stream in, then the page hydrates */
 	.wp-stream {
 		animation: wp-stream 7s var(--wp-ease) calc(var(--i, 0) * 0.16s) infinite backwards;
 	}
@@ -402,12 +374,10 @@ html[data-theme-resolved="dark"] [data-poster] [data-poster-light] {
 		animation: wp-packet 1.75s var(--wp-soft) infinite;
 	}
 
-	/* ghosttime: ANSI shimmer rolls through the ghost */
 	.wp-shimmer {
 		animation: wp-shimmer 2.8s var(--wp-soft) infinite;
 	}
 
-	/* tailsync: files hop to each peer, both confirm, the original is cleared */
 	.wp-hop {
 		animation: wp-hop 6s var(--wp-ease) infinite;
 	}
@@ -418,7 +388,6 @@ html[data-theme-resolved="dark"] [data-poster] [data-poster-light] {
 		animation: wp-original 6s var(--wp-ease) infinite;
 	}
 
-	/* android-mac-display: the cursor moves on the Mac and on the phone */
 	.wp-cursor {
 		animation: wp-cursor 6s var(--wp-soft) infinite;
 	}
@@ -426,7 +395,6 @@ html[data-theme-resolved="dark"] [data-poster] [data-poster-light] {
 		animation: wp-pulse 1.6s var(--wp-soft) infinite;
 	}
 
-	/* expo-import-cost: a scan line passes; sizes appear beside each import */
 	.wp-scan {
 		animation: wp-scan 6s var(--wp-soft) infinite;
 	}
@@ -434,7 +402,6 @@ html[data-theme-resolved="dark"] [data-poster] [data-poster-light] {
 		animation: wp-cost 6s var(--wp-ease) calc(var(--i, 0) * 0.55s) infinite backwards;
 	}
 
-	/* Hover-only motion waits paused until its card is hovered or focused. */
 	.wp-h {
 		animation-play-state: paused;
 	}

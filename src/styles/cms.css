@@ -1,5 +1,3 @@
-/* CMS materials use the shared Trace foreground, accent, and status colors. */
-
 @layer components {
 	:root {
 		--cms-radius-panel: 20px;
@@ -49,7 +47,6 @@
 		font-size: 14px;
 	}
 
-	/* Extend the site's continuous corners to CMS surfaces with CSS-defined radii. */
 	@supports (corner-shape: superellipse(1.25)) {
 		:where(
 			.cms-root,
@@ -67,7 +64,6 @@
 		}
 	}
 
-	/* Reveal a small, quiet thumb during scroll without changing the gutter. */
 	@media (pointer: fine) and (prefers-contrast: no-preference) and (forced-colors: none) {
 		:where(html:has(.cms-root), .cms-root *, .cms-overlay, .cms-overlay *, .cms-field-popup) {
 			--cms-scrollbar-color: transparent;
@@ -119,19 +115,16 @@
 		}
 	}
 
-	/* Keep focus rings and the Trace accent, with no extra glow on primary buttons. */
 	:is(.cms-root, .cms-overlay) {
 		--theme-accent-shadow: transparent;
 	}
 
-	/* Keep secondary text legible over the strongest accent tint. */
 	@media (prefers-contrast: no-preference) {
 		html[data-theme-resolved="light"] :is(.cms-root, .cms-overlay, .cms-field-popup) {
 			--theme-muted: #555c67;
 		}
 	}
 
-	/* Content lets the canvas through without a backdrop filter on every card. */
 	.cms-panel {
 		border: 1px solid var(--cms-glass-rim);
 		border-radius: var(--cms-radius-panel);
@@ -150,14 +143,12 @@
 		background: var(--cms-well);
 	}
 
-	/* The shared appearance picker is portalled outside the CMS layout. */
 	html:has(.cms-layout) .appearance-pop {
 		--theme-glass: color-mix(in srgb, var(--cms-glass-base) var(--cms-menu-opacity), transparent);
 		--theme-glass-filter: var(--cms-menu-filter);
 		--shadow-glass: var(--cms-glass-shadow);
 	}
 
-	/* Floating controls and sheets are denser so content can scroll behind them. */
 	:is(
 		.cms-glass,
 		.cms-rail-desktop,
@@ -182,8 +173,6 @@
 		box-shadow: var(--cms-glass-shadow);
 	}
 
-	/* Menus trade an opaque fill for more blur, so the page contributes color
-	   while its text and controls disappear into the material. */
 	:is(.cms-command-popup, .cms-release-popover, .cms-field-popup) {
 		--cms-glass-opacity: var(--cms-menu-opacity);
 		--cms-glass-filter: var(--cms-menu-filter);
@@ -250,7 +239,6 @@
 		}
 	}
 
-	/* One-shot luminous trace sweep across the pipeline bar after publish. */
 	.cms-publish-sweep {
 		position: absolute;
 		inset-inline: 0;
@@ -288,7 +276,6 @@
 		}
 	}
 
-	/* Base UI Dialog / AlertDialog / Drawer motion. */
 	.cms-backdrop {
 		transition: opacity 200ms var(--ease-trace);
 	}
@@ -321,7 +308,6 @@
 		translate: -100% 0;
 	}
 
-	/* Trace mark: a 2px accent bar in the left gutter of a changed field. */
 	.cms-field {
 		--cms-gutter: 12px;
 	}
@@ -346,7 +332,6 @@
 		scale: 1 1;
 	}
 
-	/* An invalid field breaks the mark into a dashed destructive line, so state never relies on hue. */
 	.cms-field[data-invalid] > .cms-trace-mark {
 		opacity: 1;
 		scale: 1 1;

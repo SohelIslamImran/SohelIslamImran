@@ -1,7 +1,3 @@
-/**
- * Shared media upload policy used by both the CMS library client (before
- * allocating object URLs or posting) and `src/server/media.server.ts`.
- */
 export const MEDIA_MAX_BYTES = 20 * 1024 * 1024;
 
 export const MEDIA_ALLOWED_TYPES = new Map<string, string>([

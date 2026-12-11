@@ -26,7 +26,6 @@ describe("captionHoldMs", () => {
 	});
 
 	it("gives a muted reader the whole line at a comfortable pace", () => {
-		// 25 words at 200 wpm is 7.5 s of reading.
 		expect(captionHoldMs(words(25), { quiet: true })).toBeGreaterThanOrEqual(7500);
 	});
 });
@@ -43,8 +42,6 @@ describe("captionIsLive", () => {
 		}
 	});
 
-	// Thinking about the next question, the last answer is not live: once faded it
-	// must not come back while the visitor's words are still on their way.
 	it("doesn't hold the last answer while the next reply is coming", () => {
 		expect(captionIsLive({ phase: "thinking", consent: false })).toBe(false);
 	});

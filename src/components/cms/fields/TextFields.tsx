@@ -21,9 +21,7 @@ interface BaseFieldProps {
 	label: ReactNode;
 	description?: ReactNode;
 	placeholder?: string;
-	/** Soft limit shown as a counter; the validator owns hard limits. */
 	maxLength?: number;
-	/** Store `undefined` instead of "" when cleared (optional string fields). */
 	optional?: boolean;
 	className?: string;
 	disabled?: boolean;
@@ -36,7 +34,6 @@ export interface TextFieldProps extends BaseFieldProps {
 	autoComplete?: string;
 	autoCapitalize?: string;
 	spellCheck?: boolean;
-	/** Monospace input, for slugs, ids, hrefs. */
 	mono?: boolean;
 	prefix?: ReactNode;
 	leading?: ReactNode;
@@ -262,15 +259,10 @@ function AutoGrowingTextArea({
 	);
 }
 
-/** Auto-growing multiline textarea for prose. */
 export function TextAreaField({ rows = 3, ...props }: TextAreaFieldProps) {
 	return <AutoGrowingTextArea {...props} rows={rows} singleLine={false} />;
 }
 
-/**
- * Single-line wrapping text field (headlines, roles): Return does nothing,
- * pasted line breaks become spaces, and the box starts at the height of a text input.
- */
 export function WrappingLineField(props: BaseFieldProps) {
 	return <AutoGrowingTextArea {...props} rows={1} singleLine />;
 }
@@ -282,7 +274,6 @@ export interface NumberFieldProps extends Omit<BaseFieldProps, "maxLength"> {
 	suffix?: string;
 }
 
-/** Optional numeric value; an empty input stores `undefined`. */
 export function NumberField({
 	path,
 	label,

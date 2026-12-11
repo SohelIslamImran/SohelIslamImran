@@ -1,8 +1,3 @@
-/**
- * Tiny fuzzy matcher for the command palette. Characters of the query must
- * appear in order; contiguous runs, word starts, and prefix matches score
- * higher. Returns null when the query does not match.
- */
 export function fuzzyScore(query: string, text: string): number | null {
 	const needle = normalize(query);
 	if (!needle) return 0;
@@ -32,7 +27,6 @@ export function fuzzyScore(query: string, text: string): number | null {
 		previousMatch = index;
 		position = index + 1;
 	}
-	// Letters scattered across a long string are noise, not a match.
 	const span = previousMatch - firstMatch + 1;
 	if (span > needle.replaceAll(" ", "").length * 3 + 2) return null;
 	return score - haystack.length * 0.1;
@@ -46,10 +40,6 @@ function isBoundary(character: string | undefined): boolean {
 	return character === undefined || /[\s\-_/.@]/u.test(character);
 }
 
-/**
- * Scores `label` fuzzily (weighted higher) and `keywords` by substring only,
- * returning the best match or null.
- */
 export function scoreItem(query: string, label: string, keywords = ""): number | null {
 	const labelScore = fuzzyScore(query, label);
 	const keywordScore =

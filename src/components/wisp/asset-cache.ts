@@ -1,14 +1,7 @@
 import type { DeviceTraits, LocalVoiceAsset } from "../../lib/wisp/local-voice-policy";
 
-/**
- * Shared by the on-device voice and ears: reading the device, and moving the
- * gzipped parts `scripts/wisp-voice-assets.ts` publishes into Cache Storage,
- * decompressed, so their workers load from disk and never touch the network.
- */
-
 export const ASSET_ROOT = "/wisp-voice";
 
-/** Secure context with Cache Storage, Workers, WebAssembly and DecompressionStream. */
 export function localVoiceCapable(): boolean {
 	return (
 		typeof window !== "undefined" &&
@@ -38,7 +31,7 @@ export async function deviceTraits(slowSince?: number): Promise<DeviceTraits> {
 		const estimate = await navigator.storage?.estimate?.();
 		if (estimate?.quota !== undefined) freeStorage = estimate.quota - (estimate.usage ?? 0);
 	} catch {
-		// Unknown: let the download try; a quota error just ends it.
+		void 0;
 	}
 	return {
 		capable,
@@ -56,7 +49,6 @@ export async function deviceTraits(slowSince?: number): Promise<DeviceTraits> {
 	};
 }
 
-/** Deletes caches named `prefix…` other than `current` (old versions). */
 export async function dropOldCaches(prefix: string, current: string) {
 	try {
 		const stale = (await caches.keys()).filter(
@@ -64,11 +56,10 @@ export async function dropOldCaches(prefix: string, current: string) {
 		);
 		await Promise.all(stale.map((name) => caches.delete(name)));
 	} catch {
-		// Storage unavailable: nothing to clean.
+		void 0;
 	}
 }
 
-/** The `[url, asset]` pairs not yet complete in `cache`. */
 export async function missingFrom(
 	cache: Cache,
 	wanted: [string, LocalVoiceAsset][],
@@ -79,15 +70,8 @@ export async function missingFrom(
 	);
 }
 
-/** Files downloading at once: enough to fill the pipe, few enough to keep memory and the page calm. */
 const FILL_FILES_AT_ONCE = 2;
 
-/**
- * Makes sure every `[url, asset]` is in `cache`, fetching the missing ones'
- * parts at low priority, two files at a time. Files unpack one at a time, so
- * memory peaks near one decompressed file rather than all of them. Returns
- * whether anything was fetched.
- */
 export async function fillCache(
 	cache: Cache,
 	version: string,
@@ -99,8 +83,6 @@ export async function fillCache(
 	const missing = await missingFrom(cache, wanted);
 	if (!missing.length) return false;
 	onDownload?.();
-	// Progress by bytes received; packed sizes are unknown until headers arrive, so
-	// the decompressed sizes stand in, scaled by each response's own length.
 	const total = missing.reduce((sum, [, asset]) => sum + asset.size, 0);
 	const received = new Map<string, number>();
 	const report = (key: string, fraction: number, size: number) => {
@@ -110,7 +92,6 @@ export async function fillCache(
 		onProgress?.(Math.min(1, sum / total));
 	};
 	let unpacking = Promise.resolve();
-	// Largest first, so the long file starts at once and the small ones fill in beside it.
 	const queue = [...missing].sort(([, a], [, b]) => b.size - a.size);
 	const lane = async () => {
 		for (let next = queue.shift(); next; next = queue.shift()) {
@@ -128,7 +109,6 @@ export async function fillCache(
 	return true;
 }
 
-/** Tries each part this many times: one dropped connection shouldn't cost the whole voice. */
 const PART_ATTEMPTS = 3;
 
 async function fetchParts(

@@ -27,7 +27,6 @@ afterEach(async () => {
 	fixture = undefined;
 });
 
-// Delay the losing batch until the other session has committed against real D1.
 function afterCompetingWrite(db: D1Database, write: () => Promise<unknown>): D1Database {
 	return {
 		prepare: db.prepare.bind(db),
@@ -331,8 +330,6 @@ describe("CMS history, audit events, and media storage", () => {
 		};
 
 		for (const [name, detail] of Object.entries(plans)) {
-			// A bare SCAN reads the whole table. A sort means the index does not give
-			// the order; media spans several event types, so it sorts only its own rows.
 			expect(`${name}: ${detail}`).not.toMatch(/SCAN \w+(?:\n|$)/u);
 			if (name !== "mediaActivity") expect(`${name}: ${detail}`).not.toContain("TEMP B-TREE");
 		}

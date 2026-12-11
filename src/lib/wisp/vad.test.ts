@@ -14,11 +14,6 @@ const noise = () => {
 	return seed / 2147483647 - 0.5;
 };
 
-/**
- * A voiced-like frame at the given dBFS: a pitch gliding around 150 Hz (as
- * speech does) with two harmonics, plus a little noise. `offset` keeps the
- * phase continuous from frame to frame.
- */
 function frame(db: number, offset = 0): Float32Array {
 	return voice(db, offset, 150, 40);
 }
@@ -37,19 +32,16 @@ function voice(db: number, offset: number, pitchHz: number, swingHz: number): Fl
 	return scaled(out, db);
 }
 
-/** The same voice in syllables: four a second, with a dip of 25 dB between them. */
 function syllables(db: number, offset = 0): Float32Array {
 	const on = offset % 4000 < 2800;
 	return voice(on ? db : db - 25, offset, 150, 40);
 }
 
-/** Talking: the voice in syllables with short silences between them. */
 function words(db: number, offset = 0): Float32Array {
 	const on = offset % 4000 < 2800;
 	return voice(on ? db : -70, offset, 150, 40);
 }
 
-/** One held note with harmonics, like a car horn. */
 function horn(db: number, offset = 0, hz = 220): Float32Array {
 	const out = new Float32Array(FRAME_SAMPLES);
 	for (let i = 0; i < out.length; i++) {
@@ -59,13 +51,11 @@ function horn(db: number, offset = 0, hz = 220): Float32Array {
 	return scaled(out, db);
 }
 
-/** Short held notes with gaps, alternating between two pitches: beeps, a ringtone, or glasses clinking. */
 function notes(db: number, offset = 0): Float32Array {
 	const on = offset % 8000 < 5600;
 	return horn(on ? db : db - 30, offset, offset % 16000 < 8000 ? 220 : 330);
 }
 
-/** A voice whose pitch moves but whose loudness only swells slowly, like an engine passing. */
 function engine(db: number, offset = 0): Float32Array {
 	return voice(db - 20 + Math.min(20, (offset / 16000) * 8), offset, 110, 40);
 }
@@ -76,7 +66,6 @@ function scaled(out: Float32Array, db: number): Float32Array {
 	return out.map((x) => x * gain);
 }
 
-/** Rumble: low-frequency noise (traffic, a fan, handling the phone), loud but unpitched. */
 let brown = 0;
 function rumble(db: number): Float32Array {
 	const out = new Float32Array(FRAME_SAMPLES);
@@ -87,7 +76,6 @@ function rumble(db: number): Float32Array {
 	return scaled(out, db);
 }
 
-/** A keyboard or a knock: a few sharp clicks. */
 function clicks(db: number): Float32Array {
 	const out = new Float32Array(FRAME_SAMPLES);
 	for (const at of [17, 133, 251]) {
@@ -136,7 +124,7 @@ describe("VoiceActivityDetector", () => {
 		feed(vad, 50, -66);
 		const events = [
 			...feed(vad, 50, -24, -120, false, words),
-			...feed(vad, 20, -66), // 400 ms: past eager, before the hangover
+			...feed(vad, 20, -66),
 			...feed(vad, 30, -24, -120, false, words),
 			...feed(vad, 80, -66),
 		];
@@ -157,7 +145,6 @@ describe("VoiceActivityDetector", () => {
 		const start = events.find((e) => e.type === "start");
 		expect(start).toBeDefined();
 		const at = events.indexOf(start!);
-		// However long it took to be sure, the utterance reaches back past the first frame of voice.
 		const { preRollFrames } = start as Extract<VadEvent, { type: "start" }>;
 		expect(preRollFrames).toBeGreaterThan(at + 1);
 	});
@@ -178,7 +165,6 @@ describe("VoiceActivityDetector", () => {
 	it("does not mistake Wisp's own voice for the visitor", () => {
 		const vad = new VoiceActivityDetector();
 		feed(vad, 50, -66);
-		// Wisp plays at -18 dBFS and its echo reaches the mic about 16 dB lower.
 		expect(feed(vad, 150, -34, -18, true)).toEqual([]);
 	});
 
@@ -232,15 +218,12 @@ describe("VoiceActivityDetector", () => {
 	it("ignores voices far quieter than the visitor's", () => {
 		const vad = new VoiceActivityDetector();
 		feed(vad, 50, -66);
-		// The visitor speaks once, close to the microphone.
 		expect(feed(vad, 50, -20, -120, false, words).map((e) => e.type)).toContain("start");
 		feed(vad, 80, -66);
 		expect(vad.voiceDb).toBeCloseTo(-20, 0);
-		// Someone across the room, or a TV: clearly a voice, but not the visitor.
 		expect(feed(vad, 100, -40)).toEqual([]);
 		feed(vad, 50, -34, -18, true);
 		expect(feed(vad, 100, -32, -18, true)).toEqual([]);
-		// The visitor themselves still can.
 		expect(feed(vad, 40, -18, -18, true, syllables).map((e) => e.type)).toContain("barge-in");
 	});
 
@@ -248,7 +231,6 @@ describe("VoiceActivityDetector", () => {
 		const vad = new VoiceActivityDetector({ maxTurnMs: 2000 });
 		feed(vad, 50, -66);
 		const events = feed(vad, 140, -24, -120, false, words);
-		// The cap ends the turn; continued speech then opens the next one.
 		expect(events.slice(0, 2).map((e) => e.type)).toEqual(["start", "end"]);
 	});
 	it("does not take a beep or a whistle for a voice", () => {
@@ -273,7 +255,6 @@ describe("VoiceActivityDetector", () => {
 		feed(drone, 50, -66);
 		feed(drone, 100, -40, -18, true);
 		expect(feed(drone, 45, -12, -18, true).map((e) => e.type)).not.toContain("barge-in");
-		// The same voice in syllables does.
 		const speech = new VoiceActivityDetector();
 		feed(speech, 50, -66);
 		feed(speech, 100, -40, -18, true);
@@ -286,10 +267,8 @@ describe("VoiceActivityDetector", () => {
 		feed(vad, 50, -20, -120, false, words);
 		feed(vad, 80, -66);
 		feed(vad, 100, -40, -18, true);
-		// A voice a few dB under theirs (someone nearby, a TV) is heard but doesn't cut Wisp off…
 		expect(feed(vad, 100, -25, -18, true, syllables).map((e) => e.type)).not.toContain("barge-in");
 		feed(vad, 50, -40, -18, true);
-		// …the visitor does, from where they started.
 		const events = feed(vad, 40, -19, -18, true, syllables);
 		const barge = events.find((e) => e.type === "barge-in");
 		expect(barge).toBeDefined();
@@ -297,7 +276,6 @@ describe("VoiceActivityDetector", () => {
 	});
 
 	describe("other voices in the room (a TV, people nearby)", () => {
-		/** The visitor has spoken once at -20 dBFS; then Wisp talks while a TV plays at -30. */
 		function withTv() {
 			const vad = new VoiceActivityDetector();
 			feed(vad, 50, -66);
@@ -320,7 +298,6 @@ describe("VoiceActivityDetector", () => {
 				...feed(vad, 60, -20, -120, false, words),
 				...feed(vad, 60, -30, -120, false, words),
 			];
-			// The TV carrying on doesn't hold the visitor's turn open.
 			expect(events.map((e) => e.type)).toEqual(["start", "eager", "end"]);
 		});
 
@@ -342,14 +319,12 @@ describe("VoiceActivityDetector", () => {
 	});
 
 	describe("Wisp's own echo, heard late", () => {
-		/** Wisp's voice: higher, with syllables, so its level curve has a shape to follow. */
 		const wisp = (i: number) => {
 			const syllable = Math.abs(Math.sin((2 * Math.PI * 3 * i * FRAME_SAMPLES) / 16000));
 			return voice(-18 - 30 * (1 - syllable), i * FRAME_SAMPLES, 290, 50);
 		};
 		const gain = (frame: Float32Array, db: number) => frame.map((x) => x * 10 ** (db / 20));
 		const quiet = () => new Float32Array(FRAME_SAMPLES).map(() => noise() * 0.0004);
-		/** Wisp plays; the microphone hears it `delay` frames later, `couplingDb` down, plus `visitor`. */
 		function talk(
 			vad: VoiceActivityDetector,
 			frames: number,
@@ -408,7 +383,6 @@ describe("VoiceActivityDetector", () => {
 
 		it("expects no echo while Wisp is muted", () => {
 			expect(playback(-120, { browserVoice: true, muted: true })).toBe(-120);
-			// A level is measured before the mute; a captured frame after it, so it is the truth.
 			expect(playback(-30, { browserVoice: false, muted: true })).toBe(-120);
 			expect(playback(played, { browserVoice: true, muted: true })).toBe(played);
 		});
@@ -418,10 +392,8 @@ describe("VoiceActivityDetector", () => {
 			const muted = new VoiceActivityDetector();
 			feed(assumed, 50, -66);
 			feed(muted, 50, -66);
-			// The browser's voice reads a reply while the room is quiet.
 			feed(assumed, 5, -66, playback(-120, { browserVoice: true, muted: false }) as number, true);
 			feed(muted, 5, -66, playback(-120, { browserVoice: true, muted: true }) as number, true);
-			// An ordinary voice (-30 dBFS) is masked by the assumed echo only when Wisp is audible.
 			expect(assumed.threshold()).toBeGreaterThan(-30);
 			expect(muted.threshold()).toBeLessThan(-40);
 		});

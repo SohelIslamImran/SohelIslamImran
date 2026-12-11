@@ -1,7 +1,3 @@
-/**
- * Field and editor icons, drawn to match `shell/cms-icons.tsx`
- * (20px grid, 1.6 stroke, round caps).
- */
 import type { SVGProps } from "react";
 import { cn } from "../../../lib/utils";
 

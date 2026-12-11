@@ -1,11 +1,5 @@
 import { useEffect, type RefObject } from "react";
 
-/**
- * Writes `--hero-p` (0 → 1 as the hero scrolls out) on the section. CSS uses
- * it for a light parallax hand-off into the next section (motion-safe only).
- * Listens only while the hero is near the viewport; writes at most once per
- * frame.
- */
 export function useHeroScroll(ref: RefObject<HTMLElement | null>) {
 	useEffect(() => {
 		const element = ref.current;

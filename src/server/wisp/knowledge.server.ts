@@ -9,38 +9,13 @@ import { namesFrom } from "../../lib/wisp/names";
 import type { WispContext } from "../../lib/wisp/protocol";
 import type { PortfolioContent, ProfileLinkContent, ProjectContent } from "../../types/content";
 
-/**
- * Wisp's knowledge is generated from the published portfolio document, the
- * same data the pages render. Editing content in the CMS updates what Wisp
- * knows; nothing is maintained twice. Drafts never reach this module.
- *
- * It comes in two layers, to keep every turn small:
- *   - `index`: everything on the site by name, a line or so each (who, roles,
- *     projects, pages, what can be shown). It sits in the stable system
- *     prompt, the same on every turn.
- *   - `entries`: the full detail of each thing (a project's story and links, a
- *     job's highlights, a chapter of the story). `detailsFor` picks the few a
- *     turn touches, by plain word matching on the question, the recent
- *     conversation and the page the visitor is on, and they ride on that
- *     turn's message.
- *
- * The content is written by the owner in the first person; Wisp speaks about
- * them in the third. The index says so.
- */
-
 export interface KnowledgeEntry {
 	id: string;
-	/** Proper names that point straight at it (a project, a company, a platform), normalised. */
 	names: string[];
-	/** Technologies it involves, normalised: a question naming one may want it. */
 	tech: string[];
-	/** Broader words that point at it. */
 	topic?: RegExp;
-	/** Where the visitor is looking at it: a path, or a home section as `/#id`. */
 	places: string[];
-	/** The full detail. */
 	text: string;
-	/** Runs of related entries (story chapters) are capped per turn. */
 	group?: string;
 }
 
@@ -52,33 +27,20 @@ export interface WispProjectInfo {
 }
 
 export interface WispKnowledge {
-	/** The owner, as the rules and examples name them. */
 	owner: { name: string; first: string; email: string; role: string; availability: string };
-	/** Everything on the site by name: the stable part of the prompt. */
 	index: string;
-	/** Full details, picked per turn by `detailsFor`. */
 	entries: KnowledgeEntry[];
-	/** Paths Wisp may open. */
 	paths: Set<string>;
-	/** Section ids on the home page Wisp may show. */
 	sections: Set<string>;
-	/** Project slugs (cards on /work, case studies at /work/<slug>). */
 	projects: Set<string>;
-	/** Each project's case study parts, as `data-wisp-target` names. */
 	parts: Map<string, string[]>;
-	/** Linkable projects, in index order. */
 	projectList: WispProjectInfo[];
-	/** Names a visitor may say aloud (the owner's, employers', projects'), for `names.ts`. */
 	names: string[];
-	/** The owner's, employers' and projects' names, whole, as the site spells them. */
 	properNames: string[];
-	/** Names and terms speech recognition should expect: `properNames`, then the main technologies. */
 	vocabulary: string[];
 }
 
-/** At most this much detail rides on one turn. */
 export const DETAILS_CHARS = 3_000;
-/** At most this many story chapters per turn. */
 const GROUP_MAX = 3;
 
 const HOME_SECTIONS: Record<string, string | ((content: PortfolioContent) => string)> = {
@@ -93,12 +55,10 @@ const HOME_SECTIONS: Record<string, string | ((content: PortfolioContent) => str
 	contact: "email and profiles",
 };
 
-/** Whether the route shows a case study's part: see `src/routes/work_.$slug.tsx`. */
 function projectParts(project: ProjectContent, others: number): string[] {
 	const parts = ["project-title", "project-poster", "project-facts"];
 	if (projectLinks(project).length) parts.push("project-links");
 	if (project.description.trim()) parts.push("project-overview");
-	// The interactive middle: the project's own demo where it has one, else the stack diagram.
 	parts.push(caseMomentTarget(caseDemo(project) ?? "anatomy"));
 	if (projectMetrics(project).length) parts.push("project-numbers");
 	if (others > 0) parts.push("project-next");
@@ -106,14 +66,12 @@ function projectParts(project: ProjectContent, others: number): string[] {
 }
 
 const clean = (value: string | undefined) => (value ?? "").replace(/\s+/g, " ").trim();
-/** Items joined with semicolons, each without its own full stop ("a; b", never "a.; b."). */
 const list = (items: readonly (string | undefined)[]) =>
 	items
 		.map((item) => clean(item).replace(/(?<!\.)\.$/, ""))
 		.filter(Boolean)
 		.join("; ");
 
-/** One sentence: a stop added only when the text has none ("Title. Intro", never "Title.. Intro"). */
 function sentence(text: string | undefined): string {
 	const value = clean(text);
 	if (!value) return "";
@@ -122,13 +80,11 @@ function sentence(text: string | undefined): string {
 const sentences = (...parts: (string | undefined)[]) =>
 	parts.map(sentence).filter(Boolean).join(" ");
 
-/** The first sentence of a text. */
 function firstSentence(text: string | undefined): string {
 	const value = clean(text);
 	return value.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? value;
 }
 
-/** A URL without its scheme, `www.` or trailing slash, as a compact reference. */
 function shortUrl(href: string): string {
 	return href
 		.trim()
@@ -138,7 +94,6 @@ function shortUrl(href: string): string {
 		.replace(/\/$/, "");
 }
 
-/** Lower case, accents gone, words separated by single spaces (keeps `+ # .` inside words). */
 export function normalise(text: string): string {
 	return ` ${text
 		.toLowerCase()
@@ -151,15 +106,12 @@ export function normalise(text: string): string {
 		.trim()} `;
 }
 
-/** A name or term as matched: normalised, without the padding. */
 const term = (text: string) => normalise(text).trim();
 
-/** Whether a normalised text says this normalised phrase as whole words. */
 function says(text: string, phrase: string): boolean {
 	return phrase.length > 1 && text.includes(` ${phrase} `);
 }
 
-/** Technology names worth matching: two-letter ones ("Go") collide with words unless they carry symbols ("C#"). */
 function techTerms(items: readonly string[]): string[] {
 	return [
 		...new Set(
@@ -188,7 +140,6 @@ export function buildKnowledge(content: PortfolioContent): WispKnowledge {
 	const index: string[] = [];
 	const projects = linkableProjects(content.projects);
 
-	// ── Who ──────────────────────────────────────────────────────────────
 	index.push(
 		`Written by ${first} in the first person: "I" means ${first}. This is an index; DETAILS sent with a question add more.`,
 	);
@@ -219,7 +170,6 @@ export function buildKnowledge(content: PortfolioContent): WispKnowledge {
 		text: `About ${first}: ${sentences(content.hero.title, content.hero.intro, ...content.about.paragraphs)}`,
 	});
 
-	// ── Experience, one entry per employer ──────────────────────────────
 	if (content.experience.length) {
 		index.push(
 			`Experience (newest first): ${list(
@@ -256,7 +206,6 @@ export function buildKnowledge(content: PortfolioContent): WispKnowledge {
 		});
 	}
 
-	// ── Projects ────────────────────────────────────────────────────────
 	const paths = new Set(["/", "/work", "/story", "/resume", "/links", "/field-notes"]);
 	const slugs = new Set<string>();
 	const parts = new Map<string, string[]>();
@@ -284,7 +233,6 @@ export function buildKnowledge(content: PortfolioContent): WispKnowledge {
 					[
 						term(title),
 						term(slug),
-						// A one-word title is matched alone ("Kuno"); a long one also by its distinctive words.
 						...(titleWords.length > 1 ? [] : [term(title.replace(/\.[a-z]+$/i, ""))]),
 					].filter((value) => value.length >= 3),
 				),
@@ -309,7 +257,6 @@ export function buildKnowledge(content: PortfolioContent): WispKnowledge {
 		});
 	}
 
-	// ── How he works ────────────────────────────────────────────────────
 	if (content.capabilities.length) {
 		index.push(`How he works: ${list(content.capabilities.map((c) => c.title))}.`);
 	}
@@ -326,7 +273,6 @@ export function buildKnowledge(content: PortfolioContent): WispKnowledge {
 		});
 	}
 
-	// ── Story ───────────────────────────────────────────────────────────
 	const story = content.story;
 	if (story.chapters.length || clean(story.title)) {
 		index.push(
@@ -335,7 +281,6 @@ export function buildKnowledge(content: PortfolioContent): WispKnowledge {
 	}
 	const storyTopic =
 		/\b(story|start\w*|began|begin\w*|learn\w*|first (code|computer|job|line)|journey|how did he|school|exams?|family|phone|grew|grow\w*|path|became|self taught|origin\w*)\b/;
-	/** The employers a line of the story names. */
 	const employersIn = (line: string) => employers.filter((company) => line.includes(company));
 	for (const [n, chapter] of story.chapters.entries()) {
 		entries.push({
@@ -352,7 +297,6 @@ export function buildKnowledge(content: PortfolioContent): WispKnowledge {
 		});
 	}
 
-	// ── What people said, credentials, writing, field notes ─────────────
 	const testimonials = content.testimonials.filter((t) => clean(t.quote));
 	if (testimonials.length) {
 		index.push(
@@ -403,7 +347,6 @@ export function buildKnowledge(content: PortfolioContent): WispKnowledge {
 		});
 	}
 
-	// ── Contact and profiles ────────────────────────────────────────────
 	const profiles = (
 		content.profileLinks.length
 			? content.profileLinks
@@ -417,7 +360,6 @@ export function buildKnowledge(content: PortfolioContent): WispKnowledge {
 		index.push(`Profiles (/links): ${list(profiles.map((link) => link.platform || link.label))}.`);
 		entries.push({
 			id: "profiles",
-			// X is still called Twitter out loud.
 			names: profiles.flatMap((link) =>
 				term(link.platform) === "x" ? ["x", "twitter"] : [term(link.platform)],
 			),
@@ -449,7 +391,6 @@ export function buildKnowledge(content: PortfolioContent): WispKnowledge {
 		)}`,
 	});
 
-	// ── Where things are ────────────────────────────────────────────────
 	const pageLabels: Record<string, string> = {
 		"/": "home",
 		"/work": "all projects",
@@ -496,7 +437,6 @@ export function buildKnowledge(content: PortfolioContent): WispKnowledge {
 	};
 }
 
-/** Distinctive words of a capability title as extra topic words ("Mobile apps, down to native code" → mobile|apps|native|code). */
 function titleTopics(title: string): string {
 	const words = term(title)
 		.split(" ")
@@ -504,18 +444,15 @@ function titleTopics(title: string): string {
 	return words.length ? `|${words.map(escapeRegExp).join("|")}` : "";
 }
 
-/** Text as a literal inside a regular expression: every character the syntax gives a meaning is escaped. */
 function escapeRegExp(text: string): string {
 	return text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 }
 
-/** The years in a chapter's eyebrow ("2021 — Jan 2024 · Tilleli" → 2021|2024), or a word that never matches. */
 function yearsIn(eyebrow: string): string {
 	const years = eyebrow.match(/\b(19|20)\d{2}\b/g);
 	return years?.length ? years.join("|") : "\\u0000";
 }
 
-/** The technologies the content names most often, most first. */
 function topTech(content: PortfolioContent, max = 12): string[] {
 	const counts = new Map<string, { name: string; count: number }>();
 	const add = (value: string) => {
@@ -537,7 +474,6 @@ function topTech(content: PortfolioContent, max = 12): string[] {
 
 const cache = new WeakMap<object, WispKnowledge>();
 
-/** Content objects are cached per revision by the storage layer; memoise per object. */
 export function knowledgeFor(content: PortfolioContent): WispKnowledge {
 	let knowledge = cache.get(content);
 	if (!knowledge) {
@@ -547,35 +483,23 @@ export function knowledgeFor(content: PortfolioContent): WispKnowledge {
 	return knowledge;
 }
 
-/** Names a visitor may say aloud, for putting misheard ones right (`names.ts`). */
 export function spokenNames(content: PortfolioContent): string[] {
 	return knowledgeFor(content).names;
 }
 
-/** Questions that come from someone hiring: Wisp answers in its concise mode. */
 export const HIRING =
 	/\b(hire|hiring|recruit\w*|candidate|opening|vacanc\w*|salary|rates?|availab\w*|notice period|start date|interview\w*|contract\w*|freelanc\w*|full[- ]time|part[- ]time|relocat\w*|visa|for hire|good fit|open to (work|offers|roles|new)|looking for (a )?(job|work|role))\b/i;
 
-/** Questions after the best of something: the favourite project answers them. */
 const FAVORITE =
 	/\b(best|favou?rites?|proudest|coolest|top|most (impressive|interesting|proud)|recommend|should i (see|look))\b/i;
 
 export interface DetailsRequest {
 	question: string;
-	/** Wisp's favourite project's slug: a question about the best or favourite work gets its details. */
 	favorite?: string | undefined;
-	/** Recent conversation, newest last. */
 	history: readonly { text: string }[];
 	context: Pick<WispContext, "path" | "section">;
 }
 
-/**
- * The details a turn needs, by plain word matching (no embeddings): what the
- * question names (a project, an employer, a platform, a technology) or asks
- * about (experience, skills, the story, contact), what the last few lines of
- * the conversation named ("tell me more"), and what the visitor is looking
- * at. Best first, within `DETAILS_CHARS`.
- */
 export function detailsFor(knowledge: WispKnowledge, request: DetailsRequest): string {
 	const question = normalise(request.question);
 	const recent = normalise(

@@ -53,7 +53,6 @@ describe("soul", () => {
 		expect(learnName("I'm Lovelace", owner)).toBeUndefined();
 		expect(learnName("my name is Ada")).toBe("Ada");
 		expect(learnName("call me Grace", owner)).toBe("Grace");
-		// The site's own identity, as the page's author meta carries it.
 		const site = nameWords(INITIAL_PORTFOLIO_CONTENT.identity.name);
 		const first = INITIAL_PORTFOLIO_CONTENT.identity.name.split(" ")[0]!;
 		expect(learnName(`my name is ${first}`, site)).toBeUndefined();

@@ -1,6 +1,5 @@
 import type { LiveVisitors } from "../../../server/analytics.server";
 
-/** A live poll result is usable only with a finite, non-negative count and well-formed paths. */
 export function isValidLiveVisitors(value: unknown): value is LiveVisitors {
 	if (!value || typeof value !== "object") return false;
 	const candidate = value as Partial<LiveVisitors>;

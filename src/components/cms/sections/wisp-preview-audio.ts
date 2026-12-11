@@ -3,18 +3,11 @@ import type { SoundKind } from "../../../lib/wisp/sound-gate";
 import type { VoiceChain, voiceRateFor } from "../../wisp/voice-chain";
 import type { WispSounds } from "../../wisp/sounds";
 
-/**
- * Audio for the CMS previews, kept out of the editor components: each player
- * owns its AudioContext and loads Wisp's voice chain or sound palette on the
- * owner's first press, so the CMS pays nothing until a preview is played.
- */
-
 export type PreviewState = "idle" | "loading" | "playing" | "failed";
 
 const R = WISP_SETTING_RANGES;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-/** A recorded reply, played through the draft character and pitch as visitors will hear it. */
 export class VoiceSamplePlayer {
 	#url: string;
 	#onState: (state: PreviewState) => void;
@@ -29,7 +22,6 @@ export class VoiceSamplePlayer {
 		this.#onState = onState;
 	}
 
-	/** Plays the sample, or stops it if it is playing. */
 	async toggle(character: WispVoiceCharacter, pitch: number) {
 		if (this.#source) {
 			this.#source.stop();
@@ -84,7 +76,6 @@ export class VoiceSamplePlayer {
 	}
 }
 
-/** The sound palette at the draft volume, skipping the gate (the owner asked for this sound). */
 export class SoundBoardPlayer {
 	#onBusy: (busy: boolean) => void;
 	#audio: Promise<{ ctx: AudioContext; sounds: WispSounds }> | undefined;
@@ -108,7 +99,6 @@ export class SoundBoardPlayer {
 				ctx,
 				sounds: new WispSounds(ctx, ctx.destination),
 			}));
-			// A failed load can be retried with the next press.
 			this.#audio.then(
 				() => this.#onBusy(false),
 				() => {

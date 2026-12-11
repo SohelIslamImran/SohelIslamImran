@@ -1,4 +1,3 @@
-/** Typed TanStack Start RPC boundary for the unified portfolio CMS. */
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
@@ -29,7 +28,6 @@ function assertContentSize(content: unknown): void {
 }
 
 export const getPublishedContent = createServerFn({ method: "GET" }).handler(() => {
-	// Browser route loaders share this snapshot in memory. Refreshes must reach D1.
 	if (getRequest().headers.get("x-tsr-serverfn") === "true") {
 		setResponseHeader("Cache-Control", "no-store");
 	}
@@ -57,19 +55,11 @@ export type CmsSnapshotResult =
 			message: string;
 	  };
 
-/**
- * Keep the CMS route recoverable when Access, a binding, or the RPC transport
- * is unavailable. Returning a small discriminated result prevents a loader
- * failure from falling through to the generic app error page.
- */
 export const getCmsSnapshot = createServerFn({ method: "GET" }).handler(
 	async (): Promise<CmsSnapshotResult> => {
 		setResponseHeader("Cache-Control", "private, no-store");
 		try {
 			const result = await readAdminSnapshot(getRequest());
-			// HttpOnly cookie issuance is kept at the RPC boundary, not in storage.
-			// The token is returned only to the owner-only CMS form; the cookie itself
-			// is never exposed to client JavaScript.
 			if (result.setCookie) setResponseHeader("Set-Cookie", result.setCookie);
 			return {
 				ok: true,
@@ -118,8 +108,6 @@ export const saveDraft = createServerFn({ method: "POST" })
 		}),
 	)
 	.handler(async ({ data }) => {
-		// Reject an oversized body before it is serialized and stored, so a
-		// maliciously large document cannot be pushed through the whole pipeline.
 		assertContentSize(data.content);
 		return saveStoredDraft(getRequest(), data);
 	});
@@ -134,10 +122,6 @@ const uploadInput = z.object({
 	csrfToken,
 });
 
-/**
- * Files cannot travel inside a serialized object, so the client sends
- * `FormData` with `file`, `alt`, and `csrfToken` fields.
- */
 export const uploadMedia = createServerFn({ method: "POST" })
 	.validator((data: FormData) => {
 		if (!(data instanceof FormData)) throw new Error("Upload expects form data.");

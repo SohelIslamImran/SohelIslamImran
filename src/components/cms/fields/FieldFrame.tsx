@@ -19,11 +19,6 @@ import { correspondingPath, getAt, parsePath } from "../draft/paths";
 import { AlertTriangleIcon } from "../shell/cms-icons";
 import { RevertIcon } from "./field-icons";
 
-/**
- * Deterministic DOM id for the control at a content path, so a validation
- * summary, the command bar, or a release diff can focus it:
- * `focusField("projects[2].title")`.
- */
 export function fieldId(path: string): string {
 	return `cms-field-${path.replace(/[^A-Za-z0-9_-]+/gu, "-").replace(/-+$/u, "")}`;
 }
@@ -42,7 +37,6 @@ export function editorFocusBottom(): number {
 	);
 }
 
-/** Scroll to and focus the control for a path. Returns whether focus reached it. */
 export function focusField(path: string, touch = false): boolean {
 	if (typeof document === "undefined") return false;
 	const id = fieldId(path);
@@ -69,7 +63,6 @@ export function focusField(path: string, touch = false): boolean {
 				? frame
 				: (visible ?? control));
 	if (!target) return false;
-	// Keep nearby controls in place when they already clear the sticky bars.
 	const rect = target.getBoundingClientRect();
 	const inView = rect.top >= editorFocusTop(target) && rect.bottom <= editorFocusBottom();
 	if (!inView) target.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
@@ -85,14 +78,12 @@ export interface FieldFrameBaseProps {
 	issues: readonly ValidationIssue[];
 	changed: boolean;
 	onRevert?: () => void;
-	/** Render the label as a legend-like title, not a `<label for>` (for groups). */
 	asGroup?: boolean;
 	className?: string;
 	children: ReactNode;
 }
 
 export interface FieldFrameProps extends FieldFrameBaseProps {
-	/** Right side of the label row: a character count, a hint. */
 	meta?: ReactNode;
 }
 
@@ -141,7 +132,6 @@ function FieldFrameShell({
 		if (!changed) return false;
 		const livePath = correspondingPath(draft, published, parsePath(path));
 		if (!livePath) return false;
-		// New rows and new embeds have no published parent to revert to.
 		const parent = getAt(published, livePath.slice(0, -1));
 		const key = livePath.at(-1);
 		return parent != null && (typeof key !== "number" || getAt(parent, [key]) !== undefined);
@@ -256,8 +246,6 @@ function FieldFrameHeadlessContent({ meta, children }: { meta?: ReactNode; child
 	const { labelNode, revert } = useFieldFrameContext();
 	return (
 		<>
-			{/* Revert and the counter follow the control, so their arrival
-			    never moves the control being edited. */}
 			{labelNode}
 			{children}
 			<FieldFrameFooter />
@@ -269,10 +257,6 @@ function FieldFrameHeadlessContent({ meta, children }: { meta?: ReactNode; child
 	);
 }
 
-/**
- * Stacked field frame: label row on top, control below, description/errors underneath.
- * The trace mark (2px accent bar + SR text) appears when the draft differs from live.
- */
 export function FieldFrame({ meta, children, ...props }: FieldFrameProps) {
 	return (
 		<FieldFrameShell {...props} layout="stack">
@@ -283,7 +267,6 @@ export function FieldFrame({ meta, children, ...props }: FieldFrameProps) {
 	);
 }
 
-/** Inline settings-row field frame: label and description on the left, control on the right. */
 export function InlineFieldFrame({ children, ...props }: FieldFrameBaseProps) {
 	return (
 		<FieldFrameShell {...props} layout="inline">
@@ -293,10 +276,6 @@ export function InlineFieldFrame({ children, ...props }: FieldFrameBaseProps) {
 	);
 }
 
-/**
- * Stacked field frame whose label is for assistive tech only (when a visible
- * group heading already names the field), placing meta and Revert below the control.
- */
 export function HeadlessFieldFrame({ meta, children, ...props }: FieldFrameProps) {
 	return (
 		<FieldFrameShell {...props} layout="stack" labelHidden>
@@ -305,11 +284,6 @@ export function HeadlessFieldFrame({ meta, children, ...props }: FieldFrameProps
 	);
 }
 
-/**
- * The line under a control. With a description, the error takes the
- * description's place, so the field keeps its height. Without one, the
- * line opens only while there is an error. The live region stays mounted.
- */
 export function FieldMessage({
 	id,
 	message,
@@ -351,7 +325,6 @@ export function FieldMessage({
 	);
 }
 
-/** Keyboard and assistive clicks have no pointer, even after a touch. */
 export function useActionPointer() {
 	const pointerType = useRef("");
 	return {
@@ -367,7 +340,6 @@ export function useActionPointer() {
 
 const NO_ISSUES: readonly ValidationIssue[] = [];
 
-/** Keep draft validation live. Delay the input's message and ARIA state together. */
 export function useFieldIssueFeedback(issues: readonly ValidationIssue[], value: string | number) {
 	const [editing, setEditing] = useState(false);
 	const [revealed, setRevealed] = useState(false);
@@ -404,7 +376,6 @@ export function fieldIssueMessage(issue: ValidationIssue): string {
 	return sentenceCase(issue.message);
 }
 
-/** `aria-describedby` for a control rendered inside `FieldFrame`. */
 export function describedBy(path: string, hasDescription: boolean, issues: readonly unknown[]) {
 	const id = fieldId(path);
 	const ids = [hasDescription ? `${id}-description` : null, issues.length ? `${id}-error` : null];
@@ -419,7 +390,6 @@ export function sentenceCase(message: string): string {
 	return /[.!?]$/u.test(text) ? text : `${text}.`;
 }
 
-/** Responsive two-column pair of fields that collapses cleanly on narrow viewports. */
 export function FieldPair({ children, className }: { children: ReactNode; className?: string }) {
 	return (
 		<div
@@ -433,9 +403,7 @@ export function FieldPair({ children, className }: { children: ReactNode; classN
 	);
 }
 
-/** Shared control chrome for the CMS density tier. */
 export const controlClass = "cms-control min-w-0 w-full px-3";
 
-/** Shared media selector card chrome across Select trigger and disabled/loading states. */
 export const mediaCardClass =
 	"cms-media-card grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[12px] py-1.5 ps-1.5 pe-3 text-start data-[disabled]:cursor-default";

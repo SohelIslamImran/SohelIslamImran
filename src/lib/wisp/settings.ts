@@ -1,27 +1,11 @@
 import type { ValidationIssue } from "../validation";
 
-/**
- * Wisp's settings, edited in the CMS (section "Wisp") and published with the
- * rest of the portfolio. Publishing takes effect on the next page load and the
- * next conversation turn; nothing is redeployed.
- *
- * Settings are split by audience:
- *   - `WispClientSettings` (what the browser needs) is served by
- *     `GET /api/wisp/config` and may be public.
- *   - `personality.guidance`, `.favorite` and `.lore`, `knowledge`, and
- *     `limits` are read only by the Worker and are stripped from public content.
- *
- * Every number is clamped to a safe range here, so no CMS value can push Wisp
- * past the free tier or make it misbehave.
- */
-
 export const WISP_TONES = ["gentle", "playful", "mischievous"] as const;
 export type WispTone = (typeof WISP_TONES)[number];
 
 export const WISP_REPLY_LENGTHS = ["short", "balanced", "detailed"] as const;
 export type WispReplyLength = (typeof WISP_REPLY_LENGTHS)[number];
 
-/** Aura-2 voices that suit a small, bright character. Luna is the default. */
 export const WISP_SPEAKERS = [
 	"luna",
 	"aurora",
@@ -37,47 +21,21 @@ export const WISP_SPEAKERS = [
 ] as const;
 export type WispSpeaker = (typeof WISP_SPEAKERS)[number];
 
-/**
- * How the studio voice sounds. Both keep Aura's real words: `natural` is the
- * voice slightly raised; `creature` is higher and smaller, with a soft chorus.
- */
 export const WISP_VOICE_CHARACTERS = ["creature", "natural"] as const;
 export type WispVoiceCharacter = (typeof WISP_VOICE_CHARACTERS)[number];
 
-/**
- * What speaks once the studio voice is off or its daily share is spent: the
- * browser's own speech synthesis (real words, but it differs by device), or
- * nobody (captions only).
- */
 export const WISP_VOICE_FALLBACKS = ["browser", "captions"] as const;
 export type WispVoiceFallback = (typeof WISP_VOICE_FALLBACKS)[number];
 
-/**
- * The on-device voice: Pocket TTS (Kyutai, CC BY 4.0) running in the visitor's
- * browser. It downloads once (~80 MB) in the background after the first tap,
- * on devices that can run it, and then speaks without the AI allowance.
- * `off`: the studio voice and the fallback only.
- */
 export const WISP_LOCAL_VOICES = ["pocket", "off"] as const;
 export type WispLocalVoice = (typeof WISP_LOCAL_VOICES)[number];
 
-/**
- * The speech recogniser for on-device ears. Moonshine Base (MIT, ~46 MB) hears
- * best; Whistle (Cactus, Apache 2.0, ~17 MB) is a third of the download and
- * ready in a blink, a little less accurate (see `lib/wisp/whistle.ts`).
- */
 export const WISP_DEVICE_EARS = ["moonshine", "whistle"] as const;
 export type WispDeviceEars = (typeof WISP_DEVICE_EARS)[number];
 
-/** Pocket TTS voices offered in the CMS. Keep in sync with scripts/wisp-voice-assets.ts. */
 export const WISP_POCKET_VOICES = ["alba", "azelma", "cosette", "eponine", "fantine"] as const;
 export type WispPocketVoice = (typeof WISP_POCKET_VOICES)[number];
 
-/**
- * The site's accents (same ids as `ACCENTS` in protocol.ts and the accent
- * switcher; a test keeps them equal). Listed here so content types stay free
- * of the protocol module and its dependencies.
- */
 export const WISP_COLORS = [
 	"accent",
 	"cobalt",
@@ -102,155 +60,71 @@ export interface WispPreparedAnswer {
 }
 
 export interface WispSettings {
-	/** Master switch. Off: Wisp does not load at all and its API refuses turns. */
 	enabled: boolean;
 	features: {
-		/** Hands-free microphone conversation. Off: visitors type. */
 		voiceInput: boolean;
-		/**
-		 * Resting the mouse on Wisp for a moment opens its ears, for visitors who
-		 * tapped it on an earlier visit and allowed the microphone.
-		 */
 		lookToTalk: boolean;
-		/**
-		 * Wisp's words show as captions beside it. Voice works the same either
-		 * way; each visitor can hide or show them with one tap (remembered), and
-		 * screen readers always hear every line.
-		 */
 		captions: boolean;
-		/**
-		 * Listening on the visitor's own device on days the server can't
-		 * (Moonshine Base ~46 MB or Whistle ~17 MB, open source, once): speech becomes text there,
-		 * so audio never leaves the device and costs no AI. Otherwise Whisper on
-		 * the server listens, which hears accents better. Off: never fetched.
-		 */
 		deviceEars: boolean;
-		/** Which recogniser the on-device ears download and run. */
 		deviceEarsModel: WispDeviceEars;
-		/**
-		 * When nothing else can listen (no on-device ears, and the day's AI is
-		 * spent), use the browser's own speech recognition. In Chrome and Edge
-		 * that sends the visitor's audio to the browser maker's speech service.
-		 */
 		browserEars: boolean;
-		/**
-		 * When Workers AI is spent, slow or failing, answer with free backup
-		 * brains (Gemma on Google AI Studio and OpenRouter, then Groq) when
-		 * their keys are set.
-		 */
 		backupBrains: boolean;
-		/**
-		 * When no server brain can answer, let a browser with its own built-in
-		 * model (Chrome's Gemini Nano, already on the device) answer from Wisp's
-		 * prompt instead of its notes. Free, and the words stay on the device;
-		 * never downloads a model.
-		 */
 		deviceBrain: boolean;
-		/**
-		 * Aura-2 studio voice (real words). Costs most of the daily AI allowance
-		 * (~500 neurons a reply), so it is off by default. Off: the on-device and
-		 * browser voices only (`voice.local`, `voice.fallback`).
-		 */
 		studioVoice: boolean;
-		/** Opening pages and lighting up parts of them. */
 		actions: boolean;
-		/** Switching the site theme and accent on request. */
 		themeControl: boolean;
 	};
-	/** Path prefixes where Wisp stays away, such as `/resume`. */
 	hiddenOn: string[];
 	personality: {
 		tone: WispTone;
 		replyLength: WispReplyLength;
-		/** Extra instructions for the model. Private. */
 		guidance: string;
-		/**
-		 * Wisp's favourite project (a project's slug) and why, in a line. Wisp
-		 * names it when asked for the best work. No project: the first featured
-		 * one. Private.
-		 */
 		favorite: { project: string; reason: string };
-		/** Small truths about Wisp itself, one a line ("Afraid of the close-tab button."). Private. */
 		lore: string[];
 	};
-	/** Private: only the Worker reads it. */
 	knowledge: {
-		/** Facts Wisp may use in addition to the published portfolio. */
 		facts: string[];
-		/** How Wisp should answer questions that come up often. */
 		answers: WispPreparedAnswer[];
-		/** Topics Wisp steers away from, playfully. */
 		avoid: string[];
 	};
 	voice: {
-		/** The on-device voice, preferred when the visitor's device has it ready. */
 		local: WispLocalVoice;
-		/** Which Pocket TTS voice speaks on the device. */
 		localSpeaker: WispPocketVoice;
-		/** How every voice sounds (studio and on-device). */
 		character: WispVoiceCharacter;
-		/** What speaks when the studio voice can't. */
 		fallback: WispVoiceFallback;
 		speaker: WispSpeaker;
-		/** Playback rate of the studio voice; above 1 sounds smaller and brighter. */
 		pitch: number;
 	};
 	appearance: {
 		color: WispColor;
 		size: WispSize;
-		/** Wisp's glow spills onto the page around it, and its landings leave rings of light. */
 		light: boolean;
-		/** After dark (dark theme), a few fireflies drift about and gather round Wisp when it naps. */
 		fireflies: boolean;
-		/**
-		 * Asleep, Wisp is the full stop at the end of the home page headline,
-		 * and wakes there. Off: it sleeps in its corner like on every other page.
-		 * Always set when read from content; absent (older client code) means on.
-		 */
 		home?: boolean;
 	};
 	motion: {
 		energy: WispEnergy;
-		/** Wander to new perches around the page. Off: stays in its corner. */
 		roam: boolean;
-		/** Confetti and sparkle bursts. */
 		celebrations: boolean;
-		/** Games with the visitor: trails the pointer, peeks from an edge, waves when ignored, tag. */
 		playful: boolean;
-		/** A light tap of vibration on phones when Wisp is touched, tossed, or starts listening. */
 		haptics: boolean;
 	};
 	sounds: {
 		enabled: boolean;
-		/** 0–100. */
 		volume: number;
-		/** A soft chirp when the pointer arrives. */
 		hover: boolean;
-		/** Giggles and purrs when stroked. */
 		petting: boolean;
-		/** Wisp voicing its own moods and games: a sigh, an "ooh", a welcome-back chirrup. */
 		moods: boolean;
-		/** A tiny blip each time its expression changes, shaped like the new face. */
 		expressions: boolean;
 	};
 	proactive: {
-		/** A silent hello on a first visit. */
 		intro: boolean;
-		/** Seconds after the page settles. */
 		introDelay: number;
-		/** Replaces the built-in hellos when not empty. */
 		introLines: string[];
-		/** Silent one-line thoughts about the section in view. */
 		offers: boolean;
-		/** Thoughts per visit. */
 		maxOffers: number;
-		/**
-		 * Page tricks: offers to explain selected text, answers about whatever it is
-		 * dropped on, and small surprises.
-		 */
 		tricks: boolean;
 	};
-	/** Private: daily Workers AI spending. Clamped to the free allocation. */
 	limits: {
 		dailyNeurons: number;
 		studioNeurons: number;
@@ -258,10 +132,8 @@ export interface WispSettings {
 	};
 }
 
-/** What the browser receives from `GET /api/wisp/config`. */
 export interface WispClientSettings {
 	enabled: boolean;
-	/** `actions` and `themeControl` hold the visitor's spoken commands to what the model may do. */
 	features: Pick<
 		WispSettings["features"],
 		| "voiceInput"
@@ -280,23 +152,15 @@ export interface WispClientSettings {
 	motion: WispSettings["motion"];
 	sounds: WispSettings["sounds"];
 	proactive: WispSettings["proactive"];
-	/**
-	 * Live status, not a CMS setting: today's Workers AI allowance is already
-	 * spent, so the server can't transcribe speech with it. Answers then come
-	 * from the backup brains or Wisp's notes.
-	 */
 	resting?: boolean;
-	/** Live status: on a resting day the server can still transcribe speech (backup ears). */
 	backupEars?: boolean;
 }
 
-/** Ranges every number is held to, whatever the CMS says. */
 export const WISP_SETTING_RANGES = {
 	pitch: { min: 1, max: 1.25 },
 	volume: { min: 0, max: 100 },
 	introDelay: { min: 1, max: 30 },
 	maxOffers: { min: 0, max: 6 },
-	/** Workers Free includes 10,000 neurons a day; keep a margin for estimation error. */
 	dailyNeurons: { min: 500, max: 9_500 },
 	studioNeurons: { min: 0, max: 5_000 },
 	visitorTurns: { min: 5, max: 100 },
@@ -373,8 +237,6 @@ export const DEFAULT_WISP_SETTINGS: WispSettings = {
 	},
 	limits: { dailyNeurons: 9_000, studioNeurons: 3_500, visitorTurns: 30 },
 };
-
-// ── Reading ──────────────────────────────────────────────────────────────────
 
 type Issues = ValidationIssue[] | undefined;
 
@@ -454,10 +316,8 @@ function texts(
 }
 
 const PATH_PREFIX = /^\/[A-Za-z0-9\-._~/]*$/;
-/** A project slug, the same shape as `PUBLIC_SLUG_PATTERN` in validation.ts. */
 const PROJECT_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** The favourite project's slug: empty, or a slug (an unknown one is ignored where it's used). */
 function favoriteProject(value: unknown, issues: Issues): string {
 	const path = "wisp.personality.favorite.project";
 	const slug = text(value, WISP_TEXT_LIMITS.favoriteProject, path, issues).trim();
@@ -466,12 +326,6 @@ function favoriteProject(value: unknown, issues: Issues): string {
 	return "";
 }
 
-/**
- * Reads `wisp` from a content document. A missing section means defaults, so
- * documents saved before Wisp existed stay valid. With `issues`, every problem
- * is reported (saving and publishing); without, values are coerced quietly
- * (reading stored documents).
- */
 export function readWispSettings(value: unknown, issues?: ValidationIssue[]): WispSettings {
 	const d = DEFAULT_WISP_SETTINGS;
 	if (value === undefined) return structuredClone(d);
@@ -763,7 +617,6 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 	};
 }
 
-/** The private parts replaced by defaults, for content that crosses the public boundary. */
 export function publicWispSettings(settings: WispSettings): WispSettings {
 	return {
 		...settings,
@@ -809,7 +662,6 @@ export function clientWispSettings(settings: WispSettings): WispClientSettings {
 
 export const DEFAULT_WISP_CLIENT_SETTINGS = clientWispSettings(DEFAULT_WISP_SETTINGS);
 
-/** Whether Wisp stays away from this path. */
 export function isHiddenOn(path: string, hiddenOn: readonly string[]): boolean {
 	return hiddenOn.some((prefix) => {
 		const clean = prefix.replace(/\/+$/, "") || "/";

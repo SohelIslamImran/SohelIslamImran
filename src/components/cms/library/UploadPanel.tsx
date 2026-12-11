@@ -1,7 +1,3 @@
-/**
- * Media upload panel: a drag-and-drop zone, default alt text, and Upload.
- * Shown only when the `MEDIA` R2 bucket is bound.
- */
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { checkUploadFile, mediaTypeShortLabel } from "../../../lib/media-policy";
@@ -57,7 +53,6 @@ export function UploadPanel({
 	const fileErrorId = useId();
 	const [selectedFile, setSelectedFile] = useState<File | null>(null);
 	const [stagedKey, setStagedKey] = useState(0);
-	// Tied to the File that produced it, so a replaced file never shows the old image.
 	const [preview, setPreview] = useState<{ file: File; url: string } | null>(null);
 	const [dragging, setDragging] = useState(false);
 	const [uploadAlt, setUploadAlt] = useState("");
@@ -70,8 +65,6 @@ export function UploadPanel({
 	useEffect(() => {
 		setPreview(null);
 		if (!selectedFile || !selectedFile.type.startsWith("image/")) return;
-		// Decode once and draw a small thumbnail: a full-size data URL of a 20 MB
-		// photo is tens of millions of characters and stalls the main thread.
 		let active = true;
 		void (async () => {
 			try {
@@ -82,10 +75,9 @@ export function UploadPanel({
 				canvas.height = Math.max(1, Math.round(bitmap.height * scale));
 				canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 				bitmap.close();
-				// Site CSP allows `data:` images (not `blob:`); this string is a few KB.
 				if (active) setPreview({ file: selectedFile, url: canvas.toDataURL("image/png") });
 			} catch {
-				// Unsupported codec or out of memory: the type icon stays.
+				void 0;
 			}
 		})();
 		return () => {

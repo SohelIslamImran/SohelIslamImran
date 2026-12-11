@@ -1,4 +1,3 @@
-/** One revision in the History timeline: "r3 · Published · 6h ago". */
 import { m } from "motion/react";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
 import { cn } from "../../../lib/utils";

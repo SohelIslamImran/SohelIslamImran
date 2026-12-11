@@ -1,6 +1,5 @@
 import { useEffect, type RefObject } from "react";
 
-/** Fade only the edges with more content beyond the visible scroll area. */
 export function useScrollFade(ref: RefObject<HTMLElement | null>, contentKey?: unknown) {
 	useEffect(() => {
 		const element = ref.current;

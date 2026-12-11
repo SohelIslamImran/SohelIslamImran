@@ -35,7 +35,6 @@ export interface SelectFieldProps<V extends string> {
 	label: ReactNode;
 	description?: ReactNode;
 	options: readonly ChoiceOption<V>[];
-	/** Offer "None" and store `undefined` (optional enum fields). */
 	optional?: boolean;
 	placeholder?: string;
 	className?: string;
@@ -43,7 +42,6 @@ export interface SelectFieldProps<V extends string> {
 
 const NONE = "__none__";
 
-/** Dropdown on Base UI Select, styled to the CMS density tier. */
 export function SelectField<V extends string>({
 	path,
 	label,
@@ -252,7 +250,6 @@ function ChoiceSelectRoot({
 	);
 }
 
-/** Compound select primitive with explicit trigger variants (field, media card, stack add-row). */
 export const ChoiceSelect = {
 	Root: ChoiceSelectRoot,
 	Trigger: ChoiceSelectTrigger,
@@ -272,11 +269,6 @@ function ChoiceHighlight({ reduced }: { reduced: boolean | null }) {
 	);
 }
 
-/**
- * A text input with a suggestion list (time zones). Opening the list shows
- * every suggestion; typing filters it. Focus selects the current value, so
- * typing replaces it instead of appending.
- */
 export function SuggestionField({
 	path,
 	label,
@@ -297,7 +289,6 @@ export function SuggestionField({
 	const value = field.value ?? "";
 	const feedback = useFieldIssueFeedback(field.issues, value);
 	const [open, setOpen] = useState(false);
-	// Show the whole list when it opens; filter once the owner types.
 	const [typed, setTyped] = useState(false);
 	const query = value.trim().toLowerCase();
 	const filtered =
@@ -311,7 +302,6 @@ export function SuggestionField({
 				list.scrollTop = current.offsetTop - (list.clientHeight - current.offsetHeight) / 2;
 			};
 			center();
-			// Recheck once the positioner has set the available height.
 			const frame = requestAnimationFrame(center);
 			return () => cancelAnimationFrame(frame);
 		},
@@ -370,7 +360,6 @@ export function SuggestionField({
 							onFocus={(event) => {
 								feedback.onFocus();
 								const input = event.currentTarget;
-								// After the click that focused it places the caret.
 								requestAnimationFrame(() => {
 									if (document.activeElement === input) input.select();
 								});
@@ -437,7 +426,6 @@ export interface SwitchFieldProps {
 	label: ReactNode;
 	description?: ReactNode;
 	className?: string;
-	/** Store `undefined` when off (optional boolean flags such as `featured`). */
 	optional?: boolean;
 }
 
@@ -569,7 +557,6 @@ export interface SegmentedFieldProps<V extends string> {
 	className?: string;
 }
 
-/** A small set of mutually exclusive values shown at once (radio group). */
 export function SegmentedField<V extends string>({
 	path,
 	label,

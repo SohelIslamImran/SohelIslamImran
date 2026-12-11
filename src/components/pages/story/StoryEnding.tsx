@@ -6,12 +6,6 @@ import type { PortfolioContent } from "../../../types/content";
 import { classifySource, formatVisibleDate } from "./chapters";
 import { pluralize } from "@/lib/utils";
 
-/**
- * The bottom of the descent. The site's own line closes the story, then it
- * hands the reader on: to the work, the
- * résumé, or a conversation. Nothing here is a new claim; the counts and
- * dates are read from content.
- */
 export function StoryEnding({ content }: { content: PortfolioContent }) {
 	const line = content.hero.title.trim();
 	const email = (content.contact.email || content.identity.email).trim();

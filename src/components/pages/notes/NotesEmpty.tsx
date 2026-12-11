@@ -4,7 +4,6 @@ import type { PortfolioContent } from "../../../types/content";
 import { DraftStack } from "./DraftStack";
 import { pluralize } from "@/lib/utils";
 
-/** Written once, on the draft itself; the page around it never repeats it. */
 const HEADLINE = "The first note is still ahead.";
 
 function Arrow() {
@@ -18,10 +17,6 @@ function Arrow() {
 	);
 }
 
-/**
- * No published notes yet. Says so plainly, shows a draft that is visibly
- * still a draft, and offers three real ways onward.
- */
 export function NotesEmpty({
 	content,
 	eyebrow,
@@ -33,7 +28,6 @@ export function NotesEmpty({
 	title: string;
 	intro: string;
 }) {
-	// The story heading ends with a period; inline it reads better without one.
 	const storyTitle = content.story.title.trim().replace(/\.$/u, "");
 	const storyWriting = content.writing.find((item) => item.href === "/story");
 	const readingTime = storyWriting?.readingTime?.trim();

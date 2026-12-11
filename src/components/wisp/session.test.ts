@@ -13,11 +13,6 @@ import { WispSession, type SessionHooks } from "./session";
 
 const hide: WispAction = { kind: "hide" };
 
-/**
- * Answers every turn with `events` (and studio audio for `speech` sentences),
- * framed as the server streams them. `open` keeps the stream going, as it is
- * while the server is still making audio.
- */
 function serve(
 	events: WispEvent[],
 	{ open = false, speech = [] as number[], after = [] as WispEvent[] } = {},
@@ -28,12 +23,10 @@ function serve(
 		return [encodeFrameHeader(FRAME_EVENT, payload.length), payload];
 	});
 	for (const index of speech) {
-		// Half a second of 24 kHz PCM16 (enough to start playing), after the sentence's index.
 		const payload = new Uint8Array(1 + 24_000);
 		payload[0] = index;
 		frames.push(encodeFrameHeader(FRAME_SPEECH, payload.length), payload);
 	}
-	// Events that come after the audio (each sentence's "spoken").
 	for (const event of after) {
 		const payload = encoder.encode(JSON.stringify(event));
 		frames.push(encodeFrameHeader(FRAME_EVENT, payload.length), payload);
@@ -55,7 +48,6 @@ function serve(
 	});
 }
 
-/** The browser's own voice: it says each line at once and keeps what it was asked to say. */
 function browserVoice() {
 	const said: string[] = [];
 	class Utterance {
@@ -91,7 +83,6 @@ function browserVoice() {
 	return { said, synth };
 }
 
-/** A session with the CMS defaults, minus chirps and the on-device voice (they have their own tests). */
 function startSession(
 	hooks: Partial<SessionHooks> = {},
 	settings: Partial<WispClientSettings> = {},
@@ -153,7 +144,6 @@ describe("WispSession goodbyes", () => {
 		await session.ask("bye", { voice: true });
 		await until(() => session.answers === 1);
 		expect(said).toEqual(["Bye for now!"]);
-		// Nothing is being said by then, so the controller hides Wisp at once.
 		expect(handed).toEqual([{ actions: [hide], replying: false }]);
 		session.dispose();
 	});
@@ -165,7 +155,6 @@ describe("WispSession goodbyes", () => {
 		const { session, handed } = startSession();
 		await session.ask("hide", { voice: true });
 		await until(() => session.answers === 1);
-		// Still answering: the controller waits for the end of the answer.
 		expect(handed).toEqual([{ actions: [hide], replying: true }]);
 		expect(session.replying).toBe(false);
 		session.dispose();
@@ -199,17 +188,13 @@ describe("WispSession voices", () => {
 		const engines: unknown[] = [];
 		session.subscribe(() => engines.push(session.getSnapshot().engine));
 		await session.ask("tell me two things", { voice: true });
-		// A phone call stops the clock just as the studio voice's audio arrives.
 		web.context.become("interrupted");
 		await until(() => session.diagnostics.recent.length > 0);
 		expect(session.diagnostics.recent).toEqual(["studio"]);
 		expect(said).toEqual([]);
-		// It doesn't come back: after a moment the words are shown, from the start. The studio
-		// voice is this conversation's, so the browser's voice doesn't take over.
 		await until(() => session.answers === 1, 9000);
 		expect(said).toEqual([]);
 		expect(engines.filter(Boolean)).toEqual(["studio", "captions", "captions"]);
-		// Once the clock runs again, Wisp speaks in its studio voice again.
 		web.context.become("running");
 		await session.ask("and a third?", { voice: true });
 		await until(() => session.getSnapshot().engine !== null);
@@ -222,7 +207,6 @@ describe("WispSession one voice", () => {
 	it("shows a sentence whose audio never came rather than switch voices mid-reply", async () => {
 		const { said, synth } = browserVoice();
 		const web = installWebAudio({ speechSynthesis: synth });
-		// The studio voice says the first sentence; the second's audio never comes.
 		serve(
 			[
 				say(0, "Here's the first thing.", { voice: "studio" }),
@@ -300,7 +284,6 @@ describe("WispSession empty audio", () => {
 			if (caption && shown.at(-1) !== caption) shown.push(caption);
 		});
 		await session.ask("count to two", { voice: true });
-		// The stream stays open, as it does while the server is still busy.
 		const clock = setInterval(() => web.context.advance(0.1), 10);
 		await until(() => shown.includes("Two."), 3000).finally(() => clearInterval(clock));
 		expect(shown.filter((line) => /^(One|Two)\.$/.test(line))).toEqual(["One.", "Two."]);
@@ -326,7 +309,6 @@ describe("WispSession audio cut short", () => {
 		await session.ask("count", { voice: true });
 		const clock = setInterval(() => web.context.advance(0.1), 10);
 		await until(() => engines.includes("captions"), 3000).finally(() => clearInterval(clock));
-		// What came is still heard: the sentence is never read again by another voice.
 		expect(engines).not.toContain("device");
 		session.dispose();
 	});
@@ -389,7 +371,6 @@ describe("WispSession hello and the conversation's voice", () => {
 		await session.ask("what do you do?", { voice: true });
 		const clock = setInterval(() => web.context.advance(0.1), 10);
 		await until(() => session.answers === 1, 3000).finally(() => clearInterval(clock));
-		// The server was asked for studio audio, and the answer was said with it.
 		expect(turns.at(-1)?.local).toBe(false);
 		expect(engines.filter(Boolean)).toContain("studio");
 		expect(said).toEqual([hello]);
@@ -444,7 +425,6 @@ describe("WispSession microphone", () => {
 		serve([]);
 		const { session } = startSession();
 
-		// Refused after closing: it keeps quiet, and won't ask again.
 		let talking = session.talk();
 		await until(() => web.requests === 1);
 		session.close();
@@ -452,7 +432,6 @@ describe("WispSession microphone", () => {
 		await talking;
 		expect(session.getSnapshot()).toMatchObject({ phase: "closed", caption: "", canUseMic: false });
 
-		// Allowed after closing, but the capture fails: quiet too, the microphone let go.
 		session.setMicPermission("prompt");
 		talking = session.talk();
 		web.context.worklet = brokenWorklet;
@@ -506,7 +485,6 @@ describe("WispSession hello", () => {
 			{ resting: true, features: { ...defaults.features, deviceEars: false } },
 		);
 		await session.talk();
-		// The presence layer shows the browser's privacy note beside the hello it said.
 		expect(session.getSnapshot()).toMatchObject({ heardBy: "browser", caption: line, hello: line });
 		expect(hello).toHaveBeenCalledTimes(1);
 		session.dispose();
@@ -543,7 +521,6 @@ describe("WispSession device brain", () => {
 		{ type: "done", sentences: 1 },
 	];
 
-	/** Chrome's built-in model, already on the device, answering with `deltas` (or failing). */
 	function builtInModel(deltas: string[] | Error) {
 		const prompts: unknown[] = [];
 		const created: unknown[] = [];
@@ -573,7 +550,6 @@ describe("WispSession device brain", () => {
 
 	async function ready(session: WispSession) {
 		session.prepare();
-		// The module loads and the model says it is ready.
 		await new Promise((resolve) => setTimeout(resolve, 30));
 	}
 
@@ -673,7 +649,6 @@ describe("WispSession device brain", () => {
 			"disposed",
 		);
 
-		// A model that ignores the deadline while measuring the conversation is let go too.
 		let freed = 0;
 		const stuck = {
 			contextWindow: 9_000,

@@ -1,11 +1,3 @@
-/*
- * Tiny living drawings printed on each plane of the Stack Trace, one per
- * layer, in a 100×100 space. Decorative (the scene is aria-hidden). Each
- * one's first and last keyframe is its rest pose, so with the animation
- * off (inactive plane, reduced motion, no JS) it reads as a still icon.
- * Motion is transform/opacity only; styles live in `home.css` (`.mi-*`).
- */
-
 const line = {
 	fill: "none",
 	stroke: "currentColor",
@@ -14,7 +6,6 @@ const line = {
 	strokeLinejoin: "round" as const,
 };
 
-/** A web app window; a cursor clicks its button. */
 function InterfaceMini() {
 	return (
 		<>
@@ -42,7 +33,6 @@ function InterfaceMini() {
 	);
 }
 
-/** A request travels to the service and a response comes back. */
 function ApiMini() {
 	return (
 		<>
@@ -59,7 +49,6 @@ function ApiMini() {
 	);
 }
 
-/** A table gets a new row written. */
 function DataMini() {
 	return (
 		<>
@@ -82,7 +71,6 @@ function DataMini() {
 	);
 }
 
-/** The lock closes and a check resolves. */
 function AccessMini() {
 	return (
 		<>
@@ -106,7 +94,6 @@ function AccessMini() {
 	);
 }
 
-/** Four nodes light up in turn along their links. */
 function InfrastructureMini() {
 	const nodes = [
 		[22, 22],
@@ -135,7 +122,6 @@ function InfrastructureMini() {
 	);
 }
 
-/** Pipeline checks go green and the version moves up. */
 function ReleaseMini() {
 	return (
 		<>

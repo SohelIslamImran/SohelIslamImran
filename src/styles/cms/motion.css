@@ -1,34 +1,19 @@
-/*
- * CMS motion foundation, shared by every workstream.
- * Change it only with the orchestrator's agreement; add area styles to
- * shell.css, fields.css, or pages.css instead.
- */
-
 @layer components {
 	.cms-root {
-		/* Durations: press feedback, small state change, surface enter, layout move. */
 		--cms-dur-press: 100ms;
 		--cms-dur-fast: 160ms;
 		--cms-dur-base: 240ms;
 		--cms-dur-slow: 380ms;
-		/* Curves: ease-out for entering and state change, in-out for things already on screen. */
 		--cms-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 		--cms-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 		--cms-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
-		/*
-		 * Keyboard focus ring for buttons, links, and toggles: one crisp 2px
-		 * accent line (4.6:1 or more on every surface), no halo. Text fields
-		 * turn their own edge into the accent line instead (fields.css).
-		 */
 		--cms-ring: 0 0 0 2px var(--theme-accent);
 	}
 
-	/* Keep the page width stable when content grows tall enough to scroll. */
 	html:has(.cms-root) {
 		scrollbar-gutter: stable;
 	}
 
-	/* Instant press feedback for any clickable surface (buttons, rows, chips). */
 	.cms-press {
 		transition:
 			transform var(--cms-dur-fast) var(--cms-ease-out),
@@ -43,7 +28,6 @@
 		transition-duration: var(--cms-dur-press);
 	}
 
-	/* Enter animation for content that appears (route content, list rows, cards). */
 	@keyframes cms-enter {
 		from {
 			opacity: 0;
@@ -55,7 +39,6 @@
 		animation-delay: calc(var(--cms-stagger, 0) * 30ms);
 	}
 
-	/* Loading placeholder with a soft sweep. */
 	@keyframes cms-shimmer {
 		to {
 			background-position: -200% 0;

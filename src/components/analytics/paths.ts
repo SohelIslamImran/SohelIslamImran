@@ -23,6 +23,5 @@ export function canonicalAnalyticsPath(input: string): string | null {
 
 export const profileLinkIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
-// A DNS hostname only. Literal addresses and local machine names are omitted.
 export const analyticsHostnamePattern =
 	/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/u;

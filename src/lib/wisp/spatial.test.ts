@@ -21,7 +21,6 @@ const seeded = (start = 7) => {
 	};
 };
 
-// A centred reading column, a nav bar, and a button on the right.
 const column: Obstacle = { x: 360, y: 80, w: 720, h: 900, weight: 1 };
 const button: Obstacle = { x: 1200, y: 600, w: 160, h: 48, weight: 1.8 };
 
@@ -85,12 +84,9 @@ describe("motion", () => {
 
 	it("blinks close and reopen quickly", () => {
 		expect(blinkLid(-1)).toBe(1);
-		// The lid gathers speed as it drops: less than halfway down at half the closing time.
 		expect(blinkLid(0.035)).toBeGreaterThan(0.5);
-		// Shut long enough for a 30 fps frame to land on it.
 		expect(blinkLid(0.07)).toBe(0);
 		expect(blinkLid(0.099)).toBe(0);
-		// It lifts slower than it fell, easing open, and is done well under a third of a second.
 		expect(blinkLid(0.15)).toBeGreaterThan(0.6);
 		expect(blinkLid(0.25)).toBe(1);
 		expect(blinkLid(0.5)).toBe(1);
@@ -134,8 +130,6 @@ describe("chooseBubbleSide", () => {
 	});
 
 	it("never keeps the words far from Wisp, even held inside the screen", () => {
-		// Near the bottom edge, a spot beside Wisp lined up with its bottom would be held up
-		// the screen; one pushed past the detach limit isn't offered.
 		const low: BubbleInput = { ...base, anchor: { x: 600, y: 780 }, size: { w: 280, h: 400 } };
 		const placed = chooseBubbleSide(low);
 		expect(distanceToRect(low.anchor, placed.rect)).toBeLessThanOrEqual(low.body + low.gap + 40);
@@ -196,7 +190,6 @@ describe("chooseBubbleSide", () => {
 			anchor: { x: 360, y: 400 },
 			size: { w: 280, h: 60 },
 		};
-		// The headline starts just below Wisp's middle; the page's header sits above.
 		const headline: Obstacle = { x: 0, y: 418, w: 390, h: 300, weight: OBSTACLE_WEIGHTS.headline };
 		const header: Obstacle = { x: 0, y: 0, w: 390, h: 300, weight: OBSTACLE_WEIGHTS.chrome };
 		const placed = chooseBubbleSide({ ...phone, obstacles: [headline, header] });
@@ -213,7 +206,6 @@ describe("chooseBubbleSide", () => {
 		};
 		const top = bubbleRect(phone, "top")!;
 		const bottom = bubbleRect(phone, "bottom")!;
-		// Too tall to clear by going above it.
 		const headline: Obstacle = {
 			...top,
 			y: top.y - 200,
@@ -231,7 +223,6 @@ describe("chooseBubbleSide", () => {
 			anchor: { x: 370, y: 230 },
 			size: { w: 288, h: 57 },
 		};
-		// The headline runs beside and below Wisp from a little above it; room above that.
 		const headline: Obstacle = { x: 20, y: 150, w: 350, h: 170, weight: OBSTACLE_WEIGHTS.headline };
 		const placed = chooseBubbleSide({ ...phone, obstacles: [headline] });
 		expect(placed).toMatchObject({ side: "top", slide: 3 });

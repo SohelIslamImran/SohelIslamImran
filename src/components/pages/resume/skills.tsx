@@ -25,16 +25,13 @@ import {
 
 type SkillState = {
 	index: SkillIndex;
-	/** The skill being shown: a hover/focus preview wins over the pinned one. */
 	active: Skill | null;
 	pinned: string | null;
 	preview: (name: string | null) => void;
 	toggle: (name: string) => void;
 	clear: () => void;
 	timeline: SkillTimeline | null;
-	/** The year on the scrubber. */
 	year: number;
-	/** True once the scrubber has been moved off the latest year. */
 	scrubbed: boolean;
 	setYear: (year: number) => void;
 };
@@ -85,11 +82,6 @@ function useSkills() {
 	return use(SkillContext);
 }
 
-/**
- * `state`: "match" | "dim" while a skill is active. `era`: "past" | "now" |
- * "later" while the year scrubber is off the latest year. Undefined renders
- * no attribute.
- */
 export function useSkillTarget(targetId: string) {
 	const state = useSkills();
 	const era =
@@ -107,7 +99,6 @@ export function useSkillTarget(targetId: string) {
 	} as const;
 }
 
-/** Text with the active skill's words marked. Plain text when nothing is active. */
 export function Marked({ text }: { text: string }) {
 	const state = useSkills();
 	if (!state?.active) return <>{text}</>;
@@ -130,11 +121,6 @@ export function Marked({ text }: { text: string }) {
 	);
 }
 
-/**
- * The tools behind a match. Hidden until a skill is active, so the tool list
- * lives once, in the skills column, and each entry only says which of its
- * tools lit it up.
- */
 export function TokenLine({
 	label,
 	tokens,
@@ -170,11 +156,6 @@ export function TokenLine({
 	);
 }
 
-/**
- * Six stacked planes, one marked: where this layer sits behind the interface.
- * The mark is filled once the year on the scrubber has reached the layer, and
- * an outline before that, so the planes fill one by one as the years pass.
- */
 function LayerGlyph({
 	position,
 	total,
@@ -228,12 +209,6 @@ function Readout() {
 	const roles = targets.filter((target) => target.kind === "role").length;
 	const projects = targets.length - roles;
 	return (
-		// One line, always the same height, so the chips below never move. Wide
-		// screens keep it pinned under the dock while the chips scroll; on narrow
-		// screens a pinned readout floats above the dock, with jump links (a mouse
-		// hover only updates it in place). The
-		// slot keeps its height while the readout floats, or the chips would jump
-		// up under the pointer, change the hovered skill, and flicker.
 		<div
 			ref={slotRef}
 			data-slot="resume-skill-readout-slot"
@@ -290,10 +265,6 @@ function Readout() {
 	);
 }
 
-/**
- * A range based on role dates. Skills first named after the chosen year turn
- * dashed, and the readout links to the roles running that year.
- */
 export function YearScrubber() {
 	const state = useSkills();
 	const id = useId();
@@ -398,7 +369,6 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 	const state = useSkills();
 	if (!state) return null;
 	const { index, pinned, preview, toggle, clear, timeline, year, scrubbed } = state;
-	// With no dated mention, there is no evidence that a skill came later.
 	const usedBy = (skill: Skill) => {
 		if (!scrubbed || !timeline) return true;
 		const first = timeline.firstYear[skill.name];

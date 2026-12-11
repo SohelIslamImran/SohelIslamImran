@@ -1,8 +1,3 @@
-/**
- * One media library asset: a thumbnail that opens the published file, a Copy
- * URL action, the default alt text editor, file facts, and where the draft
- * uses it.
- */
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -72,8 +67,6 @@ export function AssetCard({
 			setFeedback({ tone: "error", text: "Images need alt text." });
 			return;
 		}
-		// Save disables itself while saving and stays disabled once clean, so a
-		// keyboard owner working in this form gets focus back on the alt input.
 		const form = event.currentTarget as HTMLFormElement;
 		const focusWasInForm = form.contains(document.activeElement);
 		setSaving(true);
@@ -111,7 +104,6 @@ export function AssetCard({
 			setCopyFailed(false);
 			flashCopied();
 		} catch {
-			// Clipboard access can be blocked; say so and leave a way to get the link.
 			setCopyFailed(true);
 		}
 	};

@@ -1,10 +1,5 @@
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
-/**
- * The D1 schema is intentionally small: one editable document, its immutable
- * revision log, and media metadata. Drizzle gives the server boundary typed
- * columns while the existing SQL migrations remain the source of truth.
- */
 export const portfolioDocuments = sqliteTable("portfolio_documents", {
 	id: text("id").primaryKey(),
 	schemaVersion: integer("schema_version").notNull(),

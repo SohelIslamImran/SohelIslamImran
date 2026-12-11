@@ -74,7 +74,6 @@ describe("work project helpers", () => {
 			next: projects[3],
 		});
 		expect(projectsInGroup(projects, "e2", "experiment").map((p) => p.slug)).toEqual(["e1", "e2"]);
-		// A project outside the remembered group falls back to all work.
 		expect(projectsInGroup(projects, "p1", "experiment")).toHaveLength(4);
 		expect(adjacentProjects(projects, "p2", "all").next?.slug).toBe("e1");
 	});

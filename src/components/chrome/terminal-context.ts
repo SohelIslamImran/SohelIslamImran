@@ -1,11 +1,6 @@
 import type { PortfolioContent } from "../../types/content";
 import type { TerminalContext, TerminalThemeMode } from "./terminal";
 
-/**
- * Builds the terminal's context from published content, so the command
- * palette and the 404 prompt answer from the same data. The clock fields are
- * placeholders: callers replace them with the real time when a command runs.
- */
 export function terminalContextFromContent(
 	content: PortfolioContent | null | undefined,
 	appearance: {
@@ -45,13 +40,11 @@ export function terminalContextFromContent(
 		theme: appearance.theme,
 		accent: appearance.accent,
 		accents: appearance.accents.map(({ id, name }) => ({ id, name })),
-		// Replaced with the real clock at run time (never read during render).
 		date: new Date(0),
 		visitorOffsetMinutes: 0,
 	};
 }
 
-/** The context with its clock set to now. Call from event handlers, never during render. */
 export function withCurrentClock(context: TerminalContext): TerminalContext {
 	const now = new Date();
 	return { ...context, date: now, visitorOffsetMinutes: -now.getTimezoneOffset() };

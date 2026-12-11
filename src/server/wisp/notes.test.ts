@@ -26,7 +26,6 @@ describe("Wisp's notes (answers without AI)", () => {
 		const [first] = answer("Tell me about Tilleli");
 		expect(first?.text).toMatch(/^Tilleli: /);
 		expect(first?.actions).toEqual([{ kind: "navigate", href: "/work/tilleli" }]);
-		// Already on that page: nothing to open.
 		expect(answer("tell me about tilleli", "/work/tilleli")[0]?.actions).toEqual([]);
 	});
 
@@ -87,7 +86,6 @@ describe("Wisp's notes (answers without AI)", () => {
 		expect(answer("tell me about tilleli", "/", quiet)[0]?.actions).toEqual([]);
 		expect(answer("scroll down", "/", quiet)[0]?.actions).toEqual([]);
 		expect(answer("How can I hire him?", "/", quiet)[0]?.actions).toEqual([]);
-		// Hide and seek needs Wisp free to roam and play.
 		const still = readWispSettings({ motion: { roam: false } });
 		expect(answer("let's play hide and seek", "/", still)[0]?.actions).toEqual([]);
 	});

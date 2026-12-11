@@ -1,9 +1,3 @@
-/**
- * The Changes page's one publish call to action and its confirmation, plus the
- * receipt that replaces the page body after a publish. Focus never drops to
- * `<body>`: the confirmation heading takes focus when it appears, Escape or Cancel
- * returns focus to Publish, and a successful publish focuses the receipt.
- */
 import { useId, useLayoutEffect, useRef, type Ref } from "react";
 import { useLiveReducedMotion } from "../shell/use-live-reduced-motion";
 import { m } from "motion/react";

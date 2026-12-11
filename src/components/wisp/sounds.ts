@@ -9,89 +9,51 @@ import {
 
 export type { SoundKind } from "../../lib/wisp/sound-gate";
 
-/**
- * Wisp's non-verbal voice: tiny synthesised sounds, never recordings, so every
- * one is slightly different (pitch, timing and scatter are jittered) and the
- * whole palette weighs nothing. The rules for when a sound may play live in
- * `SoundGate` (pure and tested); this module only makes the sound.
- *
- * Character: a drop of liquid glass. Small, soft, rounded, watery. The
- * palette is built from six voices, each something water or glass does:
- *   - `drop`: a bubble or droplet, a sine whose pitch rises fast as it closes
- *     (plips, bloops, giggles, the hop);
- *   - `bell`: glass, inharmonic partials ringing down, the high ones first,
- *     with a slow shimmer (ideas, sparkles, happiness);
- *   - `tone`: a sung note with a pitch arc and vibrato (squeaks, whees);
- *   - `coo`: a soft voice through two vowel formants, one vowel gliding into
- *     the next (coos, sighs, the yawn, the hum). Always a single sustained
- *     sound or a tune, never syllables: Wisp does not babble;
- *   - `air`: band-passed noise with a sweeping centre (breath, flight, the
- *     sneeze, a splash);
- *   - `purr`: a warm low voice and breath, pulsing.
- *
- * Moods colour everything (`colourForMood`): pitch, brightness (the low-pass)
- * and pace. A `SoundDetail` places the sound in a narrow stereo field by
- * Wisp's place on screen and scales it by how hard it moved. A low-pass on
- * every sound keeps it under 6 kHz: nothing sharp.
- */
-
-/** Seconds, Hz, and 0–1 gains throughout. `at` is from the sound's start. */
 interface Layer {
 	at: number;
 	dur: number;
 	gain?: number;
-	/** Stereo offset from Wisp's place, -1 to 1 (a wiggle, droplets flying off). */
 	pan?: number;
 }
 
-/** A droplet or bubble: rises by `rise` (below 1: a bloop that falls). */
 export interface Drop extends Layer {
 	type: "drop";
 	freq: number;
 	rise: number;
 }
 
-/** Glass: partials at 1, 2.76 and 5.4 times `freq`, plus a slow beating twin. */
 export interface Bell extends Layer {
 	type: "bell";
 	freq: number;
 }
 
-/** A sung note: `from` → (`peak` at 45%) → `to`. */
 export interface Tone extends Layer {
 	type: "tone";
 	from: number;
 	to: number;
 	peak?: number;
 	shape?: "sine" | "triangle";
-	/** Vibrato depth as a fraction of pitch. */
 	vibrato?: number;
 }
 
 export type Vowel = "oo" | "oh" | "ah" | "mm";
 
-/** A coo: a tone shaped by vowel formants, gliding from `vowel` to `toVowel`. */
 export interface Coo extends Omit<Tone, "type" | "shape"> {
 	type: "coo";
 	vowel: Vowel;
 	toVowel?: Vowel;
 }
 
-/** Breath and wind: noise through a band-pass sweeping `from` → (`peak`) → `to`. */
 export interface Air extends Layer {
 	type: "air";
 	from: number;
 	to: number;
 	peak?: number;
-	/** Band-pass Q: higher is more whistly. */
 	q?: number;
-	/** Fraction of `dur` spent swelling in (the rest fades). */
 	swell?: number;
-	/** Amplitude flutter in Hz (droplets shaken off). */
 	flutter?: number;
 }
 
-/** A purr: a voice at `freq` and breath, pulsing `rate` times a second. */
 export interface Purr extends Layer {
 	type: "purr";
 	freq: number;
@@ -102,16 +64,10 @@ export type Voice = Drop | Bell | Tone | Coo | Air | Purr;
 
 export interface Recipe {
 	layers: Voice[];
-	/** Low-pass cutoff; lower is softer. Moods move it. */
 	tone: number;
-	/** The sound's loudness, 0–1, before strength and volume. */
 	level: number;
 }
 
-/**
- * Formants for a creature a few centimetres tall: higher than a person's.
- * [F1, F2] in Hz.
- */
 export const VOWELS: Record<Vowel, readonly [number, number]> = {
 	oo: [420, 980],
 	oh: [560, 1150],
@@ -119,7 +75,6 @@ export const VOWELS: Record<Vowel, readonly [number, number]> = {
 	mm: [320, 1250],
 };
 
-/** Glass partials: [ratio, gain, ring as a fraction of the note]. */
 export const BELL_PARTIALS = [
 	[1, 1, 1],
 	[1.004, 0.35, 0.9],
@@ -127,31 +82,20 @@ export const BELL_PARTIALS = [
 	[5.4, 0.09, 0.28],
 ] as const;
 
-/** Nothing sounds above this: the top of Wisp's voice is soft, never sharp. */
 export const CEILING_HZ = 5_000;
-/** Breath and wind get a second, lower ceiling: noise hisses where a tone would not. */
 const AIR_CEILING_HZ = 3_400;
-/** Glass partials above this are left out: they would glint rather than ring. */
 const BELL_CEILING_HZ = 4_200;
 
-/** A major pentatonic from G5: Wisp's tunes and sparkles stay in key. */
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
 const note = (step: number) => 784 * 2 ** ((PENTA[step] ?? 0) / 12);
 
 type Random = () => number;
 
-/**
- * The palette. Values are starting points: `recipe` scatters what a real
- * creature would vary (how many droplets, which tune) and `render` jitters
- * pitch and timing on top. `strength` (0–1) is how hard it moved.
- */
 export function recipe(kind: SoundKind, strength = 1, random: Random = Math.random): Recipe {
 	const between = (lo: number, hi: number) => lo + random() * (hi - lo);
 	const s = Math.max(0, Math.min(1, strength));
 	switch (kind) {
-		// ── Conversation cues ──────────────────────────────────────────────
 		case "hello":
-			// Hi! A droplet, then a glass note a fifth up that turns up at the end.
 			return {
 				layers: [
 					{ type: "drop", at: 0, dur: 0.09, freq: note(0), rise: 1.3 },
@@ -162,7 +106,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.31,
 			};
 		case "listen":
-			// Ears open: a bubble rising, a faint glass glint.
 			return {
 				layers: [
 					{ type: "drop", at: 0, dur: 0.07, freq: 880, rise: 1.6 },
@@ -172,7 +115,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.54,
 			};
 		case "heard":
-			// Got it: two soft droplets, the second higher.
 			return {
 				layers: [
 					{ type: "drop", at: 0, dur: 0.06, freq: 1_046, rise: 1.3 },
@@ -182,7 +124,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.53,
 			};
 		case "hmm":
-			// Thinking: a closed-mouth coo, rising a little.
 			return {
 				layers: [
 					{
@@ -200,7 +141,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.24,
 			};
 		case "pop":
-			// A bubble bursting: a quick upward bloop with a breath of spray.
 			return {
 				layers: [
 					{ type: "drop", at: 0, dur: 0.05, freq: 560, rise: 2.2 },
@@ -210,7 +150,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.78,
 			};
 		case "oops":
-			// Two bloops that fall: a little stumble.
 			return {
 				layers: [
 					{ type: "drop", at: 0, dur: 0.1, freq: 784, rise: 0.8 },
@@ -220,7 +159,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.48,
 			};
 		case "happy":
-			// Glad: three glass notes climbing the scale.
 			return {
 				layers: [
 					{ type: "drop", at: 0, dur: 0.05, freq: note(2), rise: 1.25, gain: 0.6 },
@@ -232,7 +170,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.27,
 			};
 		case "sad":
-			// Disappointed: an "oh" that sinks into "oo".
 			return {
 				layers: [
 					{
@@ -250,9 +187,7 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.22,
 			};
 
-		// ── Touch ──────────────────────────────────────────────────────────
 		case "chirp": {
-			// Hover: a droplet chirp, sometimes answered by a smaller one.
 			const layers: Voice[] = [{ type: "drop", at: 0, dur: 0.07, freq: 1_400, rise: 1.45 }];
 			if (random() < 0.5) {
 				layers.push({ type: "drop", at: 0.09, dur: 0.05, freq: 1_800, rise: 1.3, gain: 0.6 });
@@ -260,7 +195,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 			return { layers, tone: 5_000, level: 0.48 };
 		}
 		case "coo":
-			// Hover: a warm "oo" that opens to "oh" and settles.
 			return {
 				layers: [
 					{
@@ -279,14 +213,12 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.2,
 			};
 		case "boop":
-			// Hover or a poke: one round bubble bloop.
 			return {
 				layers: [{ type: "drop", at: 0, dur: 0.09, freq: 520, rise: 1.8 }],
 				tone: 3_000,
 				level: 0.56,
 			};
 		case "squeak":
-			// Picked up: a squeezed glassy squeak and a tiny echo.
 			return {
 				layers: [
 					{ type: "tone", at: 0, dur: 0.08, from: 1_500, to: 2_500 },
@@ -296,7 +228,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.26,
 			};
 		case "giggle": {
-			// Petted: a quick run of bubbles tumbling down, each a hair quieter.
 			const count = 4 + Math.floor(random() * 3);
 			const layers: Voice[] = [];
 			let pitch = 1_500;
@@ -317,14 +248,12 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 			return { layers, tone: 4_400, level: 0.62 };
 		}
 		case "purr":
-			// Petted a while: a warm pulse, about 24 times a second.
 			return {
 				layers: [{ type: "purr", at: 0, dur: 1.1, freq: 140, rate: 23 }],
 				tone: 900,
 				level: 0.39,
 			};
 		case "whee":
-			// Tossed: a sung arc up and over, with the wind of it.
 			return {
 				layers: [
 					{
@@ -342,7 +271,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.18,
 			};
 		case "oof":
-			// Squeezed: a soft, wet squish, one low bloop sliding down into another.
 			return {
 				layers: [
 					{ type: "drop", at: 0, dur: 0.09, freq: 420, rise: 0.75 },
@@ -353,7 +281,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.5,
 			};
 		case "gasp":
-			// Startled: a sharp little breath in, and a rising squeak.
 			return {
 				layers: [
 					{ type: "air", at: 0, dur: 0.14, from: 1_600, to: 3_000, swell: 0.7, gain: 0.55 },
@@ -363,16 +290,13 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.29,
 			};
 
-		// ── Movement: very quiet, and scaled by how hard it moved ───────────
 		case "blip":
-			// A hop: the tiniest bubble, higher for a bigger hop.
 			return {
 				layers: [{ type: "drop", at: 0, dur: 0.05, freq: 1_000 * (1 + 0.2 * s), rise: 1.5 }],
 				tone: 4_000,
 				level: 0.4,
 			};
 		case "whoosh":
-			// Setting off on a flight: air swept past, brighter and quicker when fast.
 			return {
 				layers: [
 					{
@@ -390,7 +314,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.39,
 			};
 		case "plip":
-			// Landing: a single soft droplet into still water, deeper when harder.
 			return {
 				layers: [
 					{ type: "drop", at: 0, dur: 0.06, freq: 1_050 - 250 * s, rise: 1.7 },
@@ -400,7 +323,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.37,
 			};
 		case "splash": {
-			// A wet landing after a long flight: a plop, spray, and droplets falling back.
 			const layers: Voice[] = [
 				{ type: "drop", at: 0, dur: 0.08, freq: 700 - 120 * s, rise: 1.8 },
 				{ type: "air", at: 0, dur: 0.14, from: 2_400, to: 1_300, q: 0.8, swell: 0.12, gain: 0.3 },
@@ -420,7 +342,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 			return { layers, tone: 4_200, level: 0.36 };
 		}
 		case "swoop":
-			// Flying back into view: a rising rush of air that arrives on a little "here".
 			return {
 				layers: [
 					{
@@ -439,9 +360,7 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.41,
 			};
 
-		// ── Wisp's own moods, greetings and idle play ───────────────────────
 		case "yawn":
-			// A big yawn: the mouth opens on "ah", glides down to "oo", breath behind it.
 			return {
 				layers: [
 					{
@@ -461,7 +380,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.16,
 			};
 		case "sigh":
-			// Bored: a breath in, then a long, soft fall. A little theatrical.
 			return {
 				layers: [
 					{ type: "air", at: 0, dur: 0.22, from: 1_100, to: 1_500, swell: 0.8, gain: 0.14 },
@@ -483,7 +401,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.28,
 			};
 		case "ooh":
-			// Curious: an "oo" that rises and leans on the top, like a raised eyebrow.
 			return {
 				layers: [
 					{
@@ -501,7 +418,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.18,
 			};
 		case "chirrup":
-			// Glad you're back: a warm coo that turns up into a droplet chirp.
 			return {
 				layers: [
 					{
@@ -520,7 +436,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.23,
 			};
 		case "yay": {
-			// Excited: a quick climbing trill of bubbles that ends in a sparkle.
 			const count = 3 + Math.floor(random() * 2);
 			const layers: Voice[] = [];
 			for (let i = 0; i < count; i++) {
@@ -537,7 +452,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 			return { layers, tone: 5_000, level: 0.32 };
 		}
 		case "dizzy":
-			// Round and round: a wobbly glide down that wanders between the ears.
 			return {
 				layers: [
 					{
@@ -556,7 +470,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.21,
 			};
 		case "peekaboo":
-			// Popping out from the edge: a bubble "pa!" and a giggle drop.
 			return {
 				layers: [
 					{ type: "drop", at: 0, dur: 0.05, freq: 520, rise: 2.4 },
@@ -567,7 +480,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.62,
 			};
 		case "wiggle":
-			// Waving hello, side to side: three bubbles stepping left, right, left.
 			return {
 				layers: [note(1), note(2), note(1)].map((freq, i): Drop => ({
 					type: "drop",
@@ -582,7 +494,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.7,
 			};
 		case "twirl": {
-			// Turning round: glass notes climbing as the sound circles the ears.
 			const layers: Voice[] = [
 				{ type: "air", at: 0, dur: 0.4, from: 700, to: 2_000, swell: 0.5, gain: 0.15 },
 			];
@@ -599,7 +510,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 			return { layers, tone: 5_000, level: 0.29 };
 		}
 		case "blep":
-			// Tongue out: a tiny wet "plp", a low drop and a quick high one.
 			return {
 				layers: [
 					{ type: "drop", at: 0, dur: 0.05, freq: 340, rise: 0.8 },
@@ -609,7 +519,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.56,
 			};
 		case "hum": {
-			// Humming to itself: a little four-note tune, mouth closed, gently wavering.
 			const tunes = [
 				[0, 1, 2, 1],
 				[2, 3, 4, 3],
@@ -639,7 +548,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 			return { layers, tone: 1_400, level: 0.21 };
 		}
 		case "sneeze":
-			// A breath in, catching, then a soft burst and a droplet of embarrassment.
 			return {
 				layers: [
 					{ type: "air", at: 0, dur: 0.38, from: 900, to: 2_200, swell: 0.9, gain: 0.35 },
@@ -652,7 +560,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.52,
 			};
 		case "hiccup":
-			// Hic: a quick up-chirp and a tiny bubble after it.
 			return {
 				layers: [
 					{ type: "tone", at: 0, dur: 0.045, from: 700, to: 1_500 },
@@ -662,7 +569,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.4,
 			};
 		case "gulp":
-			// Caught a firefly: its glint, then a deep bubble gulp and a pleased little drop.
 			return {
 				layers: [
 					{ type: "bell", at: 0, dur: 0.2, freq: note(7), gain: 0.35 },
@@ -673,7 +579,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.45,
 			};
 		case "shake": {
-			// Shaking itself off: a fluttering spray and droplets flung to both sides.
 			const layers: Voice[] = [
 				{
 					type: "air",
@@ -702,7 +607,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 			return { layers, tone: 4_200, level: 0.87 };
 		}
 		case "doze":
-			// Dozing: a slow breath in and out, and a tiny bubble at the end.
 			return {
 				layers: [
 					{ type: "air", at: 0, dur: 0.9, from: 450, to: 750, q: 0.9, swell: 0.65, gain: 0.55 },
@@ -713,7 +617,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				level: 0.66,
 			};
 
-		// ── Expression blips: barely there, shaped like the new face ────────
 		case "brighten":
 			return {
 				layers: [
@@ -754,11 +657,6 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 	}
 }
 
-/**
- * Seconds from the sound's start until this layer is silent: droplets and
- * glass ring on past their nominal length (an exponential tail, stopped once
- * it is 60 dB down), the rest fade out within a breath.
- */
 export function layerEnd(layer: Voice): number {
 	if (layer.type === "drop") return layer.at + layer.dur * 2.2;
 	if (layer.type === "bell") return layer.at + layer.dur * 1.6;
@@ -767,14 +665,11 @@ export function layerEnd(layer: Voice): number {
 
 export interface PlayOptions extends SoundDetail {
 	mood?: WispMood;
-	/** Wisp's voice is playing: ambient sounds wait. */
 	speaking?: boolean;
-	/** The CMS sound board: skip the gate (the owner asked for exactly this sound). */
 	preview?: boolean;
 }
 
 const jitter = (amount: number) => 1 + (Math.random() * 2 - 1) * amount;
-/** How much of the stereo field Wisp's place uses, and a layer's own offset. */
 const PAN_WIDTH = 0.35;
 const PAN_SPREAD = 0.25;
 
@@ -792,16 +687,11 @@ export class WispSounds {
 		this.setVolume(50);
 	}
 
-	/** 0–100 from the CMS. A gentle curve: the low end stays usable. */
 	setVolume(percent: number) {
 		this.#volume = Math.max(0, Math.min(100, percent)) / 100;
 		this.#out.gain.value = 0.6 * this.#volume ** 1.3;
 	}
 
-	/**
-	 * Plays a sound if the gate allows it now. `speaking` keeps ambient sounds
-	 * off Wisp's voice. Returns whether it played.
-	 */
 	play(kind: SoundKind, options: PlayOptions = {}): boolean {
 		if (this.#ctx.state !== "running" || this.#volume <= 0) return false;
 		if (!options.preview && !this.gate.allow(kind, performance.now(), !!options.speaking)) {
@@ -811,10 +701,6 @@ export class WispSounds {
 		return true;
 	}
 
-	/**
-	 * Makes the sound `delay` seconds from now, with no gate and on any context
-	 * (an offline one renders the palette for listening). Returns its length.
-	 */
 	render(kind: SoundKind, options: PlayOptions = {}, delay = 0): number {
 		const ctx = this.#ctx;
 		const moving = SOUND_FAMILY[kind] === "movement";
@@ -862,7 +748,6 @@ export class WispSounds {
 		return end;
 	}
 
-	/** Builds one layer's nodes into `made`; returns its sources. */
 	#voice(
 		layer: Voice,
 		at: number,
@@ -885,7 +770,6 @@ export class WispSounds {
 		};
 		switch (layer.type) {
 			case "drop": {
-				// A bubble's pitch rises as it closes, most of the way in the first half.
 				const f = Math.min(CEILING_HZ, layer.freq * pitch);
 				const osc = new OscillatorNode(ctx, { frequency: f });
 				osc.frequency.setValueAtTime(f, at);
@@ -931,7 +815,6 @@ export class WispSounds {
 					type: coo ? "sine" : (layer.shape ?? "sine"),
 					frequency: base,
 				});
-				// A quiet octave (a tone) or a reedy voice through formants (a coo).
 				const colour = new OscillatorNode(ctx, {
 					type: coo ? "sawtooth" : "triangle",
 					frequency: coo ? base : base * 2,
@@ -971,7 +854,6 @@ export class WispSounds {
 					}
 					sources.push(start(lfo));
 				}
-				// Swell in, hold, then die away to -66 dB just as the oscillators stop.
 				const attack = Math.min(coo ? 0.05 : 0.015, dur / 3);
 				env.gain.setValueAtTime(0, at);
 				env.gain.linearRampToValueAtTime(peak, at + attack);
@@ -994,7 +876,6 @@ export class WispSounds {
 				env.gain.setValueAtTime(0, at);
 				env.gain.linearRampToValueAtTime(peak, at + dur * swell);
 				env.gain.linearRampToValueAtTime(0, at + dur);
-				// Two low-passes: a steep ceiling, so breath never hisses.
 				const soft = new BiquadFilterNode(ctx, { type: "lowpass", frequency: AIR_CEILING_HZ });
 				const softer = new BiquadFilterNode(ctx, { type: "lowpass", frequency: AIR_CEILING_HZ });
 				noise.connect(band).connect(soft).connect(softer);
@@ -1017,7 +898,6 @@ export class WispSounds {
 				return sources;
 			}
 			case "purr": {
-				// A low voice and breath, both pulsing: amplitude modulation at `rate`.
 				const pulse = new GainNode(ctx, { gain: 0.5 });
 				const lfo = new OscillatorNode(ctx, { frequency: layer.rate * jitter(0.08) });
 				const depth = new GainNode(ctx, { gain: 0.5 });

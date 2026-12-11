@@ -28,11 +28,6 @@ import {
 	type WorkGroup,
 } from "../components/work/project-utils";
 
-/*
- * `work_.$slug` (trailing underscore) keeps this page out of the /work route's
- * layout: /work renders no <Outlet />, so the detail page must not be its child.
- * The public URL is still /work/<slug>.
- */
 export const Route = createFileRoute("/work_/$slug")({
 	loader: async ({ context, params }) => {
 		const content = await context.publishedContent.read();
@@ -86,9 +81,7 @@ function ProjectPage() {
 	const content = Route.useLoaderData();
 	const { slug } = Route.useParams();
 	const project = findProjectBySlug(content.projects, slug);
-	// The loader already 404s unknown slugs; this only guards a stale client cache.
 	if (!project) return null;
-	// Keyed by slug so moving between projects mounts a fresh page (and a fresh hero for the poster transition).
 	return <ProjectDetail key={projectSlug(project)} project={project} projects={content.projects} />;
 }
 
@@ -107,11 +100,6 @@ interface CaseBlock {
 	body: ReactNode;
 }
 
-/**
- * Each demo the shared list names (`CASE_DEMOS`), drawn from the project's
- * own content: null when the content can't tell that story, and the page
- * shows the stack instead.
- */
 const DEMO_BLOCKS: Record<CaseDemo, (project: ProjectContent) => Omit<CaseBlock, "id"> | null> = {
 	"how-it-works": (project) => {
 		const flow = updateFlowModel(project);
@@ -130,10 +118,6 @@ const DEMO_BLOCKS: Record<CaseDemo, (project: ProjectContent) => Omit<CaseBlock,
 	}),
 };
 
-/**
- * The interactive middle of a case study: the project's own demo where
- * `components/work/case-moments.ts` lists one, else where it sits in the stack.
- */
 function caseMoment(project: ProjectContent): CaseBlock {
 	const demo = caseDemo(project);
 	const block = demo ? DEMO_BLOCKS[demo](project) : null;
@@ -244,7 +228,6 @@ function ProjectDetail({
 					) : null}
 				</p>
 				<h1 className="m-0 max-w-[16ch] min-w-0 text-display wrap-break-word">
-					{/* A domain-style title ("name.com") may only break before a dot. */}
 					{title.split(/(?=\.\S)/u).map((part, index) => (
 						<Fragment key={index}>
 							{index > 0 ? <wbr /> : null}
@@ -421,7 +404,6 @@ function NextProject({
 			onClick={primeWorkTransition}
 			className={cn(
 				"group/next surface-card relative grid min-w-0 overflow-hidden p-2 text-foreground no-underline",
-				// The hover lift eases over 300ms; the press answers in 150ms.
 				"transition-[box-shadow,translate,scale] duration-300 ease-trace active:scale-[.99] active:duration-150",
 				"pointer-fine:hover:-translate-y-1 pointer-fine:hover:shadow-surface",
 				"md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:items-center",

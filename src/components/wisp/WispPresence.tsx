@@ -17,22 +17,14 @@ import type { Thought, Whisper } from "./controller";
 import type { SpeechEngine, WispSnapshot } from "./session";
 import "../../styles/wisp-presence.css";
 
-/**
- * Said plainly before the first word when the visitor's browser does the
- * hearing, since it may send their voice to its maker. (Wisp's own ears, on
- * the device or the server, are covered by the microphone ask.)
- */
 const BROWSER_EARS_NOTE =
 	"Your browser turns your words into text, and may use its maker's speech service to do it. Only the text reaches me, and I keep none of it.";
 
 interface PresenceProps {
 	ref: Ref<HTMLDivElement>;
 	snapshot: WispSnapshot;
-	/** A silent thought Wisp offers while no conversation is open. */
 	thought: Thought | null;
-	/** Wisp's words show beside it; off, only its voice and face say them (and screen readers). */
 	captions: boolean;
-	/** A brief status ("Muted.") or a one-time tip, beside Wisp for a moment. */
 	whisper: Whisper | null;
 	draft: string;
 	onDraftChange: (draft: string) => void;
@@ -47,43 +39,12 @@ interface PresenceProps {
 	onEnd: () => void;
 }
 
-/**
- * Everything beside Wisp that isn't Wisp: a single layer the life engine
- * moves with Wisp's body every frame (`life.ts#placeBubble`), so nothing in it
- * ever leads, lags, or detaches. There is no panel, menu, button bar or chat
- * box: Wisp says what it is doing with its face, light and voice, and is
- * controlled by touching it and talking to it:
- *
- * - Tap: talk, interrupt, rest the ears, or say yes to the microphone.
- * - Double tap: mute or unmute. Hold: goodbye (and, outside a talk, hide).
- * - Say "be quiet", "show captions", "stop", "bye", "let me type"
- *   (`lib/wisp/commands.ts`). Escape stops Wisp, then ends the talk.
- *
- * This layer only holds what a creature can't: captions (optional, and shown
- * while muted), the visitor's heard words, the microphone ask, a text box when
- * typing is the way in, and brief whispers ("Muted."). Each is a drop of the
- * same glass as Wisp, lit from the side that faces it (`wisp-presence.css`).
- * Words grow out of Wisp, and fade once they have been read
- * (`lib/wisp/caption-timing.ts`). Keyboard visitors get the same controls as
- * real buttons that appear when focus reaches them.
- *
- * Every line and whisper reaches screen readers through live regions that
- * are always in the document, captions or not, and never fade.
- */
-/**
- * A line for a live region. Regions announce changes, so the same words twice
- * running ("Listening.", a second rate limit) would be heard once: every other
- * line carries an invisible zero-width space, which screen readers don't read.
- */
 function announced(text: string, id: number): string {
 	return text && id % 2 ? `${text}\u200B` : text;
 }
 
-/** Which words show beside Wisp right now. */
 function wordsFor(snapshot: WispSnapshot, captionsOn: boolean, unspoken: boolean) {
 	const { phase, consent, muted, caption, visitorLine, heardBy, hello } = snapshot;
-	// Muted, or a line no voice read, the words are the only way it arrives:
-	// they show either way.
 	const captions = captionsOn || muted || unspoken;
 	const visitor = captions && !!visitorLine && (phase === "hearing" || phase === "thinking");
 	const listening = phase === "listening" || phase === "hearing";
@@ -94,11 +55,6 @@ function wordsFor(snapshot: WispSnapshot, captionsOn: boolean, unspoken: boolean
 	};
 }
 
-/**
- * The pieces showing now, each held a moment longer while it leaves
- * (`useLinger`): Wisp's line, the visitor's words, the browser-ears note, an
- * offered thought, and a whisper.
- */
 function usePieces(props: PresenceProps) {
 	const { snapshot, thought, whisper } = props;
 	const { phase } = snapshot;
@@ -117,18 +73,15 @@ function usePieces(props: PresenceProps) {
 	const note = useLinger(show.note ? BROWSER_EARS_NOTE : null, (value) => value);
 	const offer = useLinger(phase === "closed" ? thought : null, (value) => value.line);
 	const said = useLinger(whisper, (value) => value.id);
-	// The microphone ask and the text box leave the way they came, too.
 	const ask = useLinger(snapshot.consent ? true : null, () => 1);
 	const box = useLinger(snapshot.typing && phase !== "closed" ? true : null, () => 1);
 	return { line, you, note, offer, said, ask, box };
 }
 
-/** One drop of glass beside Wisp: grows out of it, and sinks back while `leaving`. */
 function Piece(props: {
 	kind: "you" | "line" | "note" | "whisper";
 	leaving: boolean;
 	live?: boolean;
-	/** Screen readers hear it through the layer's live regions instead. */
 	silent?: boolean;
 	children: ReactNode;
 }) {
@@ -144,17 +97,8 @@ function Piece(props: {
 	);
 }
 
-/** How long a piece takes to glide to its new place when one beside it comes or goes. */
 const REFLOW_MS = 380;
 
-/**
- * Pieces that move because another came or went glide to their new place
- * instead of jumping there (FLIP: each is drawn where it was, then eases
- * home). Only when the stack's pieces change: a move measured before Wisp
- * changed sides (which life.ts shows by sinking the words in and welling
- * them up, `data-side`) is not replayed sideways. Offsets are within the
- * layer, which life.ts glides on its own.
- */
 function useGlidingReflow(layer: { current: HTMLElement | null }) {
 	const last = useRef<{
 		pieces: Element[];
@@ -189,18 +133,8 @@ function useGlidingReflow(layer: { current: HTMLElement | null }) {
 	});
 }
 
-/**
- * Keyboard focus inside the layer never falls to the page when the piece
- * holding it goes (a thought chosen, the microphone ask answered, a control
- * swapped for another): it moves to the typing box if there is one, else to
- * the controls.
- */
 function useKeptFocus(layer: { current: HTMLElement | null }) {
 	const inside = useRef(false);
-	/**
-	 * The visitor's last input was a key, not a pointer. Text fields match
-	 * `:focus-visible` even when clicked, so the modality is tracked instead.
-	 */
 	const keyboard = useRef(false);
 	useEffect(() => {
 		const root = layer.current;
@@ -212,12 +146,10 @@ function useKeptFocus(layer: { current: HTMLElement | null }) {
 			if (event.key === "Tab" || !(event.target instanceof HTMLInputElement))
 				keyboard.current = true;
 		};
-		// Leaving for somewhere else on the page lets go; losing it to nowhere doesn't.
 		const leave = (event: FocusEvent) => {
 			const to = event.relatedTarget;
 			if (to instanceof Node && !root.contains(to)) inside.current = false;
 		};
-		// A click elsewhere drops focus to the page on purpose: never take it back then.
 		const away = (event: PointerEvent) => {
 			keyboard.current = false;
 			if (!(event.target instanceof Node && root.contains(event.target))) inside.current = false;
@@ -236,7 +168,6 @@ function useKeptFocus(layer: { current: HTMLElement | null }) {
 	useEffect(() => {
 		const root = layer.current;
 		if (!root || !inside.current) return;
-		// Inert takes focus away at the browser's next update, so look a frame later too.
 		const keep = () => {
 			const active = document.activeElement;
 			const lost = !active || active === document.body || active.closest("[inert]");
@@ -244,8 +175,6 @@ function useKeptFocus(layer: { current: HTMLElement | null }) {
 				if (!root.contains(active)) inside.current = false;
 				return;
 			}
-			// The typing field for anyone; the controls only for a keyboard (a pointer
-			// visitor must never see them).
 			const next =
 				root.querySelector<HTMLElement>(".wisp-presence__input:not([inert] *)") ??
 				(keyboard.current
@@ -267,8 +196,6 @@ export function WispPresence(props: PresenceProps) {
 	const layer = useRef<HTMLDivElement | null>(null);
 	useGlidingReflow(layer);
 	useKeptFocus(layer);
-	// One callback for the life of the layer: a new one each render would detach and
-	// reattach it, and life.ts would start the words' glide over (snapping sides).
 	const attach = useCallback(
 		(element: HTMLDivElement | null) => {
 			layer.current = element;
@@ -288,15 +215,12 @@ export function WispPresence(props: PresenceProps) {
 			data-phase={phase}
 			data-muted={muted || undefined}
 		>
-			{/* Screen readers hear every line and whisper, whether or not captions
-			    show and after they fade. Always present, so no announcement is lost. */}
 			<p className="wisp-sr" aria-live="polite">
 				{open ? announced(snapshot.caption, snapshot.captionId) : ""}
 			</p>
 			<p className="wisp-sr" role="status">
 				{whisper ? announced(whisper.text, whisper.id) : ""}
 			</p>
-			{/* The little drops between Wisp and its words, placed by life.ts. */}
 			<span className="wisp-presence__trail" data-wisp-trail="" aria-hidden="true">
 				<i />
 				<i />
@@ -362,17 +286,6 @@ export function WispPresence(props: PresenceProps) {
 	);
 }
 
-/**
- * Whether Wisp's current line should still show. It stays while it is live
- * (being said, or the microphone ask), then holds for
- * its reading time (longer when the words are the only channel) and goes.
- * A new line shows at once.
- */
-/**
- * Whether the line on show was given in words only (no voice read it). Which
- * voice said a line is remembered for that line: `engine` clears once the
- * speaking ends, and the line's reading hold comes after.
- */
 function useUnspoken(snapshot: WispSnapshot): boolean {
 	const { captionId, engine } = snapshot;
 	const [spoken, setSpoken] = useState<{ id: number; engine: SpeechEngine | null }>({
@@ -402,17 +315,10 @@ function useCaptionHold(snapshot: WispSnapshot, wanted: boolean, silent: boolean
 
 interface Lingering<T> {
 	value: T;
-	/** Fading out: still drawn for its exit time, but no longer there. */
 	leaving: boolean;
-	/** Changes each time the piece arrives anew, so it grows out of Wisp again. */
 	entry: number;
 }
 
-/**
- * Keeps a piece of the presence layer on screen while it leaves, so it can
- * fade instead of vanishing. A new value replaces the old one at once: in
- * place if it was still showing, or growing in fresh if it had gone.
- */
 function useLinger<T>(
 	next: T | null,
 	keyOf: (value: T) => string | number,
@@ -450,7 +356,6 @@ function useLinger<T>(
 	return current.shown;
 }
 
-/** A silent thought while no conversation is open; tapping it starts one. */
 function ThoughtLine({
 	thought,
 	leaving,
@@ -480,10 +385,6 @@ function ThoughtLine({
 	);
 }
 
-/**
- * Before the browser's own prompt, Wisp asks in plain words (its line says
- * "tap me"): tapping Wisp is the yes. The only other choice is a quiet link.
- */
 function ConsentAsk({ leaving, onDecline }: { leaving: boolean; onDecline: () => void }) {
 	return (
 		<p
@@ -500,11 +401,6 @@ function ConsentAsk({ leaving, onDecline }: { leaving: boolean; onDecline: () =>
 	);
 }
 
-/**
- * The gestures and commands as real buttons, for keyboards and screen
- * readers. Out of sight until focus reaches them (Tab from Wisp), so pointer
- * visitors never see a menu.
- */
 function Controls({
 	snapshot,
 	captions,
@@ -591,7 +487,6 @@ function Controls({
 	);
 }
 
-/** The text box, shown only when typing is the way in. */
 function AskForm({
 	leaving,
 	draft,
@@ -601,7 +496,6 @@ function AskForm({
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	useEffect(() => {
-		// On touch screens focus would throw up the keyboard unasked; the box is there to tap.
 		if (window.matchMedia?.("(pointer: coarse)").matches) return;
 		inputRef.current?.focus({ preventScroll: true });
 	}, []);

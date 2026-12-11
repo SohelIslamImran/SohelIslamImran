@@ -14,30 +14,14 @@ import { ASSET_ROOT, deviceTraits, dropOldCaches, fillCache } from "./asset-cach
 import type { EarsReply, EarsRequest } from "./local-ears.worker";
 import type { WhistleRequest } from "./whistle-ears.worker";
 
-/**
- * Wisp's on-device ears, in a worker, so a capable visitor's device turns
- * their speech into words itself on a day the server can't listen. Only the
- * words go to Wisp's server; the audio never leaves the device, and it costs
- * no AI allowance. The CMS picks the recogniser: Moonshine Base (Useful
- * Sensors, MIT; ~49 MB of gzipped parts, on ONNX Runtime) or Whistle (Cactus,
- * Apache 2.0; ~17 MB, its own engine), compared in `lib/wisp/whistle.ts`.
- *
- * Fetched once, when the microphone opens on such a day (and only when the
- * CMS allows it and the device can take it), unpacked into Cache Storage.
- * Later visits load from disk.
- */
-
 export type LocalEarsState =
 	"idle" | "downloading" | "loading" | "ready" | "failed" | "unsupported";
 
 const CACHE_PREFIX = "wisp-ears-";
-/** The ears version this device loaded before: the session may count on it next visit. */
 export const EARS_READY_KEY = "wisp.localEars.readyFor";
 const SLOW_KEY = "wisp.localEars.slowSince";
 const SLOW_RETRY_MS = 30 * 24 * 60 * 60 * 1000;
-/** Slower than this (ms of work per ms of speech) and the visitor waits too long for an answer. */
 const MAX_WORK_RATIO = 1.5;
-/** However short the utterance, an answer later than this means the worker is stuck. */
 const HEAR_TIMEOUT_MS = 8_000;
 
 function remember(key: string, value: string | null) {
@@ -45,7 +29,7 @@ function remember(key: string, value: string | null) {
 		if (value === null) localStorage.removeItem(key);
 		else localStorage.setItem(key, value);
 	} catch {
-		// Private mode: decided again next visit.
+		void 0;
 	}
 }
 
@@ -79,7 +63,6 @@ export class LocalEars {
 		return this.#state === "ready";
 	}
 
-	/** Still on its way: worth waiting for when nothing else can listen. */
 	get coming(): boolean {
 		return this.#state === "idle" || this.#state === "downloading" || this.#state === "loading";
 	}
@@ -89,7 +72,6 @@ export class LocalEars {
 		this.onStateChange?.(state);
 	}
 
-	/** Starts the background download and load. Safe to call more than once. */
 	prepare(): Promise<void> {
 		this.#preparing ??= this.#prepare().catch(() => {
 			if (this.#state !== "unsupported") this.#setState("failed");
@@ -99,7 +81,6 @@ export class LocalEars {
 		return this.#preparing;
 	}
 
-	/** Resolves with whether the ears are ready, once they are (or never will be). */
 	async settled(): Promise<boolean> {
 		await this.prepare();
 		return this.ready;
@@ -131,7 +112,6 @@ export class LocalEars {
 			};
 			worker.onerror = () => {
 				resolve(false);
-				// It crashed after loading (out of memory, say): what it was hearing comes back empty.
 				if (this.#state === "ready") this.#fail();
 			};
 		});
@@ -224,11 +204,6 @@ export class LocalEars {
 		return { worker, request, version: manifest.version };
 	}
 
-	/**
-	 * Words for one utterance (16 kHz mono), with Sohel's and Wisp's names put
-	 * right; null if the ears couldn't hear. A device that turns out too slow
-	 * is remembered, and its later utterances go to the other ears.
-	 */
 	hear(samples: Float32Array): Promise<string | null> {
 		const worker = this.#worker;
 		if (!worker || !this.ready) return Promise.resolve(null);
@@ -236,7 +211,6 @@ export class LocalEars {
 		const started = performance.now();
 		const speechMs = (samples.length / 16) | 0;
 		return new Promise<string | null>((resolve) => {
-			// A worker that never answers is as good as a slow one: the utterance goes elsewhere.
 			const timer = setTimeout(
 				() => this.#pending.delete(id) && resolve(null),
 				Math.max(HEAR_TIMEOUT_MS, speechMs * MAX_WORK_RATIO * 2),

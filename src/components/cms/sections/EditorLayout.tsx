@@ -27,7 +27,6 @@ export function EditorLayout({
 					>
 						{title}
 					</h1>
-					{/* Errors float in the title row, so they never push the fields down. */}
 					<div className="flex items-center gap-1.5">
 						{issues}
 						{liveUrl ? (
@@ -51,7 +50,6 @@ export function EditorLayout({
 	);
 }
 
-/** A titled group of fields on a shared CMS panel. */
 export function EditorGroup({
 	title,
 	description,

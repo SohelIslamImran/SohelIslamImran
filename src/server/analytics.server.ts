@@ -51,8 +51,6 @@ const finalizedDay = `
 	WHERE dimension = 'site' AND value = '*' AND metric = 'pageviews'
 `;
 
-// Preserve the distribution of per-tab, per-UTC-day engaged seconds so the
-// dashboard can compute a range median after raw events expire.
 function rawMetrics(details: boolean) {
 	return [
 		`SELECT day, 'site' AS dimension, '*' AS value, 'pageviews' AS metric, COUNT(*) AS count
@@ -109,8 +107,6 @@ export async function maintainAnalytics(db: D1Database, now = Date.now()) {
 		.bind(today)
 		.all<{ day: string }>();
 
-	// Keep each request bounded while backfilling enough days to stay within D1's
-	// per-invocation query limit after a long outage.
 	const daysPerBatch = 14;
 	for (let index = 0; index < pending.results.length; index += daysPerBatch) {
 		const days = pending.results.slice(index, index + daysPerBatch);
@@ -219,8 +215,6 @@ function metricsQuery(db: D1Database, window: Window, today: string, options: Qu
 			${options.breakdowns ? "" : "AND dimension IN ('site', 'engagement')"}
 		)
 	`;
-	// Countries, devices and browsers have bounded vocabularies. Keep the full
-	// country distribution for the map, and cap the other breakdowns in SQL.
 	const keepAll = "'site', 'engagement', 'countries', 'devices', 'browsers'";
 	const query = db.prepare(`
 		WITH ${sources},
@@ -342,7 +336,6 @@ export async function readAnalyticsOverview(db: D1Database, now = Date.now()) {
 	const today = dateKey(now);
 	const midnight = Date.parse(today);
 	const all = { start: Date.parse("0000-01-01"), end: midnight + DAY };
-	// Keep the all-time KPI's sparkline to the same thirty days as the main chart.
 	const seriesStart = all.end - 30 * DAY;
 	const elapsedVisitors = (offset: number) =>
 		db

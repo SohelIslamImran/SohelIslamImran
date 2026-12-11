@@ -10,7 +10,6 @@ import { hashString, projectSlug } from "./project-utils";
 import { useDepthTilt } from "./useDepthTilt";
 
 export type PosterSize = "feature" | "compact" | "hero" | "fill";
-/** `card` and `hero` separate their planes in 3D; `flat` stays a still picture (small thumbnails). */
 export type PosterDepth = "card" | "hero" | "flat";
 
 const sizeClasses: Record<PosterSize, string> = {
@@ -22,15 +21,6 @@ const sizeClasses: Record<PosterSize, string> = {
 
 const planes = ["back", "mid", "front"] as const;
 
-/**
- * The visual for a project card or detail page. A published cover image wins;
- * otherwise the project's generated artwork (keyed by id, with a seeded
- * fallback for projects added later in the CMS), drawn as three planes that
- * separate in 3D when the card is tilted, hovered, or focused.
- *
- * Decorative: the card or page title already names the project. Loops pause
- * off-screen and hold still under reduced motion.
- */
 export function ProjectPoster({
 	project,
 	size = "feature",
@@ -43,9 +33,7 @@ export function ProjectPoster({
 	size?: PosterSize;
 	depth?: PosterDepth;
 	className?: string;
-	/** Load a cover image eagerly (detail hero). */
 	priority?: boolean;
-	/** Takes part in the card → case-study view transition. */
 	transition?: boolean;
 }) {
 	const ref = useRef<HTMLDivElement>(null);

@@ -1,9 +1,3 @@
-/**
- * Server-only CMS primitives for TanStack Start.
- *
- * This module keeps Cloudflare bindings behind a server-only boundary while
- * storage and validation remain independently testable.
- */
 import { env } from "cloudflare:workers";
 import {
 	getAdminSnapshot,
@@ -35,19 +29,16 @@ export function runtime(): CmsRuntime {
 	return env;
 }
 
-/** The CMS host is separate from the public origin, but remains configurable. */
 export function cmsOrigin(environment: CmsRuntime = runtime()): string {
 	const origin = environment.CMS_ORIGIN ?? environment.APP_ORIGIN;
 	if (!origin) throw new Response("The application origin is not configured.", { status: 503 });
 	return origin;
 }
 
-/** The public portfolio origin the CMS links to and publishes for. */
 export function publicOrigin(environment: CmsRuntime = runtime()): string {
 	return environment.APP_ORIGIN || "https://sohelislamimran.com";
 }
 
-/** The running Worker version, or null when the binding is absent. */
 export function buildInfo(environment: CmsRuntime = runtime()): CmsBuildInfo | null {
 	const metadata = environment.CF_VERSION_METADATA;
 	if (!metadata?.id) return null;
@@ -73,8 +64,6 @@ export async function readAdminSnapshot(request: Request): Promise<{
 		snapshot: await getAdminSnapshot(runtime()),
 		csrfToken: csrf.token,
 		setCookie: csrf.setCookie,
-		// The caller sets this header because server functions do not expose a
-		// response object to the storage layer.
 		owner: identity.email,
 		mediaEnabled: Boolean(runtime().MEDIA),
 		publicOrigin: publicOrigin(),
@@ -82,10 +71,6 @@ export async function readAdminSnapshot(request: Request): Promise<{
 	};
 }
 
-/**
- * Owner check plus CSRF and origin check for every CMS mutation. New owner
- * mutations (history, media, analytics settings) must call this first.
- */
 export function assertMutation(
 	request: Request,
 	csrfToken: string | null | undefined,

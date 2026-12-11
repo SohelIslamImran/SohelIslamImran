@@ -33,13 +33,11 @@ export function SectionTitle({
 	);
 }
 
-/** Start and end of a human period ("Dec 2023 — Jan 2025"). */
 export function splitPeriod(period: string): [string, string] | null {
 	const parts = period.split(/\s+[—–-]\s+/u).map((part) => part.trim());
 	return parts.length === 2 && parts[0] && parts[1] ? [parts[0], parts[1]] : null;
 }
 
-/** Consecutive roles at one company, newest first (content order). */
 export function groupByCompany(experience: ExperienceContent[]) {
 	const groups: { company: string; roles: ExperienceContent[] }[] = [];
 	for (const role of experience) {
@@ -112,7 +110,6 @@ export function ExperienceSection({
 	className,
 }: {
 	experience: ExperienceContent[];
-	/** Employer products by lower-case company name, shown under the company. */
 	products?: ReadonlyMap<string, ProjectContent>;
 	number: string;
 	className?: string;
@@ -229,7 +226,6 @@ function ProjectLinks({ project, className }: { project: ProjectContent; classNa
 	);
 }
 
-/** The product an employer's roles worked on: one line of context and its links. */
 function CompanyProduct({ project }: { project: ProjectContent }) {
 	const summary = project.summary.trim();
 	return (

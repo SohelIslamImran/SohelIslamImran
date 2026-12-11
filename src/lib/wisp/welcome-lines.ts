@@ -1,38 +1,20 @@
 import type { ArrivalSource, Landing, WelcomeAct, WelcomeContext } from "./welcome-context";
 import { welcome as withHello } from "./persona";
 
-/**
- * The welcome's words (`welcome.ts` composes them): openers, bodies, rare
- * lines for rare moments, and the spoken introduction's parts. Each
- * fragment says when it fits (`when`), how likely it is (`weight`), what it
- * is about (`tags`: an opener and a body never share one), and what the body
- * does as it appears (`acts`). Persona rules hold for every line: short,
- * real words, no exclamation marks, no owner names (`welcome.test.ts`).
- */
-
 export interface Fragment {
 	key: string;
-	/** Slots: {name} {project} {last} {days} {nth} {count} {Tap} {tap} {talk} {hello}. */
 	text: string;
-	/** Relative chance among the fragments that fit. */
 	weight?: number;
 	when?: (c: WelcomeContext) => boolean;
-	/** Topics it touches: an opener and a body never share one ("Good evening. It's late…"). */
 	tags?: readonly string[];
-	/** An opener that only goes with a body carrying this tag ("Psst." + the full stop). */
 	with?: string;
-	/** A body that reads well alone: sometimes it skips the opener. */
 	alone?: boolean;
-	/** A rare line fires only this often when its moment comes (1 = always). */
 	chance?: number;
 	acts?: readonly WelcomeAct[];
 }
 
 export const DAY_MS = 86_400_000;
-/** A gap this long between page views starts a new visit (as `soul.ts` counts them). */
 const SAME_VISIT_MS = 30 * 60 * 1000;
-
-// ── When ────────────────────────────────────────────────────────────────
 
 const hourIn = (from: number, to: number) => (c: WelcomeContext) =>
 	from <= to
@@ -69,9 +51,6 @@ const remembers = (c: WelcomeContext) => !!c.lastProject;
 const dark = (c: WelcomeContext) => c.theme === "dark";
 const light = (c: WelcomeContext) => c.theme === "light";
 
-// ── The greeting ────────────────────────────────────────────────────────
-
-/** First sentences: a hello by the clock, the weekday, or a return. */
 export const OPENERS: readonly Fragment[] = [
 	{ key: "o:hello", text: "Hello.", acts: ["wave"] },
 	{ key: "o:oh-hello", text: "Oh, hello.", acts: ["wave"] },
@@ -217,7 +196,6 @@ export const OPENERS: readonly Fragment[] = [
 	},
 ];
 
-/** A first visit's second sentence: who Wisp is, and something about this moment. */
 export const FIRST_BODIES: readonly Fragment[] = [
 	{ key: "f:live-here", text: "I'm Wisp. I live here.", weight: 0.6, acts: ["bow"] },
 	{
@@ -245,7 +223,6 @@ export const FIRST_BODIES: readonly Fragment[] = [
 		weight: 0.6,
 		acts: ["bow", "blep"],
 	},
-	// Woken from the headline's full stop.
 	{
 		key: "f:dot-me",
 		text: "That full stop in the headline? Me. I'm Wisp.",
@@ -278,7 +255,6 @@ export const FIRST_BODIES: readonly Fragment[] = [
 		weight: 1.5,
 		acts: ["blep"],
 	},
-	// How they arrived.
 	{
 		key: "f:search-hope",
 		text: "I'm Wisp. I hope this is what you searched for.",
@@ -347,7 +323,6 @@ export const FIRST_BODIES: readonly Fragment[] = [
 		weight: 1.4,
 		acts: ["bow"],
 	},
-	// Where they landed.
 	{
 		key: "f:project-start",
 		text: "I'm Wisp. {project} is a good place to start.",
@@ -389,7 +364,6 @@ export const FIRST_BODIES: readonly Fragment[] = [
 		alone: true,
 		acts: ["nod"],
 	},
-	// The clock and the week.
 	{
 		key: "f:late",
 		text: "I'm Wisp. It's late, so I'll keep the light low.",
@@ -427,7 +401,6 @@ export const FIRST_BODIES: readonly Fragment[] = [
 		tags: ["day"],
 		acts: ["nod"],
 	},
-	// The look, the device, the motion.
 	{
 		key: "f:dark",
 		text: "I'm Wisp. I glow better in the dark.",
@@ -462,7 +435,6 @@ export const FIRST_BODIES: readonly Fragment[] = [
 	},
 ];
 
-/** A return's second sentence: how long away, what they read, how often they come. */
 export const BACK_BODIES: readonly Fragment[] = [
 	{
 		key: "b:tab",
@@ -632,7 +604,6 @@ export const BACK_BODIES: readonly Fragment[] = [
 	},
 ];
 
-/** Rare lines for rare moments, checked in order before anything else. */
 export const EGGS: readonly Fragment[] = [
 	{
 		key: "e:midnight",
@@ -715,9 +686,6 @@ export const EGGS: readonly Fragment[] = [
 	},
 ];
 
-// ── The spoken introduction ─────────────────────────────────────────────
-
-/** Its first words aloud, in one sentence: hello, and its name to someone new. */
 export const SPOKEN_HELLOS: readonly Fragment[] = [
 	{ key: "h:hello", text: "Hello, I'm Wisp.", when: first, acts: ["bow"] },
 	{ key: "h:hi", text: "Hi, I'm Wisp.", when: first, acts: ["bow"] },
@@ -750,7 +718,6 @@ export const SPOKEN_HELLOS: readonly Fragment[] = [
 	},
 ];
 
-/** Then one sentence on what to do: one thing to ask or say, and only what the CMS allows. */
 export const SPOKEN_OFFERS: readonly Fragment[] = [
 	{ key: "s:anything", text: "Ask me anything about this place." },
 	{ key: "s:know", text: "What would you like to know?" },
@@ -808,8 +775,6 @@ export const SPOKEN_OFFERS: readonly Fragment[] = [
 	},
 ];
 
-// ── Slots ───────────────────────────────────────────────────────────────
-
 const ORDINALS = [
 	...["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"],
 	...["", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth"],
@@ -817,7 +782,6 @@ const ORDINALS = [
 ];
 const COUNTS = ["", "", "two", "three", "four", "five", "six"];
 
-/** "third" for a third visit; empty for a first, a tenth (that one's special) and past twenty. */
 export function ordinal(visits: number): string {
 	return visits >= 3 ? (ORDINALS[visits] ?? "") : "";
 }
@@ -826,7 +790,6 @@ export function projectTitle(c: WelcomeContext): string | undefined {
 	return c.landing.kind === "project" ? c.landing.title : undefined;
 }
 
-/** A fragment's text with its slots filled, or null when a slot has nothing to say. */
 export function fill(text: string, c: WelcomeContext): string | null {
 	const touch = c.touch;
 	const slots: Record<string, string | undefined> = {

@@ -36,7 +36,6 @@ describe("fallbackAnswer", () => {
 			fallbackAnswer("How can I hire him?", "/work", noActions).flatMap((line) => line.actions),
 		).toEqual([]);
 		expect(fallbackAnswer("scroll down", "/", noActions)[0]?.text).not.toBe("Down we go.");
-		// A game that's off is not read as a goodbye either: Wisp doesn't hide.
 		const noPlay = { actions: true, themeControl: true, play: false };
 		const game = fallbackAnswer("let's play hide and seek", "/", noPlay);
 		expect(game[0]?.text).not.toContain("Count to ten");
@@ -63,7 +62,6 @@ describe("fallbackAnswer", () => {
 		const lines = fallbackAnswer("What is the airspeed of a swallow?", "/");
 		expect(lines.length).toBeGreaterThan(0);
 		expect(lines.flatMap((l) => l.actions)).toEqual([]);
-		// Wisp's voice: plain, no exclamation marks.
 		expect(lines.map((l) => l.text).join(" ")).not.toContain("!");
 	});
 });

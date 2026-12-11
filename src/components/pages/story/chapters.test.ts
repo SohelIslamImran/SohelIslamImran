@@ -16,9 +16,7 @@ describe("story chapters", () => {
 
 	it("reads the descent from the published story without borrowing layers", () => {
 		const items = chapterItems(INITIAL_PORTFOLIO_CONTENT.story.chapters);
-		// Learning chapters come before any product layer.
 		expect(items[0].layers).toEqual([]);
-		// Layers reached only ever grow.
 		for (let i = 1; i < items.length; i++) {
 			expect(items[i].reached.length).toBeGreaterThanOrEqual(items[i - 1].reached.length);
 		}

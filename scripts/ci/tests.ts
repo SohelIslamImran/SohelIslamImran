@@ -72,7 +72,6 @@ async function select() {
 	for (const path of affected) {
 		for (const importer of reverse.get(path) ?? []) affected.add(importer);
 	}
-	// New or unreferenced runtime files may be loaded outside the static graph.
 	if ([...changed].some((path) => !reverse.has(path) && !tests.includes(path))) return tests;
 	return tests.filter((path) => affected.has(path));
 }

@@ -46,18 +46,12 @@ function startOf(period: string) {
 	return period.split(/\s*[—–-]\s*/u)[0]?.trim() || period.trim();
 }
 
-/** A metric belongs to a project when its label names the project. */
 function mentions(metric: MetricContent, project?: ProjectContent) {
 	if (!project) return false;
 	const label = metric.label.toLowerCase();
 	return label.includes(project.id.toLowerCase()) || label.includes(project.title.toLowerCase());
 }
 
-/**
- * The lead tile: the current role, shown as a small living web product (one
- * save runs through the stack), its published highlights, and the promotions
- * at the company below.
- */
 function NowTile({
 	experience,
 	className,
@@ -132,26 +126,16 @@ function NowTile({
 	);
 }
 
-/** "people reached … · Sep 3, 2026" → the claim and its date, shown apart. */
 function splitDated(label: string) {
 	const match = label.match(/^(.*?)\s*·\s*([^·]*\d{4})\s*$/u);
 	return match ? { text: match[1]?.trim() ?? label, date: match[2]?.trim() } : { text: label };
 }
 
-/**
- * A long figure ("12,345,678") in a half-width tile shrinks to the tile instead
- * of running past it. Figures are never truncated or wrapped. Digits in this
- * face run about 0.6em wide, so this caps the size at what fits.
- */
 function fitFigure(value: string, size = "clamp(2rem, 3.6vw, 3rem)"): CSSProperties | undefined {
 	if (value.length <= 5) return undefined;
 	return { fontSize: `min(${size}, ${(100 / (0.6 * value.length)).toFixed(1)}cqi)` };
 }
 
-/**
- * A single number. The figure and its label sit together at the foot of the
- * tile; a dated metric keeps its date as a quiet stamp at the top.
- */
 function MetricTile({ metric, className }: { metric: MetricContent; className?: string }) {
 	const value = metric.value.trim() || "—";
 	const { text, date } = splitDated(metric.label.trim());
@@ -183,7 +167,6 @@ function MetricTile({ metric, className }: { metric: MetricContent; className?: 
 	);
 }
 
-/** Inside the project's own tile, "npm downloads of expo-in-app-updates" reads as "npm downloads". */
 function withoutProjectName(label: string, project?: ProjectContent) {
 	if (!project) return label;
 	const names = [project.id, project.title]
@@ -317,9 +300,6 @@ function TerminalTile({ facts, className }: { facts: TerminalFacts; className?: 
 	);
 }
 
-/**
- * Where my remote teams were, with an arc from home to each team.
- */
 function RemoteTile({
 	experience,
 	className,

@@ -200,7 +200,6 @@ describe("cues in Wisp's history", () => {
 	it("writes each action as the cue the model would", () => {
 		for (const [action, tag] of actions) {
 			expect(actionTag(action)).toBe(tag);
-			// …and the stream reads it back as the same verb and target.
 			const [match] = [...tag.matchAll(CUE_TAG)];
 			expect(match?.[0]).toBe(tag);
 		}

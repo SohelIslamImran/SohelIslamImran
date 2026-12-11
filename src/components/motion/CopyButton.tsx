@@ -12,7 +12,7 @@ async function writeClipboard(text: string): Promise<boolean> {
 			return true;
 		}
 	} catch {
-		// Fall through to the legacy path (insecure origins, denied permission).
+		void 0;
 	}
 	const focused = document.activeElement;
 	const field = document.createElement("textarea");
@@ -34,7 +34,6 @@ async function writeClipboard(text: string): Promise<boolean> {
 	}
 }
 
-/** Copy text and expose a short-lived status for UI feedback. */
 export function useCopyToClipboard(resetAfter = 1800) {
 	const [status, setStatus] = useState<CopyStatus>("idle");
 	const timerRef = useRef<number | undefined>(undefined);
@@ -88,23 +87,16 @@ function CopyGlyph({ status }: { status: CopyStatus }) {
 }
 
 type CopyButtonProps = {
-	/** Text written to the clipboard. */
 	value: string;
-	/** Visible label. Defaults to "Copy". Pass `null` for an icon-only button (then set `aria-label`). */
 	label?: ReactNode;
 	copiedLabel?: ReactNode;
 	failedLabel?: ReactNode;
-	/** Screen reader announcement after a successful copy. */
 	announcement?: string;
 	onCopied?: () => void;
 	className?: string;
 	"aria-label"?: string;
 } & VariantProps<typeof buttonVariants>;
 
-/**
- * Button that copies `value`, morphs its icon to a check, and announces the
- * result through a polite live region.
- */
 export function CopyButton({
 	value,
 	label = "Copy",
@@ -127,8 +119,6 @@ export function CopyButton({
 				aria-label={ariaLabel}
 				className={cn(
 					buttonVariants({ variant, size }),
-					// Success green only reads on neutral fills; on the filled accent button
-					// the label stays primary-foreground and the check icon carries state.
 					status === "copied" && (variant === "outline" || variant === "ghost") && "text-success",
 					className,
 				)}
@@ -138,8 +128,6 @@ export function CopyButton({
 			>
 				<CopyGlyph status={status} />
 				{label === null ? null : (
-					// Every label sits in one grid cell, so the button keeps the width of the
-					// widest and nothing beside it moves when "Copy email" becomes "Copied".
 					<span className="grid min-w-0 justify-items-center">
 						{(
 							[

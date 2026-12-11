@@ -6,11 +6,6 @@ export interface Destination {
 	path: string;
 }
 
-/**
- * Where a lost request probably meant to go: pages and published projects
- * whose name is closest to the missing path ("/wrok" → Work, "/work/kno" →
- * Kuno). Always returns at least Home and Work, at most `limit` entries.
- */
 export function suggestDestinations(
 	pathname: string,
 	projects: readonly { slug: string; title: string }[],
@@ -72,7 +67,6 @@ function decodeSafe(value: string): string {
 	}
 }
 
-/** Best of a fuzzy subsequence match and a typo-tolerant edit distance. */
 function similarity(input: string, key: string): number | null {
 	const fuzzy = fuzzyScore(input, key) ?? fuzzyScore(key, input);
 	const distance = editDistance(input, key);
@@ -82,7 +76,6 @@ function similarity(input: string, key: string): number | null {
 	return typo === null ? fuzzy : Math.max(fuzzy, typo);
 }
 
-/** Optimal string alignment distance (Levenshtein plus adjacent swaps). */
 export function editDistance(a: string, b: string): number {
 	const rows = a.length + 1;
 	const cols = b.length + 1;

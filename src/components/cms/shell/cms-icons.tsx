@@ -1,7 +1,3 @@
-/**
- * Minimal architectural 1.5px stroke icons for the Control Plane shell,
- * command bar, release diff, history, activity, and media library.
- */
 import type { SVGProps } from "react";
 import { cn } from "../../../lib/utils";
 
@@ -130,7 +126,6 @@ export function ExternalArrowIcon(props: IconProps) {
 	);
 }
 
-/** Infrastructure page: a small stack of servers. */
 export function InfrastructureIcon(props: IconProps) {
 	return (
 		<Icon {...props}>
@@ -141,7 +136,6 @@ export function InfrastructureIcon(props: IconProps) {
 	);
 }
 
-/** Hosting and infrastructure (the Cloudflare dashboard). */
 export function CloudIcon(props: IconProps) {
 	return (
 		<Icon {...props}>
@@ -224,7 +218,6 @@ export function DownloadIcon(props: IconProps) {
 	);
 }
 
-/** Per-section icons keyed by `SectionId` (with a crisp fallback). */
 export function SectionIcon({ id, ...props }: IconProps & { id: string }) {
 	switch (id) {
 		case "site":

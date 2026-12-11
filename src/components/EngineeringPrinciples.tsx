@@ -1,12 +1,10 @@
 export interface EngineeringPrinciple {
 	id: string;
-	/** The capability this principle belongs with on the home page. */
 	capabilityId: string;
 	title: string;
 	body: string;
 }
 
-/** UI copy from the copy deck's "Engineering principles". */
 export const ENGINEERING_PRINCIPLES: readonly EngineeringPrinciple[] = [
 	{
 		id: "end-to-end",

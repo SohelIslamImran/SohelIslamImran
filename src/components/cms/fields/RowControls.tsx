@@ -25,7 +25,6 @@ function AddButtonFrame({ className, children, ...props }: AddButtonProps) {
 	);
 }
 
-/** Standard editor add button (repeaters, secondary lists). */
 export function AddButton({ className, ...props }: AddButtonProps) {
 	return (
 		<AddButtonFrame
@@ -40,7 +39,6 @@ export function AddButton({ className, ...props }: AddButtonProps) {
 	);
 }
 
-/** Primary add CTA (collection toolbars and empty states). */
 export function PrimaryAddButton({ className, ...props }: AddButtonProps) {
 	return (
 		<AddButtonFrame
@@ -55,16 +53,10 @@ export function PrimaryAddButton({ className, ...props }: AddButtonProps) {
 	);
 }
 
-/** Full-width footer row add action inside a `.cms-stack` container. */
 export function StackAddButton({ className, ...props }: AddButtonProps) {
 	return <AddButtonFrame {...props} className={cn("cms-stack-add", className)} />;
 }
 
-/**
- * A row's secondary actions behind one "More" button: duplicate, move up,
- * move down, and, set apart at the end, remove. Move items appear only
- * when the row can move.
- */
 export function RowMenu({
 	label,
 	canMoveUp,

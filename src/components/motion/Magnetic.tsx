@@ -4,17 +4,11 @@ import { cn } from "@/lib/utils";
 
 interface MagneticProps {
 	children: ReactNode;
-	/** Fraction of the pointer offset the child follows. Defaults to 0.28. */
 	strength?: number;
-	/** Maximum travel in px. Defaults to 8. */
 	max?: number;
 	className?: string;
 }
 
-/**
- * Lets a primary CTA lean gently toward the pointer. Mouse/trackpad only,
- * disabled under reduced motion, springs back on leave. Wrap one control.
- */
 export function Magnetic({ children, strength = 0.28, max = 8, className }: MagneticProps) {
 	const reduceMotion = useReducedMotion() === true;
 	const rectRef = useRef<DOMRect | null>(null);

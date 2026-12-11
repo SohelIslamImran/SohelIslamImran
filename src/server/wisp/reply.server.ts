@@ -9,7 +9,6 @@ import { type ChatMessage, buildMessages, canPlay } from "./prompt.server";
 
 export type ReplyPiece =
 	| { kind: "sentence"; text: string; mood: WispMood; actions: WispAction[] }
-	/** Actions written after the last sentence: they fire when Wisp finishes speaking. */
 	| { kind: "trailing"; actions: WispAction[] };
 
 export interface ReplyRequest {
@@ -17,12 +16,9 @@ export interface ReplyRequest {
 	context: WispContext;
 	history: readonly WispHistoryItem[];
 	question: string;
-	/** The CMS settings (tone, length, guidance, extra knowledge, allowed actions). */
 	settings?: WispSettings;
-	/** The prompt, when the caller built it already (to price the turn); built here otherwise. */
 	messages?: ChatMessage[];
 	signal?: AbortSignal;
-	/** Token counts, when the model reports them (used for budget accounting). */
 	onUsage?: (usage: TokenUsage) => void;
 }
 
@@ -31,23 +27,17 @@ export interface TokenUsage {
 	output: number;
 }
 
-/**
- * Workers AI refuses with error 4006 once the account's daily allocation is
- * spent; Wisp then says it needs a nap instead of claiming to be offline.
- */
 export function isQuotaError(error: unknown): boolean {
 	const message = error instanceof Error ? error.message : String(error);
 	return /\b4006\b|daily free allocation/i.test(message);
 }
 
-/** Reads Workers AI's server-sent events and yields text deltas, whichever shape the model uses. */
 export async function* textDeltas(
 	stream: ReadableStream<Uint8Array>,
 	onUsage?: (usage: TokenUsage) => void,
 ): AsyncGenerator<string> {
 	const decoder = new TextDecoder();
 	let buffer = "";
-	/** The deltas in the buffer's whole lines; true once the end marker is seen. */
 	function* drain(): Generator<string, boolean> {
 		let newline: number;
 		while ((newline = buffer.indexOf("\n")) >= 0) {
@@ -64,7 +54,6 @@ export async function* textDeltas(
 			try {
 				event = JSON.parse(data);
 			} catch {
-				// Partial or keep-alive lines are skipped.
 				continue;
 			}
 			if (event.usage && onUsage) {
@@ -78,20 +67,14 @@ export async function* textDeltas(
 		}
 		return false;
 	}
-	// Leaving early (the end marker, or the reader stopped) cancels the stream.
 	for await (const value of stream) {
 		buffer += decoder.decode(value, { stream: true });
 		if (yield* drain()) return;
 	}
-	// At the end, a last line without its newline still counts.
 	buffer += `${decoder.decode()}\n`;
 	yield* drain();
 }
 
-/**
- * Streams Wisp's reply as speakable sentences, each with its validated actions.
- * Stops quietly when `signal` aborts (the visitor interrupted or kept talking).
- */
 export async function* streamReply(
 	chat: ChatRunner,
 	request: ReplyRequest,
@@ -119,8 +102,6 @@ export async function* streamReply(
 			for (const sentence of cues.push(delta).sentences) yield toPiece(sentence);
 		}
 	} catch (error) {
-		// The brain broke off: a sentence it had finished still counts (it waits for the next
-		// words to be sure it ended); half of one doesn't.
 		if (!signal?.aborted) {
 			for (const sentence of cues.end().sentences) {
 				if (/[.!?…]["'”’)\]]*$/u.test(sentence.text)) yield toPiece(sentence);

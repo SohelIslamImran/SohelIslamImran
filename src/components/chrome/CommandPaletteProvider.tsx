@@ -22,7 +22,6 @@ interface CommandPaletteContextValue {
 
 const CommandPaletteContext = createContext<CommandPaletteContextValue | null>(null);
 
-/** Open the palette from anywhere (null outside the provider, e.g. isolated tests). */
 export function useCommandPalette(): CommandPaletteContextValue | null {
 	return use(CommandPaletteContext);
 }
@@ -39,10 +38,6 @@ function isEditableTarget(target: EventTarget | null): boolean {
 	);
 }
 
-/**
- * Owns palette state and the global shortcuts: ⌘K / Ctrl+K toggles anywhere,
- * "/" opens when focus is not in a text field.
- */
 export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 	const [isOpen, setIsOpen] = useState(false);
 	const returnFocusRef = useRef<HTMLElement | null>(null);

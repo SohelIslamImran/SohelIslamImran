@@ -26,14 +26,9 @@ type PromptEntry = (TerminalLine | { kind: "cmd"; text: string; description?: un
 	id: number;
 };
 
-/** Keeps the trace log card from growing without limit. */
 const MAX_ENTRIES = 40;
 let entryId = 0;
 
-/**
- * The 404 prompt: the palette's terminal, wired into the trace log. `open …`
- * reroutes the lost request; help, ls, whoami and the rest answer inline.
- */
 export function NotFoundPrompt({
 	destinations,
 	onReroute,
@@ -62,7 +57,6 @@ export function NotFoundPrompt({
 	useEffect(() => {
 		const element = outputRef.current;
 		if (element) element.scrollTop = element.scrollHeight;
-		// The card grows with its first output; keep the field in view.
 		if (output.length > 0) inputRef.current?.scrollIntoView({ block: "nearest" });
 	}, [output]);
 
@@ -78,7 +72,6 @@ export function NotFoundPrompt({
 		setCommand("");
 		if (!input) return;
 		const live = withCurrentClock(context);
-		// A bare destination ("work", "/work/kuno") reads as "open …".
 		const bareTarget =
 			!matchTerminalCommand(input) &&
 			(resolveOpenTarget(input, live) || destinations.some((item) => item.path === input));
@@ -103,8 +96,7 @@ export function NotFoundPrompt({
 				? [{ kind: "error", text: "No such route. Try open work." }]
 				: effect?.type === "exit"
 					? [{ kind: "muted", text: "Nothing to exit here. Try open home." }]
-					: // The palette's help mentions search and exit, which this prompt lacks.
-						result.lines
+					: result.lines
 							.filter((item) => !("description" in item && item.text === "exit"))
 							.map((item) =>
 								item.text.startsWith("Plain words still search.")
@@ -145,7 +137,6 @@ export function NotFoundPrompt({
 
 	const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
 		if (event.key !== "Tab" || event.shiftKey) return;
-		// Nothing typed yet (empty, or just the default "open "): Tab moves focus.
 		if (!command.trim() || /^\s*open\s*$/iu.test(command)) return;
 		let completed: string | null = null;
 		if (/^\s*open\s+/iu.test(command)) {

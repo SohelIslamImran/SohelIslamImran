@@ -79,7 +79,6 @@ try {
 	await expect(page.locator("html")).toHaveAttribute("data-portfolio-search-ready", "");
 
 	await context.setOffline(true);
-	// Shared chrome already loaded with the page remains usable offline.
 	const appearance = page.getByRole("button", { name: /^Appearance:/u });
 	const appearanceDialog = page.getByRole("dialog", { name: "Appearance" });
 	await appearance.press("Enter");
@@ -106,9 +105,6 @@ try {
 	});
 	await expect(page).toHaveURL(offlineUrl);
 	await expect(page.getByRole("heading", { name: "You’re offline" })).toBeVisible();
-	// Wisp's voice and ears keep their own versioned caches (a fast connection may
-	// start the voice's download on arrival): those hold only Wisp's own assets,
-	// never a page. The offline shell is checked apart from them.
 	const storedPaths = await page.evaluate(async () => {
 		return Promise.all(
 			(await caches.keys()).map(async (name) => [

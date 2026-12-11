@@ -5,18 +5,10 @@ import { useOffscreenPause } from "./hooks";
 
 interface TraceLineProps {
 	orientation?: "vertical" | "horizontal";
-	/**
-	 * Bind the lit segment and dot to a 0–1 value (a number or a MotionValue such
-	 * as `scrollYProgress`). Omit it for the looping "request travelling" mode.
-	 */
 	progress?: number | MotionValue<number>;
-	/** Seconds per trip in travel mode. Defaults to 3.2. */
 	duration?: number;
-	/** Seconds before the first trip in travel mode. */
 	delay?: number;
-	/** Where the dot rests (0–1) under reduced motion in travel mode. Defaults to 0.5. */
 	restAt?: number;
-	/** Show the faint hairline track. Defaults to true. */
 	track?: boolean;
 	className?: string;
 	style?: CSSProperties;
@@ -24,11 +16,6 @@ interface TraceLineProps {
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
-/**
- * The signature accent line with a glowing dot. Decorative (`aria-hidden`).
- * Size it with classes: vertical defaults to `h-full w-3`, horizontal to
- * `w-full h-3`. The loop pauses off-screen and stops under reduced motion.
- */
 export function TraceLine({
 	orientation = "vertical",
 	progress,

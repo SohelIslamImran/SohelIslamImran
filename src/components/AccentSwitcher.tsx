@@ -8,10 +8,6 @@ import AppearancePopover from "./AppearancePanel";
 const triggerClassName =
 	"pressable relative grid size-11 shrink-0 place-items-center rounded-full border-0 bg-transparent p-0 text-ink-soft outline-hidden hover:bg-ink/6 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-expanded:bg-ink/7 aria-expanded:text-foreground";
 
-/**
- * Appearance popover: theme mode (light / dark / auto) and accent. Sits in the
- * nav dock; the command palette offers the same actions.
- */
 export function AccentSwitcher({ className }: { className?: string }) {
 	const [open, setOpen] = useState(false);
 	const { theme, accent } = useAppearance();

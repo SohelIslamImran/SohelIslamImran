@@ -45,7 +45,6 @@ export const editorButtonDestructive = cn(
 
 interface RemovalToast {
 	id: string;
-	/** Removal order across every field, newest highest, so the deck leads with the latest. */
 	seq: number;
 	scoped?: boolean;
 	label: string;
@@ -96,7 +95,6 @@ function updateRemovals<T>(
 	return result;
 }
 
-/** Collection detail fields keep their state with the item when its index moves. */
 export function UndoRemovalScope({
 	collection,
 	id,
@@ -120,7 +118,6 @@ function focusFallbackAfterScopedClose() {
 	target?.focus({ preventScroll: true });
 }
 
-/** Keep the stack outside the animated editor so it stays fixed to the viewport. */
 export function UndoRemovalHost({ children }: { children: ReactNode }) {
 	const [host, setHost] = useState<HTMLElement | null>(null);
 	const [toasts, setToasts] = useState<RemovalToast[]>([]);
@@ -145,7 +142,6 @@ export function UndoRemovalHost({ children }: { children: ReactNode }) {
 	useEffect(() => setHost(document.querySelector<HTMLElement>(".cms-root") ?? document.body), []);
 
 	const pending = Array.from(lists.values()).flat().reverse();
-	// Read scoped availability as a primitive string so unrelated edits don't re-render the host.
 	const scopedCounts = useDraftSelector((state) => {
 		if (pending.length === 0) return "";
 		return pending
@@ -297,7 +293,6 @@ export function UndoRemoval({
 	return null;
 }
 
-/** Keep row identity through edits, reorders and successive removals. */
 export function usePendingRemovals<T>(
 	path: string,
 	max: number,
@@ -474,7 +469,6 @@ export function usePendingRemovals<T>(
 			if (index !== undefined) dismiss(id);
 			return index;
 		},
-		/** Undo would return the field to its live value, so Revert adds nothing. */
 		restoresLive,
 	};
 }

@@ -16,7 +16,6 @@ export interface UpdateFlowModel {
 		id: "android" | "ios";
 		language: string;
 		platform: string;
-		/** The platform service named in the highlight, when it names one. */
 		service: string;
 		steps: string[];
 	}[];
@@ -37,7 +36,6 @@ function clean(part: string) {
 		.trim();
 }
 
-/** "Built the Android side on Google Play Core: a, b, and c." → service + steps, all in the highlight's words. */
 function parseHighlight(text: string): { service: string; steps: string[] } {
 	const [head = "", tail] = text.split(/:\s*/, 2);
 	const on = /\bon\s+(.+)$/i.exec(head)?.[1] ?? "";
@@ -49,12 +47,6 @@ function parseHighlight(text: string): { service: string; steps: string[] } {
 	return { service: tail ? clean(on) : "", steps };
 }
 
-/**
- * Reads the "one call, two native sides" story from the project's own tags,
- * description, and highlights. Returns null unless the content names both an
- * Android and an iOS side, so the diagram never shows anything the project
- * does not say.
- */
 export function updateFlowModel(project: ProjectContent): UpdateFlowModel | null {
 	const tags = nonEmpty(project.tags);
 	const highlights = nonEmpty(project.highlights).map((text) => ({ text, branch: branchOf(text) }));

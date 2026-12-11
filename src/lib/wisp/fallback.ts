@@ -7,14 +7,6 @@ import {
 	type WispMood,
 } from "./protocol";
 
-/**
- * Wisp's offline notes: a few hand-written answers that run in the browser
- * when the AI is out of reach (the day's free allowance is spent, the bot
- * check failed, or the network is down). They cost nothing, never claim to
- * know more than they do, and always point somewhere useful. They know no
- * names: the server's notes (`notes.server.ts`) answer from the content.
- */
-
 export interface FallbackLine {
 	text: string;
 	mood: WispMood;
@@ -39,11 +31,6 @@ const SCROLLS: Record<string, { to: "top" | "bottom" | "next" | "previous"; text
 	bottom: { to: "bottom", text: "All the way down." },
 };
 
-/**
- * Requests to do something (play, scroll, hide, theme, accent, a joke),
- * checked before any topic. Hide and seek comes before hiding: "let's play
- * hide and seek" is a game, not a goodbye.
- */
 const COMMANDS: Rule[] = [
 	{
 		test: /\b(hide[\s-]+and[\s-]+(go[\s-]+)?seek|play hide|play a game|let'?s play)\b/i,
@@ -97,7 +84,6 @@ const COMMANDS: Rule[] = [
 	},
 ];
 
-/** Topics the offline notes can point to. */
 const TOPICS: Rule[] = [
 	{
 		test: /\b(hire|hiring|contact|email|e-mail|reach|get in touch|talk to him|available|availability|freelance|contract|work with)\b/i,
@@ -150,20 +136,11 @@ const TOPICS: Rule[] = [
 	},
 ];
 
-/**
- * The notes have nothing on it. Said only when no brain answered either, so it
- * stays honest without blaming a missing brain, and offers what Wisp can do.
- */
 const DEFAULT: FallbackLine[] = [
 	line("Hmm, that one's past what I know by heart right now.", "curious"),
 	line("Ask me about his work, his story, or how to reach him, and I'll show you.", "happy"),
 ];
 
-/**
- * The first rule's answer. A rule whose action the CMS switched off answers
- * nothing ("lights off" would promise what can't happen), and no later rule
- * reads that request another way: "play hide and seek" must never hide Wisp.
- */
 function firstMatch(
 	rules: readonly Rule[],
 	question: string,
@@ -180,10 +157,6 @@ function firstMatch(
 	return undefined;
 }
 
-/**
- * A request to play, scroll, hide, change the theme or accent, or tell a joke,
- * if the question is one (and `allow`, from the CMS, lets Wisp do it).
- */
 export function commandAnswer(
 	question: string,
 	path: string,
@@ -192,7 +165,6 @@ export function commandAnswer(
 	return firstMatch(COMMANDS, question, path, allow);
 }
 
-/** Answers from the offline notes, doing only what `allow` permits. Always returns at least one line. */
 export function fallbackAnswer(
 	question: string,
 	path: string,

@@ -50,10 +50,6 @@ const DevDataToggle = import.meta.env.DEV
 	? lazy(() => import("../components/dev/DevDataToggle"))
 	: null;
 
-// Flipped from a client effect once the root route has hydrated. Module scope is
-// safe because it is never written during SSR, and unlike context it stays
-// readable from the not-found and error pages, which render in place of this
-// component when a client navigation fails.
 let hasHydratedRootRoute = false;
 
 export const Route = createRootRouteWithContext<{
@@ -68,7 +64,6 @@ export const Route = createRootRouteWithContext<{
 					"width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
 			},
 			{ title: "Sohel Islam Imran" },
-			// Fallbacks for routes without their own head; public pages override them.
 			{
 				name: "description",
 				content:
@@ -109,8 +104,6 @@ export const Route = createRootRouteWithContext<{
 	component: RootComponent,
 });
 
-// Motion features (animation, gestures, layout, drag) stay out of the entry
-// chunk; `m` components render their SSR styles until this resolves.
 const loadMotionFeatures = () =>
 	import("../components/motion/features").then((module) => module.default);
 
@@ -123,8 +116,6 @@ function RootComponent() {
 		select: (state) => state.matches.some((match) => match.routeId === "/resume/edit"),
 	});
 
-	// The CMS (`/cms/*`, served at the root of the CMS host) brings its own
-	// dashboard shell. It skips the public dock, footer, and command palette.
 	const isCmsRoute = useRouterState({
 		select: (state) => state.matches.some((match) => match.routeId.startsWith("/cms")),
 	});
@@ -183,17 +174,6 @@ function RootComponent() {
 	);
 }
 
-/**
- * Route changes as View Transitions, where supported and motion is allowed.
- *
- * The router's `defaultViewTransition` is decided per navigation, just before
- * it starts: only when the path changes (search-param filters and hash jumps
- * stay instant, so the Work and Links filters keep their own animation). Links
- * that ask for a transition themselves (the work poster hand-off) are left as
- * they are. `html[data-route-vt]` scopes the CSS ("depth pass: chrome") so the
- * theme reveal and the poster transition keep their own styles: the old page
- * recedes, the new one rises, the dock stays put. Back/forward reverses it.
- */
 function useRouteViewTransitions() {
 	const router = useRouter();
 	useEffect(() => {
@@ -228,21 +208,6 @@ function useRouteViewTransitions() {
 		};
 		reduced.addEventListener("change", onMotionChange);
 
-		// Router internals (pinned: @tanstack/react-router 1.170.46 with
-		// @tanstack/router-core 1.171.39). This wraps the router instance's
-		// `startViewTransition(fn)` and reads and clears `shouldViewTransition`,
-		// which `navigate()` sets from the link's `viewTransition` option; it
-		// also reads `stores.resolvedLocation` and `latestLocation`. None of these
-		// are documented API. On a router upgrade, check that `load()` still calls
-		// `router.startViewTransition(fn)` with the commit as `fn`, and that
-		// `src/components/cms/shell/router-internals.test.ts` still passes.
-		//
-		// CMS navigations: the router's update callback commits the route and
-		// restores (or resets) scroll with `scrollRestorationBehavior: "instant"`,
-		// so the incoming snapshot is captured at its final scroll position and
-		// only the content fade moves. A newer navigation skips the running
-		// transition; that rejects `ready` (and can reject `finished`) with an
-		// AbortError, which is normal cancellation, not a failure.
 		router.startViewTransition = async (update) => {
 			const from = router.stores.resolvedLocation.get();
 			const to = router.latestLocation;
@@ -251,14 +216,11 @@ function useRouteViewTransitions() {
 			}
 			const requested = router.shouldViewTransition ?? true;
 			router.shouldViewTransition = undefined;
-			// A search-only update (an editor selecting its first item) commits
-			// without a snapshot and leaves a running content fade alone.
 			if (reduced.matches || from?.pathname === to.pathname) {
 				return update();
 			}
 			const outgoing = document.querySelector<HTMLElement>(sectionSelector);
 			if (!requested || navigateWithOverlay || document.querySelector(cmsOverlaySelector)) {
-				// Leave the closing layer in the live paint tree, above the page.
 				await update();
 				if (router.stores.resolvedLocation.get()?.pathname === to.pathname) {
 					const incoming = document.querySelector<HTMLElement>(sectionSelector);
@@ -283,15 +245,7 @@ function useRouteViewTransitions() {
 			if (types === false) return update();
 
 			root.dataset.routeVt = direction(from?.state, to.state);
-			// Give the keyed sections separate groups so each keeps the viewport
-			// position captured on its side of scroll restoration.
 			if (outgoing) outgoing.style.viewTransitionName = "cms-section-out";
-			// The section snapshot owns the entry rise. Opt the page's own
-			// `.cms-enter` rises out, both those in the first paint (tagged
-			// before the new snapshot is captured) and rows that mount while
-			// the snapshot still rises, so the content rises once. The tag
-			// stays on those elements (removing it would replay the animation);
-			// rows that mount after the transition keep their own enter.
 			let entering: MutationObserver | undefined;
 			const commit = async () => {
 				await update();
@@ -370,7 +324,6 @@ function useRouteViewTransitions() {
 				return;
 			}
 			window.clearTimeout(clearTimer);
-			// The transition's animations run after the router resolves.
 			clearTimer = window.setTimeout(() => delete root.dataset.routeVt, 700);
 		});
 		return () => {
@@ -386,18 +339,10 @@ function useRouteViewTransitions() {
 	}, [router]);
 }
 
-/** True between a navigation's start and its resolve when a View Transition animates it. */
 let routeViewTransitionPending = false;
 
-/**
- * Keyed on the committed match, so it mounts only once the incoming route has
- * resolved and painted. The layout effect therefore always observes the
- * entering <main>, never the outgoing one. Without a View Transition, the
- * enter motion is a short rise and fade that never blocks input.
- */
 function RouteOutlet({ focusOnClientNavigation }: { focusOnClientNavigation: boolean }) {
 	const routeRef = useRef<HTMLDivElement>(null);
-	// Read once at mount, and only after hydration, so server and client agree.
 	const [animateIn] = useState(() => focusOnClientNavigation && !routeViewTransitionPending);
 	useLayoutEffect(() => {
 		if (!focusOnClientNavigation) return;
@@ -422,7 +367,6 @@ function RootDocument({
 	cms,
 	noWisp,
 }: Readonly<{ children: ReactNode; cms?: boolean; noWisp?: boolean }>) {
-	// The CMS and the résumé editor have no Wisp: none of its head scripts either.
 	const wisp = !cms && !noWisp;
 	useEffect(() => {
 		if (!cms) return registerPublicServiceWorker();
@@ -430,7 +374,6 @@ function RootDocument({
 	return (
 		<html lang="en" suppressHydrationWarning>
 			<head>
-				{/* Before the stylesheets, which hold back any script after them. */}
 				{wisp && <script dangerouslySetInnerHTML={{ __html: wispConfigScript }} />}
 				<HeadContent />
 				<script dangerouslySetInnerHTML={{ __html: accentBootScript }} />
@@ -460,11 +403,6 @@ interface TraceLogLine {
 	tone?: "ok" | "error" | "accent";
 }
 
-/**
- * Shared landmark for the not-found and route-error screens: the copy and
- * ways back on one side; on the other, the request itself, drawn as the
- * stack it was travelling through, with a short trace log.
- */
 function StatusPage({
 	documentTitle,
 	eyebrow,
@@ -497,11 +435,6 @@ function StatusPage({
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	return (
 		<>
-			{/*
-				React hoists these into <head> during SSR, which a route-level `head`
-				cannot do for the not-found and error screens because they render in
-				place of the root component. They must also stay out of search results.
-			*/}
 			<title>{documentTitle}</title>
 			<meta name="robots" content="noindex, nofollow" />
 			<main

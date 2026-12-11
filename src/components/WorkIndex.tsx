@@ -95,7 +95,6 @@ function WorkSection({
 			) : (
 				<Stagger as="ul" className="m-0 grid min-w-0 list-none gap-4 p-0 md:grid-cols-2 md:gap-5">
 					{items.map((project, position) => {
-						// An odd count leads with one wide card so the grid never ends on a gap.
 						const wide = items.length % 2 === 1 && position === 0;
 						return (
 							<li key={project.id} className={cn("min-w-0", wide && "md:col-span-2")}>
@@ -134,7 +133,6 @@ function EmptyWork({
 			animate={{ opacity: 1 }}
 			exit={{ opacity: 0 }}
 		>
-			{/* With no filter to undo, there is no other group to try. */}
 			<EmptyState
 				title={showAll ? "No projects in this view yet." : "Projects are on their way."}
 				description={
@@ -153,11 +151,6 @@ function EmptyWork({
 	);
 }
 
-/**
- * The /work index: a URL-backed group filter over products, open source, and
- * experiments. Groups that leave fade out of the flow while the rest glide
- * into place, and the list height follows smoothly.
- */
 export function WorkIndex({
 	projects,
 	group,

@@ -1,22 +1,8 @@
-/**
- * Wisp's silent, hand-written offers: one line in a thought bubble when a
- * visitor lingers calmly over a section. Kept out of the companion chunk and
- * loaded the first time an offer is due, so visitors who never pause there
- * never download it.
- */
-
 export interface Offer {
-	/** Shown silently in a thought bubble. */
 	line: string;
-	/** Asked on the visitor's behalf if they tap the bubble. */
 	question: string;
 }
 
-/**
- * Keyed by section id on the home page, or by route path elsewhere. Lines are
- * observations, not sales: no tours, no "anything else?". The questions say
- * "he": the model knows who the site is about.
- */
 const OFFERS: Record<string, Offer[]> = {
 	"at-a-glance": [
 		{

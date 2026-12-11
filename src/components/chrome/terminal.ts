@@ -1,9 +1,3 @@
-/**
- * Pure logic for the command palette's terminal mode. No DOM, no React: it
- * turns one input line into printed lines plus at most one side effect, which
- * the palette then performs (navigate, switch theme, copy, …). Every answer
- * comes from the published content passed in `TerminalContext`.
- */
 import { fuzzyScore } from "./fuzzy";
 
 export type TerminalThemeMode = "light" | "dark" | "auto";
@@ -15,16 +9,13 @@ export interface TerminalContext {
 	timeZone: string;
 	availability: string;
 	email: string;
-	/** The current role, when the content marks one. */
 	now?: { role: string; company: string; period: string };
 	projects: readonly { slug: string; title: string; summary: string }[];
 	links: readonly { id: string; label: string; platform: string; href: string }[];
 	theme: TerminalThemeMode;
 	accent: string;
 	accents: readonly { id: string; name: string }[];
-	/** Injected so output is deterministic in tests. */
 	date: Date;
-	/** Visitor's UTC offset in minutes (east positive), i.e. `-new Date().getTimezoneOffset()`. */
 	visitorOffsetMinutes: number;
 }
 
@@ -71,7 +62,6 @@ interface CommandSpec {
 	usage: string;
 	description: string;
 	aliases?: readonly string[];
-	/** Not listed by `help` (still works). */
 	hidden?: boolean;
 }
 
@@ -102,7 +92,6 @@ for (const command of TERMINAL_COMMANDS) {
 	for (const alias of command.aliases ?? []) commandByName.set(alias, command);
 }
 
-/** Strips an optional leading ">" prompt and collapses whitespace. */
 export function normalizeTerminalInput(raw: string): string {
 	return raw
 		.replace(/^\s*>\s*/u, "")
@@ -110,15 +99,10 @@ export function normalizeTerminalInput(raw: string): string {
 		.replace(/\s+/gu, " ");
 }
 
-/** True when the input asks for terminal mode explicitly (starts with ">"). */
 export function hasTerminalPrefix(raw: string): boolean {
 	return /^\s*>/u.test(raw);
 }
 
-/**
- * The command the input names, or null. Plain search text such as "kuno" or
- * "dark" is not a command; "whoami", "ls work", "theme dark" are.
- */
 export function matchTerminalCommand(raw: string): string | null {
 	const input = normalizeTerminalInput(raw);
 	if (!input) return null;
@@ -130,7 +114,6 @@ function fold(value: string): string {
 	return value.normalize("NFD").replace(/[̀-ͯ]/gu, "").toLowerCase().trim();
 }
 
-/** Finds a page by name, label, alias, or path ("/work", "resume", "Résumé"). */
 export function resolvePage(target: string): TerminalPage | null {
 	const wanted = fold(target).replace(/\/+$/u, "") || "/";
 	return (
@@ -149,7 +132,6 @@ type OpenTarget =
 	| { kind: "project"; slug: string; title: string; summary: string }
 	| { kind: "link"; label: string; href: string };
 
-/** Resolves `open` targets: pages, then projects, then profiles. Unique prefixes work. */
 export function resolveOpenTarget(target: string, context: TerminalContext): OpenTarget | null {
 	if (!fold(target)) return null;
 	const page = resolvePage(target);
@@ -186,7 +168,6 @@ export function resolveOpenTarget(target: string, context: TerminalContext): Ope
 	return null;
 }
 
-/** UTC offset of `timeZone` at `date`, in minutes east of UTC. Null when unknown. */
 export function zoneOffsetMinutes(timeZone: string, date: Date): number | null {
 	try {
 		const part = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "shortOffset" })
@@ -282,8 +263,6 @@ function lsLines(argument: string, context: TerminalContext): TerminalLine[] {
 	if (target === "work" || target === "projects") {
 		const projects = context.projects.filter((project) => project.slug && project.title.trim());
 		if (!projects.length) return [muted("No published projects yet.")];
-		// Name and description travel separately so the output can lay them out
-		// as two columns, or stack them on a narrow interface.
 		return [
 			...projects.map((project) => ({
 				kind: "out" as const,
@@ -324,7 +303,6 @@ const THEME_ALIASES: Record<string, TerminalThemeMode> = {
 	auto: "auto",
 };
 
-/** Runs one line. Unknown input prints an error with a suggestion. */
 export function runTerminalCommand(raw: string, context: TerminalContext): TerminalResult {
 	const input = normalizeTerminalInput(raw);
 	if (!input) return { lines: [] };
@@ -461,10 +439,6 @@ export function runTerminalCommand(raw: string, context: TerminalContext): Termi
 	}
 }
 
-/**
- * Tab completion: completes the command, then its argument (pages, projects,
- * themes, accents). Returns null when nothing (or nothing unique) matches.
- */
 export function completeTerminalInput(raw: string, context: TerminalContext): string | null {
 	const prefix = hasTerminalPrefix(raw) ? "> " : "";
 	const input = raw.replace(/^\s*>\s*/u, "").replace(/^\s+/u, "");
@@ -494,7 +468,6 @@ export function completeTerminalInput(raw: string, context: TerminalContext): st
 	else if (command === "accent") pool = context.accents.map((option) => fold(option.name));
 	const matches = pool.filter((item) => item.startsWith(argument) && item !== argument);
 	if (matches.length === 0) return null;
-	// Complete to the longest shared prefix, like a shell.
 	let shared = matches[0] ?? "";
 	for (const item of matches) {
 		while (!item.startsWith(shared)) shared = shared.slice(0, -1);
@@ -503,5 +476,4 @@ export function completeTerminalInput(raw: string, context: TerminalContext): st
 	return `${prefix}${input.slice(0, spaceIndex)} ${shared}`;
 }
 
-/** Commands offered as tap targets under the terminal. */
 export const TERMINAL_QUICK_COMMANDS = ["help", "whoami", "ls work", "time"] as const;
