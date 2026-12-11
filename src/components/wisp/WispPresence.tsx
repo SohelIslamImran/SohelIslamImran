@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+	type ReactNode,
+	type Ref,
+} from "react";
 import {
 	PRESENCE_EXIT_MS,
 	VISITOR_EXIT_MS,
@@ -142,39 +150,42 @@ const REFLOW_MS = 380;
 /**
  * Pieces that move because another came or went glide to their new place
  * instead of jumping there (FLIP: each is drawn where it was, then eases
- * home). Only when the stack's pieces change, and only up and down: any
- * other move (Wisp changing sides, which life.ts shows by sinking the words
- * in and welling them up) is not replayed from an offset measured before it.
- * Offsets are within the layer, which life.ts glides on its own.
+ * home). Only when the stack's pieces change: a move measured before Wisp
+ * changed sides (which life.ts shows by sinking the words in and welling
+ * them up, `data-side`) is not replayed sideways. Offsets are within the
+ * layer, which life.ts glides on its own.
  */
 function useGlidingReflow(layer: { current: HTMLElement | null }) {
-	const last = useRef<{ pieces: Element[]; y: WeakMap<Element, number> }>({
-		pieces: [],
-		y: new WeakMap(),
-	});
+	const last = useRef<{
+		pieces: Element[];
+		side: string | undefined;
+		at: WeakMap<Element, { x: number; y: number }>;
+	}>({ pieces: [], side: undefined, at: new WeakMap() });
 	useLayoutEffect(() => {
 		const root = layer.current;
 		if (!root) return;
 		const pieces = [...root.querySelectorAll<HTMLElement>(":scope > .wisp-bubble")];
 		const before = last.current;
+		const side = root.dataset.side;
 		const changed =
 			pieces.length !== before.pieces.length || pieces.some((el, i) => el !== before.pieces[i]);
 		const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-		const y = new WeakMap<Element, number>();
+		const at = new WeakMap<Element, { x: number; y: number }>();
 		for (const el of pieces) {
-			const at = el.offsetTop;
-			y.set(el, at);
-			const was = before.y.get(el);
-			if (!changed || was === undefined || still || typeof el.animate !== "function") continue;
-			const dy = was - at;
-			if (Math.abs(dy) < 1) continue;
-			el.animate([{ translate: `0px ${dy}px` }, { translate: "0px 0px" }], {
+			const now = { x: el.offsetLeft, y: el.offsetTop };
+			at.set(el, now);
+			const was = before.at.get(el);
+			if (!changed || !was || still || typeof el.animate !== "function") continue;
+			const dx = side === before.side ? was.x - now.x : 0;
+			const dy = was.y - now.y;
+			if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+			el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], {
 				duration: REFLOW_MS,
 				easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
 				composite: "add",
 			});
 		}
-		last.current = { pieces, y };
+		last.current = { pieces, side, at };
 	});
 }
 
@@ -185,14 +196,20 @@ export function WispPresence(props: PresenceProps) {
 	const { line, you, note, offer, said, ask, box } = usePieces(props);
 	const layer = useRef<HTMLDivElement | null>(null);
 	useGlidingReflow(layer);
+	// One callback for the life of the layer: a new one each render would detach and
+	// reattach it, and life.ts would start the words' glide over (snapping sides).
+	const attach = useCallback(
+		(element: HTMLDivElement | null) => {
+			layer.current = element;
+			if (typeof ref === "function") return ref(element);
+			if (ref) ref.current = element;
+		},
+		[ref],
+	);
 
 	return (
 		<div
-			ref={(element) => {
-				layer.current = element;
-				if (typeof ref === "function") return ref(element);
-				if (ref) ref.current = element;
-			}}
+			ref={attach}
 			className="wisp-presence"
 			role="group"
 			aria-label="Wisp"

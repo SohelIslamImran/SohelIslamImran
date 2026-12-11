@@ -3242,19 +3242,20 @@ export class WispLife {
 				this.#bubbleOpacity = 1 - t / BUBBLE_HOP_OUT_S;
 				return { x: glide.x.y, y: glide.y.y };
 			}
-			// Welling up on the new side, it keeps to its spot as Wisp moves, so the
-			// glide picks up from there when the hop is over.
-			glide.x.snap(target.x);
-			glide.y.snap(target.y);
+			// It wells up where it belongs on the new side (placed there while unseen),
+			// and from then on glides like any other move: if its spot shifts while it is
+			// still welling up, it never jumps there in view.
 			if (!hop.moved) {
 				hop.moved = true;
+				glide.x.snap(target.x);
+				glide.y.snap(target.y);
 				this.#shownSide = side;
 				if (this.#trail) this.#trail.placed = false;
 			}
 			const k = clamp((t - BUBBLE_HOP_OUT_S) / BUBBLE_HOP_IN_S, 0, 1);
 			this.#bubbleOpacity = k * k * (3 - 2 * k);
 			if (k >= 1) this.#bubbleHop = undefined;
-			return target;
+			return { x: glide.x.step(dt, target.x), y: glide.y.step(dt, target.y) };
 		}
 		this.#bubbleOpacity = 1;
 		this.#shownSide = side;
@@ -3387,7 +3388,10 @@ export class WispLife {
 		const stayed = !!from && Math.hypot(pos.x - from.x, pos.y - from.y) < this.#radius * 3;
 		// Words still arriving (the visitor's, as they speak) grow it: its spot is weighed again.
 		const grew = w * h > this.#bubbleArea * 1.5;
-		const hold = (stayed && !grew) || now - this.#bubbleSideAt < BUBBLE_HOLD_S;
+		// Something the visitor is using (the typing box, a focused control) keeps its
+		// place while it still fits there.
+		const using = bubble.contains(document.activeElement);
+		const hold = using || (stayed && !grew) || now - this.#bubbleSideAt < BUBBLE_HOLD_S;
 		// Chosen within what the visitor can see, so a phone's keyboard never
 		// covers the words (or the typing box) and a pinch zoom keeps them in view.
 		const seen = view.seen;
@@ -3439,9 +3443,9 @@ export class WispLife {
 		const x = at.x + (this.#fixed ? 0 : view.sx);
 		const y = at.y + (this.#fixed ? 0 : view.sy);
 		this.#moveBubble(bubble, x, y);
-		// Something the visitor is using (the typing box, a focused control) stays seen.
-		const using = bubble.contains(document.activeElement);
-		this.#fadeBubble(bubble, using ? 1 : this.#bubbleOpacity * seenFade.k);
+		// Something the visitor is using stays seen when Wisp is out of sight; changing
+		// side, it still sinks in and wells up (focus stays where it is), never jumps.
+		this.#fadeBubble(bubble, this.#bubbleOpacity * (using ? 1 : seenFade.k));
 		const shown = this.#shownSide || side;
 		if (bubble.dataset.side !== shown) bubble.dataset.side = shown;
 		this.#placeTrail({ x: pos.x - at.x, y: pos.y - at.y }, { x, y }, w, h, now);
