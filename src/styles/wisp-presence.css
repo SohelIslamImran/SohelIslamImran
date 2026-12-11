@@ -359,6 +359,15 @@ html[data-theme-resolved="dark"] .wisp-presence {
 		scale: 1;
 	}
 }
+/* The drops start unseen, so their fade in has to say where it ends. */
+@keyframes wisp-bead-fade-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
 @keyframes wisp-bead-out {
 	from {
 		opacity: 1;
@@ -367,6 +376,21 @@ html[data-theme-resolved="dark"] .wisp-presence {
 		opacity: 0;
 		scale: 0.3;
 	}
+}
+
+/* In the dark the glass is nearly opaque; drops that small read as matte
+   pellets beside Wisp's light. They glow instead, like the drops Wisp buds. */
+html[data-theme-resolved="dark"] .wisp-presence__trail i {
+	background:
+		radial-gradient(circle at 35% 30%, color-mix(in srgb, white 65%, transparent), transparent 40%),
+		radial-gradient(
+			circle at 50% 50%,
+			color-mix(in srgb, var(--rim-core) 70%, transparent),
+			color-mix(in srgb, var(--bubble-a) 38%, transparent) 70%
+		);
+	box-shadow:
+		inset 0 0 0 1px color-mix(in srgb, var(--rim-core) 50%, transparent),
+		0 0 8px color-mix(in srgb, var(--bubble-a) 60%, transparent);
 }
 
 /* ── The pieces ──────────────────────────────────────────────────────── */
@@ -620,8 +644,16 @@ html[data-theme-resolved="dark"] .wisp-presence {
 		animation: none;
 	}
 	.wisp-presence__trail[data-on] i {
-		animation: wisp-fade-in 200ms ease both;
+		animation: wisp-bead-fade-in 200ms ease both;
 		animation-duration: 200ms !important;
+		animation-delay: 0ms;
+	}
+	.wisp-presence:not(:has(.wisp-bubble:not([data-leaving], .wisp-presence__controls)))
+		.wisp-presence__trail[data-on]
+		i {
+		animation: wisp-fade-out 560ms ease both;
+		animation-duration: 560ms !important;
+		animation-delay: 0ms;
 	}
 	.wisp-bubble[data-leaving] {
 		animation: wisp-fade-out 560ms ease both;

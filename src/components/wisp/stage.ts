@@ -78,10 +78,18 @@ function dotMetrics(font: string, size: number) {
 		measure.letterSpacing = "0px";
 		const m = measure.measureText(".");
 		if (m.fontBoundingBoxAscent > 0) out.ascent = m.fontBoundingBoxAscent;
-		const width = m.actualBoundingBoxRight + m.actualBoundingBoxLeft;
+		let width = m.actualBoundingBoxRight + m.actualBoundingBoxLeft;
+		let inkMid = -m.actualBoundingBoxLeft + width / 2;
+		// WebKit reports the glyph's whole advance as its ink: a full stop's ink
+		// is about as wide as it is tall, centred in its advance.
+		const height = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+		if (m.actualBoundingBoxLeft === 0 && width >= m.width - 0.5 && height > 0 && height < width) {
+			width = height;
+			inkMid = m.width / 2;
+		}
 		if (width > 0) {
 			out.radius = (width / 2) * ROUND_DOT;
-			out.inkMid = -m.actualBoundingBoxLeft + width / 2;
+			out.inkMid = inkMid;
 		}
 	}
 	// Measured once the page's fonts are in; until then, a guess that isn't kept.
@@ -130,7 +138,13 @@ export function findHome(): Home | null {
 		const range = document.createRange();
 		range.selectNodeContents(marked);
 		const rect = [...range.getClientRects()].filter((r) => r.width > 0).at(-1);
-		if (rect) return { ...dotIn(marked, rect, true), element: marked, marked: true };
+		if (rect) {
+			const home = dotIn(marked, rect, true);
+			// The disc on show is the one to match: its size is right in every engine.
+			const disc = Number.parseFloat(getComputedStyle(marked, "::after").width);
+			if (disc > 0) home.radius = disc / 2;
+			return { ...home, element: marked, marked: true };
+		}
 	}
 	const heading = document.querySelector("main h1");
 	if (!heading || heading.matches(".sr-only")) return null;

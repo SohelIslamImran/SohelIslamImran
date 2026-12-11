@@ -344,6 +344,7 @@ export class WispController {
 				mouthShape: () => this.session.mouthShape,
 				voiceLoad: () => this.session.getSnapshot().voiceLoad,
 				voiceReady: () => this.session.voiceReady,
+				voiceComing: () => this.session.voiceComing,
 				voicing: () => this.session.getSnapshot().voicing,
 				onDrawn: () => {
 					onDrawn?.();

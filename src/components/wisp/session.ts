@@ -1124,10 +1124,7 @@ export class WispSession {
 			const check = () => {
 				if (this.#disposed) return resolve(false);
 				if (this.#local?.ready) return resolve(true);
-				const state = this.#local?.state;
-				const coming =
-					this.#localLoading || state === "idle" || state === "downloading" || state === "loading";
-				if (!coming || performance.now() >= until) return resolve(false);
+				if (!this.voiceComing || performance.now() >= until) return resolve(false);
 				setTimeout(check, 100);
 			};
 			check();
@@ -1250,6 +1247,12 @@ export class WispSession {
 			local,
 		);
 		this.#speakLocal(reply, sentence);
+	}
+
+	/** Wisp's own voice is on its way (about to load, downloading or loading), not ready yet. */
+	get voiceComing(): boolean {
+		const state = this.#local?.state;
+		return this.#localLoading || state === "idle" || state === "downloading" || state === "loading";
 	}
 
 	/** Wisp's own voice (on this device) is loaded: it can speak as soon as sound may play. */
