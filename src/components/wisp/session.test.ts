@@ -513,6 +513,24 @@ describe("WispSession hello", () => {
 	});
 });
 
+describe("WispSession reply that breaks off", () => {
+	it("ends where the server broke off, with no apology over what was said", async () => {
+		const { said, synth } = browserVoice();
+		vi.stubGlobal("window", { speechSynthesis: synth });
+		serve([
+			say(0, "Sohel builds careful software."),
+			say(1, "He leads engineering at Kuno."),
+			{ type: "error", code: "unavailable" },
+		]);
+		const { session } = startSession();
+		await session.ask("Who is Sohel?", { voice: true });
+		await until(() => session.answers === 1);
+		await until(() => !session.replying);
+		expect(said).toEqual(["Sohel builds careful software.", "He leads engineering at Kuno."]);
+		session.dispose();
+	});
+});
+
 describe("WispSession device brain", () => {
 	const brief = {
 		system: "You are Wisp.",
@@ -633,5 +651,26 @@ describe("WispSession device brain", () => {
 		expect(said).toEqual(["From my notes: he builds things."]);
 		expect(model.prompts).toHaveLength(0);
 		off.session.dispose();
+	});
+
+	it("lets go of a model that is too slow to get ready, and frees what arrives late", async () => {
+		let release: (session: unknown) => void = () => {};
+		let destroyed = 0;
+		const late = { destroy: () => destroyed++ };
+		vi.stubGlobal("LanguageModel", {
+			availability: async () => "available",
+			create: () => new Promise((resolve) => (release = resolve)),
+		});
+		const { DeviceBrain } = await import("./device-brain");
+		const brain = (await DeviceBrain.find())!;
+		const answer = brain.answer(brief, AbortSignal.timeout(20)).next();
+		await expect(answer).rejects.toBeDefined();
+		release(late);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(destroyed).toBeGreaterThan(0);
+		brain.dispose();
+		await expect(brain.answer(brief, new AbortController().signal).next()).rejects.toThrow(
+			"disposed",
+		);
 	});
 });

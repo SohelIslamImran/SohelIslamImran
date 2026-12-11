@@ -89,33 +89,82 @@ export function restFor(error: unknown): number {
  * refusal one visitor met spares the next visitor the wait.
  */
 export class BrainHealth {
-	#until = new Map<string, number>();
+	#rests = new Map<string, { until: number; since: number }>();
 
 	ready(pool: string, now: number): boolean {
-		const until = this.#until.get(pool);
-		if (until === undefined) return true;
-		if (until > now) return false;
-		this.#until.delete(pool);
+		const rest = this.#rests.get(pool);
+		if (rest === undefined) return true;
+		if (rest.until > now) return false;
+		this.#rests.delete(pool);
 		return true;
 	}
 
 	rest(pool: string, ms: number, now: number) {
 		if (ms <= 0) return;
-		this.#until.set(pool, Math.max(this.#until.get(pool) ?? 0, now + ms));
+		const until = Math.max(this.#rests.get(pool)?.until ?? 0, now + ms);
+		this.#rests.set(pool, { until, since: now });
 	}
 
-	recovered(pool: string) {
-		this.#until.delete(pool);
+	/** A call begun at `startedAt` answered well: rests set before it are over, newer ones stand. */
+	recovered(pool: string, startedAt: number) {
+		const rest = this.#rests.get(pool);
+		if (rest && rest.since <= startedAt) this.#rests.delete(pool);
 	}
+}
+
+/** What one server-sent line from a brain holds. */
+interface Seen {
+	/** Words for the visitor. */
+	words?: boolean;
+	/** Words or reasoning: the brain is working, not just keeping the line open. */
+	progress?: boolean;
+	/** The stream's end marker. */
+	done?: boolean;
+	/** The service refused part-way (OpenRouter sends a 200, then an error event). */
+	error?: BrainError;
+}
+
+function present(value: unknown): boolean {
+	return typeof value === "string" && value.trim().length > 0;
+}
+
+/** Reads one SSE line in the Workers AI or OpenAI shape (`textDeltas` reads the words). */
+export function seeLine(line: string, name: string): Seen {
+	if (!line.startsWith("data:")) return {};
+	const data = line.slice(5).trim();
+	if (data === "[DONE]") return { done: true };
+	let event: {
+		response?: unknown;
+		choices?: { delta?: { content?: unknown; reasoning?: unknown; reasoning_content?: unknown } }[];
+		error?: { message?: unknown; code?: unknown; status?: unknown } | string;
+	};
+	try {
+		event = JSON.parse(data);
+	} catch {
+		return {};
+	}
+	if (event?.error) {
+		const error = typeof event.error === "object" ? event.error : {};
+		const status = [error.code, error.status].map(Number).find((n) => n >= 400 && n < 600);
+		return { error: new BrainError(`${name} refused mid-stream`, status) };
+	}
+	const delta = event?.choices?.[0]?.delta;
+	const words = present(event?.response) || present(delta?.content);
+	return {
+		words,
+		progress: words || present(delta?.reasoning) || present(delta?.reasoning_content),
+	};
 }
 
 const sharedHealth = new BrainHealth();
 
 /**
- * Holds `run` to the patience limits: no first bytes within `firstMs`, or a
- * gap longer than `stallMs` between pieces, ends its stream with a
- * `BrainError`. A refusal or a stall rests its pool; a stream that ends well
- * clears it. The visitor leaving (`signal`) rests nothing.
+ * Holds `run` to the patience limits: no first words (or reasoning) within
+ * `firstMs`, or a gap longer than `stallMs` between them, ends its stream
+ * with a `BrainError`; keep-alive lines don't count. A refusal part-way (an
+ * SSE error event) or a stream that ends without a word fails the same way,
+ * so the next brain answers. A failure rests its pool; a stream that ends
+ * well clears it. The visitor leaving (`signal`) rests nothing.
  */
 export function guarded(
 	brain: Brain,
@@ -124,17 +173,22 @@ export function guarded(
 	patience: { firstMs: number; stallMs: number } = WISP_BRAIN_PATIENCE,
 ): ChatRunner {
 	return async (messages, generation, signal) => {
+		const startedAt = now();
 		const upstream = new AbortController();
-		const leave = () => upstream.abort();
-		signal?.addEventListener("abort", leave, { once: true });
 		const stalled = new BrainError(`${brain.name} stalled`);
 		let expire = () => {};
-		// Rejects once the brain is too slow: raced against every wait, so even a
-		// service that ignores the abort can't hold the turn.
+		// Rejects once the brain is too slow or the visitor leaves: raced against every
+		// wait, so even a service that ignores the abort can't hold the turn.
 		const expired = new Promise<never>((_, reject) => {
 			expire = () => reject(stalled);
 		});
 		expired.catch(() => {});
+		const leave = () => {
+			expire();
+			upstream.abort();
+		};
+		signal?.addEventListener("abort", leave, { once: true });
+		if (signal?.aborted) leave();
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const arm = (ms: number) => {
 			clearTimeout(timer);
@@ -163,25 +217,78 @@ export function guarded(
 		const reader = source.getReader();
 		/** The reader stopped early (enough sentences, or the visitor left): nothing failed. */
 		let cancelled = false;
+		const decoder = new TextDecoder();
+		let pending = "";
+		let spoke = false;
+		const silent = () => new BrainError(`${brain.name} said nothing`);
+		/** A failure found after words in the same chunk: those words go first. */
+		let failure: BrainError | undefined;
+		/**
+		 * Reads the lines a chunk completes: whether the brain made progress, and a
+		 * refusal with the lines before it (`before`, to pass on first).
+		 */
+		const look = (
+			bytes: Uint8Array,
+		): { progress: boolean; error?: BrainError; before?: string } => {
+			pending += decoder.decode(bytes, { stream: true });
+			let progress = false;
+			let before = "";
+			let newline: number;
+			while ((newline = pending.indexOf("\n")) >= 0) {
+				const line = pending.slice(0, newline + 1);
+				const seen = seeLine(line.trim(), brain.name);
+				pending = pending.slice(newline + 1);
+				const error = seen.error ?? (seen.done && !spoke ? silent() : undefined);
+				if (error) return { progress, error, before };
+				spoke ||= !!seen.words;
+				progress ||= !!seen.progress;
+				before += line;
+			}
+			return { progress };
+		};
 		return new ReadableStream<Uint8Array>({
 			async pull(controller) {
+				const stop = (error: unknown) => {
+					reader.cancel().catch(() => {});
+					controller.error(fail(error));
+				};
+				if (failure) {
+					stop(failure);
+					return;
+				}
 				let result: Awaited<ReturnType<typeof reader.read>>;
 				try {
 					result = await Promise.race([reader.read(), expired]);
 				} catch (error) {
-					if (cancelled) return;
-					reader.cancel().catch(() => {});
-					controller.error(fail(error));
+					if (!cancelled) stop(error);
 					return;
 				}
 				if (cancelled) return;
 				if (result.done) {
+					// A last line without its newline still counts.
+					const tail = look(new TextEncoder().encode("\n"));
+					if (tail.error || !spoke) {
+						stop(tail.error ?? silent());
+						return;
+					}
 					finish();
-					health.recovered(brain.pool);
+					health.recovered(brain.pool, startedAt);
 					controller.close();
 					return;
 				}
-				arm(patience.stallMs);
+				const { progress, error, before } = look(result.value);
+				if (error) {
+					if (!before) {
+						stop(error);
+						return;
+					}
+					// Pass on what came before the refusal, then fail on the next read
+					// (an errored stream drops whatever is still queued).
+					failure = error;
+					controller.enqueue(new TextEncoder().encode(before));
+					return;
+				}
+				if (progress) arm(patience.stallMs);
 				controller.enqueue(result.value);
 			},
 			cancel(reason) {
@@ -284,7 +391,10 @@ export function backupBrains(
 	if (!settings.features.backupBrains) return [];
 	const health = options.health ?? sharedHealth;
 	const now = options.now ?? Date.now;
-	const near = !!options.country && PAID_ONLY_COUNTRIES.has(options.country.toUpperCase());
+	// Unknown counts as near: a free tier that excludes some countries is used only
+	// where the visitor is known to be outside them.
+	const country = options.country?.toUpperCase();
+	const near = !country || country === "XX" || country === "T1" || PAID_ONLY_COUNTRIES.has(country);
 	return WISP_BACKUP_BRAINS.flatMap((config) => {
 		const key = env[config.key];
 		if (!key || (near && config.paidOnlyNear) || !health.ready(config.pool, now())) return [];

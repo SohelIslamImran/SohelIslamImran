@@ -21,6 +21,13 @@ function git(...args: string[]): string {
 	}
 }
 
+// Only a production build may ship (`check-deploy-build.ts`).
+const checked = await Bun.spawn(["bun", "scripts/check-deploy-build.ts"], {
+	stdout: "inherit",
+	stderr: "inherit",
+}).exited;
+if (checked !== 0) process.exit(checked);
+
 // Run the installed binary directly: going through `bunx` re-splits
 // arguments on spaces in Workers Builds, which broke multi-word messages.
 const cf = "node_modules/.bin/cf";

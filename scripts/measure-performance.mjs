@@ -20,7 +20,8 @@ const budgets = {
 	"/work": { js: 266_000, routeJs: 67_000, css: 37_000 },
 	"/work/kuno": { js: 266_000, routeJs: 67_000, css: 39_000 },
 	"/story": { js: 255_000, routeJs: 55_000, css: 36_000 },
-	"/resume": { js: 256_000, routeJs: 59_000, css: 38_000 },
+	// Same raw bytes as /links; content hashes alone move its brotli size by ~100 B.
+	"/resume": { js: 257_000, routeJs: 59_000, css: 38_000 },
 	"/links": { js: 257_000, routeJs: 59_000, css: 38_000 },
 	"/field-notes": { js: 244_000, routeJs: target.routeJs, css: 36_000 },
 };

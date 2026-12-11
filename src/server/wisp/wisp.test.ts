@@ -28,6 +28,7 @@ import {
 import {
 	WISP_BACKUP_BRAINS,
 	WISP_BACKUP_EARS,
+	WISP_BACKUP_TURNS,
 	WISP_BUDGET,
 	WISP_MODELS,
 	budgetFor,
@@ -233,7 +234,14 @@ const fakeDb = (env: WispEnvironment) => env.DB as unknown as FakeD1;
 
 function turnRequest(
 	body: unknown,
-	init: { origin?: string; url?: string; pass?: string; ip?: string } = {},
+	init: {
+		origin?: string;
+		url?: string;
+		pass?: string;
+		ip?: string;
+		/** `request.cf.country`; null for a request Cloudflare couldn't place. */
+		country?: string | null;
+	} = {},
 ): Request {
 	const text = JSON.stringify(body);
 	const headers: Record<string, string> = {
@@ -243,11 +251,14 @@ function turnRequest(
 		"CF-Connecting-IP": init.ip ?? "203.0.113.7",
 	};
 	if (init.pass) headers[PASS_HEADER] = init.pass;
-	return new Request(init.url ?? `${ORIGIN}/api/wisp/turn`, {
+	const request = new Request(init.url ?? `${ORIGIN}/api/wisp/turn`, {
 		method: "POST",
 		headers,
 		body: text,
 	});
+	const country = init.country === undefined ? "US" : init.country;
+	if (country) Object.defineProperty(request, "cf", { value: { country } });
+	return request;
 }
 
 const textTurn = (voice = false) => ({
@@ -394,6 +405,12 @@ describe("knowledge", () => {
 		expect(whisperTokens(wide)).toBeLessThanOrEqual(200);
 		expect(wide).toStartWith("সোহেল0, Imran0");
 		expect(wide).toEndWith("Wisp: Want me to show you his latest work?\nVisitor:");
+		// An unbroken line (no spaces, no commas) is cut by character, never left over.
+		const unbroken = listeningPrompt("সোহেল".repeat(60), "হ্যাঁ".repeat(80));
+		expect(whisperTokens(unbroken)).toBeLessThanOrEqual(200);
+		expect(unbroken).toStartWith("Wisp.\nWisp: হ্যাঁ");
+		expect(unbroken).toEndWith("হ্যাঁ\nVisitor:");
+		expect(whisperTokens(listeningPrompt("সোহেল".repeat(60), ""))).toBeLessThanOrEqual(200);
 		expect(whisperTokens("Sohel")).toBe(2);
 		expect(whisperTokens("show me")).toBe(2);
 	});
@@ -1571,15 +1588,12 @@ describe("POST /api/wisp/turn", () => {
 		expect(messages.some((m) => m.role === "system")).toBe(false);
 	});
 
-	it("never sends visitors in the EEA, Switzerland or the UK to AI Studio's free tier", async () => {
+	it("never sends visitors in the EEA, Switzerland, the UK or unknown places to AI Studio's free tier", async () => {
 		const env = wispEnv(fakeAi(), KEYS);
 		spendDay(env);
-		const from = (country: string) => {
-			const request = turnRequest(textTurn());
-			Object.defineProperty(request, "cf", { value: { country } });
-			return request;
-		};
-		for (const country of ["DE", "GB", "CH", "NO"]) {
+		const from = (country: string | null) => turnRequest(textTurn(), { country });
+		// Nor anyone Cloudflare couldn't place (no country, unknown, or Tor).
+		for (const country of ["DE", "GB", "CH", "NO", null, "XX", "T1"]) {
 			const backups = fakeBackups({ [GROQ.url]: streams() });
 			await readTurn(await handleWispTurn(from(country), env, { ...deps(), fetch: backups.fetch }));
 			expect(backups.calls.map((c) => c.url)).toEqual([GROQ.url]);
@@ -1589,7 +1603,7 @@ describe("POST /api/wisp/turn", () => {
 		expect(elsewhere.calls.map((c) => c.url)).toEqual([STUDIO.url]);
 	});
 
-	it("lets the free backups answer a visitor past their share, up to twice as many turns", async () => {
+	it("lets the free backups answer a visitor past their share, for a few more turns", async () => {
 		const env = wispEnv(fakeAi(), KEYS);
 		const db = fakeDb(env);
 		const d = deps();
@@ -1605,7 +1619,7 @@ describe("POST /api/wisp/turn", () => {
 		expect(events.filter((e) => e.type === "say")).toHaveLength(2);
 		expect(backups.calls.map((c) => c.url)).toEqual([STUDIO.url]);
 
-		row.turns = WISP_BUDGET.visitorTurns * 2;
+		row.turns = WISP_BUDGET.visitorTurns + WISP_BACKUP_TURNS;
 		const spent = fakeBackups({ [STUDIO.url]: streams() });
 		const after = await readTurn(
 			await handleWispTurn(turnRequest(textTurn()), env, { ...deps(), fetch: spent.fetch }),
@@ -1686,6 +1700,141 @@ describe("POST /api/wisp/turn", () => {
 		leave.abort();
 		await pending.catch(() => {});
 		expect(health.ready("left", NOW)).toBe(true);
+	});
+
+	it("takes a refusal mid-stream, or a stream without a word, as the brain failing", async () => {
+		const health = new BrainHealth();
+		const patience = { firstMs: 20, stallMs: 20 };
+		const encoder = new TextEncoder();
+		const lines = (...text: string[]) => ({
+			name: "lines",
+			pool: "lines",
+			run: async () =>
+				new ReadableStream<Uint8Array>({
+					start(controller) {
+						for (const line of text) controller.enqueue(encoder.encode(line));
+						controller.close();
+					},
+				}),
+		});
+		const read = async (brain: ReturnType<typeof lines>) => {
+			const reader = (
+				await guarded(brain, health, () => NOW, patience)([], { maxTokens: 10, temperature: 0 })
+			).getReader();
+			for (;;) if ((await reader.read()).done) return;
+		};
+		// OpenRouter answers 200, then sends its refusal as an event.
+		await expect(
+			read(lines(`data: ${JSON.stringify({ error: { code: 429, message: "slow down" } })}\n\n`)),
+		).rejects.toThrow("lines refused mid-stream");
+		expect(health.ready("lines", NOW + 30_000)).toBe(false);
+		expect(health.ready("lines", NOW + 61_000)).toBe(true);
+		// A clean end with nothing said (only usage, or only the end marker).
+		await expect(
+			read(lines(`data: ${JSON.stringify({ response: "", usage: { prompt_tokens: 1 } })}\n\n`)),
+		).rejects.toThrow("lines said nothing");
+		await expect(read(lines("data: [DONE]\n\n"))).rejects.toThrow("lines said nothing");
+		health.recovered("lines", NOW + 120_000);
+		// Words, even in a last line without its newline, end well.
+		await read(lines(`data: ${JSON.stringify({ response: "Hi there." })}`));
+		expect(health.ready("lines", NOW)).toBe(true);
+
+		// Keep-alive lines are not progress: a brain that sends only those still stalls.
+		const chatty = {
+			name: "chatty",
+			pool: "chatty",
+			run: async () =>
+				new ReadableStream<Uint8Array>({
+					pull: async (controller) => {
+						await new Promise((resolve) => setTimeout(resolve, 5));
+						controller.enqueue(encoder.encode(": OPENROUTER PROCESSING\n\n"));
+					},
+				}),
+		};
+		await expect(read(chatty as never)).rejects.toThrow("chatty stalled");
+	});
+
+	it("keeps a rest that began while a brain was answering well", async () => {
+		const health = new BrainHealth();
+		let now = NOW;
+		let finish = () => {};
+		const slow = {
+			name: "slow",
+			pool: "shared",
+			run: async () =>
+				new ReadableStream<Uint8Array>({
+					start(controller) {
+						controller.enqueue(
+							new TextEncoder().encode(`data: ${JSON.stringify({ response: "Hello." })}\n\n`),
+						);
+						finish = () => controller.close();
+					},
+				}),
+		};
+		const reader = (
+			await guarded(slow, health, () => now, { firstMs: 1_000, stallMs: 1_000 })([], {
+				maxTokens: 10,
+				temperature: 0,
+			})
+		).getReader();
+		await reader.read();
+		// Another call on the same allowance is refused meanwhile.
+		now += 5;
+		health.rest("shared", 60_000, now);
+		finish();
+		while (!(await reader.read()).done);
+		expect(health.ready("shared", now)).toBe(false);
+	});
+
+	it("tries the next brain when one refuses mid-stream, and never one resting since", async () => {
+		const env = wispEnv(fakeAi(), { ...KEYS, OPENROUTER_API_KEY: "openrouter-test-key" });
+		spendDay(env);
+		const refusal = () =>
+			new Response(`data: ${JSON.stringify({ error: { code: 429, message: "slow" } })}\n\n`, {
+				headers: { "Content-Type": "text/event-stream" },
+			});
+		const backups = fakeBackups({
+			[STUDIO.url]: () => new Response("down", { status: 503 }),
+			[OPENROUTER.url]: refusal,
+			[GROQ.url]: () => new Response("down", { status: 503 }),
+		});
+		const { events } = await readTurn(
+			await handleWispTurn(turnRequest(textTurn()), env, { ...deps(), fetch: backups.fetch }),
+		);
+		// OpenRouter's larger Gemma shares the refused allowance: it isn't asked this turn.
+		expect(backups.calls.filter((c) => c.url === OPENROUTER.url)).toHaveLength(1);
+		expect(events[0]).toMatchObject({ type: "notes", reason: "budget" });
+
+		const answering = fakeBackups({ [STUDIO.url]: refusal, [GROQ.url]: streams() });
+		const next = await readTurn(
+			await handleWispTurn(turnRequest(textTurn()), env, { ...deps(), fetch: answering.fetch }),
+		);
+		expect(next.events.filter((e) => e.type === "say")).toHaveLength(2);
+		expect(next.events.at(-1)).toEqual({ type: "done", sentences: 2 });
+	});
+
+	it("ends a reply where a brain broke off, without starting over in another brain", async () => {
+		const env = wispEnv(fakeAi(), KEYS);
+		spendDay(env);
+		const broken = () =>
+			new Response(
+				[
+					...REPLY.slice(0, 2).map(
+						(content) => `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`,
+					),
+					`data: ${JSON.stringify({ error: { code: 502, message: "upstream" } })}\n\n`,
+				].join(""),
+				{ headers: { "Content-Type": "text/event-stream" } },
+			);
+		const backups = fakeBackups({ [STUDIO.url]: broken, [GROQ.url]: streams() });
+		const { events } = await readTurn(
+			await handleWispTurn(turnRequest(textTurn()), env, { ...deps(), fetch: backups.fetch }),
+		);
+		const says = events.filter((e) => e.type === "say");
+		expect(says.length).toBeGreaterThan(0);
+		expect(events.at(-1)).toEqual({ type: "done", sentences: says.length });
+		expect(events.some((e) => e.type === "error")).toBe(false);
+		expect(backups.calls.map((c) => c.url)).toEqual([STUDIO.url]);
 	});
 
 	it("rests a brain for as long as its refusal says", () => {

@@ -15,7 +15,8 @@ Each turn asks these in order, until one answers:
 2. **Free backup brains** (`WISP_BACKUP_BRAINS`), each only if its key is a
    Worker secret and the CMS allows backups:
    1. Gemma 4 26B on Google AI Studio (`GOOGLE_AI_API_KEY`). Skipped for
-      visitors in the EEA, Switzerland and the UK (see below).
+      visitors in the EEA, Switzerland and the UK, and for any visitor
+      Cloudflare can't place (see below).
    2. Gemma 4 26B on OpenRouter's free models (`OPENROUTER_API_KEY`).
    3. gpt-oss-120b on Groq (`GROQ_API_KEY`).
    4. gpt-oss-20b on Groq (same key, its own allowance).
@@ -30,29 +31,40 @@ Each turn asks these in order, until one answers:
 
 What keeps this fast and reliable:
 
-- **Patience** (`WISP_BRAIN_PATIENCE`). A brain gets 8 s for its first bytes
-  and 10 s between pieces, then the next one is asked. Each wait is raced
-  against a deadline, so a service that ignores the abort still can't hold
-  the turn. Once a brain has started speaking, the turn stays with it: a
-  second brain would start over in another voice.
+- **Patience** (`WISP_BRAIN_PATIENCE`). A brain gets 8 s for its first words
+  (or reasoning) and 10 s between them, then the next one is asked.
+  Keep-alive lines don't count, so a provider that holds the line open
+  without answering still gives way. Each wait is raced against a deadline,
+  so a service that ignores the abort still can't hold the turn.
+- **An answer must be an answer.** A refusal sent part-way (OpenRouter
+  answers 200, then sends an error event) or a stream that ends without a
+  word counts as the brain failing: it rests, and the next one is asked.
+  Once a brain has said a sentence, the turn stays with it (a second brain
+  would start over in another voice). If it then breaks off, the reply ends
+  where it stopped, with no apology over it.
 - **Rest** (`BrainHealth`, `WISP_BRAIN_REST`). A brain that refuses or stalls
   rests, so later turns go straight to one that answers:
   - rate limited: as long as its Retry-After asks, clamped to 15 s–1 h, or
     60 s if it doesn't say;
   - bad key: an hour;
   - outage or stall: 30 s.
-    Brains that share an allowance share a rest (`pool`). The rest is kept in
-    the isolate's memory: free, and forgotten when the isolate ends.
+    Brains that share an allowance share a rest (`pool`), and each brain is
+    checked again just before it is asked, so a refusal on this turn spares
+    its pool-mates. A brain that answers well clears only rests older than
+    its own call. The rest is kept in the isolate's memory: free, and
+    forgotten when the isolate ends.
 - **The visitor's share.** Past their share of Workers AI (`limits.visitorTurns`,
-  default 30 a day), a visitor is still answered by the free backups, up to
-  twice that many turns. No single visitor can drain the backups.
+  default 30 a day), a visitor is still answered by the free backups for
+  `WISP_BACKUP_TURNS` (10) more. A turn the backup ears heard counts, even
+  noise or a command. No single visitor can drain the backups.
 - **The device's model** (`device-brain.ts`):
   - It runs only when `LanguageModel.availability()` says "available". Wisp
     never starts the multi-gigabyte download.
   - Wisp's instructions are prefilled once into a base session, and each turn
     `clone()`s it.
-  - It gets 7 s for its first words and 4 s between pieces, then the notes
-    answer.
+  - It gets 7 s for its first words (preparing the model included) and 4 s
+    between pieces, then the notes answer. A session that arrives late is
+    destroyed, and all of them are when Wisp goes away.
   - Its moods are its own. Its cues can't be checked on the device, so the
     notes' actions, which the server did check, ride on its first sentence.
   - The brief is built from the public settings only: the owner's private
@@ -128,4 +140,6 @@ The CMS has two switches: **Backup brains** and **On-device brain**.
   or spent.
 - Google AI Studio's free tier may use prompts to improve Google's products.
   Visitors' questions go there only when Workers AI can't answer and the
-  owner has set the key.
+  owner has set the key. So the microphone ask doesn't promise that nothing
+  is kept anywhere: it says Wisp keeps nothing, and that the AI that answers
+  hears what was said.

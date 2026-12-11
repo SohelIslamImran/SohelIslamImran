@@ -13,6 +13,14 @@ import { parseEnv } from "node:util";
 
 const FILES = [".dev.vars.development", ".dev.vars"];
 
+/** Set by `vite.config.ts` for `vite dev` only: no build or preview ever takes `.dev.vars`. */
+export const DEV_SERVER = "PORTFOLIO_DEV_SERVER";
+
+/** Whether this config is being read for the local dev server. */
+export function forDevServer(mode: string | undefined): boolean {
+	return mode === "development" && process.env[DEV_SERVER] === "1";
+}
+
 export function readDevVars(root = process.cwd()): Record<string, string> {
 	const file = FILES.map((name) => resolve(root, name)).find((path) => existsSync(path));
 	const values: Record<string, string> = {};

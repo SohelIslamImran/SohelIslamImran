@@ -33,6 +33,7 @@ import {
 	type TurnPlan,
 } from "./budget.server";
 import {
+	WISP_BACKUP_TURNS,
 	WISP_BUDGET,
 	WISP_MODELS,
 	budgetFor,
@@ -111,20 +112,22 @@ type WispAi = NonNullable<WispEnvironment["AI"]>;
 const SPEECH_FIRST_MS = 8_000;
 const SPEECH_STALL_MS = 5_000;
 
-/** One read, or undefined if nothing came within `ms`. */
-async function readWithin<T>(
-	reader: ReadableStreamDefaultReader<T>,
-	ms: number,
-): Promise<Awaited<ReturnType<ReadableStreamDefaultReader<T>["read"]>> | undefined> {
+/** What `promise` gives, or undefined if it takes longer than `ms`. */
+async function within<T>(promise: Promise<T>, ms: number): Promise<T | undefined> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const late = new Promise<undefined>((resolve) => {
 		timer = setTimeout(() => resolve(undefined), ms);
 	});
 	try {
-		return await Promise.race([reader.read(), late]);
+		return await Promise.race([promise, late]);
 	} finally {
 		clearTimeout(timer);
 	}
+}
+
+/** One read, or undefined if nothing came within `ms`. */
+function readWithin<T>(reader: ReadableStreamDefaultReader<T>, ms: number) {
+	return within(reader.read(), ms);
 }
 
 function frame(kind: number, payload: Uint8Array): Uint8Array {
@@ -477,14 +480,15 @@ export async function handleWispTurn(
 					studioChars: wantsStudio && budget.studioNeurons > 0 ? budget.visitorStudioChars : 0,
 				};
 	/**
-	 * This visitor has had their share of Workers AI, but not yet twice as many
-	 * turns: the free backups still answer them (they cost no neurons).
+	 * This visitor has had their share of Workers AI, but not yet a few more
+	 * turns (`WISP_BACKUP_TURNS`): the free backups still answer them (they cost
+	 * no neurons).
 	 */
 	const overflow =
 		!plan.ok &&
 		plan.code === "visitor_limit" &&
 		!!usage &&
-		withoutCharge(usage.visitor, reserve).turns < budget.visitorTurns * 2;
+		withoutCharge(usage.visitor, reserve).turns < budget.visitorTurns + WISP_BACKUP_TURNS;
 	/** Workers AI can't be used for this turn: only the free backups (if any) and the notes answer. */
 	const backupOnly =
 		!plan.ok &&
@@ -598,6 +602,9 @@ export async function handleWispTurn(
 					try {
 						heard = await listen(body.audio, signal);
 						workersListened = n === 0 && !backupOnly;
+						// The backup ears' allowance is shared too: a turn they heard counts,
+						// even one that turns out to be noise or a command.
+						asked ||= !workersListened;
 						break;
 					} catch (error) {
 						if (signal.aborted) return;
@@ -635,8 +642,11 @@ export async function handleWispTurn(
 			const skipPrimary = backupOnly || quotaHit || primaryResting;
 			const brains = [...(skipPrimary ? [] : [primary]), ...backups];
 			const primaryAt = skipPrimary ? -1 : 0;
-			for (const [n, { run: chat }] of brains.entries()) {
+			for (const [n, brain] of brains.entries()) {
 				const primary = n === primaryAt;
+				// A brain that refused a moment ago (on this turn or another) rests.
+				if (!primary && !brainReady(brain, brainOptions)) continue;
+				const chat = brain.run;
 				// The studio voice is Workers AI too: a backup brain's words use the device voice.
 				if (!primary) studioOpen = false;
 				workersChatted ||= primary;
@@ -688,8 +698,12 @@ export async function handleWispTurn(
 							// says so, and the browser shows that sentence's words.
 							let ok = false;
 							try {
-								const stream = await audio;
-								if (!stream) return;
+								// A voice that doesn't start in time is let go (and its stream, if it comes).
+								const stream = await within(audio, SPEECH_FIRST_MS);
+								if (!stream) {
+									audio.then((late) => late?.cancel().catch(() => {})).catch(() => {});
+									return;
+								}
 								const reader = stream.getReader();
 								let first = true;
 								let carry: Uint8Array | undefined;
@@ -732,6 +746,8 @@ export async function handleWispTurn(
 							}
 						});
 					}
+					// A brain that ended without a sentence didn't answer: the next one tries.
+					if (said === 0 && !signal.aborted) continue;
 					answered = true;
 					break;
 				} catch (error) {
@@ -740,8 +756,12 @@ export async function handleWispTurn(
 						quotaHit = true;
 						workersChatted = false;
 					}
-					// Half an answer stays half: a second brain would start over in another voice.
-					if (said > 0) throw error;
+					// Half an answer stays half (a second brain would start over in another
+					// voice): what was said ends the reply.
+					if (said > 0) {
+						answered = true;
+						break;
+					}
 				}
 			}
 			if (!answered) {

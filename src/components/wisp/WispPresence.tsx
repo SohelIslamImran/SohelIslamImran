@@ -23,7 +23,7 @@ import "../../styles/wisp-presence.css";
  * the device or the server, are covered by the microphone ask.)
  */
 const BROWSER_EARS_NOTE =
-	"Your browser turns your words into text, and may use its maker's speech service to do it. Only the text reaches me, never stored.";
+	"Your browser turns your words into text, and may use its maker's speech service to do it. Only the text reaches me, and I keep none of it.";
 
 interface PresenceProps {
 	ref: Ref<HTMLDivElement>;
@@ -197,12 +197,20 @@ function useGlidingReflow(layer: { current: HTMLElement | null }) {
  */
 function useKeptFocus(layer: { current: HTMLElement | null }) {
 	const inside = useRef(false);
+	/**
+	 * The visitor's last input was a key, not a pointer. Text fields match
+	 * `:focus-visible` even when clicked, so the modality is tracked instead.
+	 */
+	const keyboard = useRef(false);
 	useEffect(() => {
 		const root = layer.current;
 		if (!root) return;
-		// Keyboard focus only: a pointer visitor's tap must never bring the controls into view.
-		const enter = (event: FocusEvent) => {
-			inside.current = event.target instanceof Element && event.target.matches(":focus-visible");
+		const enter = () => {
+			inside.current = true;
+		};
+		const key = (event: KeyboardEvent) => {
+			if (event.key === "Tab" || !(event.target instanceof HTMLInputElement))
+				keyboard.current = true;
 		};
 		// Leaving for somewhere else on the page lets go; losing it to nowhere doesn't.
 		const leave = (event: FocusEvent) => {
@@ -211,15 +219,18 @@ function useKeptFocus(layer: { current: HTMLElement | null }) {
 		};
 		// A click elsewhere drops focus to the page on purpose: never take it back then.
 		const away = (event: PointerEvent) => {
+			keyboard.current = false;
 			if (!(event.target instanceof Node && root.contains(event.target))) inside.current = false;
 		};
 		root.addEventListener("focusin", enter);
 		root.addEventListener("focusout", leave);
 		document.addEventListener("pointerdown", away, true);
+		document.addEventListener("keydown", key, true);
 		return () => {
 			root.removeEventListener("focusin", enter);
 			root.removeEventListener("focusout", leave);
 			document.removeEventListener("pointerdown", away, true);
+			document.removeEventListener("keydown", key, true);
 		};
 	}, [layer]);
 	useEffect(() => {
@@ -233,9 +244,13 @@ function useKeptFocus(layer: { current: HTMLElement | null }) {
 				if (!root.contains(active)) inside.current = false;
 				return;
 			}
+			// The typing field for anyone; the controls only for a keyboard (a pointer
+			// visitor must never see them).
 			const next =
 				root.querySelector<HTMLElement>(".wisp-presence__input:not([inert] *)") ??
-				root.querySelector<HTMLElement>(".wisp-presence__controls button");
+				(keyboard.current
+					? root.querySelector<HTMLElement>(".wisp-presence__controls button")
+					: null);
 			next?.focus({ preventScroll: true });
 		};
 		keep();
@@ -476,7 +491,8 @@ function ConsentAsk({ leaving, onDecline }: { leaving: boolean; onDecline: () =>
 			data-leaving={leaving || undefined}
 			inert={leaving}
 		>
-			I listen only while my eyes are wide, and nothing you say is stored.{" "}
+			I listen only while my eyes are wide. I keep nothing you say, though the AI that answers hears
+			it.{" "}
 			<button type="button" className="wisp-presence__link" onClick={onDecline}>
 				Type instead
 			</button>

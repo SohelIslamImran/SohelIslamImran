@@ -106,6 +106,13 @@ export const PAID_ONLY_COUNTRIES: ReadonlySet<string> = new Set(
  */
 export const WISP_BRAIN_PATIENCE = { firstMs: 8_000, stallMs: 10_000 } as const;
 
+/**
+ * Questions a visitor past their daily share still gets from the free backups.
+ * Kept small: the backups' allowances are shared by every visitor (OpenRouter's
+ * free Gemma is 50 a day without credit).
+ */
+export const WISP_BACKUP_TURNS = 10;
+
 /** How long a brain rests after it refuses or stalls (`brains.server.ts`). */
 export const WISP_BRAIN_REST = {
 	/** Rate limited without a Retry-After. */
@@ -283,6 +290,13 @@ export function whisperTokens(text: string): number {
 	return tokens;
 }
 
+const letters = new Intl.Segmenter("en", { granularity: "grapheme" });
+
+/** Characters as a reader sees them (a Bengali conjunct stays whole). */
+function graphemes(text: string): string[] {
+	return Array.from(letters.segment(text), (part) => part.segment);
+}
+
 /**
  * What Whisper reads before the visitor's audio: the names to expect, then
  * what Wisp just said, as the transcript so far. Whisper continues a
@@ -305,6 +319,12 @@ export function listeningPrompt(vocabulary: string, lastWisp: string): string {
 		if (comma > 0) names = names.slice(0, comma);
 		else if (said.includes(" ")) said = said.slice(said.indexOf(" ") + 1);
 		else break;
+	}
+	// Still over with no breaks left (an unbroken line): cut by character, in the same
+	// order: the names from the end, then Wisp's words from the start.
+	while (whisperTokens(build()) > PROMPT_TOKENS && (said || names)) {
+		if (names) names = graphemes(names).slice(0, -1).join("");
+		else said = graphemes(said).slice(1).join("");
 	}
 	return build();
 }

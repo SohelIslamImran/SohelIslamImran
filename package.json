@@ -7,7 +7,7 @@
 		"dev": "bun run db:migrate && bun run wisp:voice && vite dev",
 		"db:migrate": "CI=true cf d1 migrations apply 999eab4e-2274-49f5-9bdb-a9acc5075b40 --local",
 		"typecheck": "bun check",
-		"deploy": "bun check && bun run build && bun run wisp:voice .cloudflare/output/v1/workers/default/assets/wisp-voice && cf deploy --prebuilt",
+		"deploy": "bun check && bun run build && bun run wisp:voice .cloudflare/output/v1/workers/default/assets/wisp-voice && bun scripts/check-deploy-build.ts && cf deploy --prebuilt",
 		"deploy:ci": "bun scripts/deploy-ci.ts",
 		"preview": "vite preview",
 		"cf-typegen": "cf workers types",

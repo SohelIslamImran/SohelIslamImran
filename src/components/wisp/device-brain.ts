@@ -47,15 +47,46 @@ const OPTIONS = {
 	expectedOutputs: [{ type: "text", languages: ["en"] }],
 } as const;
 
+/**
+ * `promise`, or a rejection once `signal` aborts (the model is too slow, or the
+ * visitor moved on); a session that arrives after that is destroyed.
+ */
+function until<T extends PromptSession>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+	return new Promise<T>((resolve, reject) => {
+		const stop = () => reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+		if (signal.aborted) stop();
+		signal.addEventListener("abort", stop, { once: true });
+		promise.then(
+			(session) => {
+				signal.removeEventListener("abort", stop);
+				if (signal.aborted) session.destroy();
+				else resolve(session);
+			},
+			(error: unknown) => {
+				signal.removeEventListener("abort", stop);
+				reject(error);
+			},
+		);
+	});
+}
+
 function promptApi(): PromptApi | undefined {
 	if (typeof self === "undefined") return undefined;
 	const api = (self as unknown as { LanguageModel?: PromptApi }).LanguageModel;
 	return api && typeof api.availability === "function" ? api : undefined;
 }
 
+/** Wisp's instructions, prefilled once; `ready` once the prefill is done. */
+interface Base {
+	system: string;
+	session: Promise<PromptSession>;
+	ready?: boolean;
+}
+
 export class DeviceBrain {
 	#api: PromptApi;
-	#base: { system: string; session: Promise<PromptSession> } | undefined;
+	#base: Base | undefined;
+	#disposed = false;
 
 	private constructor(api: PromptApi) {
 		this.#api = api;
@@ -80,13 +111,26 @@ export class DeviceBrain {
 				...OPTIONS,
 				initialPrompts: [{ role: "system", content: system }],
 			});
-			this.#base = { system, session };
-			// A failed prefill is tried again on the next turn.
-			session.catch(() => {
-				if (this.#base?.session === session) this.#base = undefined;
-			});
+			const base: Base = { system, session };
+			this.#base = base;
+			session.then(
+				(made) => {
+					base.ready = true;
+					// Replaced or let go while it was prefilling: nothing will use it.
+					if (this.#base !== base) made.destroy();
+				},
+				() => {
+					// A failed prefill is tried again on the next turn.
+					if (this.#base === base) this.#base = undefined;
+				},
+			);
 		}
 		return this.#base.session;
+	}
+
+	/** Lets a prefill go that is taking too long, so the next turn starts a fresh one. */
+	#forget(session: Promise<PromptSession>) {
+		if (this.#base?.session === session && !this.#base.ready) this.#base = undefined;
 	}
 
 	/** Starts prefilling Wisp's instructions before a turn needs them. */
@@ -99,8 +143,16 @@ export class DeviceBrain {
 	 * caller reads them with `CueStream`). Throws if the model can't answer.
 	 */
 	async *answer(brief: WispBrief, signal: AbortSignal): AsyncGenerator<string> {
-		const base = await this.#session(brief.system);
-		const turn = await base.clone({ signal });
+		if (this.#disposed) throw new Error("device brain disposed");
+		const prefill = this.#session(brief.system);
+		let base: PromptSession;
+		try {
+			base = await until(prefill, signal);
+		} catch (error) {
+			if (signal.aborted) this.#forget(prefill);
+			throw error;
+		}
+		const turn = await until(base.clone({ signal }), signal);
 		try {
 			const messages = await fit(turn, brief.messages);
 			const reader = turn.promptStreaming(messages, { signal }).getReader();
@@ -116,6 +168,14 @@ export class DeviceBrain {
 		} finally {
 			turn.destroy();
 		}
+	}
+
+	/** Frees the model's sessions (Wisp is going away). */
+	dispose() {
+		this.#disposed = true;
+		const base = this.#base;
+		this.#base = undefined;
+		void base?.session.then((session) => session.destroy()).catch(() => {});
 	}
 }
 

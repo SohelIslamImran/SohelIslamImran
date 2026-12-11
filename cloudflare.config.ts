@@ -1,13 +1,13 @@
 import { bindings, defineConfig, triggers } from "cf/config";
-import { readDevVars } from "./scripts/dev-vars.ts";
+import { forDevServer, readDevVars } from "./scripts/dev-vars.ts";
 
 /**
- * `vite dev` (mode "development") takes its text values from `.dev.vars`:
+ * `vite dev` (and only it: not `vite build --mode development`) takes its text values from `.dev.vars`:
  * loopback origins, ENVIRONMENT="development", WISP_DEV_AI and the optional
  * backup-brain keys (scripts/dev-vars.ts). Builds and deploys never do.
  */
 function local(mode: string | undefined) {
-	if (mode !== "development") return {};
+	if (!forDevServer(mode)) return {};
 	return Object.fromEntries(
 		Object.entries(readDevVars()).map(([name, value]) => [name, bindings.text(value)]),
 	);

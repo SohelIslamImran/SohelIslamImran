@@ -281,6 +281,8 @@ interface Reply {
 	notes?: { text: string; mood: WispMood; actions: WispAction[]; voice: WispVoice }[];
 	/** The device's own model is answering. */
 	thinking?: boolean;
+	/** The server failed after some sentences: what was said ends the reply. */
+	broken?: boolean;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -741,6 +743,10 @@ export class WispSession {
 			.then(({ DeviceBrain }) => DeviceBrain.find())
 			.then(
 				(brain) => {
+					if (this.#disposed) {
+						brain?.dispose();
+						return null;
+					}
 					if (brain) trace("brain", { device: true });
 					return (this.#brain = brain);
 				},
@@ -1104,6 +1110,8 @@ export class WispSession {
 		this.#localEars = undefined;
 		this.#audio?.dispose();
 		this.#audio = undefined;
+		this.#brain?.dispose();
+		this.#brain = null;
 		this.#listeners.clear();
 	}
 
@@ -1941,8 +1949,9 @@ export class WispSession {
 		if (!whisper) this.#voiceDb = usual === undefined ? db : usual + (db - usual) * 0.3;
 	}
 
-	#onOutcome(reply: Reply, outcome: TurnOutcome) {
-		if (outcome === "aborted") return;
+	#onOutcome(reply: Reply, received: TurnOutcome) {
+		if (received === "aborted") return;
+		const outcome = reply.broken && received !== "cut" ? "cut" : received;
 		const ended = outcome === "ok" || outcome === "cut";
 		// The device's own model answers this one (or is about to).
 		if (reply.brief && ended) {
@@ -2052,6 +2061,11 @@ export class WispSession {
 				this.#advance();
 				return;
 			case "error":
+				// Half a reply stays: it ends where it broke off, with no apology over it.
+				if (reply.sentences.size && !reply.notes && !reply.brief) {
+					reply.broken = true;
+					return;
+				}
 				this.#onError(reply, event.code);
 				return;
 		}

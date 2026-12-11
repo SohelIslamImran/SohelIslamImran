@@ -56,7 +56,7 @@ their own count.
 2. **Workers AI spent, slow or failing:** the backup brains answer (Gemma on
    Google AI Studio and OpenRouter, then Groq's gpt-oss) and Groq's Whisper
    listens, if their keys are set and the CMS allows backups. A visitor past
-   their share is answered by the backups too, up to twice their turns. See
+   their share is answered by the backups too, for 10 more turns. See
    [brain.md](brain.md).
 3. **No brain answers:** a desktop Chrome that already has Gemini Nano answers
    from the same prompt (`components/wisp/device-brain.ts`). Otherwise typed
