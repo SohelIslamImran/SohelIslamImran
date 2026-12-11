@@ -13,12 +13,6 @@ interface BackgroundSectionProps {
 	facts: MetricContent[];
 }
 
-/**
- * About copy as two sheets of paper: where it started, and what I care about.
- * The second sheet slides out from under the first as you scroll. The facts
- * and the story link sit with the heading, so the sheets hold only the words.
- * Server HTML and reduced motion show both sheets in their final places.
- */
 export function BackgroundSection({ title, paragraphs, facts }: BackgroundSectionProps) {
 	const [lead, ...rest] = paragraphs;
 	const visibleFacts = facts.filter((fact) => fact.value.trim() || fact.label.trim());

@@ -29,7 +29,6 @@ export default function AppearancePopover({
 }: AppearancePopoverProps) {
 	const { theme, resolvedTheme, accent, transitioning } = useAppearance();
 
-	// The popover trigger may move focus during the reveal; hand it back after.
 	const selectTheme = (mode: ThemeMode, source: HTMLButtonElement) => {
 		if (transitioning || mode === theme) return;
 		void applyThemeMode(mode, source).then(() => {
@@ -48,7 +47,6 @@ export default function AppearancePopover({
 			<PopoverTrigger className={className} aria-label={label} aria-haspopup="dialog">
 				{children}
 			</PopoverTrigger>
-			{/* Fixed, like the dock it opens from, so scrolling never moves it. */}
 			<PopoverContent
 				align="end"
 				sideOffset={12}

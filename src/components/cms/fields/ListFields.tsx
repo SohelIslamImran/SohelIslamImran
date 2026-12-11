@@ -51,12 +51,6 @@ export interface TagsFieldProps {
 	className?: string;
 }
 
-/**
- * Chips for short string lists (tags, technologies, tools). Enter or comma
- * adds; pasting a comma-separated list adds each item. Backspace on an empty
- * input selects the last chip, and a second Backspace removes it. Every
- * removal can be undone.
- */
 export function TagsField({
 	path,
 	label,
@@ -300,16 +294,10 @@ export interface StringListFieldProps {
 	placeholder?: string;
 	max?: number;
 	maxLength?: number;
-	/** Textareas for paragraphs, single-line inputs for highlights. */
 	multiline?: boolean;
 	className?: string;
 }
 
-/**
- * An ordered list of strings (paragraphs, highlights). Rows reorder by
- * drag or Alt+Arrow on the handle; the row menu moves and removes, and a
- * removal can be undone.
- */
 export function StringListField({
 	path,
 	label,
@@ -362,7 +350,6 @@ export function StringListField({
 			const items = (store.valueAt(path) as string[] | undefined) ?? [];
 			const row = items[index];
 			if (row === undefined) return;
-			// Positions shift as rows go, so name the row by its text.
 			const text = row.trim();
 			const excerpt = text.length > 40 ? `${text.slice(0, 40).trimEnd()}…` : text;
 			removeRow(index, excerpt ? `${itemLabel.toLowerCase()} “${excerpt}”` : label.toLowerCase());
@@ -502,7 +489,6 @@ const StringRow = memo(function StringRow({
 		>
 			<SortableRow.HandleSlot className="mt-[3px] pointer-coarse:mt-0" />
 			<div className="grid min-w-0 col-start-2">
-				{/* Highlights wrap like paragraphs but stay one line of text. */}
 				<textarea
 					{...proseAttributes}
 					id={fieldId(path)}

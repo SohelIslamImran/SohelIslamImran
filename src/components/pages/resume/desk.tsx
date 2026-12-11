@@ -3,12 +3,6 @@ import { prefersReducedMotion } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { usePointerTilt } from "../links/usePointerTilt";
 
-/**
- * The résumé as a sheet of paper resting on two others. The pointer moves
- * the sheets *behind* (and a faint light on the front), never the sheet you
- * read, so text stays flat and crisp. Decorative layers are aria-hidden;
- * print strips all of it (see the "depth pass: resume+links" CSS block).
- */
 export function ResumeDesk({ children }: { children: ReactNode }) {
 	const tilt = usePointerTilt<HTMLDivElement>();
 	return (
@@ -43,10 +37,6 @@ function PrinterGlyph({ done }: { done: boolean }) {
 	);
 }
 
-/**
- * Print / Save as PDF. The sheet lifts off the stack for a beat, then the
- * browser's print dialog opens (where "Save as PDF" lives).
- */
 export function PrintButton() {
 	const [status, setStatus] = useState<"idle" | "lifting" | "done">("idle");
 	const timer = useRef<number | undefined>(undefined);

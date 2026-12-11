@@ -1,37 +1,14 @@
 import { actionSwitch, type ActionAllowance, type WispAccent, type WispAction } from "./protocol";
 
-/**
- * Things a visitor can simply say to Wisp instead of looking for a button:
- * "be quiet", "show captions", "bye", "dark mode", "make it violet", "go
- * home", "scroll down", "let's play hide and seek". Only a whole, short
- * utterance counts, so a real question that happens to contain one of these
- * words ("why did he stop using Rust?") still goes to Wisp's brain. Matching
- * is local and free: a command never costs an AI turn. The server knows the
- * same commands: a spoken one it hears comes back as words only, and the
- * browser runs it.
- *
- * "Hide" alone tucks Wisp away; hide and seek needs "play" or "and seek".
- *
- * Commands that act on the page keep to the same CMS switches as the
- * model's cues (`commandSwitch`): with page actions or theme control off,
- * Wisp says so instead of doing it.
- */
-
 export type VoiceCommand =
-	/** Stop making sound; Wisp keeps talking with its face and captions. */
 	| "mute"
 	| "unmute"
 	| "captions-on"
 	| "captions-off"
-	/** Stop what Wisp is saying and listen. */
 	| "stop"
-	/** End the conversation; Wisp waves and goes back to roaming. */
 	| "end"
-	/** Tuck Wisp away into its corner tab. */
 	| "hide"
-	/** Rest the ears and open the text box. */
 	| "type"
-	/** Something to do on the page, run exactly like an action in one of Wisp's replies. */
 	| { action: WispAction };
 
 const PHRASES: Record<Exclude<VoiceCommand, object>, readonly string[]> = {
@@ -164,12 +141,6 @@ const THEMES: Record<"light" | "dark", readonly string[]> = {
 	],
 };
 
-/**
- * Colour words for the site's six accents (`ACCENTS`), by the nearest one:
- * cobalt is a deep blue, sky a sea blue, azure an indigo blue, tangerine a
- * burnt orange, violet a purple, mint an emerald green. Colours with no near
- * accent (pink, yellow) go to Wisp's brain, which can say what's closest.
- */
 const COLOURS: Record<string, WispAccent> = {
 	cobalt: "cobalt",
 	blue: "cobalt",
@@ -201,7 +172,6 @@ const COLOURS: Record<string, WispAccent> = {
 	jade: "mint",
 };
 
-/** How an accent request opens ("make it …") or ends ("… accent"); a bare colour is not a command. */
 const ACCENT_LEADS = [
 	"change the colour to",
 	"change the color to",
@@ -229,12 +199,6 @@ const ACCENT_LEADS = [
 ].sort((a, b) => b.length - a.length);
 const ACCENT_TAILS = ["accent", "colour", "color", "theme", "mode", "instead"];
 
-/**
- * Places to go. A page by name ("the resume"), with or without a verb in
- * front ("open the resume", "take me to his story"); `bare` names may also be
- * said alone. Contact is a section of the home page: Wisp goes and sits on
- * the email address, as its full stop.
- */
 const PLACES: { names: readonly string[]; bare: boolean; action: WispAction }[] = [
 	{ names: ["home", "home page", "homepage"], bare: true, action: { kind: "navigate", href: "/" } },
 	{
@@ -244,7 +208,6 @@ const PLACES: { names: readonly string[]; bare: boolean; action: WispAction }[] 
 	},
 	{ names: ["work"], bare: false, action: { kind: "navigate", href: "/work" } },
 	{ names: ["resume page", "cv"], bare: true, action: { kind: "navigate", href: "/resume" } },
-	// "Resume" alone may mean "carry on": it needs a verb ("open the resume").
 	{ names: ["resume"], bare: false, action: { kind: "navigate", href: "/resume" } },
 	{ names: ["story", "story page"], bare: false, action: { kind: "navigate", href: "/story" } },
 	{
@@ -300,7 +263,6 @@ const SCROLLS: Record<string, "top" | "bottom" | "next" | "previous"> = {
 	"to the bottom": "bottom",
 };
 
-/** "Let's play hide and seek", "play hide", "hide and go seek with me". */
 const HIDE_AND_SEEK =
 	/^(?:(?:let's|lets|let us|wanna|want to|do you want to|can we|shall we|we should|i want to) )?play hide(?: and (?:go )?seek)?(?: with me)?$|^hide and (?:go )?seek(?: with me)?$/;
 
@@ -316,12 +278,10 @@ for (const [phrase, to] of Object.entries(SCROLLS)) {
 	LOOKUP.set(phrase, { action: { kind: "scroll", to } });
 }
 
-/** Politeness and Wisp's name around a command don't change it. */
 const LEADING =
 	/^(?:(?:hey|hi|ok|okay|oh|um|uh|so|and|now|please|wisp|whisp|can you|could you)\s+)+/;
 const TRAILING = /(?:\s+(?:please|now|wisp|whisp|thanks|thank you|for now|for a bit|okay|ok))+$/;
 
-/** Lower case, accents, curly quotes and punctuation gone, extra spaces and filler trimmed. */
 export function normalizeUtterance(text: string): string {
 	return text
 		.toLowerCase()
@@ -341,7 +301,6 @@ function accentCommand(said: string): WispAccent | undefined {
 	let colour = lead ? said.slice(lead.length + 1) : said;
 	const tail = ACCENT_TAILS.find((end) => colour.endsWith(` ${end}`));
 	if (tail) colour = colour.slice(0, -(tail.length + 1));
-	// A bare colour ("blue") may be an answer to something; it takes a lead or a tail.
 	if (!lead && !tail) return undefined;
 	return COLOURS[colour.replace(/^the /, "")];
 }
@@ -358,7 +317,6 @@ function placeCommand(said: string): WispAction | undefined {
 	return undefined;
 }
 
-/** The command a short utterance is, or null when it is anything else (a question for Wisp). */
 export function voiceCommand(text: string): VoiceCommand | null {
 	if (text.length > 80) return null;
 	const said = normalizeUtterance(text);
@@ -372,7 +330,6 @@ export function voiceCommand(text: string): VoiceCommand | null {
 	return place ? { action: place } : null;
 }
 
-/** The CMS allowance in the browser's settings (or the server's), read as the server reads it for a reply. */
 export function allowanceFrom(settings: {
 	features: { actions: boolean; themeControl: boolean };
 	motion: { playful: boolean; roam: boolean };
@@ -385,10 +342,6 @@ export function allowanceFrom(settings: {
 	};
 }
 
-/**
- * The switch that keeps a command from running, or null. Wisp's own controls
- * (mute, captions, stop, goodbye, hiding, typing) always run.
- */
 export function commandSwitch(
 	command: VoiceCommand,
 	allow: ActionAllowance,

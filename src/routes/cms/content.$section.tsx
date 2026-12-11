@@ -157,7 +157,6 @@ function SectionIssues({ section }: { section: SectionMeta }) {
 												)
 													return;
 												event.preventDefault();
-												// The clicked issue owns the next focus target.
 												jumping.current = true;
 												const popup = event.currentTarget.closest(".cms-issues-popup");
 												setOpen(false);
@@ -189,14 +188,12 @@ function SectionIssues({ section }: { section: SectionMeta }) {
 	);
 }
 
-/** Open parent disclosure rows before focusing their lazily mounted controls. */
 function revealIssue(path: string, popup: Element | null) {
 	const segments = parsePath(path);
 	const parents = segments.slice(1).map((_, index) => formatPath(segments.slice(0, index + 1)));
 	let attempts = 15;
 	const deadline = performance.now() + 1_000;
 	function reveal() {
-		// Wait for the closing popup's focus manager to unmount.
 		if (popup?.isConnected) {
 			if (performance.now() < deadline) requestAnimationFrame(reveal);
 			return;

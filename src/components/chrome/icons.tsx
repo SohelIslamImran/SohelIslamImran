@@ -1,7 +1,6 @@
 import type { SVGProps } from "react";
 import { cn } from "@/lib/utils";
 
-/** Stroke icons on a 20px grid, 1.5px stroke, round caps. Always decorative. */
 function Icon({ className, children, ...props }: SVGProps<SVGSVGElement>) {
 	return (
 		<svg
@@ -147,7 +146,6 @@ export function ReturnIcon(props: SVGProps<SVGSVGElement>) {
 	);
 }
 
-/** The SI monogram used in the dock and favicon. */
 export function Monogram({ className }: { className?: string }) {
 	return (
 		<span

@@ -1,11 +1,9 @@
 import { describe, expect, it, vi } from "bun:test";
 import { accentIds, accentBootScript, themeColors, themeModes } from "./appearance";
 
-// The boot script does not require the switcher UI.
 vi.mock("./ui/popover", () => ({}));
 vi.mock("./ui/portfolio", () => ({}));
 
-/** Runs the inline boot script against a minimal stand-in for the page. */
 function boot(stored: Record<string, string>, prefersDark = false) {
 	const classes = new Set<string>();
 	const root = {

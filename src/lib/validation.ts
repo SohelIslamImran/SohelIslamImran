@@ -454,11 +454,6 @@ function readSite(value: unknown, issues: ValidationIssue[], stored: boolean): S
 	};
 }
 
-/**
- * Whether a string names an IANA time zone the runtime can format with
- * (`Asia/Tokyo`, `UTC`, and aliases such as `Asia/Calcutta`). Offsets such
- * as `+06:00` are rejected; the public pages expect a zone ID.
- */
 export function isTimeZone(value: string): boolean {
 	if (!/^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)*$/u.test(value)) return false;
 	try {
@@ -1259,8 +1254,6 @@ function readTravel(value: unknown, issues: ValidationIssue[]): TravelContent {
 				.map((item, index) => readTravelEntry(item, `travel.entries[${index}]`, issues))
 		: (issues.push({ path: "travel.entries", message: "must be an array" }), []);
 	if (Array.isArray(rawEntries) && rawEntries.length > MAX_COLLECTION_ITEMS) {
-		// Without this the truncation above would drop entries silently and the
-		// owner would save a document that quietly lost rows.
 		issues.push({
 			path: "travel.entries",
 			message: `must contain no more than ${MAX_COLLECTION_ITEMS} items`,
@@ -1607,12 +1600,9 @@ function readPortfolioContent(value: unknown, stored: boolean): PortfolioContent
 		story: readStory(object.story, issues, stored),
 		travel: readTravel(object.travel, issues),
 		media: readMediaArray(object.media, issues),
-		// Stored documents are read leniently: a bad Wisp setting never takes the site down.
 		wisp: readWispSettings(object.wisp, stored ? undefined : issues),
 	};
 
-	// Existing publications predate these constraints. Validate them on the
-	// next save or publish while keeping stored documents readable.
 	if (!stored) {
 		for (const key of [
 			"experience",

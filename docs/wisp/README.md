@@ -8,9 +8,8 @@ ring or menu. It is the drop of living water that was the headline's full
 stop, and everything it does, it does with its body.
 
 This folder is the reference for how Wisp should look, behave and be built.
-The short rules for agents are in the root `AGENTS.md`; architecture details
-live in the source docblocks (start at `src/components/wisp/session.ts` and
-`src/components/wisp/life.ts`).
+The short rules for agents are in the root `AGENTS.md`. Architecture is in
+[architecture.md](architecture.md).
 
 | Document                           | What it covers                                                               |
 | ---------------------------------- | ---------------------------------------------------------------------------- |

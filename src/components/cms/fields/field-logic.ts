@@ -1,17 +1,9 @@
 const LINE_BREAKS = /[^\S\r\n\u2028\u2029]*[\r\n\u2028\u2029]+[^\S\r\n\u2028\u2029]*/gu;
 
-/**
- * Replace line breaks (typed, pasted, or dropped) with a single space, for
- * fields that wrap on screen but must store one line.
- */
 export function toSingleLine(value: string): string {
 	return value.replace(LINE_BREAKS, " ");
 }
 
-/**
- * Backspace in an empty tag input. The first press selects the last tag;
- * a second press removes it. Typing or any other key clears the selection.
- */
 export function tagBackspace(
 	draft: string,
 	count: number,
@@ -27,19 +19,11 @@ export interface TagBatchResult {
 	next: string[];
 	remaining: string[];
 	added: number;
-	/** Indexes into `existing` of tags that already existed and were skipped. */
 	duplicateIndexes: number[];
-	/** Duplicate values skipped from `raw`, in input order. */
 	duplicates: string[];
-	/** Polite status message for duplicate or batch feedback, or `null` when none were skipped. */
 	message: string | null;
 }
 
-/**
- * Parse a comma-separated tag entry against `existing` tags (case-insensitive)
- * and `max` capacity. Returns the next list, overflow items, existing duplicate
- * indexes to highlight, and a polite announcement.
- */
 export function mergeTagBatch(
 	existing: readonly string[],
 	raw: string,

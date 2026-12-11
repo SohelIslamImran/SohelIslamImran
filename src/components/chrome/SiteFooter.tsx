@@ -16,7 +16,6 @@ const footerLinkClassName =
 const wordmarkTypeClass =
 	"block text-[clamp(2rem,12.8cqi,14rem)] leading-[0.9] font-[640] tracking-[-0.055em] whitespace-nowrap";
 
-/** The layers the site's hero names, front to back. UI copy, not facts. */
 const END_LAYERS = [
 	{ label: "Interface" },
 	{ label: "API" },
@@ -32,12 +31,6 @@ function isExternal(href: string) {
 	return /^https?:\/\//iu.test(href);
 }
 
-/**
- * Closing scene on every page: "end of trace". The request that started at the
- * interface arrives at the last layer; the stack spreads apart when you hover or
- * focus the contact block. Then the site map, an oversized wordmark with an
- * outline layer behind it, and a meta row.
- */
 export function SiteFooter() {
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	const compact = pathname === "/" || pathname === "/story" || pathname === "/links";

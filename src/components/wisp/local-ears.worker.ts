@@ -7,14 +7,6 @@ import {
 	type MoonshineShape,
 } from "../../lib/wisp/moonshine";
 
-/**
- * Moonshine in a worker: an encoder over the utterance, then greedy
- * decoding with the merged decoder and its key/value cache. Model files come
- * from Cache Storage (filled by `local-ears.ts`), the runtime from Wisp's own
- * copy of ONNX Runtime Web, so nothing here reaches the network. Audio and
- * words stay in this worker and its page; nothing is logged.
- */
-
 export type EarsRequest =
 	| {
 			type: "load";
@@ -40,7 +32,6 @@ let encoder: Ort.InferenceSession | undefined;
 let decoder: Ort.InferenceSession | undefined;
 let vocab: string[] = [];
 let shape: MoonshineShape | undefined;
-/** One utterance at a time: ONNX sessions don't run concurrently. */
 let queue: Promise<unknown> = Promise.resolve();
 
 async function fromCache(cache: Cache, url: string): Promise<Uint8Array> {
@@ -100,7 +91,6 @@ async function hear(samples: Float32Array): Promise<string | null> {
 		ids.push(best);
 		next = best;
 		for (let i = 0; i < layers; i++) {
-			// The encoder's keys and values are made once, at the first step, then reused.
 			const parts = step === 0 ? ["decoder", "encoder"] : ["decoder"];
 			for (const part of parts) {
 				for (const kind of ["key", "value"]) {

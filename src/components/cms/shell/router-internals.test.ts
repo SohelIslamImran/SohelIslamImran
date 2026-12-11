@@ -1,8 +1,3 @@
-/**
- * `useRouteViewTransitions` in `src/routes/__root.tsx` replaces the router
- * instance's `startViewTransition` and reads undocumented router members.
- * This fails if a router upgrade renames or stops using them.
- */
 import {
 	createMemoryHistory,
 	createRootRoute,
@@ -16,14 +11,12 @@ afterEach(() => {
 });
 
 function testRouter() {
-	// Just enough of a browser for the client load path; no DOM is rendered.
 	vi.stubGlobal("window", { origin: "null" });
 	const root = createRootRoute();
 	const routeTree = root.addChildren([
 		createRoute({ getParentRoute: () => root, path: "/a" }),
 		createRoute({ getParentRoute: () => root, path: "/b" }),
 	]);
-	// The client load path (the one that calls startViewTransition) without a DOM.
 	return createRouter({
 		routeTree,
 		isServer: false,
@@ -49,7 +42,6 @@ describe("router internals used by the CMS route transition", () => {
 			await update();
 		};
 
-		// The app's registered route types do not include this test tree.
 		const navigate = router.navigate as (options: {
 			to: string;
 			viewTransition?: boolean;

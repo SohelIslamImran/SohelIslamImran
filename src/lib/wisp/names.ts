@@ -1,19 +1,3 @@
-/**
- * Puts the portfolio's own names back into what Wisp heard.
- *
- * Small speech models are weakest at proper nouns: "Kuno" comes back as
- * "QNO", "TailSync" as "tail sink", "Sohel" as "so hell". The words around
- * them are fine. So spoken questions (never typed ones) pass through here:
- * any one to three heard words that *sound* like a name on the site (same
- * consonant skeleton, same first sound, similar length) become that name,
- * and the brains and notes then find the project.
- *
- * Deliberately cautious: everyday words are never replaced ("tell" is never
- * "Tilleli"), and a name has to sound nearly the same, not merely share
- * letters.
- */
-
-/** Everyday words a name never replaces, however alike they sound. */
 const EVERYDAY = new Set(
 	(
 		"a about after again all also am an and any are as ask at be been before being but by can could " +
@@ -26,10 +10,6 @@ const EVERYDAY = new Set(
 	).split(" "),
 );
 
-/**
- * A rough sound skeleton: the consonants as they are said (a hard C or Q is
- * K, PH is F…), repeats merged, vowels gone except a leading one.
- */
 export function soundKey(word: string): string {
 	let text = word.toLowerCase().replace(/[^a-z]/g, "");
 	if (!text) return "";
@@ -51,7 +31,6 @@ export function soundKey(word: string): string {
 	return (first + consonants).toUpperCase();
 }
 
-/** Spelling with the letters that sound alike made alike, for comparing two spellings. */
 function spelling(text: string): string {
 	return text
 		.toLowerCase()
@@ -61,7 +40,6 @@ function spelling(text: string): string {
 		.replace(/z/g, "s");
 }
 
-/** Edits (insert, delete, change) between two short strings. */
 function distance(a: string, b: string): number {
 	let row = Array.from({ length: b.length + 1 }, (_, j) => j);
 	for (let i = 1; i <= a.length; i++) {
@@ -86,32 +64,22 @@ interface Name {
 
 function nameOf(text: string): Name | undefined {
 	const key = soundKey(text);
-	// One consonant is too little to tell a name from a stray word.
 	if (key.replace(/^A/, "").length < 2) return undefined;
 	return { text, key, spelled: spelling(text) };
 }
 
-/** Whether these heard words could be this name, said and misheard. */
 function soundsLike(heard: string[], name: Name): boolean {
-	// "tell me" or "does he play" is never a name; "ghost time" or "so hell" may be.
 	const everyday = heard.filter((word) => EVERYDAY.has(word.toLowerCase())).length;
 	if (everyday === heard.length || everyday > 1) return false;
 	const joined = heard.join("");
-	// Already said right ("Kuno"), though "cuno" or "ghost time" still become the name.
 	if (heard.length === 1 && joined.toLowerCase() === name.text.toLowerCase()) return false;
 	const spelled = spelling(joined);
 	if (!spelled) return false;
 	if (soundKey(joined) !== name.key) return false;
-	// Sounding alike isn't enough ("Kenya" and "Kuno"): it has to be nearly the same word.
 	const longest = Math.max(spelled.length, name.spelled.length);
 	return distance(spelled, name.spelled) / longest <= 0.4;
 }
 
-/**
- * The names a visitor might say: the owner's, and the site's projects and
- * employers. Multi-word names are kept whole and also split, so either form
- * can be heard.
- */
 export function namesFrom(sources: Iterable<string | undefined>): string[] {
 	const names = new Set<string>();
 	for (const source of sources) {
@@ -123,12 +91,10 @@ export function namesFrom(sources: Iterable<string | undefined>): string[] {
 	return [...names];
 }
 
-/** What was heard, with misheard names put right. Unchanged when nothing matches. */
 export function hearNames(text: string, names: readonly string[]): string {
 	const known = names.map(nameOf).filter((name): name is Name => !!name);
 	if (!known.length) return text;
 	const words = text.split(/(\s+)/);
-	// Word tokens only, with their places in `words` (spaces sit between them).
 	const at = words.flatMap((part, index) => (/\S/.test(part) ? [index] : []));
 	const out = [...words];
 	for (let i = 0; i < at.length;) {
@@ -146,7 +112,6 @@ export function hearNames(text: string, names: readonly string[]): string {
 		}
 		const first = at[i]!;
 		const last = at[i + matched - 1]!;
-		// Keep the punctuation that followed the last misheard word ("QNO?" → "Kuno?").
 		const tail = words[last]!.match(/[^\p{L}']+$/u)?.[0] ?? "";
 		out[first] = name.text + tail;
 		for (let k = first + 1; k <= last; k++) out[k] = "";

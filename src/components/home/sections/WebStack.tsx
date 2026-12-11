@@ -4,15 +4,10 @@ import { usePrefersReducedMotion } from "@/components/motion";
 import { cn } from "@/lib/utils";
 import { isAbort, useOnScreen, wait } from "./hooks";
 
-/**
- * One invite, end to end. Generic and illustrative on purpose: no real
- * product screens, endpoints, or data.
- */
 const EMAIL = "maya@acme.co";
 const SEATS = 3;
 const TOTAL_MS = 84;
 
-/** The request's spans, in milliseconds from the start of the request. */
 const SPANS = [
 	{ id: "auth", name: "auth.can(invite)", start: 5, duration: 4 },
 	{ id: "seats", name: "db.seats.count", start: 11, duration: 9 },
@@ -21,7 +16,6 @@ const SPANS = [
 ] as const;
 
 const LAST = SPANS.length - 1;
-/** -2: idle, -1: typing, 0..LAST: that span is running, LAST + 1: done. */
 const IDLE = -2;
 const TYPING = -1;
 const DONE = SPANS.length;
@@ -54,19 +48,10 @@ const MEMBERS = [
 	},
 ] as const;
 
-/**
- * The current role as a living web product: a small team page where one
- * teammate gets invited. The email types itself, Invite is pressed, and a
- * trace card floating beside the window shows what the request did, span by
- * span (permission check, seat count, row written, email job queued), before
- * the new teammate slides into the list. It plays while on screen; pressing
- * Invite replays it once. The role's published highlights sit below.
- */
 export function WebStack({ role, className }: { role: ExperienceContent; className?: string }) {
 	const rootRef = useRef<HTMLDivElement>(null);
 	const onScreen = useOnScreen(rootRef);
 	const reduceMotion = usePrefersReducedMotion();
-	// Server HTML shows a finished invite, so everything reads complete without JS.
 	const [phase, setPhase] = useState<number>(DONE);
 	const [typed, setTyped] = useState(EMAIL.length);
 	const [pressed, setPressed] = useState(false);
@@ -131,7 +116,6 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 	return (
 		<div ref={rootRef} className={cn("grid min-w-0 gap-6", className)}>
 			<div className="grid min-w-0 items-start gap-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-				{/* The app */}
 				<div
 					role="group"
 					aria-label="A small web app: invite a teammate"
@@ -248,7 +232,6 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 					</div>
 				</div>
 
-				{/* The request behind it */}
 				<figure
 					data-par="2"
 					className="relative z-1 m-0 min-w-0 rounded-[14px] border border-line-strong bg-surface-solid/92 p-3 shadow-[0_28px_60px_-30px_color-mix(in_srgb,var(--theme-ink)_55%,transparent)] backdrop-blur-md sm:-ml-4 sm:mt-12"

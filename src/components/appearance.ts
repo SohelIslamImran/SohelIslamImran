@@ -1,14 +1,5 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
-/**
- * Appearance: theme mode + accent.
- *
- * Contract (do not change without updating the boot script):
- * - `localStorage["portfolio-accent"]` holds an accent id, `["portfolio-theme"]` a mode.
- * - `<html>` carries `data-accent`, `data-theme` (mode), `data-theme-resolved`
- *   (light | dark) and the `.dark` class. `accentBootScript` sets them before paint.
- * - `meta[name="theme-color"]` mirrors the resolved paper color.
- */
 export const accentOptions = [
 	{ id: "cobalt", name: "Cobalt", color: "#0066d6", darkColor: "#86aaf0" },
 	{ id: "sky", name: "Sky", color: "#00739e", darkColor: "#81bed2" },
@@ -23,7 +14,6 @@ export type AccentId = (typeof accentOptions)[number]["id"];
 export type ThemeMode = (typeof themeModes)[number];
 export type ResolvedTheme = "light" | "dark";
 
-/** Browser chrome colors; keep equal to `--theme-paper` in each theme. */
 export const themeColors = { light: "#fbfbfd", dark: "#0a0a0c" } as const;
 
 export const accentIds = accentOptions.map(({ id }) => id);
@@ -31,11 +21,6 @@ export const accentStorageKey = "portfolio-accent";
 export const themeStorageKey = "portfolio-theme";
 const defaultAccent: AccentId = "cobalt";
 
-/**
- * Runs inline before paint, so it is a static string: no values are
- * interpolated into executable code. accent-boot-script.test.ts keeps the ids,
- * storage keys, and colors here in step with the constants above.
- */
 export const accentBootScript =
 	'(()=>{try{const r=document.documentElement,a=localStorage.getItem("portfolio-accent"),m=localStorage.getItem("portfolio-theme"),t=["light","dark","auto"].includes(m)?m:"auto",d=t==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;if(["cobalt","sky","azure","tangerine","violet","mint"].includes(a))r.dataset.accent=a;r.dataset.theme=t;r.dataset.themeResolved=d;r.classList.toggle("dark",d==="dark");document.querySelector(\'meta[name="theme-color"]\')?.setAttribute("content",d==="dark"?"#0a0a0c":"#fbfbfd")}catch{}})()';
 
@@ -69,7 +54,7 @@ function writeTheme(mode: ThemeMode) {
 	try {
 		localStorage.setItem(themeStorageKey, mode);
 	} catch {
-		// The mode still applies for this page when storage is unavailable.
+		void 0;
 	}
 }
 
@@ -78,7 +63,7 @@ function writeAccent(accent: AccentId) {
 	try {
 		localStorage.setItem(accentStorageKey, accent);
 	} catch {
-		// The accent still applies for this page when storage is unavailable.
+		void 0;
 	}
 }
 
@@ -94,11 +79,6 @@ let activeTransition: ReturnType<
 > | null = null;
 let fallbackTimer: number | null = null;
 
-/**
- * Runs an appearance change (theme or accent) as a circular reveal growing
- * from `origin` (View Transitions), a short color wash where unsupported, or
- * instantly under reduced motion. Resolves once the visual change has finished.
- */
 function runAppearanceTransition(update: () => void, origin?: Element | null): Promise<void> {
 	const root = document.documentElement;
 	const documentWithViewTransition = document as ViewTransitionDocument;
@@ -133,7 +113,6 @@ function runAppearanceTransition(update: () => void, origin?: Element | null): P
 	activeTransition?.skipTransition();
 	activeTransition = null;
 	clearFallback();
-	// A route transition names the dock; the reveal must capture the page whole.
 	delete root.dataset.routeVt;
 	const rect = origin?.isConnected ? origin.getBoundingClientRect() : undefined;
 	root.style.setProperty(
@@ -164,10 +143,6 @@ function runAppearanceTransition(update: () => void, origin?: Element | null): P
 	}
 }
 
-/**
- * Sets the accent. With `origin`, the new accent is revealed in a circle
- * growing from that control; without it the colors interpolate in place.
- */
 export function applyAccent(accent: AccentId, origin?: Element | null): Promise<void> {
 	if (document.documentElement.dataset.accent === accent) return Promise.resolve();
 	if (!origin) {
@@ -177,11 +152,6 @@ export function applyAccent(accent: AccentId, origin?: Element | null): Promise<
 	return runAppearanceTransition(() => writeAccent(accent), origin);
 }
 
-/**
- * Switches the theme mode with a circular reveal from `origin` (View
- * Transitions), a color wash where unsupported, or instantly under reduced
- * motion. Resolves once the visual transition has finished.
- */
 export function applyThemeMode(mode: ThemeMode, origin?: Element | null): Promise<void> {
 	if (document.documentElement.dataset.theme === mode) return Promise.resolve();
 	return runAppearanceTransition(() => writeTheme(mode), origin);
@@ -191,7 +161,6 @@ export interface Appearance {
 	theme: ThemeMode;
 	resolvedTheme: ResolvedTheme;
 	accent: AccentId;
-	/** True while a theme reveal is running; controls should ignore input. */
 	transitioning: boolean;
 }
 
@@ -219,10 +188,6 @@ function subscribe(onChange: () => void) {
 	return () => observer.disconnect();
 }
 
-/**
- * Live appearance state read from `<html>`. Hydration-safe: the first client
- * render uses the server defaults, then updates to the stored preference.
- */
 export function useAppearance(): Appearance {
 	const snapshot = useSyncExternalStore(subscribe, readSnapshot, () => serverSnapshot);
 	return useMemo(() => {
@@ -236,7 +201,6 @@ export function useAppearance(): Appearance {
 	}, [snapshot]);
 }
 
-/** Keeps `auto` mode in step with the OS setting. Mount once (the nav dock does). */
 export function useSystemThemeSync() {
 	useEffect(() => {
 		const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");

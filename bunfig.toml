@@ -13,7 +13,6 @@ preload = ["./src/test-support/reset.ts"]
 "bun:test/no-disabled-tests" = "error"
 "bun:test/no-focused-tests" = "error"
 
-# React 19 idioms and lazy Motion features, formerly prose in AGENTS.md.
 "no-restricted-syntax" = [
 	"error",
 	{ selector = "CallExpression[callee.name='forwardRef'], MemberExpression[property.name='forwardRef']", message = "React 19: pass ref as a regular prop instead of forwardRef." },

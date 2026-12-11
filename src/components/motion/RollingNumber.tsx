@@ -5,9 +5,7 @@ import { rollingDigits } from "./rolling-number";
 const DIGIT_STRIP = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 export interface RollingNumberProps {
-	/** A non-negative integer. Anything else renders as plain text. */
 	value: number;
-	/** Minimum digit count, zero-padded. Default 2. */
 	pad?: number;
 	className?: string;
 }

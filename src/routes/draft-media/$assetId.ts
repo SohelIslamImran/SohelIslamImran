@@ -1,8 +1,3 @@
-/**
- * Owner-only preview of a media library image, published or not, so the
- * library can show drafts. Served only on the CMS host (behind Access), never
- * cached by shared caches, and limited to image types.
- */
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { isCmsHostname } from "../../lib/cms-host";
@@ -14,7 +9,6 @@ export const Route = createFileRoute("/draft-media/$assetId")({
 		handlers: {
 			GET: async ({ request, params }) => {
 				const url = new URL(request.url);
-				// ENVIRONMENT is typed as the literal configured value, so widen it before comparing.
 				const local = String(env.ENVIRONMENT) === "development";
 				if (!isCmsHostname(url.hostname) && !local) return notFound();
 				if (!/^[A-Za-z0-9_-]{8,160}$/u.test(params.assetId)) return notFound();

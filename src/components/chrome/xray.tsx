@@ -1,13 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Kbd } from "../ui/portfolio";
 
-/*
- * Easter egg: "x-ray". Type x-r-a-y anywhere outside a text field (or run
- * `xray` in the palette terminal) and every box on the page shows its outline,
- * the layout behind the interface. Esc or typing it again turns it off. Purely
- * visual; nothing moves, so it is the same with reduced motion.
- */
-
 const SECRET = "xray";
 
 export function isXrayOn(): boolean {
@@ -40,10 +33,6 @@ function isEditable(target: EventTarget | null): boolean {
 	);
 }
 
-/**
- * Listens for the key sequence and renders the small "x-ray on" badge with a
- * polite announcement. Mounted once by the command palette provider.
- */
 export function XrayEasterEgg() {
 	const on = useSyncExternalStore(subscribe, isXrayOn, () => false);
 	const [announcement, setAnnouncement] = useState("");
@@ -76,7 +65,6 @@ export function XrayEasterEgg() {
 		if (seen.current) {
 			setAnnouncement(on ? "X-ray on. Every box on the page is outlined." : "X-ray off.");
 		}
-		// `seen` only gates the first "off" message.
 	}, [on]);
 
 	return (

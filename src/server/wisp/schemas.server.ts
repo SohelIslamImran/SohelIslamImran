@@ -11,12 +11,6 @@ import {
 	type WispTurnRequest,
 } from "../../lib/wisp/protocol";
 
-/**
- * The Worker's validation of what the browser sends. Server-only, so zod stays
- * out of Wisp's browser chunk; the types live in `lib/wisp/protocol.ts`, and
- * the checks at the bottom fail the build if the two ever drift apart.
- */
-
 const historyItem = z.strictObject({
 	role: z.enum(["visitor", "wisp"]),
 	text: z.string().max(WISP_LIMITS.historyChars),
@@ -57,7 +51,6 @@ const wispContext = z.strictObject({
 		.array(z.string().max(200).regex(WISP_TRAIL_PATH))
 		.max(WISP_LIMITS.recentPaths)
 		.optional(),
-	// Cue tags only (`[[show:work]]`), so they carry no other words into the prompt.
 	actionsDone: z
 		.array(z.string().max(80).regex(WISP_DEED_TAG))
 		.max(WISP_LIMITS.actionsDone)

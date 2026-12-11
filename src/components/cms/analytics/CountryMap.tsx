@@ -7,7 +7,6 @@ import { RankedList, countLabel } from "./Widgets";
 const ALL_LAND = dotsPath(LAND_DOTS);
 const names = new Intl.DisplayNames("en", { type: "region", fallback: "code" });
 
-// Approximate country centers. The list below also includes unmapped countries.
 const centers: Record<string, readonly [lat: number, lon: number]> = {
 	AE: [24, 54],
 	AR: [-35, -65],
@@ -105,7 +104,6 @@ export function CountryMap({ rows }: { rows: AnalyticsCount[] }) {
 								onMouseEnter={() => setActiveCountry(value)}
 								onMouseLeave={() => setActiveCountry(null)}
 							>
-								{/* Dots grow with `scale` (fill-box origin) rather than `r`, so the change animates. */}
 								<circle
 									cx={x}
 									cy={y}

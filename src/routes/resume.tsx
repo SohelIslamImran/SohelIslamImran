@@ -53,7 +53,6 @@ export const Route = createFileRoute("/resume")({
 	component: Resume,
 });
 
-/** "GMT+6" for an IANA zone such as "Asia/Dhaka"; null when the zone is unknown. */
 function timeZoneOffset(timeZone: string) {
 	if (!timeZone) return null;
 	try {
@@ -81,8 +80,6 @@ function Resume() {
 	const role = content.identity.role.trim() || "Full-stack engineer";
 	const current = content.experience.find((item) => item.current);
 	const employer = current?.company.trim() || undefined;
-	// Employer products (Kuno, Tilleli) sit under their company in Experience;
-	// Selected projects keeps only work that is not already a role.
 	const { products, selected: projects } = useMemo(
 		() => splitResumeProjects(content.experience, content.projects),
 		[content.experience, content.projects],
@@ -117,8 +114,6 @@ function Resume() {
 		[index, content.experience, projects],
 	);
 	const hasSkills = index.groups.length > 0;
-	// Sections are numbered in reading order: the skills sit beside (and on
-	// narrow screens, right after) the experience they summarise.
 	const order = [
 		"experience",
 		hasSkills ? "skills" : null,
@@ -142,8 +137,6 @@ function Resume() {
 			: null,
 		availability ? { label: "Status", value: availability, detail: null } : null,
 	].filter((item) => item !== null);
-	// Two columns on narrow screens: the status line gets a full row, and so
-	// does the first cell when the rest would otherwise leave a hole.
 	const glanceOdd = glance.filter((item) => item.label !== "Status").length % 2 === 1;
 
 	return (
@@ -230,7 +223,6 @@ function Resume() {
 								.map((item, position, all) => (
 									<li
 										key={item.key}
-										// An address too long for the line (a long company domain) breaks instead of running off it.
 										className={cn(
 											"flex min-w-0 max-w-full items-center",
 											item.external ? "whitespace-nowrap" : "wrap-anywhere",

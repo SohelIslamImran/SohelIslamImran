@@ -1,8 +1,3 @@
-/**
- * Content sections of the CMS. The shell rail, the command bar, the release
- * diff, and `/content/$section` all read this list, so a section exists in one
- * place. Editors live in `editors.tsx`, keyed by the same ids.
- */
 import type { PortfolioContent } from "../../../types/content";
 
 export type SectionGroup = "identity" | "work" | "writing" | "links" | "assistant";
@@ -19,13 +14,9 @@ export interface SectionMeta {
 	id: string;
 	label: string;
 	group: SectionGroup;
-	/** Top-level content keys this section edits; drives change and error counts. */
 	paths: readonly (keyof PortfolioContent)[];
-	/** One line for the command bar and the section header. */
 	summary: string;
-	/** Collections edit a list of items with `?item=<id>`. */
 	collection?: boolean;
-	/** Public page that shows this content, for "View live". */
 	livePath?: string;
 }
 

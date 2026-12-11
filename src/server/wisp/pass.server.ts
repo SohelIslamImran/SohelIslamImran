@@ -17,23 +17,6 @@ import {
 	type WispEnvironment,
 } from "./guard.server";
 
-/**
- * Bot protection, self-hosted and free. Before Wisp spends any AI allowance,
- * the browser solves a small proof of work (`lib/wisp/proof.ts`) for a
- * challenge signed here, and trades it for a pass that lasts 30 minutes,
- * bound to the visitor's IP. Turns then carry the pass, so a conversation pays
- * the work once.
- *
- * Nothing to configure: the signing key is `WISP_PASS_SECRET` when set,
- * otherwise a random key the Worker creates once and keeps in D1
- * (`wisp_secret`). No third-party script or iframe is involved, which also
- * lets the page be cross-origin isolated (multi-threaded on-device voice).
- *
- * Challenge: `<expiry>.<random>.<HMAC(challenge|expiry.random.visitor)>`.
- * Pass: `<expiry>.<HMAC(expiry.visitor)>`. Separate HKDF labels keep a
- * challenge from ever verifying as a pass.
- */
-
 const encoder = new TextEncoder();
 const keys = new Map<string, Promise<CryptoKey>>();
 
@@ -112,8 +95,6 @@ export async function verifyPass(
 	);
 }
 
-// ── Challenges ─────────────────────────────────────────────────────────────
-
 const CHALLENGE_PURPOSE = "challenge-v1";
 
 export async function issueChallenge(
@@ -131,7 +112,6 @@ export async function issueChallenge(
 	return `${expires}.${random}.${toBase64Url(signature)}`;
 }
 
-/** Whether `challenge` was issued here, to this visitor, and is still fresh. */
 export async function verifyChallenge(
 	secret: string,
 	challenge: string,
@@ -154,21 +134,14 @@ export async function verifyChallenge(
 	);
 }
 
-// ── The signing key ────────────────────────────────────────────────────────
-
 let storedSecret: Promise<string | undefined> | undefined;
 
-/**
- * `WISP_PASS_SECRET` when set; otherwise a random key created once and kept
- * in D1, so production needs no setup. Undefined only without either.
- */
 export function passSecret(env: WispEnvironment): Promise<string | undefined> {
 	if (env.WISP_PASS_SECRET) return Promise.resolve(env.WISP_PASS_SECRET);
 	const db = env.DB;
 	if (!db) return Promise.resolve(undefined);
 	storedSecret ??= (async () => {
 		const fresh = toBase64Url(crypto.getRandomValues(new Uint8Array(32)).buffer);
-		// Two isolates may race on the first request: the first insert wins for both.
 		await db
 			.prepare("INSERT OR IGNORE INTO wisp_secret (id, value) VALUES (1, ?)")
 			.bind(fresh)
@@ -184,12 +157,10 @@ export function passSecret(env: WispEnvironment): Promise<string | undefined> {
 	return storedSecret;
 }
 
-/** Tests: forget the cached D1 key. */
 export function forgetPassSecret() {
 	storedSecret = undefined;
 }
 
-/** Checks a turn's pass. Resolves true when no pass is required (local development). */
 export async function hasValidPass(
 	request: Request,
 	env: WispEnvironment,
@@ -202,7 +173,6 @@ export async function hasValidPass(
 	return verifyPass(secret, request.headers.get(header), await visitorKey(request), now);
 }
 
-/** `GET /api/wisp/pass` (a challenge) and `POST /api/wisp/pass` (a solved challenge → pass). */
 export async function handleWispPass(
 	request: Request,
 	env: WispEnvironment,
@@ -214,7 +184,6 @@ export async function handleWispPass(
 		let config: WispPassConfig = { challenge: null, bits: 0 };
 		if (required) {
 			const secret = await passSecret(env);
-			// Misconfigured: fail closed. Wisp still answers from its offline notes.
 			if (!secret) return jsonError(503, "unavailable");
 			config = {
 				challenge: await issueChallenge(secret, await visitorKey(request), now),
@@ -233,7 +202,6 @@ export async function handleWispPass(
 	}
 	let parsed;
 	try {
-		// A body sent without a length (chunked) is held to the same limit once read.
 		const text = await request.text();
 		if (text.length > 4096) return jsonError(413, "bad_request");
 		parsed = wispPassRequest.safeParse(JSON.parse(text));

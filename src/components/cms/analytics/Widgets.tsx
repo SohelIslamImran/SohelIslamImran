@@ -21,7 +21,6 @@ import { AlertTriangleIcon, CheckCircleIcon } from "../shell/cms-icons";
 export const controlClass =
 	"cms-press cms-page-focus inline-flex min-h-9 items-center justify-center gap-1.5 rounded-(--cms-radius-control) border border-line bg-surface-solid px-3.5 text-[13px] font-medium text-foreground no-underline shadow-control hover:border-ink/28 hover:bg-surface-raised pointer-coarse:min-h-11";
 
-/** Header action link (Analytics, Infrastructure, section editors): hairline glass button, 44px on phones/touch. */
 export const headerActionClass = "cms-press cms-page-focus cms-header-action";
 
 export const segTrackClass = "cms-seg-track";
@@ -38,16 +37,10 @@ export const visitorDayDescription =
 const numbers = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 export const countLabel = (value: number) => numbers.format(value);
 
-/** Stagger style helper for `.cms-enter` elements. */
 export function staggerStyle(index: number): CSSProperties {
 	return { "--cms-stagger": index } as CSSProperties;
 }
 
-/**
- * Displays a numeric value in `tabular-nums` that smoothly ticks up/down ONLY
- * when its value actually changes after mount (no CountUp replays on load or
- * unchanged polling cycles).
- */
 export function TickingNumber({
 	value,
 	format = countLabel,
@@ -104,10 +97,6 @@ export interface SegmentedOption<T extends string> {
 	icon?: ReactNode;
 }
 
-/**
- * Marks a horizontally scrolling track with `data-fade="start|end|both"` so
- * CSS can fade the clipped edge, and keeps the active item in view.
- */
 function useOverflowFade(ref: RefObject<HTMLElement | null>, contentKey: string) {
 	useEffect(() => {
 		const element = ref.current;
@@ -137,7 +126,6 @@ function useOverflowFade(ref: RefObject<HTMLElement | null>, contentKey: string)
 			observer.disconnect();
 			element.removeEventListener("scroll", update);
 		};
-		// Re-measure when the options or the selection change without a resize.
 	}, [ref, contentKey]);
 }
 
@@ -301,11 +289,6 @@ function SegmentedControlBase<T extends string>({
 	);
 }
 
-/**
- * Apple-style segmented control with a sliding `layoutId` pill indicator.
- * Compose directly with `SegmentedControl.Root` + `SegmentedControl.Item` or
- * pass `options` for standard option arrays.
- */
 function SegmentedControlDefault<T extends string>(props: SegmentedControlProps<T>) {
 	return <SegmentedControlBase {...props} density="default" />;
 }
@@ -315,15 +298,12 @@ export const SegmentedControl = Object.assign(SegmentedControlDefault, {
 	Item: SegmentedItem,
 });
 
-/** Compact segmented control variant for card headers (e.g. Chart / Table toggles). */
 export function CompactSegmentedControl<T extends string>(props: SegmentedControlProps<T>) {
 	return <SegmentedControlBase {...props} density="compact" />;
 }
 
-/** Every CMS page uses the same container width so rail navigation never shifts the header. */
 export const pageClass = "grid min-w-0 max-w-[69rem] grid-cols-1 gap-[clamp(1.25rem,3vw,2rem)]";
 
-/** Consistent calm editorial header across CMS pages. */
 export function PageHeader({
 	title,
 	description,
@@ -352,7 +332,6 @@ export function PageHeader({
 	);
 }
 
-/** Shared empty state for dashboard panels. */
 export function EmptyState({
 	icon,
 	title,
@@ -398,7 +377,6 @@ export function Delta({
 	format = countLabel,
 }: {
 	value: number | null;
-	/** Read to screen readers after the change ("vs previous period"). */
 	comparison: string;
 	format?: (value: number) => string;
 }) {
@@ -527,10 +505,8 @@ export function RankedList({
 	);
 }
 
-/** Standard CMS panel heading typography. */
 export const panelHeadingClass = "m-0 text-[16px] font-semibold tracking-[-0.01em] text-foreground";
 
-/** Inline text link styled for quiet notes; 44px tall on coarse pointers. */
 export const inlineLinkClass =
 	"cms-press cms-page-focus inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-[13px] font-medium text-primary-text no-underline hover:bg-primary-soft pointer-coarse:min-h-11";
 
@@ -561,7 +537,6 @@ export function AnalyticsUnavailable() {
 	);
 }
 
-/** "45s", "1m 25s", "2m". */
 export function formatDuration(seconds: number): string {
 	const total = Math.round(Math.abs(seconds));
 	if (total < 60) return `${total}s`;
@@ -587,14 +562,12 @@ function formatUtcHour(value: number) {
 	return `${utcMonthDay.format(date)}, ${date.toISOString().slice(11, 16)}`;
 }
 
-/** Human-readable UTC window spanned by the series ("Nov 16 – Nov 22, 2026 UTC"). */
 export function formatUtcWindow(series: readonly TrafficPoint[], hourly: boolean): string | null {
 	if (series.length === 0) return null;
 	const first = Date.parse(series[0]!.at);
 	const last = Date.parse(series[series.length - 1]!.at);
 	if (Number.isNaN(first) || Number.isNaN(last)) return null;
 	if (hourly) {
-		// Each hourly point is the start of its 1-hour bucket; add one bucket for the window end.
 		return `${formatUtcHour(first)} – ${formatUtcHour(last + HOUR_MS)} UTC`;
 	}
 	if (first === last) return `${utcMonthDayYear.format(first)} UTC`;
@@ -607,15 +580,10 @@ export interface KpiItem {
 	value: number | null;
 	delta: number | null;
 	format?: (value: number) => string;
-	/** Shown in place of the value when it is null (no data yet). */
 	emptyLabel?: string;
 	title?: string;
 }
 
-/**
- * Three numbers in one quiet strip, three-up at every width. Read-only: no
- * hover lift, since nothing here is clickable.
- */
 export function KpiStrip({
 	items,
 	comparison,
@@ -661,7 +629,6 @@ export function KpiStrip({
 	);
 }
 
-/** Status notice with a 44px-on-touch Dismiss button. */
 export function PageNotice({
 	tone,
 	text,
@@ -671,7 +638,6 @@ export function PageNotice({
 	tone: "ok" | "error";
 	text: string;
 	onDismiss: () => void;
-	/** Focusable (tabIndex -1) so a page can move focus here after an action. */
 	ref?: Ref<HTMLDivElement>;
 }) {
 	return (

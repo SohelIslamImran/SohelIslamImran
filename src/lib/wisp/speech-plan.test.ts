@@ -19,7 +19,6 @@ describe("speech plan", () => {
 		const speed = 0.8;
 		const rate = 1.2;
 		const lead = leadSeconds(total, speed, rate);
-		// Without headroom it would still finish making audio before playback reaches the end.
 		expect(lead / speed + total / rate).toBeGreaterThanOrEqual(total / speed);
 		expect(lead).toBeLessThan(total);
 	});
@@ -33,13 +32,10 @@ describe("speech plan", () => {
 			[2.3, 0.96],
 		] as const) {
 			const lead = leadSeconds(3, speed, rate, grain);
-			// What is in hand plays for longer than the next chunk takes to arrive.
 			expect(lead / rate).toBeGreaterThanOrEqual(grain / speed);
 			expect(lead).toBeGreaterThan(leadSeconds(3, speed, rate));
 		}
-		// A fast voice with small chunks still starts almost at once.
 		expect(leadSeconds(3, 2.6, rate, 0.24)).toBeLessThan(0.25);
-		// Pocket's old 0.96 s chunks: the first 0.24 s alone could never carry it.
 		expect(leadSeconds(3, 2.3, rate, 0.96)).toBeGreaterThan(0.5);
 	});
 
@@ -57,7 +53,6 @@ describe("speech plan", () => {
 		expect(easedRate(1.24, 1.2)).toBeCloseTo(1.2);
 		expect(easedRate(1.24, 0.85)).toBeCloseTo(1.24 - RATE_EASE);
 		expect(easedRate(1.12, 0.9)).toBeCloseTo(1.12 - RATE_EASE);
-		// Never deeper than the voice itself.
 		expect(easedRate(1.03, 0.85)).toBe(1);
 		expect(easedRate(1, 0.5)).toBe(1);
 	});
@@ -70,7 +65,6 @@ describe("speech plan", () => {
 			expect(lead).toBeLessThan(leadSeconds(total, speed, 1.24));
 			expect(lead / speed + total / rate).toBeGreaterThanOrEqual(total / speed);
 		}
-		// The creature on a 0.85× device held back ~41% of every sentence; now under 37%.
 		expect(leadSeconds(1, 0.85, 1.24)).toBeCloseTo(0.41, 2);
 		expect(leadSeconds(1, 0.85, easedRate(1.24, 0.85))).toBeLessThan(0.37);
 	});

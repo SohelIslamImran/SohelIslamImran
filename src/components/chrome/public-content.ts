@@ -3,11 +3,6 @@ import { useRouter, useRouterState } from "@tanstack/react-router";
 import { publicContentRouteIds } from "../../server/content";
 import type { PortfolioContent } from "../../types/content";
 
-/**
- * Public routes whose loader returns published `PortfolioContent`. The chrome
- * reads loader data only from these ids, so owner-only data (the CMS loader
- * returns drafts) can never leak into the nav, footer, or command palette.
- */
 function isPortfolioContent(value: unknown): value is PortfolioContent {
 	if (!value || typeof value !== "object") return false;
 	const candidate = value as Partial<PortfolioContent>;
@@ -18,10 +13,6 @@ function isPortfolioContent(value: unknown): value is PortfolioContent {
 	);
 }
 
-/**
- * Published content already loaded by the current public route, or null.
- * SSR-safe: server and client read the same dehydrated router state.
- */
 export function useRoutePublicContent(): PortfolioContent | null {
 	return useRouterState({
 		select: (state) => {
@@ -55,8 +46,6 @@ export function usePublishedContentLifecycle(enabled: boolean) {
 			if (document.visibilityState === "hidden") return;
 
 			refreshing = true;
-			// A rejected loader can replace the current match with an error page.
-			// Fetch successfully before asking the router to adopt the new snapshot.
 			void publishedContent
 				.read({ keepStaleOnError: false })
 				.then(() => {
@@ -89,10 +78,6 @@ export function usePublishedContentLifecycle(enabled: boolean) {
 	}, [enabled, publishedContent, router]);
 }
 
-/**
- * Route content when available; otherwise fetches lazily once `enabled` turns
- * true (e.g. the palette opens on a page without public content).
- */
 export function usePublicContent(enabled: boolean): {
 	content: PortfolioContent | null;
 	status: "ready" | "loading" | "error" | "idle";

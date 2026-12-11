@@ -1,14 +1,6 @@
 import { useRef, type CSSProperties } from "react";
 import { useDepthTilt } from "../../work/useDepthTilt";
 
-/**
- * A stack of blank sheets, and on top a draft that is honest about itself:
- * its front matter says it is a draft with nothing published, and the only
- * line written so far is the empty state's own headline, typed in once (pure
- * CSS, so it plays without JavaScript and is instant under reduced motion).
- * The pointer, the device, or a scroll tilt on touch turns the stack.
- * Decorative: the page states the same facts in text.
- */
 export function DraftStack({ headline, published }: { headline: string; published: number }) {
 	const rigRef = useRef<HTMLDivElement>(null);
 	useDepthTilt(rigRef);

@@ -1,24 +1,5 @@
 import { isWispMood, type WispAction, type WispMood } from "./protocol";
 
-/**
- * The chat model writes plain spoken text with inline cues:
- *
- *   {happy} Oh, that one is my favourite!   → mood for the sentence it opens
- *   Follow me. [[open:/work/kuno]] This …   → an action, validated by the caller
- *   [[celebrate]]                           → an action without a target
- *
- * Verbs: open, show, perch, scroll, theme, accent, celebrate, play, hide
- * (`server/wisp/actions.server.ts` validates them and accepts a few synonyms).
- *
- * `CueStream` turns streamed deltas into speakable sentences. Each action
- * belongs to the sentence it sits in (it fires as that sentence starts); an
- * action after the final sentence is `trailing` (it fires when speech ends).
- * It never emits half a cue, half a word, or markup that would be read aloud.
- *
- * Wisp's history keeps a finished reply with its cues (`taggedReply`), so the
- * model remembers what it did as well as what it said.
- */
-
 export interface RawAction {
 	verb: string;
 	target: string;
@@ -32,7 +13,6 @@ export interface Sentence {
 
 export interface CueOutput {
 	sentences: Sentence[];
-	/** Actions after the last sentence. Only set by `end()`. */
 	trailing: RawAction[];
 }
 
@@ -41,7 +21,6 @@ const MAX_SENTENCE = 220;
 const ABBREVIATIONS = /\b(?:e\.g|i\.e|etc|vs|mr|mrs|ms|dr|st|jr|sr|approx|no)\.$/i;
 const MOOD_MARK = "\uE000";
 const ACTION_MARK = "\uE001";
-/** Actions held over from pieces with no words; the server runs at most a few per reply anyway. */
 const MAX_CARRIED = 12;
 const ACTION_MARKS = /\uE001([a-z]+)\uE002([^\uE001]*)\uE001/g;
 
@@ -50,32 +29,23 @@ export class CueStream {
 	#pending = "";
 	#mood: WispMood = "neutral";
 	#pendingMood: WispMood | undefined;
-	/**
-	 * Actions from a piece with no words, held for the next sentence. Kept
-	 * apart from `#pending`, which only ever shrinks as sentences are cut, so
-	 * a run of cues with no words can't keep the splitter going round.
-	 */
 	#carried: RawAction[] = [];
 
-	/** Feed a streamed delta. Returns whatever became complete. */
 	push(delta: string): CueOutput {
 		this.#raw += delta;
 		return this.#drain(false);
 	}
 
-	/** Flush at end of stream. */
 	end(): CueOutput {
 		return this.#drain(true);
 	}
 
 	#drain(final: boolean): CueOutput {
-		// Move complete text (and cues) from #raw into #pending.
 		for (;;) {
 			const brace = this.#raw.indexOf("{");
 			const bracket = this.#raw.indexOf("[[");
 			const next = [brace, bracket].filter((i) => i >= 0).sort((a, b) => a - b)[0];
 			if (next === undefined) {
-				// Hold back a lone trailing "[" in case it opens a cue in the next delta.
 				const hold = !final && this.#raw.endsWith("[") ? 1 : 0;
 				this.#pending += this.#raw.slice(0, this.#raw.length - hold);
 				this.#raw = this.#raw.slice(this.#raw.length - hold);
@@ -102,7 +72,6 @@ export class CueStream {
 			const close = this.#raw.indexOf("}");
 			if (close < 0) {
 				if (final || this.#raw.length > 24) {
-					// Not a cue after all. Speak nothing of it.
 					this.#raw = this.#raw.slice(1);
 					continue;
 				}
@@ -144,8 +113,6 @@ export class CueStream {
 			this.#mood = this.#pendingMood;
 			this.#pendingMood = undefined;
 		}
-		// A marker before any words sets this sentence's mood. One after words
-		// belongs to the next sentence.
 		let seenText = false;
 		let carried: WispMood | undefined;
 		const withoutActions = piece.replace(ACTION_MARKS, " ");
@@ -161,7 +128,6 @@ export class CueStream {
 		const mood = this.#mood;
 		if (carried) this.#pendingMood = carried;
 		if (!text) {
-			// Only cues in this piece: keep its actions for the next sentence.
 			this.#carried.push(...actionsIn(piece));
 			this.#carried.splice(0, this.#carried.length - MAX_CARRIED);
 			return undefined;
@@ -179,18 +145,16 @@ function actionsIn(piece: string): RawAction[] {
 	return out;
 }
 
-/** Index just past the next sentence boundary, or -1. */
 function findBoundary(text: string, final: boolean): number {
 	const re = /[.!?…]+["'”’)]*(?=\s|$)|\n+/g;
 	let match: RegExpExecArray | null;
 	let found = -1;
 	while ((match = re.exec(text))) {
 		const end = match.index + match[0].length;
-		if (end === text.length && !final) break; // the next delta may continue it
+		if (end === text.length && !final) break;
 		const before = text.slice(0, end);
 		if (match[0].startsWith(".") && ABBREVIATIONS.test(before.trimEnd())) continue;
 		if (cleanSpoken(before).length < MIN_SENTENCE && end < text.length) {
-			// Merge very short exclamations into the next sentence, unless it is long already.
 			const rest = cleanSpoken(text.slice(end));
 			if (rest.length < MAX_SENTENCE / 2) continue;
 		}
@@ -202,7 +166,6 @@ function findBoundary(text: string, final: boolean): number {
 	return found;
 }
 
-/** Moves a cut out of an action's marker, so no action is split between two sentences. */
 function outsideActions(text: string, cut: number): number {
 	for (const match of text.matchAll(ACTION_MARKS)) {
 		const end = match.index + match[0].length;
@@ -212,7 +175,6 @@ function outsideActions(text: string, cut: number): number {
 	return cut;
 }
 
-/** Cuts an over-long sentence at a comma, semicolon, dash, or space. */
 function softCut(text: string): number {
 	const window = text.slice(80, MAX_SENTENCE);
 	const soft = Math.max(
@@ -225,7 +187,6 @@ function softCut(text: string): number {
 	return space > 40 ? space : MAX_SENTENCE;
 }
 
-/** Removes markdown and stray markup so captions and speech match. */
 export function cleanSpoken(text: string): string {
 	return text
 		.replace(/\uE000[a-z]+\uE000/g, " ")
@@ -238,7 +199,6 @@ export function cleanSpoken(text: string): string {
 		.trim();
 }
 
-/** The cue the model writes for an action: `[[show:work]]`, `[[celebrate]]`. */
 export function actionTag(action: WispAction): string {
 	switch (action.kind) {
 		case "navigate":
@@ -260,14 +220,8 @@ export function actionTag(action: WispAction): string {
 	}
 }
 
-/** One cue tag, `[[verb]]` or `[[verb:target]]`, with the verb and target captured. */
 export const CUE_TAG = /\[\[\s*([a-z]+)\s*(?::\s*([^\][\n]{0,80}?))?\s*\]\]/gi;
 
-/**
- * A finished reply as Wisp's history keeps it: each sentence after the cues
- * that fired with it, then the cues that fired at the end. If that would run
- * past `max` characters the words are kept and the cues dropped, never cut.
- */
 export function taggedReply(
 	sentences: readonly { text: string; actions: readonly WispAction[] }[],
 	trailing: readonly WispAction[] = [],
@@ -285,11 +239,6 @@ export function taggedReply(
 		.slice(0, max);
 }
 
-/**
- * Text with every cue taken out: action tags, mood cues, and stray brackets
- * or braces. For words that must never act or set a mood (the visitor's own
- * words, page titles, headings).
- */
 export function stripCues(text: string): string {
 	return text
 		.replace(CUE_TAG, " ")
@@ -299,7 +248,6 @@ export function stripCues(text: string): string {
 		.trim();
 }
 
-/** Spoken-only rewrites: what Aura should say, not what the caption shows. */
 export function toSpeechText(text: string): string {
 	return text
 		.replace(/\bNext\.js\b/g, "Next J S")
@@ -323,10 +271,6 @@ function words(text: string): string[] {
 	return text.toLowerCase().match(WORD) ?? [];
 }
 
-/**
- * True when a transcript is most likely Wisp hearing its own voice through the
- * speakers. Short replies such as "yes" are never treated as echo.
- */
 export function isLikelyEcho(transcript: string, recentWispSpeech: string): boolean {
 	const heard = words(transcript);
 	if (heard.length < 3) return false;
@@ -341,7 +285,6 @@ export function isLikelyEcho(transcript: string, recentWispSpeech: string): bool
 	return hits / (heard.length - 1) >= 0.6;
 }
 
-/** Phrases Whisper invents from breath, clicks or silence. */
 const HALLUCINATIONS = new Set([
 	"you",
 	"thanks for watching",
@@ -356,10 +299,6 @@ const HALLUCINATIONS = new Set([
 	"ah",
 ]);
 
-/**
- * What a listener says to mean "go on": nods in words. Said over Wisp, they
- * aren't an interruption, and Wisp carries on from where it paused.
- */
 const BACKCHANNELS = new Set([
 	"yeah",
 	"yes",
@@ -392,14 +331,9 @@ const BACKCHANNELS = new Set([
 	"okay okay",
 ]);
 
-/**
- * True when words said over Wisp only mean "go on", one nod or a run of them
- * ("oh wow okay yeah i see": speech models often leave out the commas).
- */
 export function isBackchannel(text: string): boolean {
 	const said = words(text.replace(/-/g, " ").replace(/'/g, ""));
 	if (!said.length || said.length > 8) return false;
-	// Every word belongs to a "go on" phrase, longest phrases first.
 	for (let i = 0; i < said.length;) {
 		const two = `${said[i]} ${said[i + 1] ?? ""}`;
 		if (i + 1 < said.length && BACKCHANNELS.has(two)) i += 2;
@@ -409,7 +343,6 @@ export function isBackchannel(text: string): boolean {
 	return true;
 }
 
-/** True when a transcript carries no words worth answering. */
 export function isNoiseTranscript(text: string): boolean {
 	const plain = words(text).join(" ").replace(/'/g, "");
 	return plain.length < 2 || HALLUCINATIONS.has(plain);

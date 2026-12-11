@@ -1,9 +1,3 @@
-/**
- * Dev-only stress fixtures for the public pages. Each one starts from the demo
- * content and swaps in the worst realistic value for a field, kept inside the
- * limits in `src/lib/validation.ts`. Served instead of D1 when the dev server
- * sees `?data=worst|one|empty|huge` (see `src/server/dev-fixtures.server.ts`).
- */
 import type { PortfolioContent } from "../types/content";
 import { INITIAL_PORTFOLIO_CONTENT } from "./initial";
 
@@ -205,7 +199,6 @@ export function emptyContent(): PortfolioContent {
 	return c;
 }
 
-/** Every collection at the schema limit (`MAX_COLLECTION_ITEMS`, 100). */
 export function hugeContent(): PortfolioContent {
 	const c = clone();
 	const fill = <T extends { id: string }>(rows: T[], extra?: (row: T, i: number) => Partial<T>) =>

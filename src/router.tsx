@@ -14,7 +14,6 @@ export function getRouter() {
 		scrollRestoration: true,
 		scrollRestorationBehavior: "instant",
 		defaultViewTransition: false,
-		// The CMS hostname serves `/cms/*` routes at its root.
 		rewrite: cmsHostRewrite,
 	});
 }

@@ -1,8 +1,3 @@
-/**
- * Word-level LCS diff for prose fields in the release and history views.
- * Pure, dependency-free, and bounded in time/memory so long essays stay fast.
- */
-
 export interface WordDiffPart {
 	kind: "same" | "add" | "del";
 	text: string;
@@ -12,11 +7,6 @@ export function isWhitespaceChange(before: string, after: string): boolean {
 	return before !== after && before.replace(/\s/gu, "") === after.replace(/\s/gu, "");
 }
 
-/**
- * Make every whitespace character visible. A non-breaking space gets its own
- * glyph (⍽) so it never reads as an ordinary space; any other Unicode space
- * (thin, em, ideographic, zero-width no-break…) shows as a middle dot ring (∘).
- */
 export function whitespaceMarkers(text: string): string {
 	return text.replace(/\r\n|\r|\n|\t|[\s\u200b\ufeff]/gu, (char) => {
 		if (char === " ") return "·";
@@ -30,7 +20,6 @@ export function whitespaceMarkers(text: string): string {
 
 const MAX_LCS_TOKENS = 420;
 
-/** Split text into alternating word/punctuation and whitespace tokens so joining reproduces the exact input. */
 function tokenize(text: string): string[] {
 	if (!text) return [];
 	return text.match(/\S+|\s+/gu) ?? [];
@@ -50,12 +39,6 @@ function mergeAdjacent(parts: WordDiffPart[]): WordDiffPart[] {
 	return merged;
 }
 
-/**
- * LCS happily matches the single spaces between words, which turns a phrase
- * rewrite ("I'll take" → "I will carry") into confetti: ~~I'll~~ I ~~take~~
- * will carry. Treat whitespace that sits between changes as part of the
- * change, so each run reads as one deletion followed by one insertion.
- */
 function coalesceChanges(parts: WordDiffPart[]): WordDiffPart[] {
 	const out: WordDiffPart[] = [];
 	let index = 0;
@@ -97,11 +80,6 @@ function coalesceChanges(parts: WordDiffPart[]): WordDiffPart[] {
 	return out;
 }
 
-/**
- * Compute a readable word-level diff between `before` (live) and `after` (draft).
- * Trims common prefixes/suffixes first, then runs an exact LCS on the middle
- * window (falling back to coarse replace when an edit spans >420 tokens).
- */
 export function diffWords(before: string, after: string): WordDiffPart[] {
 	if (before === after) {
 		return before ? [{ kind: "same", text: before }] : [];

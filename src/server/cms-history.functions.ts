@@ -1,10 +1,3 @@
-/**
- * Owner-only TanStack Start server functions for revision history, draft
- * restore/discard, audit events, and the media library.
- *
- * Every read calls `requireOwner` itself; every mutation calls `assertMutation`
- * (owner + CSRF + origin). Never log content, cookies, JWTs, or private keys.
- */
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";

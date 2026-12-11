@@ -25,13 +25,10 @@ function choose(name: DevDataset) {
 	const url = new URL(window.location.href);
 	if (name === "demo") url.searchParams.delete("data");
 	else url.searchParams.set("data", name);
-	// A full load drops the router's cached snapshot so every loader sees the new set.
 	window.location.assign(url);
 }
 
-/** Dev-only stress-data switch. Plain chrome on purpose: not part of the design. */
 export default function DevDataToggle() {
-	// Null on the server, so the toggle renders only after hydration.
 	const active = useSyncExternalStore(subscribe, current, () => null);
 	if (!active) return null;
 	return (

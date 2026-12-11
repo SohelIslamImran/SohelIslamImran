@@ -1,10 +1,3 @@
-// Wisp microphone capture: downsamples the microphone (input 0) and Wisp's own
-// output (input 1) to 16 kHz mono and posts them together, 20 ms (320 samples)
-// each, as one 640-sample frame: microphone first, then output. Captured in
-// the same render quantum, the output is on the microphone's clock, so the
-// voice detector can tell how late and how loud Wisp's echo comes back.
-// Served as a static file so the site's Content-Security-Policy
-// (script-src 'self') allows it.
 const FRAME = 320;
 
 class Downsampler {
@@ -12,19 +5,16 @@ class Downsampler {
 		this.ratio = ratio;
 		this.position = 0;
 		this.previous = 0;
-		// One-pole low-pass ahead of decimation, cut around 7 kHz.
 		this.alpha = Math.exp((-2 * Math.PI * 7000) / sampleRate);
 		this.smoothed = 0;
 	}
 
-	/** Feeds one input sample; returns a 16 kHz sample when one is due (at most one per call), else undefined. */
 	push(sample) {
 		this.smoothed = sample + this.alpha * (this.smoothed - sample);
 		this.position += 1;
 		let out;
 		if (this.position >= this.ratio) {
 			this.position -= this.ratio;
-			// Linear interpolation between the last two filtered samples.
 			const t = 1 - this.position;
 			out = this.previous + (this.smoothed - this.previous) * t;
 		}

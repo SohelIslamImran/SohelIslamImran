@@ -2,7 +2,6 @@ import { useEffect, useState, type RefObject } from "react";
 
 const MARGIN = 120;
 
-/** Request timers need a React signal as well as the stack's CSS pause. */
 export function useRunVisibility(ref: RefObject<HTMLElement | null>, enabled: boolean): boolean {
 	const [visible, setVisible] = useState(true);
 

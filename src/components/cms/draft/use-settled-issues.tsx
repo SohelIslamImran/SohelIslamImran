@@ -11,7 +11,6 @@ function issueKey({ path, message }: ValidationIssue) {
 	return `${path}\0${message}`;
 }
 
-/** One display index for the section, pipeline and rail. The store keeps validating live. */
 export function SettledIssuesProvider({ children }: { children: ReactNode }) {
 	const store = useDraftStore();
 	const [issues, setIssues] = useState(() => store.getState().issues);
@@ -53,7 +52,6 @@ export function SettledIssuesProvider({ children }: { children: ReactNode }) {
 		}
 
 		const unsubscribe = store.subscribe(update);
-		// Capture before React's change handler updates the draft.
 		document.addEventListener("input", onInput, true);
 		document.addEventListener("focusout", onFocusOut, true);
 		return () => {

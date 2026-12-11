@@ -1,19 +1,3 @@
-/**
- * Wisp's bot check: a small proof of work, shared by the browser (which
- * solves it in a worker) and the Worker (which checks it). No third party,
- * no iframe, no account to configure, nothing to pay for.
- *
- * The server hands out a signed challenge; the browser finds a nonce so that
- * SHA-256(`challenge:nonce`) starts with `bits` zero bits. At 18 bits that is
- * ~260k hashes on average: a blink on a laptop, well under a second on a
- * phone, and a real cost to anyone trying to mint thousands of passes. The
- * daily AI budget in D1 stays the hard cap behind it.
- *
- * The SHA-256 here is synchronous and allocation-free per hash, because
- * `crypto.subtle.digest` is async and an order of magnitude slower for many
- * tiny messages.
- */
-
 const K = new Uint32Array([
 	0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
 	0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -28,7 +12,6 @@ const K = new Uint32Array([
 const W = new Uint32Array(64);
 const H = new Uint32Array(8);
 
-/** SHA-256 of `bytes`; returns the 8 state words (big-endian digest order). */
 export function sha256Words(bytes: Uint8Array): Uint32Array {
 	H.set([
 		0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
@@ -87,14 +70,12 @@ export function sha256Words(bytes: Uint8Array): Uint32Array {
 	return H;
 }
 
-/** Hex digest, for tests against known vectors. */
 export function sha256Hex(text: string): string {
 	return Array.from(sha256Words(new TextEncoder().encode(text)), (w) =>
 		w.toString(16).padStart(8, "0"),
 	).join("");
 }
 
-/** Leading zero bits of a digest given as state words. */
 export function leadingZeroBits(words: Uint32Array): number {
 	let count = 0;
 	for (const word of words) {
@@ -107,16 +88,11 @@ export function leadingZeroBits(words: Uint32Array): number {
 	return count;
 }
 
-/** Whether `nonce` solves `challenge` at `bits`. */
 export function checkProof(challenge: string, nonce: string, bits: number): boolean {
 	if (!/^[0-9a-z]{1,16}$/u.test(nonce)) return false;
 	return leadingZeroBits(sha256Words(new TextEncoder().encode(`${challenge}:${nonce}`))) >= bits;
 }
 
-/**
- * Searches nonces from `start` for at most `budget` tries. Returns the nonce,
- * or undefined so the caller can yield and continue from `start + budget`.
- */
 export function searchProof(
 	challenge: string,
 	bits: number,

@@ -30,24 +30,18 @@ describe("Wisp settings", () => {
 		});
 		expect(settings.enabled).toBe(false);
 		expect(settings.features.voiceInput).toBe(false);
-		// Missing means the default: the studio voice off (it costs ~530 neurons a reply),
-		// the tiny creature if it is switched on, browser voice after.
 		expect(settings.features.studioVoice).toBe(false);
-		// Every free way to listen and answer is on by default.
 		expect(settings.features.deviceEars).toBe(true);
 		expect(settings.features.browserEars).toBe(true);
 		expect(settings.features.backupBrains).toBe(true);
 		expect(settings.voice.character).toBe("creature");
 		expect(settings.voice.fallback).toBe("browser");
-		// The on-device voice is on by default, speaking as Alba.
 		expect(settings.voice.local).toBe("pocket");
 		expect(settings.voice.localSpeaker).toBe("alba");
 		expect(settings.sounds.hover).toBe(false);
 		expect(settings.sounds.petting).toBe(true);
-		// Play and mood sounds are on unless the owner switches them off.
 		expect(settings.motion.playful).toBe(true);
 		expect(settings.sounds.moods).toBe(true);
-		// So are expression sounds, haptics, look-to-talk, and page tricks; the hello comes quickly.
 		expect(settings.sounds.expressions).toBe(true);
 		expect(settings.motion.haptics).toBe(true);
 		expect(settings.features.lookToTalk).toBe(true);
@@ -123,7 +117,6 @@ describe("Wisp settings", () => {
 		expect(settings.sounds.volume).toBe(0);
 		expect(settings.proactive.maxOffers).toBe(WISP_SETTING_RANGES.maxOffers.max);
 		expect(settings.proactive.introDelay).toBe(WISP_SETTING_RANGES.introDelay.min);
-		// Never past the free allocation, whatever the CMS says.
 		expect(settings.limits.dailyNeurons).toBe(9_500);
 		expect(settings.limits.visitorTurns).toBe(WISP_SETTING_RANGES.visitorTurns.min);
 		expect(issues.map((issue) => issue.path)).toEqual([
@@ -207,7 +200,6 @@ describe("Wisp settings", () => {
 		expect(open.limits).toEqual(DEFAULT_WISP_SETTINGS.limits);
 
 		const client = clientWispSettings(settings);
-		// The browser needs the on-device voice choice to fetch the right files.
 		expect(client.voice).toMatchObject({ local: "pocket", localSpeaker: "alba" });
 		const json = JSON.stringify(client);
 		expect(json).not.toContain("secret plan");
@@ -249,7 +241,6 @@ describe("Wisp settings", () => {
 		expect(settings.personality.lore).toEqual(["Afraid of the close-tab button.", "x".repeat(200)]);
 		expect(settings.appearance.home).toBe(false);
 		expect(issues.map((issue) => issue.path)).toEqual(["wisp.personality.lore[2]"]);
-		// The home perch is on unless switched off, and reaches the browser.
 		expect(DEFAULT_WISP_SETTINGS.appearance.home).toBe(true);
 		expect(clientWispSettings(readWispSettings({})).appearance.home).toBe(true);
 

@@ -1,10 +1,3 @@
-/**
- * Changes page (`/cms/release`, served at `/release` on the CMS host).
- * One publish gate at the top (title, validation line, Publish), the
- * per-section diff against live with per-field revert, a quiet Discard with a
- * confirm dialog, and a Raw JSON inspect / export / import tab. After a publish
- * the receipt replaces the page body.
- */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useLiveReducedMotion } from "../../components/cms/shell/use-live-reduced-motion";
@@ -74,8 +67,6 @@ function ReleaseRoute() {
 
 	const [tab, setTab] = useState<"changes" | "json">("changes");
 	const [reviewedDraft, setReviewedDraft] = useState<typeof draft | null>(null);
-	// Held from Confirm until the publish settles, so the gate stays in its busy
-	// state instead of flashing the "up to date" empty state before the receipt.
 	const [publishing, setPublishing] = useState(false);
 	const confirmingPublish = reviewedDraft === draft;
 	const [failedPublish, setFailedPublish] = useState<{
@@ -110,8 +101,6 @@ function ReleaseRoute() {
 		published: !showGate && publishedReceipt !== null,
 	});
 
-	// Let the shell's Publish / Review actions switch back from Raw JSON synchronously
-	// before locating and focusing the inline PublishGate.
 	useEffect(() => {
 		const selectReview = () => {
 			flushSync(() => setTab("changes"));
@@ -120,7 +109,6 @@ function ReleaseRoute() {
 		return () => window.removeEventListener("cms:release-select-review", selectReview);
 	}, []);
 
-	// A new edit after publishing or discarding makes the receipt stale.
 	useEffect(() => {
 		if (hasChanges) {
 			setPublishedReceipt(null);
@@ -235,7 +223,6 @@ function ReleaseRoute() {
 					text={notice.text}
 					onDismiss={() => {
 						setNotice(null);
-						// The dismissed notice held focus; hand it to the gate or the page.
 						requestAnimationFrame(() =>
 							(
 								document.getElementById(RELEASE_GATE_ID) ?? document.getElementById("main-content")

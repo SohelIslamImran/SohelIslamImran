@@ -3,8 +3,6 @@ import { measureScrollEdges } from "./useScrollEdges";
 
 describe("measureScrollEdges", () => {
 	it("reports no overflow when the strip fits", () => {
-		// Showing the fade or the scroll hint here is what painted a gradient over
-		// the selected chip and advertised scrolling on strips that already fit.
 		expect(measureScrollEdges(0, 550, 550)).toEqual({
 			overflows: false,
 			canScrollLeft: false,

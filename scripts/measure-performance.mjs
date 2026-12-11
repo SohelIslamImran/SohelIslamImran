@@ -9,18 +9,12 @@ const directory = process.env.CLIENT_DIST ?? ".cloudflare/output/v1/workers/defa
 const baseline = process.env.PERF_BASELINE === "1";
 const smoke = process.argv.includes("--smoke");
 const runs = smoke ? 1 : Number(process.env.PERF_RUNS ?? 5);
-// Targets remain the default for new routes. Existing over-target routes use
-// the measured payload plus 1%, rounded up to the next decimal kilobyte.
-// This baseline includes complete utility CSS and offline-capable shared controls.
 const target = { js: 150_000, routeJs: 50_000, css: 20_000 };
-// Motion 15 split its layout features into more chunks (gestures, MeasureLayout,
-// drag): the routes that use them were measured again after that upgrade.
 const budgets = {
 	"/": { js: 298_000, routeJs: 96_000, css: 44_000 },
 	"/work": { js: 266_000, routeJs: 67_000, css: 37_000 },
 	"/work/kuno": { js: 266_000, routeJs: 67_000, css: 39_000 },
 	"/story": { js: 255_000, routeJs: 55_000, css: 36_000 },
-	// Same raw bytes as /links; content hashes alone move its brotli size by ~100 B.
 	"/resume": { js: 257_000, routeJs: 59_000, css: 38_000 },
 	"/links": { js: 257_000, routeJs: 59_000, css: 38_000 },
 	"/field-notes": { js: 244_000, routeJs: target.routeJs, css: 36_000 },
@@ -40,13 +34,8 @@ function include(asset, files) {
 	for (const key of asset.imports ?? []) include(manifest[key], files);
 }
 if (entry) include(entry, shared);
-// LazyMotion requests these on every root mount, even when fonts finish first.
 const rootMotion = new Set();
 include(manifest?.["src/components/motion/features.ts"], rootMotion);
-// Wisp loads on purpose once the page has hydrated (`components/wisp/Wisp.tsx`),
-// so it starts inside the window measured here. Its code has its own budget,
-// apart from what the page itself needs. Only what nothing else loads counts as
-// Wisp's: a chunk it shares with a page's lazy code stays that page's.
 const isWisp = (key) => /^src\/(components|lib)\/wisp\//u.test(key);
 const wispReach = new Set();
 const otherReach = new Set(shared);
@@ -54,7 +43,6 @@ for (const [key, asset] of Object.entries(manifest ?? {})) {
 	if (asset.isDynamicEntry) include(asset, isWisp(key) ? wispReach : otherReach);
 }
 const wispCode = new Set([...wispReach].filter((file) => !otherReach.has(file)));
-/** Wisp's companion (what a page fetches to show it), measured from the build itself. */
 const wispBudget = 76_000;
 
 const brotliSizes = new Map();
@@ -96,8 +84,6 @@ async function bytes(files) {
 }
 
 if (manifest) {
-	// What showing Wisp costs on any page: the companion and everything it imports
-	// that the app's entry doesn't already bring.
 	const companion = new Set();
 	include(manifest["src/components/wisp/WispCompanion.tsx"], companion);
 	for (const file of shared) companion.delete(file);
@@ -192,7 +178,6 @@ try {
 					include(assets.get(file), closure);
 					for (const dependency of closure) startupFiles.add(dependency);
 				}
-				// What the page's own HTML and entry need is the page's, even if Wisp uses it too.
 				const pageFiles = new Set([...shared, ...rootMotion]);
 				for (const tag of html.matchAll(/<(?:link|script)\b[^>]*>/giu)) {
 					const url = /\b(?:href|src)="([^"]+)"/iu.exec(tag[0])?.[1];
@@ -297,7 +282,6 @@ try {
 			if (smoke) console.log(`Browser smoke passed: ${route}`);
 		}
 	}
-	// Keep the throttled Home replay isolated from the other browser contexts.
 	if (paths.includes("/")) await checkRoute("/");
 	const secondary = paths.filter((path) => path !== "/");
 	for (let index = 0; index < secondary.length; index += 2) {

@@ -1,10 +1,5 @@
 import type { ExperienceContent } from "../../../types/content";
 
-/**
- * The layers of a web product, front to back: the same order as the hero
- * stack. A role "touches" a layer when its published tools or highlights name
- * work there. Nothing here is a new fact; it is a reading of the role content.
- */
 export const CAREER_LAYERS = [
 	{ id: "interface", label: "Interface" },
 	{ id: "api", label: "API" },
@@ -26,7 +21,6 @@ const SIGNALS: Record<CareerLayerId, RegExp> = {
 	release: /\b(releases?|eas|ci|app store|google play|rollback|playwright|beta channels|tests)\b/iu,
 };
 
-/** Which layers one role worked in, in front-to-back order. */
 export function layersTouched(role: ExperienceContent): CareerLayerId[] {
 	const text = [...role.technologies, ...role.highlights].join(" \n ");
 	return CAREER_LAYERS.filter((layer) => SIGNALS[layer.id].test(text)).map((layer) => layer.id);

@@ -5,7 +5,6 @@ import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 import { useScrollEdges } from "./useScrollEdges";
 
 interface FilterStripProps<T extends string> {
-	/** Stable ids so the label and hint can be wired with aria-labelledby/describedby. */
 	labelId: string;
 	hintId: string;
 	label: string;
@@ -17,14 +16,6 @@ interface FilterStripProps<T extends string> {
 	className?: string;
 }
 
-/**
- * Single-select segmented control shared by /work and /links: a pill track
- * with a raised indicator that glides to the selected option.
- *
- * Owns the roving keyboard navigation (arrows, Home, End), the scroll-into-view
- * of the active option, and the edge fades that only appear when the strip
- * genuinely overflows (narrow screens scroll it sideways).
- */
 export function FilterStrip<T extends string>({
 	labelId,
 	hintId,
@@ -58,8 +49,6 @@ export function FilterStrip<T extends string>({
 					(strip.clientWidth - itemRect.width) / 2,
 			});
 		};
-		// Returning to the first option means the empty-result view was just
-		// abandoned, so move focus to the control the user is looking at.
 		const recovered = previousValueRef.current !== options[0] && value === options[0];
 		previousValueRef.current = value;
 		revealActive();

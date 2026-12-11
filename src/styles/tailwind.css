@@ -4,25 +4,15 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
-/*
- * Trace design system — tokens, base styles, and shared motion utilities.
- * Page code consumes tokens through the Tailwind mappings below (bg-surface,
- * text-ink-soft, rounded-card, py-section, max-w-page, text-display, …).
- * Raw `--theme-*` variables are the source of truth and change per theme and
- * accent.
- */
-
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-	/* Type families */
 	--font-sans:
 		"Geist Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
 	--font-heading: var(--font-sans);
 	--font-mono:
 		"Geist Mono Variable", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
-	/* Type scale — each sets size, leading, tracking, and weight together. */
 	--text-display: clamp(2.6rem, 7.2vw, 6.25rem);
 	--text-display--line-height: 0.98;
 	--text-display--letter-spacing: -0.045em;
@@ -46,7 +36,6 @@
 	--text-caption: 0.8125rem;
 	--text-caption--line-height: 1.45;
 
-	/* Colors */
 	--color-canvas: var(--theme-paper);
 	--color-paper: var(--theme-paper);
 	--color-background: var(--theme-paper);
@@ -103,7 +92,6 @@
 	--color-popover: var(--theme-surface-solid);
 	--color-popover-foreground: var(--theme-ink);
 
-	/* Shape — concentric radii: tile 32 > card 28 > inner 16 > inner-sm 12. */
 	--radius-control: var(--theme-radius-control);
 	--radius-surface: var(--theme-radius-surface);
 	--radius-shell: var(--theme-radius-shell);
@@ -113,7 +101,6 @@
 	--radius-inner-sm: 12px;
 	--radius: var(--theme-radius-control);
 
-	/* Depth */
 	--shadow-hairline: 0 0 0 1px var(--theme-line);
 	--shadow-control: 0 1px 2px var(--theme-shadow-soft);
 	--shadow-card:
@@ -139,7 +126,6 @@
 		inset 0 1px var(--theme-highlight), inset 0 0 0 1px var(--theme-glass-border);
 	--shadow-accent: 0 14px 36px var(--theme-accent-shadow), 0 4px 12px var(--theme-accent-glow);
 
-	/* Space and measure */
 	--spacing-section: var(--section-space);
 	--spacing-section-sm: var(--section-space-sm);
 	--spacing-gutter: var(--page-gutter);
@@ -150,7 +136,6 @@
 	--container-reading: 680px;
 	--container-prose: 62ch;
 
-	/* Motion */
 	--ease-route: var(--theme-ease);
 	--ease-trace: cubic-bezier(0.22, 1, 0.36, 1);
 	--ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
@@ -175,7 +160,6 @@
 	--animate-trace-y: trace-travel-y var(--trace-duration, 3.2s) var(--ease-in-out-soft) infinite;
 	--animate-trace-x: trace-travel-x var(--trace-duration, 3.2s) var(--ease-in-out-soft) infinite;
 	--animate-shimmer: shimmer 2.4s var(--ease-in-out-soft) infinite;
-	/* A few pulses to say "live", then still: an endless loop on a persistent dot is noise. */
 	--animate-ping-soft: ping-soft 2.4s var(--theme-ease) 3;
 	--animate-status-draw: status-draw 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 	--animate-progress-indeterminate: progress-indeterminate 1.1s var(--ease-in-out-soft) infinite;
@@ -232,7 +216,6 @@
 			filter: blur(0);
 		}
 	}
-	/* The runner spans the whole track; its far edge carries the dot. */
 	@keyframes trace-travel-y {
 		0% {
 			translate: 0 -100%;
@@ -302,10 +285,6 @@
 	}
 }
 
-/*
- * Registered so theme and accent changes interpolate smoothly instead of
- * snapping. Initial values mirror the light theme with the default accent.
- */
 @property --theme-paper {
 	syntax: "<color>";
 	inherits: true;
@@ -438,19 +417,11 @@
 }
 
 :root {
-	/* Light canvas — the paper and ink stay truly neutral (the browser chrome
-	   matches the paper, and ink keeps full contrast). The accent reaches
-	   everything around them in small doses, mixed in oklab so every hue
-	   weighs the same: muted text (8%), the muted surface (2%), hairlines,
-	   and shadows, which take on the accent's hue the way a coloured light
-	   tints the shade it casts. Muted text clears 4.6:1 on paper and on the
-	   muted surface for every accent. */
 	--theme-paper: #fbfbfd;
 	--theme-ink: #1d1d1f;
 	--theme-ink-soft: #424245;
 	--theme-muted: color-mix(in oklab, var(--theme-accent) 8%, #6b6b70);
 	--theme-muted-surface: color-mix(in oklab, var(--theme-accent) 2%, #f2f2f4);
-	/* Near-black with a little of the accent: the base of hairlines and shadows. */
 	--theme-shade: color-mix(in oklab, var(--theme-accent) 22%, #05050a);
 	--theme-line: color-mix(in srgb, var(--theme-shade) 9%, transparent);
 	--theme-line-strong: color-mix(in srgb, var(--theme-shade) 16%, transparent);
@@ -468,14 +439,12 @@
 	--theme-shadow: color-mix(in srgb, var(--theme-shade) 6%, transparent);
 	--theme-shadow-soft: color-mix(in srgb, var(--theme-shade) 4%, transparent);
 	--theme-shadow-strong: color-mix(in srgb, var(--theme-shade) 10%, transparent);
-	/* The light that falls from the top of the page: a breath of the accent. */
 	--theme-ambient: color-mix(in srgb, var(--theme-accent) 7%, transparent);
 	--theme-signal: #b4361e;
 	--theme-success: #18733e;
 	--theme-destructive: #c4211a;
 	--theme-destructive-foreground: #ffffff;
 
-	/* Default accent (cobalt). Each accent block below overrides these four. */
 	--theme-accent: #0066d6;
 	--theme-accent-text: #0060c9;
 	--theme-accent-foreground: #ffffff;
@@ -485,7 +454,6 @@
 	--theme-accent-shadow: color-mix(in srgb, var(--theme-accent) 12%, transparent);
 	--theme-accent-glow: color-mix(in srgb, var(--theme-accent) 16%, transparent);
 
-	/* Structure */
 	--theme-radius-control: 14px;
 	--theme-radius-surface: 28px;
 	--theme-radius-shell: 22px;
@@ -500,7 +468,6 @@
 	--section-space: clamp(88px, 12vw, 168px);
 	--section-space-sm: clamp(56px, 8vw, 104px);
 
-	/* Layers — use as z-(--z-dock) etc. */
 	--z-raised: 10;
 	--z-sticky: 30;
 	--z-dock: 40;
@@ -509,7 +476,6 @@
 	--z-toast: 80;
 	--z-skip: 100;
 
-	/* Floating dock geometry. Pages read --dock-space-* (already applied by the root frame). */
 	--dock-inset-top: max(12px, env(safe-area-inset-top));
 	--dock-inset-bottom: max(10px, env(safe-area-inset-bottom));
 	--dock-height: 52px;
@@ -517,7 +483,6 @@
 	--dock-space-top: max(8px, env(safe-area-inset-top));
 	--dock-space-bottom: calc(var(--dock-inset-bottom) + var(--dock-height-mobile) + 16px);
 
-	/* shadcn compatibility aliases */
 	--background: var(--theme-paper);
 	--foreground: var(--theme-ink);
 	--card: var(--theme-surface-solid);
@@ -549,8 +514,6 @@
 }
 
 html[data-theme-resolved="dark"] {
-	/* In the dark the accent is the light: hairlines catch it, raised cards hold
-	   a faint cast of it, and muted text warms towards it (7.7:1 or better). */
 	--theme-paper: #0a0a0c;
 	--theme-ink: #f5f5f7;
 	--theme-ink-soft: #d2d2d7;
@@ -595,7 +558,6 @@ html[data-theme-resolved="dark"] {
 	--theme-accent-glow: color-mix(in srgb, var(--theme-accent) 22%, transparent);
 }
 
-/* Accents — light. Fill/white ≥ 5:1, text/paper ≥ 5.5:1, text/accent-soft ≥ 5:1. */
 html[data-accent="cobalt"] {
 	--theme-accent: #0066d6;
 	--theme-accent-text: #0060c9;
@@ -633,7 +595,6 @@ html[data-accent="mint"] {
 	--theme-focus: #047857;
 }
 
-/* Accents — dark. Fill/ink ≥ 6.9:1, text/raised surface ≥ 7:1. */
 html[data-theme-resolved="dark"][data-accent="cobalt"] {
 	--theme-accent: #86aaf0;
 	--theme-accent-text: #a5bff4;
@@ -679,11 +640,8 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	}
 	html {
 		color-scheme: light dark;
-		/* Native checkboxes, radios, ranges and the text caret follow the accent too. */
 		accent-color: var(--theme-accent);
 		caret-color: var(--theme-accent);
-		/* No gray flash on tap for anything clickable (summary, label, role="button"),
-		   not only a and button; every control brings its own :active state. */
 		-webkit-tap-highlight-color: transparent;
 		font-family: var(--font-sans);
 		font-optical-sizing: auto;
@@ -732,7 +690,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 		min-width: 0;
 		min-height: 100dvh;
 		margin: 0;
-		/* A soft wash of the accent at the top of the page, scrolling away with it. */
 		background:
 			radial-gradient(120% 100% at 50% 0%, var(--theme-ambient), transparent 70%) top / 100%
 				min(1100px, 130svh) no-repeat,
@@ -776,7 +733,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	[role="button"] {
 		touch-action: manipulation;
 	}
-	/* A long press on a control shouldn't select its label. Content stays selectable. */
 	button,
 	summary,
 	[role="button"],
@@ -815,11 +771,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	scroll-margin-bottom: max(1rem, var(--dock-space-bottom));
 }
 
-/* ------------------------------------------------------------------ */
-/* Layout utilities                                                    */
-/* ------------------------------------------------------------------ */
-
-/* Centered page column with responsive, safe-area aware gutters. */
 @utility shell {
 	width: 100%;
 	max-width: calc(var(--page-max) + 2 * var(--page-gutter));
@@ -845,7 +796,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	min-width: 0;
 }
 
-/* Floating chrome material. Never use for content cards. */
 @utility glass {
 	background-image: linear-gradient(155deg, var(--theme-highlight) -65%, transparent 55%);
 	background-color: var(--theme-glass);
@@ -854,7 +804,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	box-shadow: var(--shadow-glass);
 }
 
-/* Solid content surface with hairline and top highlight. */
 @utility surface-card {
 	background-color: var(--theme-surface-solid);
 	border: 1px solid var(--theme-line);
@@ -862,7 +811,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	box-shadow: var(--shadow-raised);
 }
 
-/* Monospace coordinate label: `01 — Work`, `UTC+6`, `v0.12.0`. */
 @utility mono-label {
 	font-family: var(--font-mono);
 	font-size: 0.71875rem;
@@ -873,7 +821,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	font-variant-numeric: tabular-nums slashed-zero;
 }
 
-/* Hairline that stays one device pixel on high-DPI screens. */
 @utility hairline-t {
 	box-shadow: inset 0 0.5px 0 var(--theme-line-strong);
 }
@@ -881,7 +828,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	box-shadow: inset 0 -0.5px 0 var(--theme-line-strong);
 }
 
-/* Press feedback for any tappable element (transform-safe per AGENTS.md). */
 @utility pressable {
 	transition-property:
 		transform, translate, scale, rotate, background-color, border-color, box-shadow, color, opacity;
@@ -892,7 +838,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	}
 }
 
-/* Text that uses the accent as an ink gradient for one highlighted word. */
 @utility text-accent-gradient {
 	background-image: linear-gradient(
 		100deg,
@@ -904,7 +849,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	color: transparent;
 }
 
-/* Loading shimmer for placeholders. */
 @utility skeleton {
 	background-color: var(--theme-muted-surface);
 	background-image: linear-gradient(
@@ -918,7 +862,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	border-radius: var(--radius-inner-sm);
 }
 
-/* Fade the edges of a horizontally scrolling strip. */
 @utility mask-fade-x {
 	-webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
 	mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
@@ -928,7 +871,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	mask-image: linear-gradient(180deg, #000 55%, transparent);
 }
 
-/* Scroll-driven reveal for pure-CSS cases. Content is fully visible without support. */
 @utility reveal-on-view {
 	@supports (animation-timeline: view()) {
 		@media (prefers-reduced-motion: no-preference) {
@@ -939,13 +881,7 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	}
 }
 
-/* ------------------------------------------------------------------ */
-/* Motion primitives (driven by src/components/motion/*)              */
-/* ------------------------------------------------------------------ */
-
 @layer components {
-	/* Reveal / Stagger: only elements a client effect marks `pending` are hidden,
-	   so SSR output and no-JS visitors always see content. */
 	[data-reveal="pending"],
 	[data-stagger="pending"] > * {
 		opacity: 0;
@@ -969,7 +905,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 		);
 	}
 
-	/* Spotlight: cursor-following glow and border light. Pointer-fine only. */
 	[data-spotlight] {
 		position: relative;
 		isolation: isolate;
@@ -1015,7 +950,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 		}
 	}
 
-	/* Trace line */
 	[data-slot="trace-line"] {
 		--trace-thickness: 1.5px;
 		--trace-dot: 7px;
@@ -1076,13 +1010,11 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	[data-slot="trace-line"][data-mode="progress"] [data-trace-part="runner"] {
 		background: none;
 	}
-	/* Outranks the travel rules above: their `animation` shorthand resets the play state. */
 	[data-slot="trace-line"][data-mode="travel"][data-orientation][data-paused]
 		[data-trace-part="runner"] {
 		animation-play-state: paused;
 	}
 	@media (prefers-reduced-motion: reduce) {
-		/* The dot stops travelling and simply sits lit at its rest point. */
 		[data-slot="trace-line"][data-mode="travel"] [data-trace-part="runner"] {
 			animation: none !important;
 			opacity: 1;
@@ -1097,7 +1029,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 		}
 	}
 
-	/* RollingNumber: per-digit odometer columns driven by inline `--d`. */
 	.rolling-number {
 		position: relative;
 		display: inline-flex;
@@ -1145,12 +1076,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	}
 }
 
-/* ------------------------------------------------------------------ */
-/* Interaction guards                                                  */
-/* ------------------------------------------------------------------ */
-
-/* A focused control must not drift away from its own focus ring. Scoped to the
-   element itself so descendants (indicators, trace dots) keep animating. */
 a:not([data-slot="skip-link"]):focus-visible,
 button:focus-visible,
 [role="button"]:focus-visible {
@@ -1182,7 +1107,6 @@ main#main-content[tabindex="-1"]:focus-visible {
 	}
 }
 
-/* Legacy chrome shells (still referenced by older page code). */
 .site-shell,
 .site-footer-shell {
 	width: 100%;
@@ -1211,11 +1135,6 @@ main#main-content[data-bleed]:not([data-slot="page-shell"]) {
 	padding-right: 0;
 }
 
-/*
- * Toggle bases ship `outline-none`, and a utility beats the base-layer
- * `:focus-visible` rule, so filter pills would otherwise give keyboard users no
- * ring at all. This rule sits outside `@layer` on purpose so it wins.
- */
 [data-slot="button"]:focus-visible,
 [data-slot="popover-trigger"]:focus-visible,
 [data-slot="nav-dock"] :focus-visible,
@@ -1224,15 +1143,9 @@ main#main-content[data-bleed]:not([data-slot="page-shell"]) {
 	outline: 2px solid var(--theme-focus);
 	outline-offset: 2px;
 }
-/* The links filter clips its overflow (it scrolls sideways on phones), so its
-   ring sits inside the segment; on the pressed accent segment it turns to the
-   accent foreground so it still reads. */
 [data-slot="links-filter"] [data-slot="toggle-group-item"]:focus-visible {
 	outline-offset: -2px;
 }
-/* The /work filter strip clips its overflow too, and its pressed segment's
-   sliding indicator paints over an inset outline, so the ring is drawn on a
-   layer above the indicator. The transparent outline stays for forced colors. */
 [data-slot="filter-strip"] [data-slot="toggle-group-item"]:focus-visible {
 	outline-color: transparent;
 	outline-offset: -2px;
@@ -1357,9 +1270,6 @@ html[data-theme-transitioning="fallback"] body::before {
 	}
 }
 
-/* Windows High Contrast and other forced-colors modes discard author colors,
-   which silently removes every backdrop blur and — because some focus rings in
-   this system are box-shadow based — focus indicators. Restore both. */
 @media (forced-colors: active) {
 	[data-material="glass"],
 	[data-slot="card"],
@@ -1390,7 +1300,6 @@ html[data-theme-transitioning="fallback"] body::before {
 		outline: 3px solid Highlight !important;
 		outline-offset: 2px !important;
 	}
-	/* Background-only selected states vanish when colors are forced. */
 	[data-slot="toggle-group-item"][aria-pressed="true"],
 	[data-slot="toggle-group-item"][data-active="true"],
 	[role="option"][aria-selected="true"],
@@ -1417,8 +1326,6 @@ html[data-theme-transitioning="fallback"] body::before {
 	body {
 		background: #fff !important;
 		color: #111827 !important;
-		/* Print palette applies to every page, not just the résumé, so printed
-		   gradients, borders, and accents never emit theme tints or ink-heavy fills. */
 		--theme-paper: #ffffff;
 		--theme-ink: #111827;
 		--theme-ink-soft: #1f2937;
@@ -1477,8 +1384,6 @@ html[data-theme-transitioning="fallback"] body::before {
 		translate: none !important;
 		filter: none !important;
 	}
-	/* The hero backdrop is a themed radial gradient; flatten it so the home
-	   page prints on plain paper instead of a tinted panel. */
 	[data-slot="page-main"][data-page="home"],
 	#main-content {
 		background: #fff !important;
@@ -1579,10 +1484,6 @@ html[data-theme-transitioning="fallback"] body::before {
 		align-items: start;
 		padding-top: 4mm !important;
 	}
-	/* The on-screen layout collapses to `display: contents` below 800px so the
-	   two columns stack on a phone. The A4 print box is ~718px wide, so that
-	   same rule would dissolve the main column into the print grid and leave a
-	   dead half-page. Restore it for print. */
 	[data-page="resume"] [data-slot="resume-main"] {
 		display: grid !important;
 		grid-template-columns: minmax(0, 1fr) !important;
@@ -1682,12 +1583,6 @@ html[data-theme-transitioning="fallback"] body::before {
 	}
 }
 
-/* depth pass: story/resume/links/notes */
-/* Résumé and links rules moved to "depth pass: resume+links" at the end of this file. */
-/* end depth pass: story/resume/links/notes */
-
-/* depth pass: work */
-/* Card → case-study poster transition. Names exist only during that navigation (see src/components/work/view-transition.ts). */
 html[data-work-vt] [data-vt-active],
 html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 	view-transition-name: work-poster;
@@ -1711,9 +1606,7 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		animation: none !important;
 	}
 }
-/* end depth pass: work */
 
-/* depth pass: chrome */
 [data-route-enter] {
 	animation: route-outlet-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 	--route-enter-distance: 8px;
@@ -1734,7 +1627,6 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 }
 
 @layer components {
-	/* Nav dock: pointer light across the glass. */
 	[data-slot="dock-light"] {
 		background: radial-gradient(
 			120px circle at var(--dock-x, 50%) 0%,
@@ -1744,16 +1636,10 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		mix-blend-mode: soft-light;
 	}
 
-	/* Route changes (see useRouteViewTransitions in __root.tsx). The old page
-	   recedes, the new one rises; the dock stays put above both. */
 	@supports (view-transition-name: none) {
 		html[data-route-vt] [data-slot="dock-surface"] {
 			view-transition-name: nav-dock;
 		}
-		/* The dock's snapshot has nothing behind it to blur, so the glass would
-		   go flat for the length of the transition. The group carries the blur
-		   instead, over the receding and rising pages, and the dock keeps its
-		   look rather than blinking to a solid fill. */
 		html[data-route-vt]::view-transition-group(nav-dock) {
 			z-index: 5;
 			animation: none;
@@ -1818,7 +1704,6 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		}
 	}
 
-	/* Trace stack: translucent planes in CSS 3D (footer, 404, error). */
 	.trace-stack {
 		--plane-w: 240px;
 		--plane-h: 150px;
@@ -1913,7 +1798,6 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 			scale: 0.9;
 		}
 	}
-	/* The lost request: a dashed line out past the plane's edge, ending in a dot. */
 	.trace-stack__lost-line {
 		position: absolute;
 		left: 0;
@@ -2013,8 +1897,6 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		}
 	}
 
-	/* Footer wordmark: an outline layer sits behind the name, offset like the
-	   layer behind an interface; scrolling it into view slides the front layer back. */
 	.footer-wordmark__back {
 		color: transparent;
 		-webkit-text-stroke: 1px color-mix(in srgb, var(--theme-accent-line) 55%, transparent);
@@ -2039,7 +1921,6 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 			opacity: 1;
 		}
 	}
-	/* Trace light over the footer wordmark: pointer-fine with motion only. */
 	.footer-wordmark__light {
 		--wm-r: clamp(5rem, 14cqi, 12rem);
 		color: transparent;
@@ -2075,7 +1956,6 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		}
 	}
 
-	/* Easter egg: x-ray. Every box on the page shows its outline. */
 	html[data-xray] [data-slot="app-frame"] *,
 	html[data-xray] [data-slot="site-footer"] * {
 		outline: 1px solid color-mix(in srgb, var(--theme-accent-line) 32%, transparent) !important;
@@ -2099,7 +1979,6 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		background-size: 24px 24px;
 	}
 }
-/* end depth pass: chrome */
 
 @layer components {
 	.skill-chip-motion {
@@ -2117,14 +1996,6 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		}
 	}
 
-	/*
-	 * Command palette motion. Desktop: Spotlight spring; phones: iOS sheet.
-	 */
-	/*
-	 * Desktop: no open or close motion. The palette opens from ⌘K, a shortcut
-	 * people repeat; any animation there reads as lag. Phones: a bottom sheet
-	 * opened by a tap, so it slides like one (iOS drawer curve, both ways).
-	 */
 	[data-slot="command-palette-backdrop"] {
 		backdrop-filter: blur(3px);
 	}
@@ -2157,9 +2028,6 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		}
 	}
 
-	/* Hover lifts the row a pixel onto a raised shadow; press scales. The hover
-	   is read from the row's list item, which never moves, so a cursor resting
-	   on the bottom edge can't fall off the lifted card and flicker it. */
 	.link-row-motion {
 		transition:
 			border-color 200ms var(--theme-ease),
@@ -2180,12 +2048,7 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 	}
 }
 
-/*
- * Appearance menu motion lives in @layer utilities so its custom spring timing
- * overrides PopoverContent's utility transition classes.
- */
 @layer utilities {
-	/* A small popover from its trigger: 200ms in, a faster 150ms out, both ease-out. */
 	.appearance-pop {
 		transform-origin: var(--transform-origin);
 		transition:

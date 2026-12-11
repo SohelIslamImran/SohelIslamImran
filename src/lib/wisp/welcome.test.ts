@@ -24,7 +24,6 @@ import {
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
-/** A small seeded generator, so every run of these tests sees the same "random" welcomes. */
 function seeded(seed: number): () => number {
 	let state = seed >>> 0;
 	return () => {
@@ -36,7 +35,6 @@ function seeded(seed: number): () => number {
 	};
 }
 
-/** A Wednesday afternoon, first visit, on the home page, arrived from nowhere in particular. */
 function context(patch: Partial<WelcomeContext> = {}): WelcomeContext {
 	return {
 		firstVisit: true,
@@ -62,7 +60,6 @@ function context(patch: Partial<WelcomeContext> = {}): WelcomeContext {
 const returning = (patch: Partial<WelcomeContext> = {}) =>
 	context({ firstVisit: false, visits: 4, awayMs: 3 * DAY, fromHome: false, ...patch });
 
-/** The greetings (or spoken intros) a context gives over many seeds. */
 function greetings(c: WelcomeContext, runs = 300): WelcomeLine[] {
 	return Array.from({ length: runs }, (_, seed) => composeWelcome(c, seeded(seed + 1)).greeting);
 }
@@ -72,7 +69,6 @@ function intros(c: WelcomeContext, runs = 300): WelcomeLine[] {
 const keysOf = (lines: WelcomeLine[]) => new Set(lines.flatMap((line) => line.keys));
 const textsOf = (lines: WelcomeLine[]) => new Set(lines.map((line) => line.text));
 
-/** The owner's names, from the content: Wisp's lines never use them. */
 const OWNER = new RegExp(
 	`\\b(?:${nameWords(INITIAL_PORTFOLIO_CONTENT.identity.name).join("|")})\\b`,
 	"iu",
@@ -88,7 +84,6 @@ function expectWispsVoice(text: string) {
 	expect(text).toMatch(/[.?”]$/u);
 }
 
-/** Every combination worth trying, a few hundred of them, with the seed varying too. */
 function* everyContext(): Generator<WelcomeContext> {
 	const landings: Landing[] = [
 		{ kind: "home" },
@@ -281,7 +276,6 @@ describe("composeWelcome", () => {
 		expect(at(10, 1).has("o:monday")).toBe(true);
 		expect(at(15, 5).has("o:friday")).toBe(true);
 		expect(at(15, 6).has("f:weekend")).toBe(true);
-		// Never two remarks on the time in one line ("Good evening. It's late…").
 		for (const line of greetings(
 			context({ clock: { hour: 2, minute: 1, weekday: 2, month: 3, date: 3 } }),
 		)) {
@@ -357,7 +351,6 @@ describe("composeWelcome", () => {
 		const named = greetings(returning({ name: "Sam" }));
 		expect(named.some((line) => line.text.startsWith("Sam."))).toBe(true);
 		expect(named.some((line) => line.text.startsWith("Hi, Sam."))).toBe(true);
-		// The name and "again" once each: never "Hello again. Good to see you again."
 		for (const line of named) expect(line.text.match(/\bagain\b/g)?.length ?? 0).toBeLessThan(2);
 		const look = keysOf(greetings(returning({ canLook: true })));
 		expect(look.has("b:look") || look.has("b:hover")).toBe(true);
@@ -389,7 +382,6 @@ describe("composeWelcome", () => {
 		expect(composeWelcome(returning({ awayMs: 400 * DAY }), seeded(1)).greeting.keys).toEqual([
 			"e:year-away",
 		]);
-		// Straight to a project page from outside: now and then, not always.
 		const straight = greetings(
 			context({ landing: { kind: "project", title: "Kuno" }, source: "search", fromHome: false }),
 		);
@@ -397,7 +389,6 @@ describe("composeWelcome", () => {
 		expect(eggs.length).toBeGreaterThan(60);
 		expect(eggs.length).toBeLessThan(240);
 		expect(eggs[0]!.text).toBe("Straight to Kuno? You've done your homework. I'm Wisp.");
-		// The same moment again soon after gets an ordinary welcome instead.
 		const memory = remember(EMPTY_WELCOME_MEMORY, "greeting", ["e:midnight"]);
 		expect(egg({ ...clock(0, 0), memory }).keys).not.toContain("e:midnight");
 		expect(egg(clock(0, 0)).acts).toContain("sparkle");
@@ -424,7 +415,6 @@ describe("composeWelcome", () => {
 	it("pops a sparkle for a first visit or a rare moment, and not for an ordinary return", () => {
 		expect(composeWelcome(context({ theme: "light" }), seeded(1)).celebrate).toBe(true);
 		expect(composeWelcome(returning(), seeded(1)).celebrate).toBe(false);
-		// A line whose body sparkles by itself needs no extra pop.
 		for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
 			const welcome = composeWelcome(context({ theme: "dark" }), seeded(seed));
 			if (welcome.greeting.acts.includes("sparkle")) expect(welcome.celebrate).toBe(false);

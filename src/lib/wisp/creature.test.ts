@@ -22,7 +22,6 @@ describe("Creature", () => {
 		c.y = 300;
 		run(c, 0.5);
 		const u = c.render(200, 276, 84, colors);
-		// Body centre is one radius above the feet: at the canvas centre here.
 		expect(Math.abs(u.body[0])).toBeLessThan(1e-6);
 		expect(Math.abs(u.body[1])).toBeLessThan(0.02);
 		expect(u.body[2]).toBeCloseTo(24 / 84, 1);

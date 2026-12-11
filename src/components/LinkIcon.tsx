@@ -2,16 +2,10 @@ import { cn } from "../lib/utils";
 
 interface LinkIconProps {
 	platform: string;
-	/** `md` 44px (list rows), `lg` 52px (featured tiles). */
 	size?: "md" | "lg";
 	className?: string;
 }
 
-/**
- * Small, inline platform marks keep the links page fast and self-contained.
- * Unknown platforms intentionally receive a neutral signal glyph so new CMS
- * links still have a polished affordance without another dependency.
- */
 export function LinkIcon({ platform, size = "md", className }: LinkIconProps) {
 	const name = platform.trim().toLowerCase();
 	const icon = name.includes("linkedin") ? (

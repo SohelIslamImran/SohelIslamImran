@@ -1,12 +1,6 @@
 import "@/styles/resume-links.css";
 import { useEffect, useRef, type HTMLAttributes } from "react";
 
-/**
- * Sticky that never hides part of itself: when the block fits under the dock
- * it pins there (`--fit-top`); when it is taller than the viewport it is not
- * pinned at all (`data-unpinned`) and scrolls with the page, so its top is
- * never trapped under the dock. The server render uses the plain top offset.
- */
 export function FitSticky({ className, children, ...props }: HTMLAttributes<HTMLElement>) {
 	const ref = useRef<HTMLElement>(null);
 	useEffect(() => {

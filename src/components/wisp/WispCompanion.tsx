@@ -15,9 +15,7 @@ import "../../styles/wisp.css";
 
 interface CompanionProps {
 	settings: WispClientSettings;
-	/** Begin asleep as the headline's full stop and wake up (the visit's opening). */
 	awaken?: boolean;
-	/** Wisp drew its first frame. */
 	onAwake?: () => void;
 }
 
@@ -93,7 +91,6 @@ function Companion({
 		controller.setOnHide(onHide);
 	}, [controller, navigate, onHide]);
 
-	// Life engine and page wiring: created once the DOM exists.
 	useEffect(() => {
 		const [root, canvas, button, fallback, presence] = [
 			rootRef.current,
@@ -103,13 +100,8 @@ function Companion({
 			presenceRef.current,
 		];
 		if (!root || !canvas || !button || !fallback || !presence) return;
-		// The full stop keeps gathering itself until Wisp is really drawn in its place.
 		return controller.attach({ root, canvas, button, fallback, presence }, () => awoke());
 	}, [controller]);
-	// Disposed only once it is really gone. StrictMode (in development) and Fast Refresh run
-	// the cleanup and then the effect again on the same controller, which a disposed session
-	// would serve without its on-device voice and ears. A cleanup followed by a fresh run in
-	// the same task cancels the disposal.
 	const disposal = useRef(0);
 	useEffect(() => {
 		window.clearTimeout(disposal.current);
@@ -145,13 +137,11 @@ function Companion({
 	);
 	const open = snapshot.phase !== "closed";
 
-	// A conversation opening or closing moves Wisp to (or from) a spot with room to talk.
 	useEffect(() => controller.conversationChanged(), [controller, open]);
 
-	// Typing on Wisp opens the text box, so keyboard visitors can just start typing.
 	const onWispKey = (event: ReactKeyboardEvent) => {
 		if (event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey) return;
-		if (event.key === " ") return; // Space presses the button
+		if (event.key === " ") return;
 		event.preventDefault();
 		setDraft((value) => value + event.key);
 		controller.startTyping();
@@ -211,7 +201,6 @@ function Companion({
 	);
 }
 
-/** `?wisp-debug`: which voice speaks, Pocket's state and why, live, for checking on any device. */
 function debugging(): boolean {
 	return typeof location !== "undefined" && new URLSearchParams(location.search).has("wisp-debug");
 }

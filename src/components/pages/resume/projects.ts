@@ -2,12 +2,6 @@ import type { ExperienceContent, ProjectContent } from "../../../types/content";
 
 const key = (value: string) => value.trim().toLowerCase();
 
-/**
- * Splits projects for the résumé. A project named after an employer (Kuno,
- * Tilleli) is the product that role worked on, so it belongs with the role
- * under Experience rather than repeated under Selected projects. The rest are
- * listed featured first, then any other non-experiment work.
- */
 export function splitResumeProjects(experience: ExperienceContent[], projects: ProjectContent[]) {
 	const companies = new Set(experience.map((role) => key(role.company)).filter(Boolean));
 	const products = new Map<string, ProjectContent>();

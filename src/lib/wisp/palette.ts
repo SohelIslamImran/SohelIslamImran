@@ -1,10 +1,3 @@
-/**
- * Wisp's colours come from the site's accent, so it belongs to whatever theme
- * and accent the visitor picked. Each mood is a pair of hues placed around the
- * accent hue (with a few warm exceptions such as pride's gold and shyness's
- * blush), so moods stay readable while every accent gets its own Wisp.
- */
-
 export type Rgb = [number, number, number];
 
 export type PaletteKey =
@@ -27,12 +20,9 @@ export interface Palette {
 	b: Rgb;
 }
 
-/** [hue offset from accent | absolute hue as a string, saturation, lightness] */
 type Stop = [number | `${number}`, number, number];
 
 const MOODS: Record<PaletteKey, [Stop, Stop]> = {
-	// At rest (most of the time) a close, analogous pair: 40° keeps every accent
-	// in its own family (55° turned tangerine chartreuse and mint teal-blue).
 	rest: [
 		[0, 0.85, 0.62],
 		[40, 0.78, 0.66],
@@ -100,7 +90,6 @@ export function hexToRgb(hex: string): Rgb {
 	return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
-/** Hue of an RGB colour in degrees (0 for greys). */
 export function hueOf([r, g, b]: Rgb): number {
 	const max = Math.max(r, g, b);
 	const min = Math.min(r, g, b);
@@ -138,7 +127,6 @@ function stopColor(accentHue: number, [hue, s, l]: Stop): Rgb {
 	return hslToRgb(h, s, l);
 }
 
-/** All mood palettes for one accent colour. */
 export function palettesFor(accent: Rgb): Record<PaletteKey, Palette> {
 	const hue = hueOf(accent);
 	const out = {} as Record<PaletteKey, Palette>;

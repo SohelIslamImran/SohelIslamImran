@@ -19,24 +19,14 @@ export interface CmsSession {
 	csrfToken: string;
 	owner: string;
 	mediaEnabled: boolean;
-	/**
-	 * Public portfolio origin (derived from `APP_ORIGIN` on the server). Optional
-	 * so test sessions can omit it; read it through `usePublicOrigin()`.
-	 */
 	publicOrigin?: string;
-	/** The running Worker version (version metadata binding), when known. */
 	build?: CmsBuildInfo | null;
 }
 
 interface CmsContextValue {
 	store: DraftStore;
 	session: CmsSession;
-	/** Read the active token even before React commits a session refresh. */
 	readCsrfToken: () => string;
-	/**
-	 * Re-read the owner session (a fresh CSRF token) without touching the
-	 * draft. Resolves true when a new session for the same owner was adopted.
-	 */
 	refreshSession: () => Promise<boolean>;
 }
 
@@ -44,12 +34,6 @@ const CmsDraftContext = createContext<CmsContextValue | null>(null);
 
 const NO_REFRESH = () => Promise.resolve(false);
 
-/**
- * One store per CMS layout mount. The store is created once from the loader
- * snapshot; later loader refreshes do not replace local edits. `session` is
- * reactive: a refreshed CSRF token reaches every consumer, while the store
- * instance never changes.
- */
 export function CmsDraftProvider({
 	snapshot,
 	session,
@@ -61,7 +45,6 @@ export function CmsDraftProvider({
 	snapshot: DraftSnapshotInput;
 	session: CmsSession;
 	api: DraftApi;
-	/** Supplied by the layout route. Optional so tests can omit it. */
 	refreshSession?: () => Promise<boolean>;
 	readCsrfToken?: () => string;
 	children: ReactNode;
@@ -94,8 +77,6 @@ export function CmsDraftProvider({
 
 	useEffect(() => () => store.dispose(), [store]);
 
-	// Leaving the CMS (closing the tab, typing another URL) with work that
-	// the server does not hold yet asks first.
 	useEffect(() => {
 		const onBeforeUnload = (event: BeforeUnloadEvent) => {
 			const state = store.getState();
@@ -124,12 +105,10 @@ export function useCmsSession(): CmsSession {
 	return useCmsContext().session;
 }
 
-/** Public portfolio origin for links and publish copy (falls back to production). */
 export function usePublicOrigin(): string {
 	return useCmsContext().session.publicOrigin ?? "https://sohelislamimran.com";
 }
 
-/** Refresh the owner session in place (new CSRF token); the draft is untouched. */
 export function useRefreshCmsSession(): () => Promise<boolean> {
 	return useCmsContext().refreshSession;
 }
@@ -140,12 +119,6 @@ export function useCsrfRetry() {
 		withCsrfRetry(call, readCsrfToken, refreshSession);
 }
 
-/**
- * Subscribe to a slice of draft state. The result is cached per store state,
- * and a new result that is shallow-equal to the previous one keeps the
- * previous reference, so selectors may return small objects or arrays
- * without looping `useSyncExternalStore` or re-rendering on unrelated edits.
- */
 export function useDraftSelector<T>(selector: (state: DraftState, store: DraftStore) => T): T {
 	const store = useDraftStore();
 	const cache = useRef<{ state: DraftState; selector: unknown; value: T } | null>(null);
@@ -202,7 +175,6 @@ export interface FieldBinding<T> {
 	revert: () => void;
 }
 
-/** Everything a field control needs for one path. */
 export function useField<T = unknown>(path: string): FieldBinding<T> {
 	const store = useDraftStore();
 	const value = useDraftValue<T>(path);

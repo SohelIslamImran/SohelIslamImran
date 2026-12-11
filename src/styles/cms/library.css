@@ -1,9 +1,3 @@
-/*
- * Media library and media preview keyframes & parent-hover zoom.
- * Layout, container queries, status chips, and dropzone states live in
- * src/components/cms/library/{MediaFrame,UploadPanel}.tsx.
- */
-
 @layer components {
 	@keyframes cms-rise-4 {
 		from {

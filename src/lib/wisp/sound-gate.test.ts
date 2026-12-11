@@ -59,12 +59,10 @@ describe("SoundGate", () => {
 		expect(gate.allow("brighten", 0, false)).toBe(true);
 		expect(gate.allow("droop", EXPRESSION_GAP_MS - 1, false)).toBe(false);
 		expect(gate.allow("droop", EXPRESSION_GAP_MS, false)).toBe(true);
-		// A reaction just played: its sound already says what the new face says.
 		const quiet = new SoundGate();
 		expect(quiet.allow("giggle", 0, false)).toBe(true);
 		expect(quiet.allow("brighten", EXPRESSION_QUIET_MS - 1, false)).toBe(false);
 		expect(quiet.allow("brighten", EXPRESSION_QUIET_MS, false)).toBe(true);
-		// Blips never use up the reaction budget.
 		const busy = new SoundGate();
 		for (let t = 0; t < 20 * EXPRESSION_GAP_MS; t += EXPRESSION_GAP_MS)
 			busy.allow("wonder", t, false);
@@ -74,20 +72,17 @@ describe("SoundGate", () => {
 	it("moves quietly: never over the voice, after another sound, or more than its budget", () => {
 		const gate = new SoundGate();
 		expect(gate.allow("plip", 0, true)).toBe(false);
-		// A reaction just played: the landing that follows it stays silent.
 		expect(gate.allow("giggle", 0, false)).toBe(true);
 		expect(gate.allow("plip", MOVEMENT_QUIET_MS - 1, false)).toBe(false);
 		expect(gate.allow("plip", MOVEMENT_QUIET_MS, false)).toBe(true);
 		expect(gate.allow("plip", MOVEMENT_QUIET_MS + 1_000, false)).toBe(false);
 
-		// Hopping and flying about all the time: a few sounds, then silence.
 		const busy = new SoundGate();
 		let played = 0;
 		for (let t = 0; t < MOVEMENT_BUDGET.windowMs; t += 600) {
 			for (const kind of MOVEMENT_SOUNDS) if (busy.allow(kind, t, false)) played++;
 		}
 		expect(played).toBe(MOVEMENT_BUDGET.count);
-		// Movement has its own budget: a touch still answers.
 		expect(busy.allow("giggle", MOVEMENT_BUDGET.windowMs, false)).toBe(true);
 	});
 
@@ -95,7 +90,6 @@ describe("SoundGate", () => {
 		for (const kind of MOVEMENT_SOUNDS) {
 			expect(SOUND_COOLDOWN_MS[kind]).toBeGreaterThanOrEqual(2_000);
 		}
-		// Fling bounces land several times a second: one plip, not a patter.
 		const gate = new SoundGate();
 		let plips = 0;
 		for (let t = 0; t < 1_900; t += 150) if (gate.allow("plip", t, false)) plips++;
@@ -109,7 +103,6 @@ describe("SoundGate", () => {
 			expect(CUE_SOUNDS.has(kind)).toBe(family === "cue");
 			expect(MOVEMENT_SOUNDS.has(kind)).toBe(family === "movement");
 			expect(EXPRESSION_SOUNDS.has(kind)).toBe(family === "expression");
-			// Everything but cues and blips (which share one gap) waits its own cooldown.
 			if (family === "touch" || family === "mood" || family === "movement") {
 				expect(SOUND_COOLDOWN_MS[kind]).toBeGreaterThan(0);
 			}
@@ -134,7 +127,6 @@ describe("SoundGate", () => {
 		expect(glad.pace).toBeLessThan(1);
 		expect(sleepy.bright).toBeLessThan(1);
 		expect(sleepy.pace).toBeGreaterThan(1);
-		// Gentle: a mood tints the palette, it never turns it into another creature.
 		for (const mood of WISP_MOODS) {
 			for (const value of Object.values(colourForMood(mood))) {
 				expect(value).toBeGreaterThanOrEqual(0.6);
@@ -175,7 +167,6 @@ describe("SoundGate", () => {
 		for (const reaction of ["hop", "fly", "land", "splash", "catchup"] as const) {
 			for (const kind of REACTION_SOUNDS[reaction]) expect(SOUND_FAMILY[kind]).toBe("movement");
 		}
-		// Every sound in the palette is voiced by something.
 		const voiced = new Set<string>([
 			...Object.values(REACTION_SOUNDS).flat(),
 			...Object.values(FACE_SOUNDS),

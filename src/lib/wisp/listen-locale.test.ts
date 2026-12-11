@@ -20,7 +20,6 @@ describe("listenLocale", () => {
 		expect(listenLocale(["en"])).toBe("en-US");
 		expect(listenLocale(["de-DE", "en"], "en-GB")).toBe("en-GB");
 		expect(listenLocale([])).toBe("en-US");
-		// A variety some browsers don't know is never sent.
 		expect(listenLocale(["en-JM"])).toBe("en-US");
 	});
 });

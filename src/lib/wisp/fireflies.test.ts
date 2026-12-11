@@ -36,7 +36,6 @@ describe("Swarm", () => {
 		swarm.place(0, 0, R);
 		run(swarm, 1);
 		run(swarm, 0.05, 400, 0);
-		// Still near where Wisp was, at the edge of their reach.
 		expect(reach(swarm, 400, 0)).toBeGreaterThan(1.9 * R);
 		run(swarm, 3, 400, 0);
 		expect(reach(swarm, 400, 0)).toBeLessThan(2.3 * R);
@@ -58,7 +57,6 @@ describe("Swarm", () => {
 		swarm.place(0, 0, R);
 		run(swarm, 1);
 		expect(swarm.gulp(0, 6)).toBe(true);
-		// Only one at a time.
 		expect(swarm.gulp(0, 6)).toBe(false);
 		let swallowed = 0;
 		for (let t = 0; t < 2; t += 1 / 60) {

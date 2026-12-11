@@ -18,7 +18,6 @@ describe("successive removals", () => {
 	const tagRules = removalRules<string>({ same: sameTag, match: sameTag });
 	const tags = ["React", "TypeScript", "Vite", "Bun", "D1"];
 
-	/** Remove `labels` one at a time, as the chips' Remove buttons do. */
 	function removeAll(rows: readonly string[], labels: string[]) {
 		let current = rows.slice();
 		const pending: PendingRemoval<string>[] = [];

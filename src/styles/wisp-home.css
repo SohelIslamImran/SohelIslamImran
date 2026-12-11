@@ -1,35 +1,13 @@
-/* Wisp asleep: the full stop at the end of the headline (`data-wisp-home`,
-   marked by the home hero). Part of the page's own CSS, so it is right from
-   the first paint, before any of Wisp's code has loaded.
-
-   The font's own full stop is square (Geist), and Wisp is a drop, so the
-   glyph keeps its place in the line but is never painted: a round dot is
-   drawn over it instead, sitting on the baseline and centred on the glyph's
-   ink. When Wisp's canvas takes over it draws exactly this disc (stage.ts
-   measures the glyph the same way: `ROUND_DOT`), so the handover is the same
-   circle, the same size, in the same place.
-
-   Geist's full stop at the hero's weight: ink from 0.0387em to 0.1882em
-   (0.1495em wide), sitting on the baseline. The disc is 1.1x the ink's width
-   (a circle as wide as a square looks lighter than it) and centred on it. */
-
 [data-wisp-home] {
 	--dot: calc(0.1495em * 1.1);
 	--dot-left: calc(0.1135em - var(--dot) / 2);
 	--dot-advance: 0.227em;
-	/* Its own ink, where the accent gradient ends, so the dot can stir and step
-	   aside on its own (a gradient's text clip would keep painting it). */
 	color: color-mix(in srgb, var(--theme-accent-text) 55%, var(--theme-ink));
 	-webkit-text-fill-color: currentColor;
-	/* Not painted, so the gradient's text clip skips it too; the disc shows instead. */
 	visibility: hidden;
-	/* Its own box is the glyph's advance (the headline's tight tracking would
-	   shift it): the disc's offsets above, and stage.ts's measure, assume so. */
 	letter-spacing: 0;
 }
 
-/* The disc: an inline block whose bottom sits on the baseline, pulled back
-   over the hidden glyph so the line's width doesn't change. */
 [data-wisp-home]::after {
 	content: "";
 	display: inline-block;
@@ -41,15 +19,10 @@
 	border-radius: 50%;
 	background: currentColor;
 	vertical-align: baseline;
-	/* Light gathering in while Wisp's code loads (below): a soft halo of its own colour. */
 	box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 0%, transparent);
 	transform-origin: 50% 50%;
 }
 
-/* Wisp is on its way (its settings said so; its code is loading): the dot
-   gathers itself, like something waking. Light is drawn in towards it and
-   it swells with each breath, a little more each time, until the creature
-   takes over in this very disc. Transforms and opacity only. */
 @media (prefers-reduced-motion: no-preference) {
 	html[data-wisp-stirring] [data-wisp-home]::after {
 		animation: wisp-gather 1.6s cubic-bezier(0.45, 0, 0.35, 1) infinite;
@@ -58,7 +31,6 @@
 		--halo: calc(var(--dot) * 3.4);
 		content: "";
 		position: absolute;
-		/* Centred on the disc: the baseline sits the font's ascent (1em in Geist) below the box's top. */
 		left: calc(var(--dot-left) + var(--dot) / 2 - var(--halo) / 2);
 		top: calc(1em - var(--dot) / 2 - var(--halo) / 2);
 		visibility: visible;
@@ -90,7 +62,6 @@
 		transform: scale(0.97);
 	}
 }
-/* The halo arrives wide and faint, and is drawn into the dot. */
 @keyframes wisp-inhale {
 	0% {
 		opacity: 0;
@@ -109,10 +80,6 @@
 	}
 }
 
-/* Wisp has taken the dot (life.ts sets `data-wisp-out` on the root): the
-   drawn full stop is Wisp, so the page's own disc steps aside. The line
-   keeps its width. The halo finishes the breath it is in (Wisp.tsx), drawn
-   into the dot as Wisp's own fireflies begin to gather. */
 html[data-wisp-out] [data-wisp-home]::after {
 	visibility: hidden;
 	animation: none;

@@ -14,11 +14,6 @@ import {
 	type EmptyTitleLevel,
 } from "./empty";
 
-/*
- * Portfolio layout and typography primitives. Every export here is shared by
- * all pages.
- */
-
 const pageShellVariants = cva(
 	"mx-auto w-full min-w-0 max-w-full pl-[max(var(--page-gutter),env(safe-area-inset-left))] pr-[max(var(--page-gutter),env(safe-area-inset-right))]",
 	{
@@ -47,7 +42,6 @@ function hasRenderableContent(value: React.ReactNode) {
 	return value !== null && value !== undefined && value !== false;
 }
 
-/** Floating glass panel for menus, popovers, and chrome. Not for content. */
 export function MenuSurface({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
@@ -59,7 +53,6 @@ export function MenuSurface({ className, ...props }: React.ComponentProps<"div">
 	);
 }
 
-/** Sliding selection pill. Give siblings a shared `layoutId` so it glides between them. */
 export function MenuIndicator({ className, ...props }: React.ComponentProps<typeof m.span>) {
 	return (
 		<m.span
@@ -71,10 +64,6 @@ export function MenuIndicator({ className, ...props }: React.ComponentProps<type
 	);
 }
 
-/**
- * The page's `<main id="main-content" tabIndex={-1}>`. Exactly one per route.
- * The root frame already clears the nav dock, so `spacing` only adds rhythm.
- */
 export function PageShell({
 	id = "main-content",
 	tabIndex = -1,
@@ -96,7 +85,6 @@ export function PageShell({
 	);
 }
 
-/** Monospace coordinate label (`UTC+6`, `v0.12.0`, `23.81°N`). */
 export function MonoLabel({
 	className,
 	tone = "muted",
@@ -117,10 +105,6 @@ export function MonoLabel({
 	);
 }
 
-/**
- * A metric label whose trailing date ("… · Oct 19–25, 2026") never breaks
- * across lines. Labels without a date render unchanged.
- */
 export function DatedLabel({ label }: { label: string }) {
 	const match = label.match(/^(.*?)\s*·\s*([^·]*\d{4})\s*$/u);
 	if (!match) return <>{label}</>;
@@ -131,7 +115,6 @@ export function DatedLabel({ label }: { label: string }) {
 	);
 }
 
-/** Small mono eyebrow above a heading. */
 export function Eyebrow({ className, ...props }: React.ComponentProps<"p">) {
 	return (
 		<p
@@ -145,7 +128,6 @@ export function Eyebrow({ className, ...props }: React.ComponentProps<"p">) {
 	);
 }
 
-/** A live status dot (availability, "now", online). Pulses unless reduced motion. */
 export function StatusDot({
 	className,
 	tone = "success",
@@ -154,7 +136,6 @@ export function StatusDot({
 }: React.ComponentProps<"span"> & { tone?: "success" | "accent" | "muted"; pulse?: boolean }) {
 	const color =
 		tone === "success" ? "bg-success" : tone === "accent" ? "bg-primary" : "bg-muted-foreground";
-	// An endless pulse keeps the page producing frames; stop it while off-screen.
 	const pulseRef = React.useRef<HTMLSpanElement>(null);
 	useOffscreenPause(pulseRef, pulse);
 	return (
@@ -178,7 +159,6 @@ export function StatusDot({
 	);
 }
 
-/** Keyboard key cap, e.g. <Kbd>⌘</Kbd><Kbd>K</Kbd>. */
 export function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
 	return (
 		<kbd
@@ -192,7 +172,6 @@ export function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
 	);
 }
 
-/** Page-level title block (h1 by default). */
 export function PageHeader({
 	eyebrow,
 	title,
@@ -237,10 +216,6 @@ export function PageHeader({
 	);
 }
 
-/**
- * Section heading with a mono coordinate eyebrow: `01 — Work`.
- * Pass `id` to label the surrounding `<section aria-labelledby>`.
- */
 export function SectionHeading({
 	index,
 	eyebrow,
@@ -254,17 +229,13 @@ export function SectionHeading({
 	titleClassName,
 	...props
 }: {
-	/** Section number, rendered in accent, e.g. "01". */
 	index?: React.ReactNode;
-	/** Short section name after the dash, e.g. "Work". */
 	eyebrow?: React.ReactNode;
 	title: React.ReactNode;
 	description?: React.ReactNode;
-	/** Trailing slot (a "View all" link, a filter). Aligns to the baseline on wide screens. */
 	actions?: React.ReactNode;
 	level?: 2 | 3;
 	align?: "start" | "center";
-	/** Id for the heading element. */
 	id?: string;
 	className?: string;
 	titleClassName?: string;
@@ -323,10 +294,6 @@ export function SectionHeading({
 	);
 }
 
-/**
- * A major page section with the standard vertical rhythm. Pair with
- * `SectionHeading id` + `aria-labelledby`.
- */
 export function Section({
 	className,
 	spacing = "default",
@@ -351,7 +318,6 @@ const surfaceVariants = cva(
 	{
 		variants: {
 			variant: {
-				/** Kept for compatibility; content stays solid, so this is a raised solid card. */
 				glass: "border-line bg-surface-solid shadow-surface",
 				solid: "border-line bg-surface-solid shadow-raised",
 				quiet: "border-line bg-ink/2.5 shadow-none",
@@ -361,7 +327,6 @@ const surfaceVariants = cva(
 	},
 );
 
-/** Content card: hairline, 28px radius, soft shadow, inset highlight. */
 export function Surface({
 	className,
 	variant,
@@ -376,7 +341,6 @@ export function Surface({
 	);
 }
 
-/** Neutral pill tag for tools and topics. */
 export function Tag({ className, ...props }: React.ComponentProps<typeof Badge>) {
 	return (
 		<Badge

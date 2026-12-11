@@ -65,7 +65,6 @@ export function itemForIssue(
 	return rowId(getAt(draft, [...collection, index]));
 }
 
-/** Labels the editors show, keyed by path with indexes written as `[]`. */
 const FIELD_LABELS: Record<string, string> = {
 	"site.title": "Site title",
 	"site.description": "Meta description",
@@ -136,12 +135,6 @@ function rowName(row: unknown): string | undefined {
 	return undefined;
 }
 
-/**
- * A readable name for the field at a validation path, as the editor labels
- * it: "Headline", "Actions › Email me › Label", "Kuno › Title". The section
- * itself (the first segment) is left out because the summary sits on that
- * section's page.
- */
 export function issueLabel(draft: unknown, path: string): string {
 	const segments = parsePath(path);
 	const key = (end: number) =>
@@ -163,20 +156,17 @@ export function issueLabel(draft: unknown, path: string): string {
 		} else parts.push(FIELD_LABELS[prefix] ?? KEY_LABELS[segment] ?? humanize(segment));
 	}
 	if (typeof segments[0] === "string" && typeof segments[1] === "number") {
-		// A top-level collection: the row name already says where it is.
 		return parts.join(" › ");
 	}
 	return parts.join(" › ") || humanize(String(segments[0] ?? ""));
 }
 
-/** Pluralize a singular title-case item label ("project" / "projects", "entry" / "entries"). */
 export function countNoun(count: number, itemLabel: string): string {
 	const noun = itemLabel.toLowerCase();
 	if (count === 1) return noun;
 	return /[^aeiou]y$/u.test(noun) ? `${noun.slice(0, -1)}ies` : `${noun}s`;
 }
 
-/** "8 projects", "1 entry": the item label is singular title case. */
 export function countLabel(count: number, itemLabel: string): string {
 	return `${count} ${countNoun(count, itemLabel)}`;
 }

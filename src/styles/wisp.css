@@ -1,9 +1,3 @@
-/* Wisp: the full stop at the end of the headline, alive (life.ts), and the
-   presence layer that moves with it. Wisp lives in document space: its layer
-   spans the page and scrolls with it, so a perched Wisp rides its perch with
-   no lag. Position and squash are transforms only; the page never reflows
-   because of Wisp. */
-
 .wisp {
 	--wisp-a: color-mix(in oklab, var(--theme-accent) 62%, white);
 	--wisp-open: 1;
@@ -13,7 +7,6 @@
 	left: 0;
 	top: 0;
 	width: 100%;
-	/* The page's height, kept by life.ts; clipped so Wisp never widens or lengthens the page. */
 	height: 100%;
 	z-index: calc(var(--z-dock) - 1);
 	overflow: clip;
@@ -25,18 +18,11 @@
 .wisp[data-ready="true"] {
 	opacity: 1;
 }
-/* Asleep in the headline, Wisp *is* the full stop: it takes the glyph's place
-   in one frame, with no fade that would dim the dot (life.ts). */
 .wisp[data-start="home"] {
 	transition: none;
 }
-/* Riding the window (the page racing past, or a new page coming in): for a
-   moment Wisp and its words are fixed to the viewport, so the page slides
-   under them instead of carrying them off. life.ts writes viewport
-   coordinates in the same frame the attribute changes. */
 .wisp[data-ride] {
 	position: fixed;
-	/* The window, not the page (life.ts keeps the page's height inline). */
 	height: 100% !important;
 }
 
@@ -51,10 +37,6 @@
 	visibility: hidden;
 }
 
-/* The tap target follows the body (life.ts sets its size and transform). It
-   moves by transform, never `translate`: the site's interaction guards
-   (tailwind.css) reset `translate` on button:hover for touch screens and on
-   button:focus-visible, which would shift the hit area from under the tap. */
 .wisp__body {
 	position: absolute;
 	left: 0;
@@ -71,8 +53,6 @@
 	-webkit-tap-highlight-color: transparent;
 	will-change: transform;
 }
-/* Keyboard focus only, and quiet: a thin ring in the focus colour, not a glow
-   that could read as Wisp listening. */
 .wisp__body:focus {
 	outline: none;
 }
@@ -81,7 +61,6 @@
 	outline-offset: 4px;
 }
 
-/* A CSS body for browsers without WebGL2 (or while the GPU recovers). */
 .wisp__fallback {
 	display: none;
 }
@@ -130,10 +109,6 @@
 	background: #0d0b18;
 }
 
-/* The presence layer (captions, whispers, the text box) is styled in
-   wisp-presence.css, imported by WispPresence.tsx. */
-
-/* `?wisp-debug`: which voice speaks, and why. */
 .wisp-debug {
 	position: fixed;
 	left: 8px;
@@ -151,8 +126,6 @@
 	pointer-events: none;
 }
 
-/* ── Spotlight and sparkles (Wisp showing things) ──────────────────────── */
-
 @property --wisp-spin {
 	syntax: "<angle>";
 	inherits: false;
@@ -167,8 +140,6 @@
 	z-index: calc(var(--z-dock) - 1);
 	border-radius: var(--wisp-spot-radius);
 	pointer-events: none;
-	/* The dimmed page and the glow fade in as one, on opacity alone: a
-	   screen-wide shadow that changes colour would repaint the whole page each frame. */
 	opacity: 0;
 	box-shadow:
 		0 0 0 200vmax color-mix(in srgb, var(--theme-paper) 52%, transparent),
@@ -190,7 +161,6 @@
 		color-mix(in srgb, var(--theme-accent) 30%, white),
 		transparent 40%,
 		var(--theme-accent) 60%,
-		/* A warm glint that leans towards the accent, so it sparkles without clashing. */
 		color-mix(in oklch, #ffd36e 70%, var(--theme-accent)) 75%,
 		var(--theme-accent)
 	);
@@ -216,8 +186,6 @@
 	pointer-events: none;
 }
 
-/* ── Hidden ─────────────────────────────────────────────────────────────── */
-
 .wisp-tab {
 	position: fixed;
 	right: 0;
@@ -235,7 +203,6 @@
 	box-shadow: 0 6px 18px var(--theme-shadow);
 	cursor: pointer;
 }
-/* A finger gets 44 × 44 px: the hit area reaches past the slim tab, unseen. */
 @media (pointer: coarse) {
 	.wisp-tab::before {
 		content: "";
@@ -268,7 +235,6 @@
 	box-shadow: 0 0 10px color-mix(in srgb, var(--theme-accent) 55%, transparent);
 }
 
-/* What Wisp is being carried over: dropping it there asks about this. */
 [data-wisp-drop] {
 	outline: 2px dashed color-mix(in srgb, var(--theme-accent) 70%, transparent);
 	outline-offset: 6px;
@@ -295,10 +261,6 @@
 	}
 }
 
-/* ── Habitat: the light Wisp casts on the page (habitat.ts) ─────────────────
-   Under the dock and the caption bubble, over the page. On a light page the
-   layer multiplies a pale tint into the paper (text stays crisp); after dark
-   it adds light, so the text near Wisp really brightens. */
 .wisp-habitat {
 	--wisp-light: 160 180 255;
 	position: fixed;
@@ -307,8 +269,6 @@
 	pointer-events: none;
 	overflow: hidden;
 	contain: strict;
-	/* On the container: a fixed, layered element is its own blend group, so a
-	   blend mode on its children would only mix with the empty layer. */
 	mix-blend-mode: multiply;
 }
 .wisp-habitat[data-dark] {

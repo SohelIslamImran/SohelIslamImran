@@ -1,11 +1,6 @@
 import { DEFAULT_WISP_SETTINGS } from "../lib/wisp/settings";
 import type { PortfolioContent } from "../types/content";
 
-/**
- * Public adoption numbers carry the date they were measured. Refresh them from
- * the GitHub and npm APIs before publishing, and keep the period in the label.
- * Last measured: 2026-10-27.
- */
 export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 	schemaVersion: 3,
 	site: {

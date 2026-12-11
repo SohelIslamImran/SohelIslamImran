@@ -1,7 +1,5 @@
-/* depth pass: home sections */
 @layer components {
 	@media screen {
-		/* Bento tiles: lean toward the pointer; [data-par] layers drift by depth. */
 		.depth-tile {
 			transform: perspective(1200px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
 			transition:
@@ -33,7 +31,6 @@
 			--par-k: -12;
 		}
 
-		/* The phone: 3D tilt + step-driven parent cascades. */
 		.phone {
 			transform-style: preserve-3d;
 			transform: rotateX(8deg) rotateY(-20deg) rotateZ(1.5deg);
@@ -97,7 +94,6 @@
 			}
 		}
 
-		/* Terminal */
 		.terminal ::selection {
 			background: var(--theme-accent-soft);
 		}
@@ -105,7 +101,6 @@
 			opacity: 0.7;
 		}
 
-		/* Career depth gauge: six planes in 3D, screen in front. */
 		.depth-gauge-stack {
 			transform-style: preserve-3d;
 			transform: rotateX(58deg) rotateZ(-38deg) translateZ(calc(var(--gap) * 2.5));
@@ -145,7 +140,6 @@
 		}
 	}
 }
-/* end depth pass: home sections */
 
 .rmap-arc {
 	transition:
@@ -172,7 +166,6 @@
 	animation: rmap-arrive 240ms var(--theme-ease) calc(var(--route-delay) + 900ms) both;
 }
 .rmap-packet {
-	/* The hero dot's travel curve, so the packet reads mid-arc. */
 	animation: rmap-packet 900ms cubic-bezier(0.65, 0, 0.35, 1) both;
 	filter: drop-shadow(0 0 3px color-mix(in srgb, var(--theme-accent) 70%, transparent));
 }
@@ -223,7 +216,6 @@
 	}
 }
 @keyframes rmap-arrive {
-	/* The pin lands as a shrunken dot, never from nothing. */
 	from {
 		scale: 0.4;
 		opacity: 0;
@@ -238,7 +230,6 @@
 		stroke-dashoffset: 1.08;
 		opacity: 1;
 	}
-	/* The last dash spans 0.92–1 while it fades, with the preceding dash off the path. */
 	96% {
 		stroke-dashoffset: 0.16;
 		opacity: 1;
@@ -259,19 +250,11 @@
 	}
 }
 
-/*
- * Scoped styles for the home hero's left column: the word-by-word headline
- * rise, the staggered fades, and the scroll parallax hand-off (--hero-p from
- * useHeroScroll).
- */
-
 [data-slot="home-hero"] {
 	--hero-p: 0;
 }
 .hero-word {
 	display: inline-block;
-	/* A word longer than the column (German compounds, package names) breaks
-	   inside itself instead of running off the page. */
 	max-width: 100%;
 	white-space: normal;
 	-webkit-hyphens: auto;
@@ -287,8 +270,6 @@
 
 @media (prefers-reduced-motion: no-preference) {
 	.hero-word {
-		/* The stagger stops growing after ten words, so a long CMS headline is
-		   still fully readable within about 1.4s. */
 		animation: hero-word 800ms var(--theme-ease) both;
 		animation-delay: calc(160ms + min(var(--w, 0), 10) * 50ms);
 	}
@@ -331,19 +312,6 @@
 	}
 }
 
-/*
- * Styles for the Stack Trace. Plain CSS because the 3D geometry is shared
- * custom-property math.
- *
- * Geometry (container-query units of `.st`): planes are --P squares in a
- * rig turned to isometric (rotateX --rx, rotateZ -45deg). Plane i sits at
- *   z(i) = (--mid - i) * --g + --up * --L / 2
- * where --up is 1 for the selected layer and everything above it (so a gap
- * opens under the selection) and -1 below. Shadows, the trace wire, the
- * pulse, and the label tabs all use the same formula, so they stay in step
- * when the stack pulls apart (--g) or the selection moves.
- */
-
 .st {
 	container: st / inline-size;
 	--ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -359,7 +327,6 @@
 .st[data-open] .st-body {
 	--g: 11.6;
 }
-/* Pinned apart: a clearly wider spread than hover, on slightly smaller planes (--s) so it stays inside the scene. */
 .st[data-pinned] .st-body {
 	--g: 14;
 	--L: 3;
@@ -501,8 +468,6 @@
 .st[data-open] .st-glow {
 	opacity: 1;
 }
-/* Written on every pointer move and drag frame. Registered as non-inheriting
-   so a change restyles the rig alone, not the ~280 elements inside it. */
 @property --st-tilt-x {
 	syntax: "<angle>";
 	inherits: false;
@@ -529,12 +494,10 @@
 		rotateZ(calc(-45deg + var(--st-tilt-z) + var(--st-spin)));
 	transition: transform 700ms var(--ease);
 }
-/* While the finger is down the stack is the finger: no easing to trail behind it. */
 .st-rig[data-dragging] {
 	transition: none;
 }
 
-/* Planes, their cast shadows, the wire, the pulse */
 .st-plane,
 .st-shadow {
 	--up: -1;
@@ -572,7 +535,6 @@
 		background-color 320ms var(--ease),
 		box-shadow 320ms var(--ease);
 }
-/* Light paper washes the glass out: rest the planes ~1.5x stronger so all six read at once. */
 html:not([data-theme-resolved="dark"]) .st-plane:not([data-active]) {
 	opacity: 0.97;
 	color: color-mix(in srgb, var(--theme-muted) 82%, var(--theme-ink));
@@ -631,7 +593,6 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	height: 58%;
 	overflow: visible;
 }
-/* Pinned only: the layer's name on the plane's near edge, like the other tilted stacks on the site. */
 .st-plane-name {
 	position: absolute;
 	left: 9%;
@@ -736,7 +697,6 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	}
 }
 
-/* Labels: real tabs, positioned with the planes' formula */
 .st-tabs {
 	position: relative;
 	height: 100%;
@@ -772,7 +732,6 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 		color 220ms var(--ease),
 		scale 220ms var(--ease);
 }
-/* Position is layout here, not motion: out-rank the global focus/touch "no drift" guard. */
 .st-tabs > .st-tab {
 	translate: 0
 		calc(
@@ -834,7 +793,6 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	white-space: nowrap;
 }
 
-/* Detail card */
 .st-card {
 	margin-top: 10px;
 	padding: 18px 22px 22px;
@@ -849,7 +807,6 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	gap: 16px;
 	min-height: 32px;
 }
-/* Counter: a strip of numbers that rolls to the selection. */
 .st-count {
 	display: inline-flex;
 	align-items: center;
@@ -871,7 +828,6 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 .st-odo-strip > span {
 	height: 1.25em;
 }
-/* Depth rail: one segment per layer, a thumb that glides to the selection. */
 .st-rail {
 	position: relative;
 	flex: 1;
@@ -908,7 +864,6 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 .st[data-sending] .st-rail-thumb {
 	transition-duration: 520ms;
 }
-/* Touring: the thumb is a timer. Its fill grows while a layer is shown. */
 .st[data-touring] .st-rail-thumb {
 	background: color-mix(in srgb, var(--theme-accent-line) 30%, transparent);
 	box-shadow: none;
@@ -967,8 +922,6 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 		margin: -6px -12px -6px -6px;
 	}
 }
-/* Panels share one cell, so the card never changes height. The new layer's
-   copy fades in as one block with a short rise; the old one leaves at once. */
 .st-panels {
 	display: grid;
 	margin-top: 10px;
@@ -1030,8 +983,6 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	list-style: none;
 }
 
-/* Request trace: all six lines are always there. The lines the request has
-   reached are lit, and one highlight glides to the selected layer. */
 .st-log {
 	position: relative;
 	display: grid;
@@ -1093,7 +1044,6 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	color: var(--theme-ink);
 }
 
-/* Narrow: the stack takes the full width; labels become a two-column grid */
 @container st (max-width: 480px) {
 	.st-body {
 		grid-template-columns: minmax(0, 1fr);
@@ -1115,14 +1065,12 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 		--L: 3;
 		--s: 0.76;
 	}
-	/* The planes sit closer here, so each name would cross the drawing below it. */
 	.st-mini {
 		transition: opacity 260ms var(--theme-ease);
 	}
 	.st[data-pinned] .st-plane:not([data-active]) .st-mini {
 		opacity: 0.22;
 	}
-	/* The plane just above the active one would write its name across the lit drawing. */
 	.st[data-pinned] .st-plane:has(+ .st-plane[data-active]) .st-plane-name {
 		opacity: 0.3;
 	}
@@ -1171,7 +1119,6 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	}
 }
 
-/* Motion: only with no reduced-motion preference */
 :where(.st) .mi-press,
 :where(.st) .mi-srv,
 :where(.st) .mi-req,

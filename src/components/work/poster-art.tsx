@@ -1,21 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import { hashString, monogram, seededRandom } from "./project-utils";
 
-/*
- * Hand-drawn SVG artwork for each project, on a shared 480 × 300 canvas.
- * Every piece is a small illustration of what the project does. Paint and
- * motion classes (`wp-*`) live in project-poster.css; nothing here hard-codes a
- * colour, so the art follows the theme and accent.
- */
-
 export const POSTER_WIDTH = 480;
 export const POSTER_HEIGHT = 300;
 
-/**
- * Every poster is three transparent planes drawn on the same canvas. At rest
- * they line up into one flat picture; on tilt, hover, or focus they separate
- * in 3D, so you can see what sits behind the screen.
- */
 export interface PosterLayers {
 	back: ReactNode;
 	mid: ReactNode;
@@ -23,7 +11,6 @@ export interface PosterLayers {
 }
 
 export interface PosterArtProps {
-	/** Unique, SSR-stable prefix for <defs> ids. */
 	uid: string;
 	id: string;
 	title: string;
@@ -74,10 +61,6 @@ function Glow({ uid, cx, cy, r }: { uid: string; cx: number; cy: number; r: numb
 	);
 }
 
-/* ------------------------------------------------------------------ */
-/* kuno — a guided 1:1 peer conversation session building a skill     */
-/* ------------------------------------------------------------------ */
-
 function KunoArt({ uid }: PosterArtProps): PosterLayers {
 	const peerAClip = `${uid}-peer-a`;
 	const peerBClip = `${uid}-peer-b`;
@@ -101,17 +84,14 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 		back: (
 			<>
 				<Glow uid={uid} cx={240} cy={138} r={168} />
-				{/* Session window shell */}
 				<g className="wp-drop-lg">
 					<rect x={39} y={22} width={402} height={218} rx={16} className="wp-raised" />
 				</g>
-				{/* Session header */}
 				<line x1={39} y1={54} x2={441} y2={54} className="wp-ln" />
 				<circle cx={58} cy={38} r={3.2} className="wp-a wp-pulse" />
 				<text x={68} y={40.8} fontSize={8} fontWeight={600} letterSpacing={0.6} className="wp-ink">
 					1:1 SESSION
 				</text>
-				{/* Practised workplace skill pill */}
 				<rect x={181} y={29} width={118} height={18} rx={9} className="wp-a1" />
 				<text
 					x={240}
@@ -124,19 +104,16 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 				>
 					ACTIVE LISTENING
 				</text>
-				{/* Pacing timer */}
 				<rect x={371} y={29} width={54} height={18} rx={9} className="wp-k1" />
 				<circle cx={384.5} cy={38} r={3.5} className="wp-ln2" strokeWidth={1.1} />
 				<path d="M384.5 36 v2 l1.4 1" className="wp-ln2" strokeWidth={1.1} strokeLinecap="round" />
 				<text x={392.5} y={40.6} fontSize={7.5} className="wp-muted">
 					14:20
 				</text>
-				{/* Three-phase session ritual bar (Intent · Practice · Reflect) */}
 				<Bar x={55} y={63} w={118} h={4} className="wp-a" />
 				<Bar x={181} y={63} w={118} h={4} className="wp-k2" />
 				<Bar x={181} y={63} w={78} h={4} className="wp-a" />
 				<Bar x={307} y={63} w={118} h={4} className="wp-k2" />
-				{/* Subtle lower tray anchor inside the session frame */}
 				<rect x={55} y={200} width={370} height={26} rx={9} className="wp-k1" />
 			</>
 		),
@@ -151,7 +128,6 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 					</clipPath>
 				</defs>
 
-				{/* Peer A participant tile */}
 				<g className="wp-drop">
 					<rect x={55} y={76} width={174} height={108} rx={13} className="wp-surface" />
 				</g>
@@ -191,7 +167,6 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 				<Bar x={123} y={163.5} w={28} h={4.5} className="wp-k2" />
 				<circle cx={213} cy={166} r={3} className="wp-a wp-kuno-ring-a" />
 
-				{/* Peer B participant tile */}
 				<g className="wp-drop">
 					<rect x={251} y={76} width={174} height={108} rx={13} className="wp-surface" />
 				</g>
@@ -232,7 +207,6 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 				<Bar x={325} y={163.5} w={24} h={4.5} className="wp-k2" />
 				<circle cx={409} cy={166} r={3} className="wp-a wp-kuno-ring-b" opacity={0} />
 
-				{/* Peer-to-peer dialogue exchange badge */}
 				<circle cx={240} cy={130} r={12} className="wp-as wp-ping wp-h" strokeWidth={1.3} />
 				<g className="wp-drop">
 					<circle cx={240} cy={130} r={12} className="wp-surface" />
@@ -246,7 +220,6 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 		),
 		front: (
 			<>
-				{/* Skill pathway card: diagnose, match with a peer, practice, apply */}
 				<g className="wp-drop-lg">
 					<rect x={51} y={192} width={228} height={84} rx={14} className="wp-surface" />
 				</g>
@@ -262,7 +235,6 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 				<text x={265} y={214.8} fontSize={8} fontWeight={600} textAnchor="end" className="wp-at">
 					3/4
 				</text>
-				{/* Track: done up to the session in progress, which fills on each loop */}
 				<Bar x={75} y={238.5} w={186} h={3} className="wp-k2" />
 				<Bar x={75} y={238.5} w={62} h={3} className="wp-a" />
 				<Bar x={137} y={238.5} w={62} h={3} className="wp-a wp-kuno-trail" />
@@ -301,7 +273,6 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 					</g>
 				))}
 
-				{/* Reflection & skill-growth card */}
 				<g className="wp-drop">
 					<rect x={291} y={192} width={138} height={84} rx={14} className="wp-surface" />
 				</g>
@@ -314,7 +285,6 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 				</g>
 				<Bar x={305} y={232} w={106} h={5.5} className="wp-k3" />
 				<Bar x={305} y={243} w={74} h={5.5} className="wp-k2" />
-				{/* Skill mastery progress pips */}
 				<Bar x={305} y={258} w={24.5} h={5} className="wp-a" />
 				<Bar x={333.5} y={258} w={24.5} h={5} className="wp-a" />
 				<Bar x={362} y={258} w={24.5} h={5} className="wp-a" />
@@ -325,10 +295,6 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 	};
 }
 
-/* ------------------------------------------------------------------ */
-/* expo-in-app-updates — Android and iOS, one "Update available" sheet */
-/* ------------------------------------------------------------------ */
-
 function InAppUpdatesArt({ uid }: PosterArtProps): PosterLayers {
 	const screen = `${uid}-screen`;
 	const sheetClip = `${uid}-sheet`;
@@ -336,7 +302,6 @@ function InAppUpdatesArt({ uid }: PosterArtProps): PosterLayers {
 		back: (
 			<>
 				<Glow uid={uid} cx={300} cy={170} r={150} />
-				{/* Android, behind */}
 				<g transform="translate(92 52) rotate(-9 59 118)">
 					<g className="wp-drop">
 						<rect width={118} height={236} rx={22} className="wp-raised" />
@@ -358,7 +323,6 @@ function InAppUpdatesArt({ uid }: PosterArtProps): PosterLayers {
 		),
 		mid: (
 			<>
-				{/* iPhone, in front */}
 				<g transform="translate(226 18)">
 					<g className="wp-drop-lg">
 						<rect width={136} height={272} rx={30} className="wp-surface" />
@@ -393,7 +357,6 @@ function InAppUpdatesArt({ uid }: PosterArtProps): PosterLayers {
 					</clipPath>
 				</defs>
 				<g clipPath={`url(#${sheetClip})`}>
-					{/* Update sheet: it rises out of the phone when the planes separate */}
 					<g className="wp-upd-sheet">
 						<rect x={7} y={150} width={122} height={130} rx={22} className="wp-surface" />
 						<Bar x={56} y={158} w={24} h={4} className="wp-k3" />
@@ -448,21 +411,15 @@ function InAppUpdatesArt({ uid }: PosterArtProps): PosterLayers {
 	};
 }
 
-/* ------------------------------------------------------------------ */
-/* tilleli — a ticket stub, a map, and a pin for the place             */
-/* ------------------------------------------------------------------ */
-
 const ticketPath =
 	"M14 0 H181 A9 9 0 0 0 199 0 H246 A14 14 0 0 1 260 14 V110 A14 14 0 0 1 246 124 H199 A9 9 0 0 0 181 124 H14 A14 14 0 0 1 0 110 V14 A14 14 0 0 1 14 0 Z";
 
-// A fixed 6 × 6 pattern so the "QR" looks the same everywhere.
 const ticketCode = ["111011", "100101", "101110", "011001", "110111", "101011"];
 
 function TilleliArt({ uid }: PosterArtProps): PosterLayers {
 	return {
 		back: (
 			<>
-				{/* Map */}
 				<path
 					d="M-20 214 C 90 186, 170 262, 270 226 S 430 164, 500 196"
 					className="wp-road"
@@ -476,7 +433,6 @@ function TilleliArt({ uid }: PosterArtProps): PosterLayers {
 				<rect x={22} y={12} width={52} height={36} rx={6} className="wp-k1" />
 				<Glow uid={uid} cx={386} cy={130} r={110} />
 
-				{/* Route to the venue */}
 				<path
 					d="M318 206 C 352 214, 356 170, 384 150"
 					className="wp-as wp-march"
@@ -487,7 +443,6 @@ function TilleliArt({ uid }: PosterArtProps): PosterLayers {
 		),
 		mid: (
 			<>
-				{/* Ticket */}
 				<g transform="translate(62 96) rotate(-6 130 62)">
 					<g className="wp-sway">
 						<g className="wp-drop-lg">
@@ -562,7 +517,6 @@ function TilleliArt({ uid }: PosterArtProps): PosterLayers {
 		),
 		front: (
 			<>
-				{/* Pin */}
 				<g transform="translate(386 146)">
 					<ellipse cx={0} cy={2} rx={12} ry={4} className="wp-k2 wp-pin-shadow" />
 					<circle cx={0} cy={2} r={10} className="wp-as wp-ping" strokeWidth={1.5} />
@@ -589,10 +543,6 @@ function TilleliArt({ uid }: PosterArtProps): PosterLayers {
 	};
 }
 
-/* ------------------------------------------------------------------ */
-/* portfolio — SSR chunks streaming into a browser from the edge       */
-/* ------------------------------------------------------------------ */
-
 function PortfolioArt({ uid }: PosterArtProps): PosterLayers {
 	const chunks: { x: number; y: number; w: number; h: number; className: string }[] = [
 		{ x: 22, y: 48, w: 176, h: 16, className: "wp-k3" },
@@ -606,7 +556,6 @@ function PortfolioArt({ uid }: PosterArtProps): PosterLayers {
 		back: (
 			<>
 				<Glow uid={uid} cx={402} cy={120} r={110} />
-				{/* Edge → browser */}
 				<line x1={360} y1={115} x2={392} y2={115} className="wp-ln2" />
 				{[0, 0.58, 1.16].map((delay) => (
 					<rect
@@ -640,7 +589,6 @@ function PortfolioArt({ uid }: PosterArtProps): PosterLayers {
 						EDGE
 					</text>
 				</g>
-				{/* Edge ↔ D1 */}
 				<line x1={420} y1={144} x2={420} y2={180} className="wp-ln2" />
 				<circle
 					cx={420}
@@ -719,11 +667,6 @@ function PortfolioArt({ uid }: PosterArtProps): PosterLayers {
 	};
 }
 
-/* ------------------------------------------------------------------ */
-/* ghosttime — an ASCII ghost in a terminal, shimmering like ANSI art  */
-/* ------------------------------------------------------------------ */
-
-/** The ghost's silhouette; also used by the case study's replay. */
 export const ghostRows = [
 	"......####......",
 	"...##########...",
@@ -740,7 +683,6 @@ export const ghostRows = [
 ];
 const ghostInk = "@%#*";
 
-/** The ASCII character drawn at one cell of the ghost, or null for empty space. */
 export function ghostChar(rowIndex: number, column: number): string | null {
 	const row = ghostRows[rowIndex] ?? "";
 	if (row[column] !== "#") return null;
@@ -834,10 +776,6 @@ function GhosttimeArt({ uid }: PosterArtProps): PosterLayers {
 	};
 }
 
-/* ------------------------------------------------------------------ */
-/* tailsync — a send queue, two peers, delivery confirmed by both       */
-/* ------------------------------------------------------------------ */
-
 function TailSyncArt({ uid }: PosterArtProps): PosterLayers {
 	const tiles: { x: number; y: number; className: string }[] = [];
 	for (let row = 0; row < 4; row += 1) {
@@ -854,7 +792,6 @@ function TailSyncArt({ uid }: PosterArtProps): PosterLayers {
 		back: (
 			<>
 				<Glow uid={uid} cx={236} cy={140} r={120} />
-				{/* Beams */}
 				<line
 					x1={168}
 					y1={112}
@@ -909,7 +846,6 @@ function TailSyncArt({ uid }: PosterArtProps): PosterLayers {
 		),
 		front: (
 			<>
-				{/* Send queue: an app panel of files waiting to go out */}
 				<g transform="translate(56 40)">
 					<g className="wp-drop-lg">
 						<rect width={112} height={224} rx={14} className="wp-surface" />
@@ -956,7 +892,6 @@ function TailSyncArt({ uid }: PosterArtProps): PosterLayers {
 		),
 		mid: (
 			<>
-				{/* Laptop */}
 				<g transform="translate(300 34)">
 					<g className="wp-drop">
 						<rect width={140} height={92} rx={9} className="wp-surface" />
@@ -974,7 +909,6 @@ function TailSyncArt({ uid }: PosterArtProps): PosterLayers {
 					</g>
 				</g>
 
-				{/* Tablet */}
 				<g transform="translate(316 168)">
 					<g className="wp-drop">
 						<rect width={118} height={88} rx={13} className="wp-surface" />
@@ -994,10 +928,6 @@ function TailSyncArt({ uid }: PosterArtProps): PosterLayers {
 		),
 	};
 }
-
-/* ------------------------------------------------------------------ */
-/* android-mac-display — the Mac screen mirrored to a display over USB  */
-/* ------------------------------------------------------------------ */
 
 function Desk({ delay = 0 }: { delay?: number }) {
 	return (
@@ -1048,7 +978,6 @@ function AndroidMacDisplayArt({ uid }: PosterArtProps): PosterLayers {
 	const phoneScreen = `${uid}-display`;
 	const cable = (
 		<>
-			{/* USB */}
 			<path
 				d="M262 194 C 298 194, 286 160, 322 160"
 				className="wp-ln2"
@@ -1091,7 +1020,6 @@ function AndroidMacDisplayArt({ uid }: PosterArtProps): PosterLayers {
 		),
 		mid: (
 			<>
-				{/* Mac */}
 				<g transform="translate(30 46)">
 					<g className="wp-drop-lg">
 						<rect width={224} height={140} rx={11} className="wp-surface" />
@@ -1113,7 +1041,6 @@ function AndroidMacDisplayArt({ uid }: PosterArtProps): PosterLayers {
 		),
 		front: (
 			<>
-				{/* The receiving display, drawn as a plain screen on a stand */}
 				<g transform="translate(320 118)">
 					<path d="M64 84 h18 l4 12 h-26 z" className="wp-raised" />
 					<rect x={50} y={95} width={46} height={5} rx={2.5} className="wp-k2" />
@@ -1135,10 +1062,6 @@ function AndroidMacDisplayArt({ uid }: PosterArtProps): PosterLayers {
 		),
 	};
 }
-
-/* ------------------------------------------------------------------ */
-/* expo-import-cost — editor lines with the size each import adds      */
-/* ------------------------------------------------------------------ */
 
 function ImportCostArt({ uid }: PosterArtProps): PosterLayers {
 	const costs = [
@@ -1270,10 +1193,6 @@ function ImportCostArt({ uid }: PosterArtProps): PosterLayers {
 		),
 	};
 }
-
-/* ------------------------------------------------------------------ */
-/* Fallback — seeded from the id and title, so every project differs   */
-/* ------------------------------------------------------------------ */
 
 function GenericArt({ uid, id, title }: PosterArtProps): PosterLayers {
 	const seed = hashString(`${id}:${title}`);
@@ -1418,7 +1337,6 @@ const artById: Record<string, (props: PosterArtProps) => PosterLayers> = {
 	"expo-import-cost": ImportCostArt,
 };
 
-/** The three planes of a project's poster. Called as a function (not a component) so each plane can live in its own SVG. */
 export function posterLayers(props: PosterArtProps): PosterLayers {
 	const art = artById[props.id] ?? GenericArt;
 	return art(props);

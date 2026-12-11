@@ -1,14 +1,8 @@
 import type { CSSProperties, HTMLAttributes, PointerEvent as ReactPointerEvent, Ref } from "react";
 import { cn } from "@/lib/utils";
 
-/**
- * Cursor-following glow + border light. Spread the returned props onto any
- * element (a card, a Link, a tile). Mouse/trackpad only; touch never lights it.
- * Writes CSS variables directly, so moving the pointer never re-renders React.
- */
 export function useSpotlight<T extends HTMLElement = HTMLElement>(
 	options: {
-		/** Diameter of the glow in px. Defaults to 420. */
 		size?: number;
 		onPointerMove?: (event: ReactPointerEvent<T>) => void;
 		onPointerLeave?: (event: ReactPointerEvent<T>) => void;
@@ -38,16 +32,11 @@ export function useSpotlight<T extends HTMLElement = HTMLElement>(
 
 type SpotlightCardProps = HTMLAttributes<HTMLElement> & {
 	as?: "div" | "article" | "section" | "li" | "figure" | "aside";
-	/** `surface` (default) is a solid card: hairline, 28px radius, soft shadow. `plain` adds no chrome. */
 	variant?: "surface" | "tile" | "plain";
 	size?: number;
 	ref?: Ref<HTMLElement>;
 };
 
-/**
- * A content card with the shared spotlight effect. For a whole-card link, put
- * a stretched `<Link className="after:absolute after:inset-0">` inside.
- */
 export function SpotlightCard({
 	as = "div",
 	variant = "surface",

@@ -1,34 +1,3 @@
-/**
- * Prepares Wisp's on-device voice (Pocket TTS by Kyutai, CC BY 4.0) and ears
- * (Moonshine Base by Useful Sensors, MIT, or Whistle by Cactus Compute,
- * Apache 2.0, whichever the CMS picks) as static assets:
- * `bun run wisp:voice [folder]`, by default `public/wisp-voice/`.
- * `dev` runs it into `public/`; the deploy commands run it into the built
- * `.cloudflare/output/v1/workers/default/assets/wisp-voice/` after `vite build`, so the build itself stays
- * offline and fast (CI never downloads the model).
- *
- * - Downloads the pinned int8 model files from Hugging Face once (cached in
- *   `node_modules/.cache/wisp-voice`) and verifies their SHA-256.
- * - Splits the built-in voices into one file per voice, so a visitor fetches
- *   ~6 MB for one voice instead of 52 MB for all of them.
- * - Gzips everything (125 MB → ~71 MB on the wire) and cuts files into parts
- *   below Cloudflare's 25 MiB static-asset limit. The browser decompresses
- *   them itself (`local-voice.ts`), so no edge compression is assumed.
- * - Copies the pinned ONNX Runtime web files next to them, so nothing loads
- *   from a third-party CDN at runtime.
- *
- * - The ears get their own folder and `ears.json`, so either can be prepared
- *   (or fail) without the other. The tokenizer is reduced to the list of
- *   token strings the browser needs (`vocab.json`).
- * - Whistle gets its own folder and `whistle.json`: the model, Cactus's
- *   WebAssembly engine, and the engine's JavaScript made into an ES module
- *   (`cactus.mjs`, one `export` appended) so a module worker can import it.
- *
- * The output is generated, not committed (`.gitignore`). If a download fails,
- * the build continues without that part: Wisp falls back to its other voices
- * or ears, and this script says so loudly.
- */
-
 import {
 	copyFileSync,
 	existsSync,
@@ -44,7 +13,6 @@ import { gzipSync } from "node:zlib";
 const REPO = "vlapky/pocket-tts-onnx";
 const REVISION = "c469236dbc5f68287fa2fbf175b66de3b80123af";
 const LANGUAGE = "english_2026-04";
-/** Bump when the asset layout changes; part of every URL, so caches never mix versions. */
 const LAYOUT = 1;
 const VERSION = `pocket-${REVISION.slice(0, 7)}-${LAYOUT}`;
 const ORT_VERSION = "1.20.0";
@@ -60,7 +28,6 @@ const FILES = {
 } as const;
 const VOICES_FILE = "voices.bin";
 const VOICES_SHA = "044364b05514d99f72c63830b0675951137c36f836e1e71bb2546e59b8c6d625";
-/** Keep in sync with WISP_POCKET_VOICES in src/lib/wisp/settings.ts. */
 const VOICES = ["alba", "azelma", "cosette", "eponine", "fantine"] as const;
 const ORT_FILES = ["ort.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"];
 
@@ -68,9 +35,7 @@ const EARS_REPO = "onnx-community/moonshine-base-ONNX";
 const EARS_REVISION = "b1e9b6aae3c3c7298f10c3798393fdf38e8fbbad";
 const EARS_LAYOUT = 2;
 const EARS_VERSION = `moonshine-${EARS_REVISION.slice(0, 7)}-${EARS_LAYOUT}`;
-/** The decoder's shape (the model's `config.json`), for its key/value cache. */
 const EARS_MODEL = { layers: 8, heads: 8, headDim: 52 };
-/** Hugging Face path → published name, with its SHA-256. */
 const EARS_FILES = {
 	"onnx/encoder_model_quantized.onnx": [
 		"encoder.onnx",
@@ -128,7 +93,6 @@ async function download(
 	return bytes;
 }
 
-/** Splits the "PTVB1" voices file into one single-voice file per name. */
 function splitVoices(bytes: Uint8Array): Map<string, Uint8Array> {
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 	if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "PTVB1")
@@ -162,9 +126,7 @@ function splitVoices(bytes: Uint8Array): Map<string, Uint8Array> {
 }
 
 interface AssetEntry {
-	/** Decompressed size in bytes. */
 	size: number;
-	/** Gzipped parts, in order, relative to the version folder. */
 	parts: string[];
 }
 
@@ -179,7 +141,6 @@ function writeAsset(outDir: string, name: string, bytes: Uint8Array): AssetEntry
 	return { size: bytes.length, parts };
 }
 
-/** Removes earlier versions of one kind of asset (`pocket-`, `moonshine-`), keeping `keep`. */
 function dropStale(prefix: string, keep: string) {
 	if (!existsSync(outRoot)) return;
 	for (const name of readdirSync(outRoot)) {
@@ -236,7 +197,6 @@ async function prepareVoice() {
 	}
 	const ort = copyOrt();
 	dropStale("pocket-", VERSION);
-	// Written last: its presence means everything above is complete.
 	writeFileSync(
 		join(outRoot, "manifest.json"),
 		JSON.stringify({ version: VERSION, language: LANGUAGE, ort, files, voices }),
@@ -245,7 +205,6 @@ async function prepareVoice() {
 	console.log(`wisp-voice: prepared ${VERSION} (${size})`);
 }
 
-/** The token strings by id, all the browser needs from the 3.7 MB tokenizer. */
 function vocabulary(tokenizer: Uint8Array): Uint8Array {
 	const parsed = JSON.parse(new TextDecoder().decode(tokenizer)) as {
 		model: { vocab: Record<string, number> };
@@ -314,7 +273,6 @@ async function prepareWhistle() {
 		),
 		"cactus.wasm": writeAsset(outDir, "cactus.wasm", await cactus("cactus.wasm")),
 	};
-	// Emscripten's MODULARIZE output declares `createCactus`; exporting it makes an ES module.
 	const glue = new TextDecoder().decode(await cactus("cactus.js"));
 	if (!glue.startsWith("var createCactus=")) throw new Error("cactus.js: unexpected shape");
 	writeFileSync(join(outDir, "cactus.mjs"), `${glue}\nexport default createCactus;\n`);

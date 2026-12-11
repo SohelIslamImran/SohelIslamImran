@@ -8,24 +8,16 @@ import { buttonVariants } from "./ui/button";
 import { EmptyState, Section, SectionHeading } from "./ui/portfolio";
 import { linkableProjects } from "./work/project-utils";
 
-/** Projects whose artwork is a phone. They never open the deck: the work leads with a web product. */
 const PHONE_ARTWORK = new Set(["expo-in-app-updates"]);
 
-/** Moves the first project without phone artwork to the front; everything else keeps its order. */
 function leadWithInterface(picks: ProjectContent[]): ProjectContent[] {
 	const index = picks.findIndex((project) => !PHONE_ARTWORK.has(project.id));
 	if (index <= 0) return picks;
 	return [picks[index], ...picks.slice(0, index), ...picks.slice(index + 1)];
 }
 
-/** Large screens with room for a whole card: the deck sticks and stacks. */
 const DECK_QUERY = "(min-width: 1024px) and (min-height: 760px)";
 
-/**
- * While the deck is on screen, each card that the next one slides over sets
- * `--cover` (0–1), and CSS settles it back and dims it. No-op without JS,
- * under reduced motion, and where the deck does not stick.
- */
 function useDeckDepth(listRef: React.RefObject<HTMLOListElement | null>) {
 	useEffect(() => {
 		const list = listRef.current;
@@ -39,7 +31,6 @@ function useDeckDepth(listRef: React.RefObject<HTMLOListElement | null>) {
 		const reset = () => cards.forEach((card) => card.style.removeProperty("--cover"));
 		const measure = () => {
 			frame = 0;
-			// Read the unscaled card heights before writing any of the cover styles.
 			const tops = cards.map((card) => card.getBoundingClientRect().top);
 			const heights = cards.map((card) => card.offsetHeight);
 			cards.slice(0, -1).forEach((card, index) => {
@@ -82,13 +73,6 @@ function useDeckDepth(listRef: React.RefObject<HTMLOListElement | null>) {
 	}, [listRef]);
 }
 
-/**
- * The home-page cut, as a stacked deck: three featured projects as large
- * cards. On large screens each card sticks under the dock and the next one
- * slides over it, so the projects pile up like layers; covered cards settle
- * back. Elsewhere (and without JS) it is a plain list. Featured projects
- * come first; everything else lives on /work.
- */
 export function SelectedWork({
 	projects,
 	className,

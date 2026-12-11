@@ -10,22 +10,14 @@ import { nonEmpty } from "./project-utils";
 
 const ROW = 60;
 
-/*
- * The plane glyphs are the hero's LayerMini drawings. Their `.mi-*` classes are
- * styled here under `[data-anatomy-stack]` with our own keyframe names, so the
- * case study does not depend on the home page's stylesheet being loaded.
- * Every glyph rests on a still pose; it only moves on the chosen plane.
- */
 function plural(count: number, word: string) {
 	return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
-/** The short line under a layer's name: what in this project puts it there. */
 function layerEvidence(layer: AnatomyLayer) {
 	if (!layer.touched) return "Not described here";
 	if (layer.notes.length > 0) return plural(layer.notes.length, "highlight");
 	if (layer.tags.length > 0) {
-		// On the narrowest phones the tool name alone keeps the label to two lines.
 		return (
 			<>
 				<span className="max-[359px]:hidden">Built with </span>
@@ -36,15 +28,6 @@ function layerEvidence(layer: AnatomyLayer) {
 	return "In the overview";
 }
 
-/**
- * Where a project sits in the stack: the six layers a request crosses, as an
- * exploded 3D stack with a small living drawing on each plane. Layers the
- * project's own highlights, tools, or overview point at are solid; the rest
- * are outlines. Choosing a layer lifts its plane, plays its drawing,
- * underlines the words that put it there, and dims the highlights that do not.
- *
- * Without JS every highlight is listed with its layers; the buttons only filter.
- */
 export function StackAnatomy({ project }: { project: ProjectContent }) {
 	const anatomy = projectAnatomy(project);
 	const highlights = nonEmpty(project.highlights);
@@ -82,7 +65,6 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 	return (
 		<div data-slot="stack-anatomy" className="grid min-w-0 gap-8 md:gap-10">
 			<div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start gap-2 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
-				{/* Exploded stack (decorative; the buttons beside it carry the meaning) */}
 				<div
 					ref={stackRef}
 					aria-hidden="true"
@@ -132,7 +114,6 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 					})}
 				</div>
 
-				{/* Layer controls, aligned row for row with the planes */}
 				<ul
 					aria-label="Layers of the stack"
 					aria-describedby={captionId}

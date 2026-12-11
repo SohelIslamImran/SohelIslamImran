@@ -4,13 +4,6 @@ import { projectAnatomy } from "./anatomy";
 
 export type LayerStripCaption = "names" | "count" | "none";
 
-/**
- * A compact "how deep did this go" reading for a card: six ticks, one per
- * layer from Interface down to Release, lit where the project's own notes
- * or tools mention it. `caption` picks what follows the ticks: the lit
- * layer names (reads without colour), a short count, or nothing visible
- * (the names stay in screen-reader text either way).
- */
 export function LayerStrip({
 	project,
 	className,

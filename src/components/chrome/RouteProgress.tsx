@@ -2,11 +2,6 @@ import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 
-/**
- * A hairline trace across the top of the viewport while a navigation waits on
- * its loader. Appears only after 140ms so fast navigations never flicker.
- * Decorative; it never blocks interaction.
- */
 export function RouteProgress() {
 	const pending = useRouterState({ select: (state) => state.status === "pending" });
 	const [visible, setVisible] = useState(false);

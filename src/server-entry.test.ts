@@ -69,14 +69,11 @@ describe("CMS host routing", () => {
 		expect(response.status).toBe(200);
 		expect(await response.text()).toBe("/work");
 		expect(response.headers.get("Permissions-Policy")).toContain("microphone=(self)");
-		// Cross-origin isolated, so the on-device voice runs on several threads.
 		expect(response.headers.get("Cross-Origin-Embedder-Policy")).toBe("credentialless");
 		expect(response.headers.get("Cross-Origin-Opener-Policy")).toBe("same-origin");
-		// Wisp's bot check is a self-hosted proof of work: no third-party script or frame.
 		const csp = response.headers.get("Content-Security-Policy") ?? "";
 		expect(csp).not.toContain("challenges.cloudflare.com");
 		expect(csp).toContain("frame-src 'none'");
-		// Wisp's on-device voice compiles ONNX Runtime's WebAssembly (served from this origin).
 		expect(csp).toMatch(/script-src [^;]*'wasm-unsafe-eval'/);
 		expect(csp).toMatch(/connect-src 'self'[^;]*;/);
 	});

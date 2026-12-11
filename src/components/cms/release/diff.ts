@@ -1,9 +1,3 @@
-/**
- * Structural diff between two `PortfolioContent` documents, grouped by the CMS
- * section registry (`SECTIONS`). Collection rows carrying `id` are matched by
- * `id`, so reordering reports `reordered` (#from → #to) instead of marking
- * every row as edited.
- */
 import type { MediaAsset, PortfolioContent } from "../../../types/content";
 import { childPath, duplicateIds, getAt, jsonEqual, parsePath } from "../draft/paths";
 import { SECTIONS, type SectionId, type SectionMeta } from "../sections/registry";
@@ -12,14 +6,11 @@ import { fieldLabel } from "./field-labels";
 export type FieldDiffKind = "short" | "prose" | "tags" | "media" | "list";
 
 export interface FieldDiff {
-	/** Human-readable label for the changed field. */
 	label: string;
-	/** Canonical path on the `draft` / `target` side (e.g. `projects[2].summary`). */
 	path: string;
 	kind: FieldDiffKind;
 	before: unknown;
 	after: unknown;
-	/** True when the field exists on the live side so `store.revertAt(path)` can restore it. */
 	revertible: boolean;
 }
 
@@ -27,20 +18,13 @@ export type RowDiffStatus = "added" | "edited" | "removed" | "reordered";
 
 export interface RowDiff {
 	id: string;
-	/** Human label for the collection row (title, company, author, place…). */
 	title: string;
 	status: RowDiffStatus;
-	/** 1-based index in the base (live) list when present. */
 	beforeIndex: number | null;
-	/** 1-based index in the target (draft) list when present. */
 	afterIndex: number | null;
-	/** Path to the row in the target list, if present. */
 	path: string | null;
-	/** Optional `?item=` id for deep-linking into collection editors. */
 	itemId?: string;
-	/** Field-level diffs when `status === "edited"`. */
 	fields: FieldDiff[];
-	/** Summary preview for added/removed rows. */
 	preview?: string;
 }
 
@@ -152,7 +136,6 @@ export function humanizeKey(key: string): string {
 		.replace(/^./u, (char) => char.toUpperCase());
 }
 
-/** The editor's label for `path`, falling back to a humanized last key. */
 function labelFor(path: string, key: string): string {
 	return fieldLabel(path) ?? humanizeKey(key);
 }
@@ -264,7 +247,6 @@ function diffObjectFields(
 	return diffs;
 }
 
-/** Keep the longest run of shared rows whose relative order is unchanged. */
 function orderedIds(shared: readonly string[], beforeIndices: ReadonlyMap<string, number>) {
 	const lengths = shared.map(() => 1);
 	const previous = shared.map(() => -1);
@@ -308,7 +290,6 @@ function diffIdCollection(
 
 	const rows: RowDiff[] = [];
 
-	// Walk target (draft) order first for added, edited, and reordered rows.
 	afterList.forEach((item, afterIndex) => {
 		if (!hasId(item)) return;
 		const matched = beforeById.get(item.id);
@@ -354,7 +335,6 @@ function diffIdCollection(
 		}
 	});
 
-	// Append removed rows (present in base/live, absent in target/draft).
 	beforeList.forEach((item, beforeIndex) => {
 		if (!hasId(item) || afterById.has(item.id)) return;
 		rows.push({
@@ -372,10 +352,6 @@ function diffIdCollection(
 	return rows;
 }
 
-/**
- * Diff `target` (usually the draft) against `base` (usually the live document),
- * grouped into the CMS `SECTIONS` registry.
- */
 export function diffPortfolioDocuments(
 	base: PortfolioContent,
 	target: PortfolioContent,
@@ -423,7 +399,6 @@ export function diffPortfolioDocuments(
 					const right = afterObj[key];
 					if (jsonEqual(left, right)) continue;
 
-					// Nested id-bearing collections such as `story.chapters` and `travel.entries`.
 					if (
 						Array.isArray(left) &&
 						Array.isArray(right) &&
@@ -480,11 +455,6 @@ export interface PathTarget {
 	fieldLabel: string;
 }
 
-/**
- * Resolve any validator/draft path (e.g. `projects[2].metrics[0].label`) to its
- * CMS section and optional collection `?item=<id>` so error jump lists and diff
- * links can navigate and focus the exact field.
- */
 export function resolvePathTarget(path: string, content: PortfolioContent): PathTarget | null {
 	const segments = parsePath(path);
 	const root = segments[0];
@@ -512,7 +482,6 @@ export function resolvePathTarget(path: string, content: PortfolioContent): Path
 	};
 }
 
-/** Extract a safe media asset shape for thumbnail diff rendering. */
 export function asMediaAsset(value: unknown): MediaAsset | null {
 	const rec = asRecord(value);
 	if (!rec || typeof rec.id !== "string" || !rec.id) return null;

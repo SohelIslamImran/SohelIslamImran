@@ -1,13 +1,4 @@
 import { listenLocale } from "../../lib/wisp/listen-locale";
-/**
- * The browser's own speech recognition (Web Speech API): Wisp's last-resort
- * ears, for a day when the server can't listen and this device has no ears of
- * its own. Chrome and Edge send the audio to their maker's speech service, so
- * Wisp says so before listening (`WispBubble`). Nothing here is logged.
- *
- * One utterance per `start()`: the session restarts it after each reply, never
- * while Wisp talks, so Wisp never hears itself.
- */
 
 interface Recognition {
 	lang: string;
@@ -29,11 +20,6 @@ interface RecognitionEvent {
 	results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
 }
 
-/**
- * A working recognizer opens the microphone within moments. Some builds expose
- * the API but never start (headless and de-Googled Chromium): no error, no
- * end, nothing. After this long without audio, the service counts as missing.
- */
 const AUDIO_START_MS = 4000;
 
 type RecognitionConstructor = new () => Recognition;
@@ -44,19 +30,10 @@ function recognitionClass(): RecognitionConstructor | undefined {
 }
 
 export interface BrowserEarsHooks {
-	/** The visitor started talking. */
 	onSpeech(): void;
-	/** Words so far, while the visitor talks. */
 	onInterim(text: string): void;
-	/** The utterance is over. */
 	onHeard(text: string): void;
-	/** Ended without words (silence, or stopped). The session decides whether to listen again. */
 	onQuiet(): void;
-	/**
-	 * The browser won't listen: "denied" when the visitor refused the
-	 * microphone, "unavailable" when the speech service isn't there (Brave and
-	 * other Chromium builds expose the API without the service, or offline).
-	 */
 	onRefused(reason: "denied" | "unavailable"): void;
 }
 
@@ -66,7 +43,6 @@ export class BrowserEars {
 	#heard = false;
 	#refused: "denied" | "unavailable" | undefined;
 	#watchdog: ReturnType<typeof setTimeout> | undefined;
-	/** The visitor's English isn't offered here: plain US English from now on. */
 	#plainEnglish = false;
 	#retryPlain = false;
 
@@ -93,7 +69,6 @@ export class BrowserEars {
 		clearTimeout(this.#watchdog);
 		this.#watchdog = setTimeout(() => {
 			if (this.#recognition !== recognition) return;
-			// Never started, and may never end: give up on it here rather than wait for onend.
 			this.#recognition = undefined;
 			recognition.onend = null;
 			recognition.abort();
@@ -118,7 +93,6 @@ export class BrowserEars {
 		};
 		recognition.onerror = ({ error }) => {
 			if (error === "language-not-supported" && lang !== "en-US") {
-				// An English this service doesn't know (en-IN, say): listen again in plain English.
 				this.#plainEnglish = true;
 				this.#retryPlain = true;
 			} else if (error === "not-allowed") this.#refused = "denied";

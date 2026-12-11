@@ -1,5 +1,3 @@
-// The native lint, format, typecheck, and test helpers exist only in the pinned
-// Bun canary. Stop with the fix instead of a wall of unrelated failures.
 const action = await Bun.file(
 	new URL("../../.github/actions/bootstrap/action.yml", import.meta.url),
 ).text();

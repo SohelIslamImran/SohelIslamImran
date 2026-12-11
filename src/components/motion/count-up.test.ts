@@ -7,7 +7,6 @@ describe("cubicBezier", () => {
 		const linear = cubicBezier(0, 0, 1, 1);
 		const ease = cubicBezier(0.25, 0.1, 0.25, 1);
 		for (const x of [0.1, 0.37, 0.5, 0.92]) expect(linear(x)).toBeCloseTo(x, 5);
-		// Reference values for CSS `ease`, from a bisection over the Bézier parameter.
 		expect(ease(0.25)).toBeCloseTo(0.40851, 4);
 		expect(ease(0.5)).toBeCloseTo(0.8024, 4);
 		expect(ease(0.75)).toBeCloseTo(0.96046, 4);

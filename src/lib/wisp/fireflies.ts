@@ -1,28 +1,5 @@
 import { clamp, type Random } from "./motion";
 
-/**
- * The little lights that keep Wisp company: a handful of fireflies (or
- * stars, by the page's light) that live in orbits round its body. Each one
- * follows its orbit on a soft spring, so when Wisp darts off they trail
- * behind and catch up, the way things in water lag their boat. Orbits are
- * tilted towards the visitor, so a firefly passes in front of the glass and
- * behind it (`z`), and the renderer dims the ones behind.
- *
- * They follow Wisp's state the way its body does: lazy loops at rest, a
- * quick whirl when it's happy, a tight comet ring above its head while it
- * thinks, gathering close and pulsing with the visitor's voice while it
- * listens, flickering with its words while it speaks, settling low and dim
- * as it dozes. A start scatters them; one can be caught and swallowed
- * (`gulp`), and a new one drifts in a little later.
- *
- * Before Wisp first wakes they **gather** (`gather`, 0–1): while it sleeps as
- * the headline's full stop and its voice loads, they arrive one by one from
- * the edge of its light and spiral in close to the little dot, as if it were
- * drawing its energy in. Waking, they open out into their usual orbits.
- *
- * Units are page pixels with y down; `R` is Wisp's body radius.
- */
-
 export type SwarmMood =
 	"rest" | "happy" | "thinking" | "listening" | "speaking" | "sleepy" | "gathering";
 
@@ -31,36 +8,26 @@ interface Fly {
 	y: number;
 	vx: number;
 	vy: number;
-	/** Orbit angle, radians, and how fast it goes round (signed). */
 	angle: number;
 	speed: number;
-	/** Orbit radius in body radii, and the orbit plane's tilt towards the visitor. */
 	radius: number;
 	incline: number;
-	/** A slow bob up and down, and the twinkle's own pace. */
 	bob: number;
 	bobRate: number;
 	twinkleRate: number;
 	phase: number;
-	/** How tightly it follows its orbit point (1/s²): low ones trail further. */
 	stiffness: number;
 	size: number;
-	/** Brightness now, eased; 0 while it's been eaten. */
 	light: number;
-	/** In front of the glass (1) or behind it (-1). */
 	z: number;
-	/** Eaten: when it comes back. */
 	backAt: number;
 }
 
 export interface FireflyView {
 	x: number;
 	y: number;
-	/** Depth: above 0 in front of Wisp, below 0 behind. */
 	z: number;
-	/** Radius in page px. */
 	size: number;
-	/** 0–1. */
 	light: number;
 }
 
@@ -72,31 +39,21 @@ const MOODS: Readonly<
 > = {
 	rest: { speed: 1, radius: 1, lift: 0, light: 0.75, bob: 1, twinkle: 1 },
 	happy: { speed: 2.1, radius: 1.08, lift: -0.1, light: 1, bob: 1.6, twinkle: 1.6 },
-	// A ring of thought above its head.
 	thinking: { speed: 2.6, radius: 0.5, lift: 1.45, light: 0.95, bob: 0.4, twinkle: 2.2 },
 	listening: { speed: 0.55, radius: 0.82, lift: 0.1, light: 0.85, bob: 0.6, twinkle: 0.8 },
 	speaking: { speed: 1.3, radius: 1, lift: 0, light: 0.9, bob: 1.1, twinkle: 1.2 },
 	sleepy: { speed: 0.28, radius: 0.78, lift: -0.55, light: 0.35, bob: 0.4, twinkle: 0.4 },
-	// Drawn in to the sleeping dot before it first wakes.
 	gathering: { speed: 0.9, radius: 1, lift: 0, light: 0.95, bob: 0.45, twinkle: 1.5 },
 };
 
-/** Never further than this from Wisp, in body radii: the canvas round it ends not far beyond. */
 const MAX_REACH = 2.35;
 const BACK_AFTER_S = 4;
 
 export class Swarm {
 	readonly #flies: Fly[] = [];
 	mood: SwarmMood = "rest";
-	/** 0 hidden (Wisp asleep as a full stop) – 1 out. */
 	presence = 1;
-	/** Wisp's voice (speaking) or the visitor's (listening), 0–1: the lights pulse with it. */
 	level = 0;
-	/**
-	 * Gathering before Wisp first wakes, 0–1: how many have arrived and how
-	 * close they have come. Orbits are then measured in Wisp's full body radius
-	 * (`step`'s `R` is the little dot's), so they circle the dot from afar.
-	 */
 	gather = 0;
 	#time = 0;
 	#gulp: { index: number; x: number; y: number } | undefined;
@@ -132,7 +89,6 @@ export class Swarm {
 		return this.#flies.length;
 	}
 
-	/** Puts every firefly on its orbit round (x, y) at once (no trailing in from elsewhere). */
 	place(x: number, y: number, R: number) {
 		for (const fly of this.#flies) {
 			const home = this.#home(fly, x, y, R);
@@ -142,10 +98,6 @@ export class Swarm {
 		}
 	}
 
-	/**
-	 * Moves the whole swarm with Wisp's frame of reference (riding the window
-	 * while the page scrolls under it), so they keep their places round it.
-	 */
 	shift(dx: number, dy: number) {
 		for (const fly of this.#flies) {
 			fly.x += dx;
@@ -157,7 +109,6 @@ export class Swarm {
 		}
 	}
 
-	/** A start: they dart away from Wisp, and drift back on their own. */
 	scatter(x: number, y: number, strength = 1) {
 		for (const fly of this.#flies) {
 			const dx = fly.x - x;
@@ -169,10 +120,6 @@ export class Swarm {
 		}
 	}
 
-	/**
-	 * One firefly flies into Wisp's mouth at page point (x, y), the nearest one
-	 * in front. Returns false when none is free to catch.
-	 */
 	gulp(x: number, y: number): boolean {
 		if (this.#gulp) return false;
 		let best = -1;
@@ -190,19 +137,16 @@ export class Swarm {
 		return true;
 	}
 
-	/** The mouth moved while a firefly is on its way in. */
 	aimGulp(x: number, y: number) {
 		if (!this.#gulp) return;
 		this.#gulp.x = x;
 		this.#gulp.y = y;
 	}
 
-	/** Whether a firefly was just swallowed (true once, on the frame it happens). */
 	get swallowed() {
 		return this.#swallowed;
 	}
 
-	/** How far one firefly has come in while they gather, 0 (not yet) – 1 (close). */
 	#arrived(index: number): number {
 		if (this.gather <= 0) return 0;
 		const n = this.#flies.length;
@@ -212,13 +156,10 @@ export class Swarm {
 
 	#home(fly: Fly, cx: number, cy: number, R: number, index = -1) {
 		const m = this.#mood;
-		// Gathering: from the rim of its light, spiralling in close to the dot.
 		const near = index >= 0 && this.gather > 0 ? 1.15 - 0.6 * this.#arrived(index) : 1;
 		const r = fly.radius * m.radius * R * near;
 		const lift = m.lift * R;
 		const bob = Math.sin(this.#time * fly.bobRate + fly.phase) * fly.bob * m.bob * R;
-		// Gathering at the end of a headline, they keep off its letters (to the left): that
-		// half of each orbit is drawn in close, so they pass above and below the dot instead.
 		const cos = Math.cos(fly.angle);
 		const squeeze = index >= 0 && cos < 0 ? 1 - 0.7 * Math.min(1, this.gather * 3) : 1;
 		return {
@@ -228,12 +169,10 @@ export class Swarm {
 		};
 	}
 
-	/** Moves them round Wisp's centre (cx, cy), body radius R. `calm`: reduced motion. */
 	step(dt: number, cx: number, cy: number, R: number, calm = false) {
 		this.#time += dt;
 		this.#swallowed = false;
 		const target = MOODS[this.mood];
-		// The swarm's whole manner eases from one mood to the next.
 		const k = 1 - Math.exp(-dt * 2.2);
 		const m = this.#mood;
 		m.speed += (target.speed - m.speed) * k;
@@ -245,7 +184,6 @@ export class Swarm {
 		const pulse = 1 + this.level * 0.8;
 		const gathering = this.gather > 0;
 		this.#flies.forEach((fly, index) => {
-			// Arriving ones sweep in fast, then settle to an unhurried circling.
 			const sweep = gathering ? 0.7 + 1.6 * (1 - this.#arrived(index)) : 1;
 			if (!calm) fly.angle += fly.speed * m.speed * sweep * dt;
 			const home = this.#home(fly, cx, cy, R, index);
@@ -254,7 +192,6 @@ export class Swarm {
 			const gy = eating ? this.#gulp!.y : home.y;
 			const stiffness = eating ? 60 : fly.stiffness;
 			const damping = 2 * Math.sqrt(stiffness) * (eating ? 0.9 : 0.72);
-			// Semi-implicit Euler in small steps: stable however long the frame.
 			const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
 			const h = dt / steps;
 			for (let s = 0; s < steps; s++) {
@@ -263,7 +200,6 @@ export class Swarm {
 				fly.x += fly.vx * h;
 				fly.y += fly.vy * h;
 			}
-			// Never wander off the canvas round Wisp.
 			const dx = fly.x - cx;
 			const dy = fly.y - cy;
 			const reach = Math.hypot(dx, dy);
@@ -278,7 +214,6 @@ export class Swarm {
 				this.#swallowed = true;
 				fly.light = 0;
 				fly.backAt = this.#time + BACK_AFTER_S;
-				// It comes back from the far side, the long way round.
 				fly.angle += Math.PI;
 				const back = this.#home(fly, cx, cy, R);
 				fly.x = back.x;
@@ -297,13 +232,11 @@ export class Swarm {
 		});
 	}
 
-	/** Where each one is now, for the renderer. */
 	views(R: number): FireflyView[] {
 		return this.#flies.map((fly, i) => ({
 			x: fly.x,
 			y: fly.y,
 			z: fly.z,
-			// Gathering, they come in a little larger: motes of light, plain from a distance.
 			size: fly.size * R * (1 + 0.22 * fly.z) * (1 + 0.35 * this.#arrived(i)),
 			light: clamp(fly.light, 0, 1),
 		}));

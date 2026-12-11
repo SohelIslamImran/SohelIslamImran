@@ -1,10 +1,3 @@
-/**
- * Revision history page (`/cms/history`, served at `/history` on the CMS host).
- * A quiet revision timeline on the left and an inspector on the right that
- * diffs the selected revision against the current draft and restores it.
- * Revision details are cached by id, so switching rows never flashes a
- * skeleton. Below `lg`, selecting a row moves focus to the inspector.
- */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLiveReducedMotion } from "../../components/cms/shell/use-live-reduced-motion";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -43,10 +36,6 @@ import type {
 	RevisionSummary,
 } from "../../server/cms-storage.server";
 
-/**
- * Publishing copies draft rN to published rN, so "All" would list every
- * published revision twice. Show the published row and hide its identical draft.
- */
 function visibleRevisions(
 	items: readonly RevisionSummary[],
 	filter: "all" | RevisionKind,
@@ -177,7 +166,6 @@ function HistoryRoute() {
 		};
 	}, [filter, loadInitial]);
 
-	// The first list page and an explicit target are independent reads.
 	useEffect(() => {
 		if (!hasTarget) return;
 		if (pickedRow.current?.id === id && pickedRow.current) {
@@ -373,7 +361,6 @@ function HistoryRoute() {
 					text={notice.text}
 					onDismiss={() => {
 						setNotice(null);
-						// The dismissed notice held focus; hand it to the inspector heading.
 						requestAnimationFrame(() =>
 							(
 								document.getElementById("cms-revision-heading") ??

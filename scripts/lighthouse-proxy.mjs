@@ -2,8 +2,6 @@ import { createServer, request } from "node:http";
 import { pipeline } from "node:stream";
 import { constants, createBrotliCompress } from "node:zlib";
 
-// Local Lighthouse preview. Preserve Host and Origin so Wrangler sees the
-// same loopback origin as the browser.
 createServer((incoming, outgoing) => {
 	const upstream = request(
 		{

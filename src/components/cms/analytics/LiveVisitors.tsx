@@ -1,9 +1,3 @@
-/**
- * Live visitor count shared by the CMS. The provider polls every 15 seconds
- * only while at least one consumer (the rail's Live now, for example) is
- * mounted and the tab is visible, so pages that don't show live data cost
- * nothing.
- */
 import { useServerFn } from "@tanstack/react-start";
 import {
 	createContext,
@@ -28,7 +22,6 @@ interface LiveState {
 }
 
 interface LiveContextValue extends LiveState {
-	/** Registers a consumer; returns its unsubscribe. */
 	subscribe: () => () => void;
 }
 
@@ -103,7 +96,6 @@ export function LiveVisitorsProvider({ children }: { children: ReactNode }) {
 	);
 }
 
-/** Live visitor state; mounting a consumer starts polling, unmounting the last one stops it. */
 export function useLiveVisitors(): LiveState {
 	const live = use(LiveContext);
 	if (!live) throw new Error("Live visitors must be rendered within the CMS workspace");

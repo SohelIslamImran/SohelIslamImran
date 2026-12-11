@@ -1,6 +1,5 @@
 import { WORLD_COLS, WORLD_ROWS, WORLD_STEP, WORLD_TOP_LAT } from "./world-dots";
 
-/** One grid cell is this many view-box units wide and tall. */
 const CELL = 10;
 const UNITS_PER_DEGREE = CELL / WORLD_STEP;
 
@@ -13,18 +12,15 @@ export interface Place {
 }
 
 export interface RemoteTeam extends Place {
-	/** Matches `ExperienceContent.company`. */
 	company: string;
 	city: string;
 }
 
-/** Home, where the arcs start. */
 export const HOME: Place = {
 	lat: 23.81,
 	lon: 90.41,
 };
 
-/** Teams I worked with remotely. Locations confirmed by Sohel on 2026-11-18. */
 export const REMOTE_TEAMS: readonly RemoteTeam[] = [
 	{ company: "Kuno", city: "Paris", lat: 48.86, lon: 2.35 },
 	{
@@ -35,7 +31,6 @@ export const REMOTE_TEAMS: readonly RemoteTeam[] = [
 	},
 ];
 
-/** Equirectangular position in view-box units, matching the dot grid. */
 export function project({ lat, lon }: Place): { x: number; y: number } {
 	return {
 		x: (lon + 180) * UNITS_PER_DEGREE,
@@ -48,7 +43,6 @@ export interface LandDot extends Place {
 	y: number;
 }
 
-/** Every land cell, decoded once at module load. */
 export const LAND_DOTS: readonly LandDot[] = WORLD_ROWS.flatMap((row, rowIndex) => {
 	const dots: LandDot[] = [];
 	for (let column = 0; column < WORLD_COLS; column += 1) {
@@ -64,10 +58,6 @@ export const LAND_DOTS: readonly LandDot[] = WORLD_ROWS.flatMap((row, rowIndex) 
 	return dots;
 });
 
-/**
- * One path of zero-length segments; with a round line cap each becomes a dot.
- * Relative moves keep the markup small.
- */
 export function dotsPath(dots: readonly LandDot[]): string {
 	let path = "";
 	let x = 0;
@@ -80,7 +70,6 @@ export function dotsPath(dots: readonly LandDot[]): string {
 	return path;
 }
 
-/** A curved flight path from `from` to `to`, lifted by a share of its length. */
 export function arcPath(from: Place, to: Place, lift = 0.32): string {
 	const a = project(from);
 	const b = project(to);

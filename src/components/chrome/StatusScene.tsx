@@ -4,21 +4,10 @@ import { cn } from "@/lib/utils";
 
 export interface TraceStackLayer {
 	label: string;
-	/** Small mono note under the label (e.g. "✓", "no route"). */
 	note?: string;
 	tone?: "default" | "accent" | "error" | "muted";
 }
 
-/**
- * A stack of translucent planes in real CSS 3D: the interface on top, the layers
- * behind it below. A lit node pulses down through them (paused off-screen,
- * still under reduced motion). Hovering, focusing inside `data-open` hosts, or
- * `open` spreads the stack apart so you can look behind the interface.
- *
- * `lostAt` marks the layer where the request left the path: its node sits
- * outside the plane, and moves back in while `rerouting` is true.
- * Decorative: the surrounding text says the same thing.
- */
 export function TraceStack({
 	layers,
 	lostAt,

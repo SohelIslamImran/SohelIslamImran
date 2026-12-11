@@ -1,7 +1,6 @@
 # Wisp architecture
 
-How the pieces fit. The rules for each module are in its docblock; this page
-is the map. Paths are relative to `src/`.
+How the pieces fit. This page is the map. Paths are relative to `src/`.
 
 ```
 components/wisp/Wisp.tsx            static, tiny: settings at hydration, the stirring full stop, lazy boot after load
@@ -239,7 +238,7 @@ Wisp's centre (`--wisp-anchor-x/y`) and its two glow colours (`--wisp-a/b`).
 
 ## The conversation
 
-`session.ts` owns one conversation; its docblock is the authority. In short:
+`session.ts` owns one conversation. In short:
 
 - **Turn-taking** is hands-free. The voice detector (`lib/wisp/vad.ts`, fed
   20 ms frames by the capture worklet in `audio.ts`) cuts each utterance, and

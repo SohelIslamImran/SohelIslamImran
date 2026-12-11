@@ -1,7 +1,6 @@
 export interface RequestRun {
 	status: "idle" | "running" | "paused" | "done";
 	layer: number;
-	/** A replay is available once a run has finished. */
 	ran: boolean;
 	key: number;
 }

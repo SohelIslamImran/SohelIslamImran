@@ -230,7 +230,6 @@ export function parseStoredOrBootstrap(json: string, revision: number): Portfoli
 	try {
 		value = JSON.parse(json) as typeof value;
 	} catch {
-		// Delegate so the caller gets the standard validation error.
 		return parseStoredContent(json);
 	}
 
@@ -265,7 +264,6 @@ function withoutPrivateKey(asset: MediaAsset | null | undefined): MediaAsset | n
 	return asset ? { ...asset, key: "" } : null;
 }
 
-/** Strip private entries and storage keys before content crosses the public SSR boundary. */
 export function toPublicPortfolioContent(content: PortfolioContent): PortfolioContent {
 	const mediaIds = new Set(referencedMediaIds(content));
 	return {
@@ -285,7 +283,6 @@ export function toPublicPortfolioContent(content: PortfolioContent): PortfolioCo
 		media: content.media
 			.filter((asset) => mediaIds.has(asset.id))
 			.map((asset) => ({ ...asset, key: "" })),
-		// Wisp's guidance, extra knowledge, and spending limits are for the Worker only.
 		wisp: publicWispSettings(content.wisp),
 	};
 }
@@ -298,8 +295,6 @@ function parseContentColumn(json: unknown, revision: unknown): PortfolioContent 
 			throw error;
 		}
 
-		// Keep the cause so the original failure is not lost, without letting an
-		// internal message reach the client.
 		throw new CmsDataError({ cause: error });
 	}
 }
@@ -328,8 +323,6 @@ function snapshotFromRow(
 			throw error;
 		}
 
-		// Keep the cause so the original failure is not lost, without letting an
-		// internal message reach the client.
 		throw new CmsDataError({ cause: error });
 	}
 }
@@ -347,11 +340,6 @@ async function readSnapshot(db: D1Database): Promise<CmsDocumentSnapshot> {
 	return snapshotFromRow(stored);
 }
 
-/**
- * Publish only needs the draft revision and the exact stored draft bytes.
- * Reading the full snapshot would also parse the published column, so an
- * unreadable published document would block publishing a perfectly valid draft.
- */
 async function readDraftForPublish(
 	db: D1Database,
 ): Promise<{ draftJson: string; draftRevision: number }> {
@@ -391,10 +379,6 @@ async function readPublishedDocument(db: D1Database): Promise<PublishedDocumentR
 	return stored;
 }
 
-/**
- * Public reads may use the empty seed when no D1 binding exists. A configured
- * database that is empty or malformed is an error, never a silent fallback.
- */
 export async function getPublicContent(env: CmsEnvironment): Promise<PortfolioContent> {
 	if (!env.DB) {
 		return toPublicPortfolioContent(INITIAL_PORTFOLIO_CONTENT);
@@ -414,22 +398,13 @@ export async function getPublishedContent(env: CmsEnvironment): Promise<Portfoli
 }
 
 export interface WispPublication {
-	/** Changes on every publish; use it to memoise derived data. */
 	revision: number;
-	/** Public portfolio content (what visitors may see). */
 	content: PortfolioContent;
-	/** Wisp's full settings, including the Worker-only parts. */
 	wisp: WispSettings;
 }
 
 let wispPublication: WispPublication | undefined;
 
-/**
- * Published content for Wisp's Worker routes. Unlike public page reads, it
- * keeps Wisp's private settings (guidance, knowledge, limits). Parsed once per
- * published revision per isolate, so a conversation does not re-validate the
- * whole document on every turn.
- */
 export async function getWispPublication(env: CmsEnvironment): Promise<WispPublication> {
 	if (!env.DB) {
 		return {
@@ -492,8 +467,6 @@ export async function saveDraft(
 		})
 		.from(portfolioDocuments)
 		.where(and(eq(portfolioDocuments.id, PORTFOLIO_DOCUMENT_ID), sql`changes() = 1`));
-	// Keep the UPDATE, history insert, and audit insert adjacent. Each insert
-	// uses SQLite changes() to check that the preceding statement wrote one row.
 	const results = await query.batch([
 		query
 			.update(portfolioDocuments)
@@ -541,13 +514,8 @@ export async function publishDraft(
 	const now = new Date().toISOString();
 	const before = await readDraftForPublish(db);
 	if (before.draftRevision !== expectedDraftRevision) {
-		// A conflict has to show the caller the current state, so the published
-		// column is read here — but only on this path, never on a successful publish.
 		return { ok: false, kind: "conflict", current: await readSnapshot(db) };
 	}
-	// The draft may still be on an older schema; parseStoredOrBootstrap upgrades it
-	// and backfills blank legacy sections from the seed, so the stored document and
-	// its schema_version column agree after publishing.
 	const draft = parseStoredOrBootstrap(before.draftJson, before.draftRevision);
 	const mediaIds = referencedMediaIds(draft);
 	const publishedJson = serializePortfolioContent(draft);
@@ -605,8 +573,6 @@ export async function publishDraft(
 				and(
 					eq(portfolioDocuments.id, PORTFOLIO_DOCUMENT_ID),
 					eq(portfolioDocuments.draftRevision, expectedDraftRevision),
-					// Keep publishing idempotent: an already-published revision is not
-					// written to the history a second time.
 					lt(portfolioDocuments.publishedRevision, expectedDraftRevision),
 				),
 			),
@@ -743,7 +709,6 @@ function toRevisionSummary(row: {
 	};
 }
 
-/** List revision metadata and byte sizes without fetching stored JSON bodies. */
 export async function listRevisions(
 	env: CmsEnvironment,
 	options: { kind?: RevisionKind; limit?: number; before?: number } = {},
@@ -774,7 +739,6 @@ export async function listRevisions(
 	};
 }
 
-/** Resolve metadata only, using the primary key or the document's unique revision key. */
 export async function findRevision(
 	env: CmsEnvironment,
 	target: { id: number } | { kind?: RevisionKind; revision: number },
@@ -808,11 +772,9 @@ export async function findRevision(
 		return row ? toRevisionSummary(row) : null;
 	};
 
-	// Old number-only URLs prefer the published revision, then the draft.
 	return target.kind ? lookup(target.kind) : ((await lookup("published")) ?? lookup("draft"));
 }
 
-/** Read one historical revision, upgrading legacy schema versions to the current shape. */
 export async function getRevision(env: CmsEnvironment, id: number): Promise<RevisionDetail | null> {
 	const db = requireDatabase(env);
 	const revisionId = requireRevision(id, "id");
@@ -835,10 +797,6 @@ export async function getRevision(env: CmsEnvironment, id: number): Promise<Revi
 	return { ...summary, content: parseContentColumn(row.contentJson, summary.revision) };
 }
 
-/**
- * Restore a historical revision into the current draft as a new draft revision.
- * Upgrades legacy schema versions via `parseStoredOrBootstrap` + `serializePortfolioContent`.
- */
 export async function restoreRevision(
 	env: CmsEnvironment,
 	input: { id: number; expectedRevision: number; actor: CmsActor },
@@ -913,7 +871,6 @@ export async function restoreRevision(
 	return { ok: true, snapshot: snapshotFromRow(results[3][0]) };
 }
 
-/** Discard draft changes by copying the published document into a new draft revision. */
 export async function discardDraft(
 	env: CmsEnvironment,
 	input: { expectedRevision: number; expectedPublishedRevision: number; actor: CmsActor },
@@ -993,8 +950,6 @@ export async function discardDraft(
 	return { ok: true, snapshot: snapshotFromRow(results[3][0]) };
 }
 
-/** List owner audit events newest first, paginated with an opaque `before` cursor. */
-/** Activity filters, applied in the query so pagination and empty states cover every event. */
 export const AUDIT_EVENT_KINDS = ["publish", "save", "restore", "discard", "media"] as const;
 export type AuditEventKind = (typeof AUDIT_EVENT_KINDS)[number];
 
@@ -1009,7 +964,6 @@ function auditKindFilter(kind: AuditEventKind | undefined) {
 		case "discard":
 			return eq(auditEvents.eventType, "draft.discard");
 		case "media":
-			// A prefix range, unlike a case-insensitive LIKE, can use the event-type index.
 			return and(gte(auditEvents.eventType, "media."), lt(auditEvents.eventType, "media/"));
 		default:
 			return undefined;
@@ -1030,7 +984,6 @@ export async function listAuditEvents(
 		if (splitAt > 0) {
 			const beforeAt = options.before.slice(0, splitAt);
 			const beforeId = options.before.slice(splitAt + 1);
-			// A row-value comparison lets SQLite seek the (created_at, id) index.
 			cursorFilter = sql`(${auditEvents.createdAt}, ${auditEvents.id}) < (${beforeAt}, ${beforeId})`;
 		} else {
 			cursorFilter = lt(auditEvents.createdAt, options.before);

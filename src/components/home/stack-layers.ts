@@ -1,8 +1,3 @@
-/**
- * The six layers a single request crosses, top to bottom: access is checked
- * before anything is written. UI copy from the
- * copy deck's "Stack Trace" table; every tool appears in his profile.
- */
 export interface StackLayer {
 	id: string;
 	name: string;

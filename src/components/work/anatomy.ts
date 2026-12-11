@@ -1,29 +1,15 @@
 import type { ProjectContent } from "../../types/content";
 import { nonEmpty } from "./project-utils";
 
-/*
- * "Anatomy" of a project: which layers of the stack it touched, read only from
- * the project's own tags, highlights, summary, and description. Nothing here
- * adds a fact; each lit layer keeps the exact words that lit it, so the page
- * can show its evidence. Pure and deterministic (safe for SSR + hydration).
- */
-
 export type AnatomyLayerId = "interface" | "api" | "data" | "access" | "infrastructure" | "release";
 
 export interface AnatomyLayerDefinition {
 	id: AnatomyLayerId;
 	name: string;
-	/** One plain line about what the layer is (UI copy, not a project fact). */
 	meaning: string;
 	pattern: RegExp;
 }
 
-/*
- * Patterns name specific tools or concrete mechanisms only. Broad words
- * ("experience", "app", "services", "data", "tests") are left out on purpose:
- * a layer lights only when the project's own words clearly point at it, and
- * the UI says "mentioned", never more.
- */
 export const ANATOMY_LAYERS: readonly AnatomyLayerDefinition[] = [
 	{
 		id: "interface",
@@ -36,11 +22,6 @@ export const ANATOMY_LAYERS: readonly AnatomyLayerDefinition[] = [
 		id: "api",
 		name: "API",
 		meaning: "The services between the interface and the data.",
-		/*
-		 * A bare "API" counts only as the project's own service layer. A third-party
-		 * lookup ("iTunes Search API") or a library's surface ("one TypeScript API")
-		 * is not a service this project runs.
-		 */
 		pattern:
 			/\b(?:(?<!(?:search|typescript|one) )api|elysia|cloud functions|peerapi|server rendering|webhooks?|stripe|revenuecat)\b/gi,
 	},
@@ -79,17 +60,13 @@ export interface AnatomyLayer {
 	name: string;
 	meaning: string;
 	touched: boolean;
-	/** Project tags that point at this layer, in content order. */
 	tags: string[];
-	/** Indexes into the project's (trimmed, non-empty) highlights. */
 	notes: number[];
-	/** Distinct words from the project's own text that lit the layer. */
 	terms: string[];
 }
 
 export interface ProjectAnatomy {
 	layers: AnatomyLayer[];
-	/** For each highlight (same order as `nonEmpty(project.highlights)`), the layers it touches. */
 	highlightLayers: AnatomyLayerId[][];
 	touchedCount: number;
 }
@@ -147,7 +124,6 @@ export function projectAnatomy(project: ProjectContent): ProjectAnatomy {
 	};
 }
 
-/** Splits text into plain and matched parts, to underline the words that lit a layer. */
 export function markTerms(
 	text: string,
 	layerId: AnatomyLayerId | null,

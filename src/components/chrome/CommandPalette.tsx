@@ -96,17 +96,11 @@ interface PaletteItem {
 	detail?: string;
 	keywords?: string;
 	icon: ReactNode;
-	/** Shows a check (current theme / accent). */
 	checked?: boolean;
-	/** External destinations show an arrow and open in a new tab. */
 	external?: boolean;
-	/** Keep the palette open after running (theme, accent, copy). */
 	stayOpen?: boolean;
-	/** Internal navigation to a different page; the route takes focus afterwards. */
 	navigates?: boolean;
-	/** The "Run in the terminal" row. */
 	command?: boolean;
-	/** `origin` is the option element, used for the appearance reveal. */
 	run?: (origin?: Element | null) => void;
 }
 
@@ -152,7 +146,6 @@ export default function CommandPalette({
 	const historyCursor = useRef(-1);
 	const navigateTimer = useRef<number | undefined>(undefined);
 	const movedFocusByNavigation = useRef(false);
-	// Phones: pull the sheet down by its handle or header to close it.
 	const sheetDrag = useSheetDrag({
 		sheetRef,
 		backdropRef,
@@ -360,7 +353,6 @@ export default function CommandPalette({
 					id: `link-${link.id}`,
 					group: "Profiles" as const,
 					label: link.label.trim() || link.platform.trim() || href,
-					// Name the platform when the label doesn't, so same-named profiles differ.
 					detail:
 						[
 							link.platform.trim() !== link.label.trim() ? link.platform.trim() : "",
@@ -501,8 +493,6 @@ export default function CommandPalette({
 			.filter((section) => section.items.length > 0);
 	}, [commandName, query, results]);
 	const flat = useMemo(() => grouped.flatMap((section) => section.items), [grouped]);
-	// Changes whenever the rendered rows do (a new query, or remote results
-	// arriving), so the selection highlight re-places itself without gliding.
 	const listKey = useMemo(
 		() =>
 			`${mode}:${query}:${grouped.map((section) => `${section.group}=${section.items.map((item) => item.id).join(",")}`).join("|")}`,
@@ -517,13 +507,10 @@ export default function CommandPalette({
 
 	useEffect(() => {
 		listRef.current?.scrollTo({ top: 0 });
-		// Reset to the best match whenever the query (not the item list) changes.
 	}, [query, mode]);
 
 	useEffect(() => {
 		if (!activeItem) return;
-		// Instant: the active row mostly moves by arrow key, and a keyboard action
-		// that animates reads as lag.
 		document
 			.getElementById(`${optionPrefix}-${activeItem.id}`)
 			?.scrollIntoView({ block: "nearest", behavior: "auto" });
@@ -604,7 +591,6 @@ export default function CommandPalette({
 			case "Tab": {
 				if (!query.trim()) return;
 				const completed = completeTerminalInput(query, terminalContext);
-				// Keep Tab for focus movement when there is nothing to complete.
 				if (completed) {
 					event.preventDefault();
 					setQuery(completed);
@@ -648,7 +634,6 @@ export default function CommandPalette({
 		<Dialog.Root
 			open={open}
 			onOpenChange={(next, details) => {
-				// Escape clears the input first, then leaves the terminal, then closes.
 				if (!next && details.reason === "escape-key") {
 					if (inputRef.current?.value) {
 						details.cancel();
@@ -668,16 +653,11 @@ export default function CommandPalette({
 				if (!isOpenNow) {
 					setQuery("");
 					setMode("search");
-					// While the modal was open the page was inert, so the route's own
-					// focus call could not land. Hand focus to the page's <main> now; if
-					// the next route commits later, RouteOutlet focuses its <main> again.
 					if (movedFocusByNavigation.current) {
 						document
 							.querySelector<HTMLElement>("main#main-content")
 							?.focus({ preventScroll: true });
 					}
-					// The flag is cleared on the next open: Base UI resolves `finalFocus`
-					// after this callback, during unmount.
 				}
 			}}
 		>
@@ -694,17 +674,13 @@ export default function CommandPalette({
 					data-mode={mode}
 					initialFocus={inputRef}
 					finalFocus={() => {
-						// After navigating, focus belongs to the page (route-focus contract).
 						if (movedFocusByNavigation.current) return false;
 						const target = returnFocusRef.current;
 						return target?.isConnected ? target : true;
 					}}
 					className={cn(
 						"glass fixed z-(--z-palette) flex flex-col overflow-hidden bg-surface-solid/86! text-foreground outline-hidden",
-						// Open and close motion lives in tailwind.css ("Command palette motion").
-						// Mobile: bottom sheet.
 						"inset-x-0 bottom-0 max-h-[min(86dvh,680px)] rounded-t-[28px] pb-[env(safe-area-inset-bottom)]",
-						// Desktop: centered spotlight panel.
 						"md:inset-x-auto md:bottom-auto md:left-[calc(50%-min(320px,50vw-16px))] md:top-[max(12vh,88px)] md:max-h-[min(560px,76vh)] md:w-[min(640px,calc(100vw-32px))] md:rounded-[24px] md:pb-0",
 					)}
 				>
@@ -716,7 +692,6 @@ export default function CommandPalette({
 							? "Type a command and press Enter. Type help for the list. Up and down recall earlier commands, Tab completes, Escape goes back to search."
 							: "Type to filter pages, projects, profiles, and actions. Use the up and down arrow keys to choose, and Enter to open. Start with a greater-than sign for the terminal."}
 					</Dialog.Description>
-					{/* Grab handle: a full-width strip, so the pill is easy to catch. */}
 					<div
 						aria-hidden="true"
 						className="flex h-5 shrink-0 cursor-grab touch-none justify-center pt-2 md:hidden"
@@ -844,7 +819,6 @@ export default function CommandPalette({
 							id={listboxId}
 							role="listbox"
 							aria-label="Results"
-							// Scrollable regions are tabbable by default; arrows and Enter live on the input.
 							tabIndex={-1}
 							className="relative min-h-0 flex-1 overscroll-contain overflow-y-auto scroll-py-2 p-2"
 						>
@@ -929,13 +903,6 @@ export default function CommandPalette({
 	);
 }
 
-/**
- * One highlight that glides to the active option as the pointer sweeps over
- * the results, instead of each row fading its own background in and out. It
- * jumps without animating on arrow keys (keyboard actions never animate), when
- * the rendered rows change (a new query or mode, or remote results arriving),
- * and when the list is resized.
- */
 let lastInput: "keyboard" | "pointer" = "keyboard";
 if (typeof window !== "undefined") {
 	window.addEventListener("keydown", () => (lastInput = "keyboard"), {
@@ -953,8 +920,6 @@ function SelectionHighlight({ targetId, resetKey }: { targetId: string | null; r
 	const lastResetKey = useRef(resetKey);
 
 	useLayoutEffect(() => {
-		// The parent list, read from the DOM: its ref is attached after this
-		// child's layout effect runs on the first render.
 		const box = ref.current;
 		const list = box?.parentElement;
 		if (!box || !list) return;
@@ -973,8 +938,6 @@ function SelectionHighlight({ targetId, resetKey }: { targetId: string | null; r
 		lastResetKey.current = resetKey;
 		place(!replaced && box.style.opacity === "1" && lastInput === "pointer");
 
-		// Only a real width change (rows rewrap) re-places it; the observer's
-		// first call would otherwise cancel the glide that just started.
 		let width = list.clientWidth;
 		const observer = new ResizeObserver(() => {
 			if (list.clientWidth === width) return;

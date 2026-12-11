@@ -21,7 +21,6 @@ export interface TerminalFacts {
 	now?: string;
 	projects: { slug: string; title: string; summary: string }[];
 	tools: string[];
-	/** Shown when someone tries `sudo`. */
 	rule?: string;
 }
 
@@ -40,10 +39,6 @@ const COMMANDS = [
 ];
 const QUICK = ["whoami", "ls", "stack", "ghost"];
 
-/**
- * Four frames of a small ghost drifting, as a nod to ghosttime (my terminal
- * animation CLI). Plain ASCII so it renders in any monospace font.
- */
 const GHOST_FRAMES = [
 	["   .-.   ", "  (o o)  ", "  | O |  ", "  |   |  ", "  '~~~'  "],
 	["   .-.   ", "  (o o)  ", "  | o |  ", "  |   |  ", "  ~'~'~  "],
@@ -54,12 +49,6 @@ const GHOST_FRAMES = [
 let nextId = 0;
 const line = (kind: Line["kind"], text: string): Line => ({ id: (nextId += 1), kind, text });
 
-/**
- * A small working terminal. It types `whoami` once when it first scrolls into
- * view (not under reduced motion), then takes real input: Enter runs a
- * command, ↑/↓ walk the history, Tab completes. Quick-command chips give touch
- * users the same commands. Every answer comes from published content.
- */
 export function MiniTerminal({ facts, className }: { facts: TerminalFacts; className?: string }) {
 	const inputId = useId();
 	const navigate = useNavigate();
@@ -213,7 +202,6 @@ export function MiniTerminal({ facts, className }: { facts: TerminalFacts; class
 
 	const executeIntro = useEffectEvent(execute);
 
-	// Type `whoami` once, the first time the terminal is seen.
 	useEffect(() => {
 		if (!onScreen || introDone.current || reduceMotion) return;
 		introDone.current = true;
@@ -278,11 +266,6 @@ export function MiniTerminal({ facts, className }: { facts: TerminalFacts; class
 				<span className="size-2.5 rounded-full bg-ink/16" />
 				<span className="mono-label ml-auto text-muted-foreground">~/sohel — zsh</span>
 			</div>
-			{/*
-			 * One fixed-height scroller holds the output and the prompt, so the prompt
-			 * always sits on the line after the last output, like a real terminal.
-			 * Clicking anywhere in it focuses the prompt.
-			 */}
 			<div
 				ref={logRef}
 				onClick={() => inputRef.current?.focus({ preventScroll: true })}

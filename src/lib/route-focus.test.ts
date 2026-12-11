@@ -5,8 +5,6 @@ const match = (id: string) => ({ id });
 
 describe("resolveCommittedRouteKey", () => {
 	it("returns the deepest committed match id, not the location pathname", () => {
-		// Keying on pathname remounts the outlet before async loaders resolve, so
-		// the focus effect would run against the outgoing page.
 		expect(resolveCommittedRouteKey([match("__root__/"), match("/work/")], "/story")).toBe(
 			"/work/",
 		);
@@ -30,8 +28,6 @@ describe("resolveCommittedRouteKey", () => {
 	});
 
 	it("keeps the same key when only search params change", () => {
-		// Same route, different filter. The match id is unchanged, which is what
-		// keeps the work filter from stealing focus on selection.
 		const matches = [match("__root__/"), match("/work/")];
 		expect(resolveCommittedRouteKey(matches, "/work?group=product")).toBe(
 			resolveCommittedRouteKey(matches, "/work?group=all"),

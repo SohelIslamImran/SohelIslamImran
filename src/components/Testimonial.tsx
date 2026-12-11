@@ -3,11 +3,6 @@ import { cn } from "../lib/utils";
 import { classifyLink, LINK_ARROWS, LINK_DESTINATIONS } from "./home/links";
 import { Surface } from "./ui/portfolio";
 
-/**
- * One vouched quote, kept with its attribution and date so it stays checkable.
- * `card` (default) renders its own surface, as on the résumé; `plain` renders
- * only the figure so a parent tile can provide the chrome.
- */
 export function Testimonial({
 	testimonial,
 	className,
@@ -16,9 +11,7 @@ export function Testimonial({
 }: {
 	testimonial: TestimonialContent;
 	className?: string;
-	/** `feature` is the home page's editorial quote with a layered quote mark. */
 	variant?: "card" | "plain" | "feature";
-	/** Optional mono label above the quote, e.g. "From a client". */
 	label?: string;
 }) {
 	const quote =
@@ -119,9 +112,6 @@ export function Testimonial({
 	);
 }
 
-/**
- * The home page quote, with a large quote mark above the first line.
- */
 function FeatureQuote({
 	className,
 	label,

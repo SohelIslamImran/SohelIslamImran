@@ -1,10 +1,3 @@
-/**
- * Hydration-stable relative time for CMS pages.
- *
- * One shared clock ticks every 30 seconds. During SSR and hydration the clock
- * reads `null`, so server and client render the same date. The relative
- * label fades into the same slot once hydrated.
- */
 import { useSyncExternalStore } from "react";
 import { cn } from "../../../lib/utils";
 import { formatRelativeFromNow, formatUtcTimestamp, parseCmsTimestamp } from "../shell/time";
@@ -46,7 +39,6 @@ function getServerSnapshot(): number | null {
 	return null;
 }
 
-/** Current time in ms, or `null` during SSR and hydration. */
 export function useNow(): number | null {
 	return useSyncExternalStore<number | null>(subscribe, getSnapshot, getServerSnapshot);
 }
@@ -58,7 +50,6 @@ export function RelativeTime({
 }: {
 	iso: string | null | undefined;
 	className?: string;
-	/** Text when `iso` is missing. */
 	fallback?: string;
 }) {
 	const nowMs = useNow();

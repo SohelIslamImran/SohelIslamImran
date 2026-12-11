@@ -11,10 +11,6 @@ export interface ParsedCount {
 	suffix: string;
 }
 
-/**
- * Splits a display value such as "79,185", "280k", "5 years", "$1.2M" or
- * "99.9%" into prefix / number / suffix. Returns null when there is no number.
- */
 export function parseCount(text: string): ParsedCount | null {
 	const match = /^(\D*?)(\d[\d,]*(?:\.\d+)?)([\s\S]*)$/u.exec(text);
 	if (!match) return null;
@@ -39,7 +35,6 @@ export function formatCount(parsed: ParsedCount, current: number): string {
 	return `${parsed.prefix}${number}${parsed.suffix}`;
 }
 
-/** Mutates React's own text node so later prop updates still land. */
 function setText(element: HTMLElement, text: string) {
 	const node = element.firstChild;
 	if (node && node.nodeType === Node.TEXT_NODE) node.nodeValue = text;
@@ -47,19 +42,11 @@ function setText(element: HTMLElement, text: string) {
 }
 
 interface CountUpProps {
-	/** The final display value, e.g. "79,185" or "5 years". Rendered as-is on the server. */
 	value: string;
-	/** Seconds. Defaults to 1.4. */
 	duration?: number;
 	className?: string;
 }
 
-/**
- * Counts up to `value` when it first scrolls into view. The server and any
- * already-visible instance show the final value immediately (no flash), the
- * box is sized by the final value (no layout shift), and assistive tech only
- * ever hears the final value.
- */
 export function CountUp({ value, duration = 1.4, className }: CountUpProps) {
 	const rootRef = useRef<HTMLSpanElement>(null);
 	const liveRef = useRef<HTMLSpanElement>(null);

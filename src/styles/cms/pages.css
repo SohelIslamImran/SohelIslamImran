@@ -1,14 +1,10 @@
-/* CMS pages styles: animations, masks, multi-state segmented/header controls, and a11y overrides. */
-
 @layer components {
-	/* Unified focus ring for custom page controls. */
 	.cms-page-focus:focus-visible {
 		outline: 2px solid transparent;
 		outline-offset: 2px;
 		box-shadow: var(--cms-ring);
 	}
 
-	/* Header action links (Analytics, Infrastructure, section editors): hairline glass button, 44px on phones/touch. */
 	.cms-header-action {
 		display: inline-flex;
 		min-height: 36px;
@@ -51,7 +47,6 @@
 		}
 	}
 
-	/* Segmented control track and sliding elevated pill (never hue alone). */
 	.cms-seg-track {
 		position: relative;
 		display: inline-flex;
@@ -163,7 +158,6 @@
 		}
 	}
 
-	/* Gentle <= 1 Hz live visitor pulse (0.42 Hz, scale + opacity only). */
 	@keyframes cms-live-pulse {
 		0% {
 			scale: 1;
@@ -229,7 +223,6 @@
 		display: none;
 	}
 
-	/* When the track scrolls, fade the clipped edge so the cut-off reads as "more". */
 	.cms-seg-track[data-fade="end"] {
 		mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
 	}
@@ -246,7 +239,6 @@
 		);
 	}
 
-	/* Pointer-fine hover polish for interactive cards. */
 	.cms-jump-card {
 		transition:
 			border-color var(--cms-dur-fast, 160ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
@@ -273,7 +265,6 @@
 		}
 	}
 
-	/* Inset focus ring for full-bleed controls inside clipped containers. */
 	.cms-inset-focus:focus-visible {
 		outline: 2px solid transparent;
 		outline-offset: -2px;
@@ -283,18 +274,15 @@
 	@media (forced-colors: active) {
 		.cms-inset-focus:focus-visible,
 		.cms-seg-item:focus-visible {
-			/* Keep the site's system-color outline inside clipped controls. */
 			outline-offset: -2px !important;
 		}
 	}
 
-	/* Relative time labels fade in after hydration instead of swapping text. */
 	.cms-time-in {
 		animation: cms-fade var(--cms-dur-base, 240ms)
 			var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
 	}
 
-	/* Smooth collapsible reveal (transform + opacity only). */
 	@keyframes cms-collapse-reveal {
 		from {
 			opacity: 0;
@@ -307,7 +295,6 @@
 			var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
 	}
 
-	/* Ranked list bar grow-in via @starting-style. */
 	.cms-bar-fill {
 		transform: scaleX(var(--cms-bar, 1));
 		transition:
@@ -322,7 +309,6 @@
 		}
 	}
 
-	/* Country map dots scale from their own centre when highlighted. */
 	.cms-map-dot {
 		transform-box: fill-box;
 		transform-origin: center;
@@ -331,7 +317,6 @@
 			opacity var(--cms-dur-fast, 160ms) var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 	}
 
-	/* One-shot publish confirmation highlight sweep. */
 	@keyframes cms-confirm-sweep {
 		0% {
 			translate: -100% 0;
@@ -367,7 +352,6 @@
 		animation: cms-confirm-sweep 1100ms var(--cms-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
 	}
 
-	/* Reduced transparency: solid surfaces for floating tooltips. */
 	@media (prefers-reduced-transparency: reduce) {
 		.cms-chart-tooltip {
 			background: var(--theme-surface-solid);
@@ -376,7 +360,6 @@
 		}
 	}
 
-	/* Reduced motion: fades only, zero movement or looping pulses. */
 	@media (prefers-reduced-motion: reduce) {
 		.cms-live-ring {
 			animation: none;

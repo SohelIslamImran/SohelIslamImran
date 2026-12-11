@@ -1,11 +1,3 @@
-/**
- * Media library page (`/cms/library`, served at `/library` on the CMS host;
- * `/media/:id` stays the public asset delivery route).
- *
- * Leads with the asset list and an "Add media" toggle that reveals the upload
- * form (keeping the upload form visible in the empty state). When R2 (`MEDIA`)
- * is unbound, shows one "storage isn't connected" card instead.
- */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";

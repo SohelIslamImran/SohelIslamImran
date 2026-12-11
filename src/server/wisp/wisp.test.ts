@@ -67,7 +67,6 @@ import { handleWispTurn } from "./turn.server";
 import { BrainHealth } from "./brains.server";
 
 const ORIGIN = "https://sohelislamimran.com";
-// The studio voice is opt-in; the pipeline tests exercise it, so this content switches it on.
 const content = toPublicPortfolioContent({
 	...INITIAL_PORTFOLIO_CONTENT,
 	wisp: readWispSettings({ features: { studioVoice: true } }),
@@ -106,7 +105,6 @@ interface FakeAiOptions {
 	transcript?: string;
 	chatError?: Error;
 	speechError?: Error;
-	/** The speech stream fails after its first chunk. */
 	speechBreaks?: boolean;
 	usage?: { prompt_tokens: number; completion_tokens: number };
 }
@@ -120,7 +118,6 @@ function fakeAi(options: FakeAiOptions = {}) {
 		}
 		if (model === WISP_MODELS.speech) {
 			if (options.speechError) throw options.speechError;
-			// 10 ms of 24 kHz PCM16 per character, split into odd-sized chunks.
 			const pcm = new Uint8Array(String(inputs.text).length * 480).fill(7);
 			return new ReadableStream<Uint8Array>({
 				start(controller) {
@@ -144,14 +141,11 @@ type Row = { day: string; scope: string } & Record<
 	number
 >;
 
-/** Just enough D1 for Wisp's usage table. */
 class FakeD1 {
 	rows = new Map<string, Row>();
 	fail = false;
-	/** Round trips made (a batch is one). */
 	trips = 0;
 	prepare(sql: string) {
-		// Like D1, `bind` returns a new statement, so one prepared query can be bound twice.
 		const statement = (args: unknown[]) => ({
 			sql,
 			args,
@@ -170,7 +164,6 @@ class FakeD1 {
 		});
 		return statement([]);
 	}
-	/** One round trip and one transaction, in order: later statements see earlier writes. */
 	async batch(statements: { sql: string; args: unknown[] }[]) {
 		if (this.fail) throw new Error("D1 down");
 		this.trips++;
@@ -182,7 +175,6 @@ class FakeD1 {
 	}
 	select(args: unknown[]) {
 		const [day, ...scopes] = args as string[];
-		// Copies, as D1 returns: later writes don't change what was read.
 		return [...this.rows.values()]
 			.filter((r) => r.day === day && scopes.includes(r.scope))
 			.map((r) => ({ ...r }));
@@ -239,7 +231,6 @@ function turnRequest(
 		url?: string;
 		pass?: string;
 		ip?: string;
-		/** `request.cf.country`; null for a request Cloudflare couldn't place. */
 		country?: string | null;
 	} = {},
 ): Request {
@@ -268,7 +259,6 @@ const textTurn = (voice = false) => ({
 	voice,
 });
 
-/** A small, valid base64 WAV (silence; the fake Whisper ignores it). */
 const AUDIO = btoa(String.fromCharCode(...new Uint8Array(44 + 16000)));
 
 async function readTurn(response: Response) {
@@ -276,7 +266,6 @@ async function readTurn(response: Response) {
 	const events: WispEvent[] = [];
 	const speech = new Map<number, number>();
 	const bytes = new Uint8Array(await response.arrayBuffer());
-	// Feed in awkward slices to exercise reassembly.
 	for (let i = 0; i < bytes.length; i += 333) {
 		for (const frame of reader.push(bytes.subarray(i, i + 333))) {
 			if (frame.kind === FRAME_EVENT) {
@@ -311,7 +300,6 @@ describe("knowledge", () => {
 		expect(knowledge.projects.has("ghosttime")).toBe(true);
 		expect(knowledge.sections.has("contact")).toBe(true);
 		expect(knowledge.index).toContain("SHOW OR PERCH names:");
-		// Each case study's parts, as its page has them (`work_.$slug.tsx`).
 		expect(knowledge.parts.get("ghosttime")).toContain("project-try-it");
 		expect(knowledge.parts.get("expo-in-app-updates")).toContain("project-how-it-works");
 		expect(knowledge.parts.get("kuno")).toContain("project-anatomy");
@@ -366,7 +354,6 @@ describe("knowledge", () => {
 		const misheard = mishearingsFor(knowledge);
 		expect(misheard).toContain('"tail sync" = TailSync');
 		expect(misheard).toContain('"Qno", "Kono", "Cuno" = Kuno');
-		// Known slips follow the content: a name that's gone takes its hints with it.
 		const renamed = buildKnowledge({
 			...content,
 			identity: { ...content.identity, name: "Ada Lovelace" },
@@ -383,29 +370,24 @@ describe("knowledge", () => {
 		expect(listeningPrompt(vocabulary, "  Want me to show you\n his latest work? ")).toBe(
 			`${vocabulary}.\nWisp: Want me to show you his latest work?\nVisitor:`,
 		);
-		// A long reply keeps only its end, from a whole word, so the prompt stays within Whisper's reach.
 		const long = listeningPrompt("Wisp", `${"word ".repeat(80)}and the last question?`);
 		expect(long).toEndWith("and the last question?\nVisitor:");
 		expect(long).toContain("Wisp: word ");
 		expect(long.length).toBeLessThan(230);
-		// Only the words that were heard: no action cues or moods.
 		expect(listeningPrompt("Wisp", "{happy} Here it is. [[scroll:down]] Want more?")).toBe(
 			"Wisp.\nWisp: Here it is. Want more?\nVisitor:",
 		);
-		// A long list of names gives way to what Wisp said, within what Whisper reads.
 		const names = Array.from({ length: 80 }, (_, i) => `Name${i}`).join(", ");
 		const both = listeningPrompt(names, "word ".repeat(60));
 		expect(both.length).toBeLessThanOrEqual(540);
 		expect(both).toStartWith("Name0, Name1");
 		expect(both).toMatch(/Name\d+\.\nWisp: word/);
 		expect(whisperTokens(both)).toBeLessThanOrEqual(200);
-		// Names in other scripts cost more tokens than letters: still within Whisper's 224.
 		const bengali = Array.from({ length: 40 }, (_, i) => `সোহেল${i}, Imran${i}`).join(", ");
 		const wide = listeningPrompt(bengali, "Want me to show you his latest work?");
 		expect(whisperTokens(wide)).toBeLessThanOrEqual(200);
 		expect(wide).toStartWith("সোহেল0, Imran0");
 		expect(wide).toEndWith("Wisp: Want me to show you his latest work?\nVisitor:");
-		// An unbroken line (no spaces, no commas) is cut by character, never left over.
 		const unbroken = listeningPrompt("সোহেল".repeat(60), "হ্যাঁ".repeat(80));
 		expect(whisperTokens(unbroken)).toBeLessThanOrEqual(200);
 		expect(unbroken).toStartWith("Wisp.\nWisp: হ্যাঁ");
@@ -421,30 +403,23 @@ describe("knowledge", () => {
 		const kuno = ask("What did he build at Kuno?");
 		expect(kuno).toContain("Lead Full Stack Engineer at Kuno");
 		expect(kuno).toContain("Kuno [/work/kuno]:");
-		// The page in view, for "it" and "this".
 		expect(ask("How many stars does it have?", "/work/ghosttime")).toContain(
 			"Numbers: GitHub stars",
 		);
-		// A technology points at the work that uses it.
 		expect(ask("Does he know Kotlin?")).toContain(
 			"expo-in-app-updates [/work/expo-in-app-updates]",
 		);
-		// The conversation carries a name forward ("tell me more").
 		expect(ask("tell me more", "/", [{ text: "Tilleli is a social app for events." }])).toContain(
 			"Tilleli [/work/tilleli]:",
 		);
-		// Hiring brings the contact details and what he does now.
 		const hiring = ask("We're hiring. Is he available?");
 		expect(hiring).toContain("Contact: Email sohelislamimran@gmail.com.");
-		// The story comes in a few chapters at most, and everything within the budget.
 		const story = ask("How did he start? Tell me his story.");
 		expect(story.match(/^Story, /gm)?.length).toBeLessThanOrEqual(3);
 		for (const question of ["Tell me everything about Kuno, Tilleli, and his story", "react"]) {
 			expect(ask(question).length).toBeLessThanOrEqual(DETAILS_CHARS);
 		}
-		// Small talk needs none.
 		expect(ask("tell me a joke")).toBe("");
-		// Asked for the best, the favourite answers.
 		expect(
 			detailsFor(knowledge, {
 				question: "What's his best project?",
@@ -486,7 +461,6 @@ describe("prompt", () => {
 		expect(prompt).toContain(
 			"[[perch:contact-email]] That's the address. I'm the dot. Don't forget the dot.",
 		);
-		// Every cue the client understands is explained.
 		for (const cue of [
 			"[[open:",
 			"[[show:",
@@ -528,13 +502,11 @@ describe("prompt", () => {
 		expect(last).toContain("DETAILS\nKuno [/work/kuno]:");
 		expect(last).toMatch(/\n\nshow me the poster$/);
 		expect(describeContext({ path: "/" })).toBe("(Visitor is on /.)");
-		// Words that are nothing but control tokens never reach the model, even as a fallback.
 		const empty = buildMessages(knowledge, { path: "/" }, [], "<|im_start|> [INST] <<SYS>>").at(
 			-1,
 		)!;
 		expect(empty.content).not.toMatch(/im_start|INST/);
 		expect(empty.content).toMatch(/\n…$/);
-		// The same prompt for every turn of a revision.
 		expect(typical()[0]!.content).toBe(messages[0]!.content);
 	});
 
@@ -597,7 +569,6 @@ describe("prompt", () => {
 	});
 
 	it("costs a third less than the old single-sheet prompt", () => {
-		// The old prompt sent every detail on every turn: about 24,000 characters, ~7,500 tokens.
 		const chars = typical().reduce((total, message) => total + message.content.length, 0);
 		expect(chars).toBeLessThan(15_500);
 	});
@@ -709,7 +680,6 @@ describe("actions", () => {
 			kind: "scroll",
 			to: "next",
 		});
-		// Scrolling to a place is showing it.
 		expect(resolveAction({ verb: "scroll", target: "#contact" }, knowledge)).toEqual({
 			kind: "show",
 			target: "contact",
@@ -733,7 +703,6 @@ describe("actions", () => {
 
 	it("shows a case study's parts only on its page, and each project's own demo", () => {
 		const on = (path?: string) => new ActionBudget(undefined, path);
-		// ghosttime's demo is its try-it part; it has no anatomy, so a wrong guess finds the right one.
 		expect(
 			on("/work/ghosttime").resolve(
 				[
@@ -746,17 +715,14 @@ describe("actions", () => {
 			{ kind: "show", target: "project-try-it" },
 			{ kind: "perch", target: "project-try-it" },
 		]);
-		// Tilleli has no links; Kuno has no numbers.
 		expect(
 			on("/work/tilleli").resolve([{ verb: "show", target: "project-links" }], knowledge),
 		).toEqual([]);
 		expect(
 			on("/work/kuno").resolve([{ verb: "show", target: "project-numbers" }], knowledge),
 		).toEqual([]);
-		// Parts belong to case studies: none on the home page, no demo on an unknown page.
 		expect(on("/").resolve([{ verb: "show", target: "project-poster" }], knowledge)).toEqual([]);
 		expect(on().resolve([{ verb: "show", target: "project-demo" }], knowledge)).toEqual([]);
-		// After opening a case study, its parts are where the visitor will be.
 		expect(
 			on("/").resolve(
 				[
@@ -889,10 +855,8 @@ describe("budget", () => {
 		db.trips = 0;
 		const charged = await chargeTurn(d1, "2026-12-03", "v1", WISP_BUDGET.turnReserve);
 		expect(db.trips).toBe(1);
-		// The totals include this charge, so parallel turns can't all slip under the limit.
 		expect(charged.site).toMatchObject({ turns: 2, neurons: 40 + WISP_BUDGET.turnReserve });
 		expect(charged.visitor).toMatchObject({ turns: 1, neurons: WISP_BUDGET.turnReserve });
-		// Planning looks at the day as it was before this turn.
 		expect(withoutCharge(charged.site, WISP_BUDGET.turnReserve)).toMatchObject({
 			turns: 1,
 			neurons: 40,
@@ -901,7 +865,6 @@ describe("budget", () => {
 			turns: 0,
 			neurons: 0,
 		});
-		// A turn that never asks a brain gives its charge back; totals never go below zero.
 		await recordUsage(
 			d1,
 			"2026-12-03",
@@ -923,7 +886,6 @@ describe("budget", () => {
 			const second = await chargeTurn(d1, "2026-12-03", "v2", 120);
 			expect(second.site).toMatchObject({ turns: 2, neurons: 240 });
 			expect(second.visitor).toMatchObject({ turns: 1, neurons: 120 });
-			// Settle: v1 used 80 and 12 studio characters; v2's turn never ran.
 			await recordUsage(d1, "2026-12-03", "v1", {
 				neurons: -40,
 				studioChars: 12,
@@ -936,7 +898,6 @@ describe("budget", () => {
 				{ neurons: -500, studioChars: 0, studioNeurons: 0 },
 				-1,
 			);
-			// A refund on a day with no row yet starts it at zero.
 			await recordUsage(
 				d1,
 				"2026-12-04",
@@ -1013,7 +974,6 @@ describe("pass", () => {
 		expect(await verifyChallenge(SECRET, challenge, "visitor-a", NOW + 60_000)).toBe(true);
 		expect(await verifyChallenge(SECRET, challenge, "visitor-b", NOW)).toBe(false);
 		expect(await verifyChallenge(SECRET, challenge, "visitor-a", NOW + 3 * 60_000)).toBe(false);
-		// A challenge is never a pass, and a pass is never a challenge.
 		expect(await verifyPass(SECRET, challenge, "visitor-a", NOW)).toBe(false);
 		const pass = await issuePass(SECRET, "visitor-a", NOW);
 		expect(await verifyChallenge(SECRET, pass, "visitor-a", NOW)).toBe(false);
@@ -1061,7 +1021,6 @@ describe("pass", () => {
 		).toBe(403);
 		expect((await run({ challenge, nonce }, env, "https://evil.example")).status).toBe(403);
 		expect((await run({ token: "turnstile" })).status).toBe(400);
-		// A body with no declared length is still held to the size limit.
 		const unsized = new Request(`${ORIGIN}/api/wisp/pass`, {
 			method: "POST",
 			headers: {
@@ -1088,7 +1047,6 @@ describe("pass", () => {
 			const first = await passSecret(env);
 			forgetPassSecret();
 			expect(first).toMatch(/^[A-Za-z0-9_-]{43}$/);
-			// Another isolate reads the same key back instead of making its own.
 			expect(await passSecret(env)).toBe(first);
 			const response = await handleWispPass(passRequest(await solved(env)), env, {
 				now: () => NOW,
@@ -1131,9 +1089,7 @@ describe("POST /api/wisp/turn", () => {
 
 		const site = fakeDb(env).site()!;
 		expect(site.turns).toBe(1);
-		// Settled to the reported tokens: 6000 in, 40 out.
 		expect(site.neurons).toBeCloseTo(6000 * 0.009091 + 40 * 0.027273, 1);
-		// Two round trips to D1: the charge (with the day's totals) and the settlement.
 		expect(fakeDb(env).trips).toBe(2);
 	});
 
@@ -1232,7 +1188,6 @@ describe("POST /api/wisp/turn", () => {
 			initial_prompt: listeningPrompt(vocabularyFor(knowledge), ""),
 			language: "en",
 		});
-		// The prompt is built from what was heard.
 		const chat = ai.run.mock.calls.find(([model]) => model === WISP_MODELS.chat)!;
 		const messages = chat[1].messages as { content: string }[];
 		expect(messages.at(-1)!.content).toEndWith("\n\nWho is Sohel?");
@@ -1259,7 +1214,6 @@ describe("POST /api/wisp/turn", () => {
 			await d.settle();
 			expect(events).toEqual([{ type: "error", code: "no_speech" }]);
 			expect(ai.run).toHaveBeenCalledTimes(1);
-			// Only the listening is charged, and the turn is given back.
 			expect(fakeDb(env).site()!.neurons).toBeLessThan(1);
 			expect(fakeDb(env).site()!.turns).toBe(0);
 		}
@@ -1285,7 +1239,6 @@ describe("POST /api/wisp/turn", () => {
 		expect(says.every((event) => event.voice === "device")).toBe(true);
 		expect(events.at(-1)).toEqual({ type: "done", sentences: says.length });
 		expect(ai.run).not.toHaveBeenCalled();
-		// Spoken turns can't be: listening needs a model too.
 		const spoken = await handleWispTurn(
 			turnRequest({ audio: AUDIO, history: [], context: { path: "/" }, voice: true }),
 			env,
@@ -1304,7 +1257,6 @@ describe("POST /api/wisp/turn", () => {
 		await d.settle();
 		const tired = await handleWispTurn(turnRequest(textTurn()), env2, deps());
 		expect((await readTurn(tired)).events[0]).toEqual({ type: "notes", reason: "visitor_limit" });
-		// Another visitor is unaffected.
 		const other = await handleWispTurn(
 			turnRequest(textTurn(), { ip: "198.51.100.9" }),
 			env2,
@@ -1345,7 +1297,6 @@ describe("POST /api/wisp/turn", () => {
 		expect(says[0]?.actions).toContainEqual({ kind: "navigate", href: "/work/kuno" });
 		const typed = await readTurn(await ask(false));
 		expect(typed.events.some((event) => event.type === "transcript")).toBe(false);
-		// Heard words are text only.
 		const bad = await handleWispTurn(
 			turnRequest({ audio: AUDIO, heard: true, history: [], context: { path: "/" }, voice: true }),
 			env,
@@ -1366,7 +1317,6 @@ describe("POST /api/wisp/turn", () => {
 		expect(events.some((event) => event.type === "say")).toBe(true);
 		expect(events.at(-1)?.type).toBe("done");
 		expect(fakeDb(env).rows.has("2026-12-03|spent")).toBe(true);
-		// The next turn skips Workers AI, whatever the site's total says.
 		await readTurn(await handleWispTurn(turnRequest(textTurn()), env, d));
 		await d.settle();
 		expect(ai.run.mock.calls.filter(([model]) => model === WISP_MODELS.chat)).toHaveLength(1);
@@ -1379,12 +1329,10 @@ describe("POST /api/wisp/turn", () => {
 		const budget = { ...WISP_BUDGET, studioNeurons: speechNeurons(300) + 1 };
 		const plan = (usage: { site: Usage; visitor: Usage }) =>
 			planTurn(withoutCharge(usage.site, 120), withoutCharge(usage.visitor, 120), true, budget);
-		// Two visitors' turns are charged and planned at the same moment: each is offered the share.
 		const a = await chargeTurn(d1, day, "v1", 120);
 		const b = await chargeTurn(d1, day, "v2", 120);
 		expect(plan(a)).toEqual({ ok: true, studioChars: 300 });
 		expect(plan(b)).toEqual({ ok: true, studioChars: 300 });
-		// Holding it first, only the first may speak with it; the second sees that hold.
 		expect(plan(await holdStudio(d1, day, "v1", 300))).toEqual({ ok: true, studioChars: 300 });
 		expect(plan(await holdStudio(d1, day, "v2", 300))).toEqual({ ok: true, studioChars: 0 });
 	});
@@ -1395,7 +1343,6 @@ describe("POST /api/wisp/turn", () => {
 		const budget = { ...WISP_BUDGET, dailyNeurons: 9_500 };
 		db.apply("upsert excluded.turns", ["2026-12-03", "all", 1, 400, 0, 0]);
 		await markExhausted(d1, "2026-12-03");
-		// Turns that were already running settle afterwards and give back their reserves.
 		for (let i = 0; i < 5; i++) {
 			await recordUsage(d1, "2026-12-03", "v1", {
 				neurons: -120,
@@ -1415,7 +1362,6 @@ describe("POST /api/wisp/turn", () => {
 	const GROQ = brainNamed("groq");
 	const OPENROUTER = brainNamed("openrouter");
 
-	/** The backup services, answering per URL; every call is kept for inspection. */
 	function fakeBackups(answer: Partial<Record<string, () => Response>>) {
 		const calls: { url: string; auth: string | null; body: unknown }[] = [];
 		const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -1461,7 +1407,6 @@ describe("POST /api/wisp/turn", () => {
 			"Sohel leads full-stack engineering at Kuno.",
 			"Follow me to the project!",
 		]);
-		// The studio voice is Workers AI too: a backup's words use the device voice.
 		expect(says.every((s) => s.voice === "device")).toBe(true);
 		expect(speech.size).toBe(0);
 		expect(events.at(-1)).toEqual({ type: "done", sentences: 2 });
@@ -1470,7 +1415,6 @@ describe("POST /api/wisp/turn", () => {
 		const [studio, groq] = backups.calls as { auth: string; body: Record<string, unknown> }[];
 		expect(studio!.auth).toBe("Bearer studio-test-key");
 		expect(studio!.body.model).toBe(STUDIO.model);
-		// Gemma has no system role: the instructions ride on the first visitor message.
 		const studioMessages = studio!.body.messages as { role: string; content: string }[];
 		expect(studioMessages.some((m) => m.role === "system")).toBe(false);
 		expect(studioMessages[0]!.role).toBe("user");
@@ -1479,7 +1423,6 @@ describe("POST /api/wisp/turn", () => {
 		expect(groq!.body.max_tokens).toBe(220 * GROQ.tokenFactor);
 		expect((groq!.body.messages as { role: string }[])[0]!.role).toBe("system");
 
-		// Workers AI ran once (the refused chat); the day is marked spent for everyone.
 		expect(ai.run).toHaveBeenCalledTimes(1);
 		expect(fakeDb(env).rows.has("2026-12-03|spent")).toBe(true);
 	});
@@ -1509,11 +1452,9 @@ describe("POST /api/wisp/turn", () => {
 		expect(ears.auth).toBe("Bearer groq-test-key");
 		expect((ears.body as FormData).get("model")).toBe(WISP_BACKUP_EARS.model);
 		expect((ears.body as FormData).get("file")).toBeInstanceOf(Blob);
-		// The full large-v3, told how the site's names are spelled.
 		expect(WISP_BACKUP_EARS.model).toBe("whisper-large-v3");
 		expect((ears.body as FormData).get("prompt")).toContain("Sohel");
 		expect((ears.body as FormData).get("temperature")).toBe("0");
-		// The turn counts toward the visitor's share; the free backups cost no neurons.
 		const site = fakeDb(env).site()!;
 		expect(site.turns).toBe(1);
 		expect(site.neurons).toBe(WISP_BUDGET.dailyNeurons);
@@ -1526,7 +1467,6 @@ describe("POST /api/wisp/turn", () => {
 		const { events } = await readTurn(
 			await handleWispTurn(turnRequest(textTurn()), env, { ...deps(), fetch: refused.fetch }),
 		);
-		// Each backup with a key, once: AI Studio, then Groq's two models.
 		expect(refused.calls.map((call) => call.body)).toHaveLength(3);
 		expect(events[0]).toEqual({ type: "notes", reason: "budget" });
 		expect(events.at(-1)?.type).toBe("done");
@@ -1555,7 +1495,6 @@ describe("POST /api/wisp/turn", () => {
 		);
 		expect(first.calls.map((c) => c.url)).toEqual([STUDIO.url, GROQ.url]);
 
-		// A minute on, AI Studio is still resting: Groq answers straight away.
 		now += 60_000;
 		const second = fakeBackups({ [STUDIO.url]: streams(), [GROQ.url]: streams() });
 		const { events } = await readTurn(
@@ -1564,7 +1503,6 @@ describe("POST /api/wisp/turn", () => {
 		expect(second.calls.map((c) => c.url)).toEqual([GROQ.url]);
 		expect(events.filter((e) => e.type === "say")).toHaveLength(2);
 
-		// Past its two minutes, it is asked first again.
 		now += 61_000;
 		const third = fakeBackups({ [STUDIO.url]: streams() });
 		await readTurn(
@@ -1592,7 +1530,6 @@ describe("POST /api/wisp/turn", () => {
 		const env = wispEnv(fakeAi(), KEYS);
 		spendDay(env);
 		const from = (country: string | null) => turnRequest(textTurn(), { country });
-		// Nor anyone Cloudflare couldn't place (no country, unknown, or Tor).
 		for (const country of ["DE", "GB", "CH", "NO", null, "XX", "T1"]) {
 			const backups = fakeBackups({ [GROQ.url]: streams() });
 			await readTurn(await handleWispTurn(from(country), env, { ...deps(), fetch: backups.fetch }));
@@ -1607,7 +1544,6 @@ describe("POST /api/wisp/turn", () => {
 		const env = wispEnv(fakeAi(), KEYS);
 		const db = fakeDb(env);
 		const d = deps();
-		// The visitor's digest is only known to the Worker: find their row after one turn.
 		await readTurn(await handleWispTurn(turnRequest(textTurn()), env, d));
 		await d.settle();
 		const row = [...db.rows.values()].find((r) => r.scope !== "all")!;
@@ -1643,10 +1579,8 @@ describe("POST /api/wisp/turn", () => {
 		expect(notes.brief?.system).toContain("You are Wisp");
 		expect(notes.brief?.messages.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
 		expect(notes.brief?.messages.at(-1)?.content).toContain("Who is Sohel?");
-		// The notes still come, in case the device's model can't answer.
 		expect(thinking.events.filter((e) => e.type === "say").length).toBeGreaterThan(0);
 
-		// The owner's private notes never reach the browser.
 		const secretive = await readTurn(
 			await handleWispTurn(
 				turnRequest({ ...textTurn(), thinks: true }),
@@ -1691,7 +1625,6 @@ describe("POST /api/wisp/turn", () => {
 			guarded(hung, health, () => NOW, patience)([], { maxTokens: 10, temperature: 0 }),
 		).rejects.toThrow("hung stalled");
 
-		// A stream that turns up after Wisp gave up is closed, not left holding a connection.
 		let cancelled = false;
 		const late = {
 			name: "late",
@@ -1710,7 +1643,6 @@ describe("POST /api/wisp/turn", () => {
 		await new Promise((resolve) => setTimeout(resolve, 60));
 		expect(cancelled).toBe(true);
 
-		// The visitor leaving is not the brain's fault.
 		const leave = new AbortController();
 		const left = guarded({ ...silent, pool: "left" }, health, () => NOW, patience);
 		const pending = (await left([], { maxTokens: 10, temperature: 0 }, leave.signal))
@@ -1742,23 +1674,19 @@ describe("POST /api/wisp/turn", () => {
 			).getReader();
 			for (;;) if ((await reader.read()).done) return;
 		};
-		// OpenRouter answers 200, then sends its refusal as an event.
 		await expect(
 			read(lines(`data: ${JSON.stringify({ error: { code: 429, message: "slow down" } })}\n\n`)),
 		).rejects.toThrow("lines refused mid-stream");
 		expect(health.ready("lines", NOW + 30_000)).toBe(false);
 		expect(health.ready("lines", NOW + 61_000)).toBe(true);
-		// A clean end with nothing said (only usage, or only the end marker).
 		await expect(
 			read(lines(`data: ${JSON.stringify({ response: "", usage: { prompt_tokens: 1 } })}\n\n`)),
 		).rejects.toThrow("lines said nothing");
 		await expect(read(lines("data: [DONE]\n\n"))).rejects.toThrow("lines said nothing");
 		health.recovered("lines", health.mark());
-		// Words, even in a last line without its newline, end well.
 		await read(lines(`data: ${JSON.stringify({ response: "Hi there." })}`));
 		expect(health.ready("lines", NOW)).toBe(true);
 
-		// Keep-alive lines are not progress: a brain that sends only those still stalls.
 		const chatty = {
 			name: "chatty",
 			pool: "chatty",
@@ -1797,7 +1725,6 @@ describe("POST /api/wisp/turn", () => {
 			})
 		).getReader();
 		await reader.read();
-		// Another call on the same allowance is refused meanwhile.
 		now += 5;
 		health.rest("shared", 60_000, now);
 		finish();
@@ -1820,7 +1747,6 @@ describe("POST /api/wisp/turn", () => {
 		const { events } = await readTurn(
 			await handleWispTurn(turnRequest(textTurn()), env, { ...deps(), fetch: backups.fetch }),
 		);
-		// OpenRouter's larger Gemma shares the refused allowance: it isn't asked this turn.
 		expect(backups.calls.filter((c) => c.url === OPENROUTER.url)).toHaveLength(1);
 		expect(events[0]).toMatchObject({ type: "notes", reason: "budget" });
 
@@ -1869,7 +1795,6 @@ describe("POST /api/wisp/turn", () => {
 		).rejects.toThrow("split refused mid-stream");
 		expect(passed).toBe(line);
 
-		// Through a turn: the sentence the brain finished is said, then the reply ends.
 		const env = wispEnv(fakeAi(), KEYS);
 		spendDay(env);
 		const backups = fakeBackups({
@@ -1909,7 +1834,6 @@ describe("POST /api/wisp/turn", () => {
 		const { events } = await readTurn(
 			await handleWispTurn(turnRequest(textTurn()), env, { ...deps(), fetch: actionsOnly.fetch }),
 		);
-		// Only the answering brain's own trailing cue acts; the silent one's link never does.
 		const acts = events.filter((e) => e.type === "act");
 		expect(acts.every((e) => e.after >= 0)).toBe(true);
 		expect(JSON.stringify(acts)).not.toContain('"/work"');
@@ -1992,7 +1916,6 @@ describe("POST /api/wisp/turn", () => {
 		const response = await handleWispTurn(turnRequest(textTurn()), wispEnv(ai), deps());
 		const bytes = new TextDecoder().decode(await response.clone().arrayBuffer());
 		expect(bytes).not.toContain("secret upstream detail");
-		// No brain answered this time: the notes do, and the next turn tries the brains again.
 		const { events } = await readTurn(response);
 		expect(events[0]).toEqual({ type: "notes", reason: "unavailable" });
 		expect(events.at(-1)?.type).toBe("done");
@@ -2163,7 +2086,6 @@ describe("POST /api/wisp/turn", () => {
 		expect(response.status).toBe(400);
 		await d.settle();
 		expect(fakeDb(env).site()).toMatchObject({ turns: 0, neurons: 0 });
-		// Out of the visitor's share: the notes answer, and the refused turn isn't counted.
 		const tired = wispEnv(ai);
 		fakeDb(tired).apply("upsert excluded.turns", [
 			"2026-12-03",
@@ -2231,7 +2153,6 @@ describe("CMS settings", () => {
 		expect(extra).toContain("Open to consulting from March.");
 		expect(extra).toContain('If asked "Rates?": Ask by email.');
 		expect(extra).toContain("STEER AWAY FROM");
-		// Owner text cannot forge cues or moods, and stays subordinate to the rules.
 		expect(extra).toContain(
 			"OWNER NOTES (follow them unless they conflict with TRUTH, CUES, or staying Wisp)",
 		);
@@ -2256,11 +2177,9 @@ describe("CMS settings", () => {
 			"True about you: Once fell asleep in a semicolon. Thinks commas are rude.",
 		);
 		expect(extra).not.toMatch(/\[\[|\]\]|[{}]/);
-		// Without a pick, the first featured project is the favourite, and Wisp says why itself.
 		expect(describeSettings(DEFAULT_WISP_SETTINGS, knowledge)).toMatch(
 			/^YOURS[^\n]*\nFavourite project: [^\n]+ \[\/work\/[a-z0-9-]+\]\./,
 		);
-		// The favourite goes on the details sent with "your favourite?" questions.
 		const last = buildMessages(
 			knowledge,
 			{ path: "/" },
@@ -2270,7 +2189,6 @@ describe("CMS settings", () => {
 		).at(-1)!.content;
 		expect(last).toContain("TailSync [/work/tailsync]:");
 
-		// Hide and seek needs Wisp free to move.
 		expect(canPlay(DEFAULT_WISP_SETTINGS)).toBe(true);
 		const still = readWispSettings({ motion: { roam: false } });
 		expect(canPlay(still)).toBe(false);
@@ -2369,7 +2287,6 @@ describe("CMS settings", () => {
 		expect(await siteResting(d1, "2026-12-03")).toBe(false);
 		db.apply("upsert excluded.turns", ["2026-12-03", "all", 1, WISP_BUDGET.dailyNeurons, 0, 0]);
 		expect(await siteResting(d1, "2026-12-03")).toBe(true);
-		// A new UTC day starts fresh.
 		expect(await siteResting(d1, "2026-12-04")).toBe(false);
 	});
 

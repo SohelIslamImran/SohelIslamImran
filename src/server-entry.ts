@@ -3,9 +3,6 @@ import { isCmsHostname, toPublicCmsPath } from "./lib/cms-host";
 import { maintainAnalytics } from "./server/analytics.server";
 import { pruneUsage } from "./server/wisp/budget.server";
 
-// Keep the stream handler explicit so independent route data can flush while
-// the SSR document is still being assembled. Critical identity/SEO content is
-// rendered in the first document shell by TanStack Start.
 const startFetch = createStartHandler(defaultStreamHandler);
 
 const PUBLIC_HOST = "sohelislamimran.com";
@@ -28,7 +25,6 @@ const securityHeaders: Record<string, string> = {
 export async function scheduled(controller: ScheduledController, env: Env) {
 	await Promise.all([
 		maintainAnalytics(env.DB, controller.scheduledTime),
-		// Wisp's daily usage rows hold hashed visitor keys: keep two days at most.
 		pruneUsage(env.DB, controller.scheduledTime),
 	]);
 }
@@ -58,9 +54,6 @@ export default {
 		}
 
 		if (splitCmsHost && host === cmsHost) {
-			// The router rewrites `/x` on this host to the internal `/cms/x` route
-			// on both server and client (see `src/lib/cms-host.ts`), so the CMS is
-			// served at the root. Old `/cms/*` bookmarks move to the clean URL.
 			if (/^\/cms(?:\/|$)/u.test(incoming.pathname)) {
 				return withSecurityHeaders(
 					Response.redirect(
@@ -80,8 +73,6 @@ export default {
 			}
 		}
 
-		// TanStack Start reads bindings through `cloudflare:workers`. The edge
-		// adapter still receives `env` here for host configuration and redirects.
 		const response = await startFetch(request);
 		const cmsRequest = (splitCmsHost && host === cmsHost) || isCmsHostname(host);
 		return withSecurityHeaders(response, { request, cms: cmsRequest });
@@ -96,7 +87,6 @@ function hostnameFromOrigin(origin: string, fallback: string) {
 	}
 }
 
-/** `/cms`, `/cms/*`, and the old `/resume/edit` editor, on the public host. */
 function isLegacyCmsPath(pathname: string): boolean {
 	return /^\/cms(?:\/|$)/u.test(pathname) || /^\/resume\/edit(?:\/|$)/u.test(pathname);
 }
@@ -125,12 +115,7 @@ function withSecurityHeaders(
 		headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
 		headers.set("Referrer-Policy", "no-referrer");
 	} else if (request && html) {
-		// Every public page may hear the visitor, once they tap Wisp and allow it.
-		// (Not only cacheable ones: a visitor sending any cookie would lose the microphone.)
 		headers.set("Permissions-Policy", "camera=(), microphone=(self), geolocation=(), payment=()");
-		// Cross-origin isolation, so Wisp's on-device voice and ears run on several
-		// threads. `credentialless` keeps cross-origin images loading as before;
-		// browsers without it (Safari) simply stay unisolated.
 		headers.set("Cross-Origin-Embedder-Policy", "credentialless");
 	}
 	if (

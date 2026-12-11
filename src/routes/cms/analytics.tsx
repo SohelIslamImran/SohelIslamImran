@@ -107,7 +107,6 @@ function Analytics() {
 	const reduced = useLiveReducedMotion();
 	const { range } = Route.useSearch();
 	const { summary, hasVisitsToday } = Route.useLoaderData();
-	// Scope pending dimming to this route's own range updates so leaving or invalidating never dims.
 	const isRangePending = useRouterState({
 		select: (state) =>
 			state.status === "pending" &&
@@ -124,7 +123,6 @@ function Analytics() {
 	const rangeLabel = ranges.find(([value]) => value === range)?.[1] ?? "this range";
 	const utcWindow = summary ? formatUtcWindow(summary.series, range === "24h") : null;
 
-	// Profile links by label, then any other outbound host, in one list.
 	const outbound: AnalyticsCount[] = summary
 		? [
 				...summary.outboundLinks.map((row) => ({
@@ -173,7 +171,6 @@ function Analytics() {
 				}
 			/>
 
-			{/* Segmented range selector with sliding pill (never hue alone) */}
 			<div
 				className="cms-panel cms-enter flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5"
 				style={staggerStyle(0)}
@@ -315,7 +312,6 @@ interface Breakdown {
 	rows: AnalyticsCount[];
 }
 
-/** Every breakdown in one panel, switched with a segmented picker. */
 function BreakdownPanel({ breakdowns }: { breakdowns: Breakdown[] }) {
 	const [picked, setPicked] = useState<Breakdown["value"]>(breakdowns[0]!.value);
 	const current = breakdowns.find((entry) => entry.value === picked) ?? breakdowns[0]!;

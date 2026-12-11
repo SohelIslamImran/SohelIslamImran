@@ -71,7 +71,6 @@ jobs:
               PR_BASE="$(git rev-parse HEAD^)"
             fi
           fi
-          # Hydrate changed base blobs in bulk before React Doctor reads them individually.
           git diff --binary --no-ext-diff --no-renames "$PR_BASE"...HEAD > /dev/null
           timeout 35s bun run react-doctor --scope changed --base "$PR_BASE" --blocking warning --no-score --no-supply-chain --yes
         env:
@@ -158,7 +157,6 @@ jobs:
         env:
           PREVIEW_URL: http://127.0.0.1:4173
           PORTFOLIO_COMPILER_CACHE: .ci/react-compiler
-      # Keep completed transforms even if a subsequent browser budget fails.
       - if: "!cancelled() && steps.bootstrap.outputs.compiler-cache-key != '' && hashFiles('.ci/react-compiler/*') != ''"
         uses: actions/cache/save@v6
         with:

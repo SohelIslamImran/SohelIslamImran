@@ -4,7 +4,6 @@ import { usePrefersReducedMotion } from "../motion";
 import { ghostChar, ghostRows } from "./poster-art";
 
 const FRAME_MS = 90;
-/** One run: the ghost draws in row by row, then the shimmer rolls through it. */
 const DRAW_FRAMES = ghostRows.length * 2;
 const RUN_FRAMES = DRAW_FRAMES + 64;
 const COLUMNS = ghostRows[0]?.length ?? 16;
@@ -12,7 +11,6 @@ const RUN_COMMANDS = new Set(["ghosttime", "npx ghosttime", "bunx ghosttime"]);
 
 type State = "idle" | "playing" | "paused" | "blurred" | "done";
 
-/** Plain-text rows for one frame, plus which cells the shimmer band lights. */
 function frameRows(frame: number, still: boolean) {
 	const shown = still ? ghostRows.length : Math.min(ghostRows.length, Math.ceil(frame / 2));
 	const band = still ? -99 : frame - DRAW_FRAMES;
@@ -25,12 +23,6 @@ function frameRows(frame: number, still: boolean) {
 	);
 }
 
-/**
- * A small replay of ghosttime in the browser. Type `ghosttime` (or press
- * Replay) to run it. Like the real CLI, it pauses when the window loses focus
- * and resumes when focus returns; it also stops off-screen. Under reduced
- * motion it shows a still frame. Runs a few seconds, then waits.
- */
 export function GhostReplay() {
 	const reduceMotion = usePrefersReducedMotion();
 	const rootRef = useRef<HTMLDivElement>(null);
@@ -53,7 +45,6 @@ export function GhostReplay() {
 		setState("playing");
 	}, [reduceMotion]);
 
-	// First time it scrolls into view, run once (not under reduced motion).
 	useEffect(() => {
 		const root = rootRef.current;
 		if (!root || typeof IntersectionObserver === "undefined") return;
@@ -70,7 +61,6 @@ export function GhostReplay() {
 		play();
 	}, [onScreen, play]);
 
-	// The ghosttime trick: pause when the window loses focus, resume when it returns.
 	useEffect(() => {
 		const onBlur = () => setState((current) => (current === "playing" ? "blurred" : current));
 		const onFocus = () => setState((current) => (current === "blurred" ? "playing" : current));
@@ -107,7 +97,6 @@ export function GhostReplay() {
 		else setMessage(`command not found: ${command.slice(0, 32)}`);
 	};
 
-	// Idle (and without JS) shows the finished ghost, so the artwork is always there.
 	const rows = frameRows(frame, reduceMotion || state === "idle" || state === "done");
 	const status =
 		state === "playing"
@@ -157,12 +146,9 @@ export function GhostReplay() {
 						className="m-0 grid h-[calc(12*1.15em+16px)] content-start justify-center overflow-hidden py-2 text-[clamp(14px,3.8vw,24px)] leading-[1.15] font-semibold tracking-[0.12em] text-ink/55"
 					>
 						{rows.map((row, rowIndex) => (
-							// Rows are fixed positions in a fixed grid.
-							// oxlint-disable-next-line no-array-index-key
 							<span key={rowIndex} className="block whitespace-pre">
 								{row.map((cell, column) =>
 									cell.lit ? (
-										// oxlint-disable-next-line no-array-index-key
 										<span key={column} className="text-primary-text">
 											{cell.char}
 										</span>

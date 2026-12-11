@@ -2,11 +2,6 @@ import { useEffect, useState, type RefObject } from "react";
 
 export type FirstView = "load" | "scroll" | null;
 
-/**
- * When the element is first well inside the viewport: "load" when it already
- * is on the first check after hydration, "scroll" when the visitor brings it
- * in later, null until then. A hidden tab doesn't count. Stops watching after.
- */
 export function useFirstView(
 	ref: RefObject<HTMLElement | null>,
 	enabled: boolean,

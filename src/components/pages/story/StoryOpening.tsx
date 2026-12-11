@@ -7,13 +7,6 @@ import type { IdentityContent, StoryContent, WritingContent } from "../../../typ
 import { formatVisibleDate, splitStoryTitle, type StoryChapterItem } from "./chapters";
 import { pluralize } from "@/lib/utils";
 
-/**
- * The opening: the title on the left, and on the right the story itself as a
- * stack of planes. The portrait is the front plane (the surface); each
- * chapter sits one plane further back. The pointer (or the device, or a
- * gentle scroll tilt on touch) turns the stack so you can look behind it.
- * The stack is decorative; the chapter rail carries the same information.
- */
 export function StoryOpening({
 	identity,
 	story,
@@ -39,7 +32,6 @@ export function StoryOpening({
 	const publishedAt = writing?.publishedAt?.trim();
 	const readingTime = writing?.readingTime?.trim();
 	const location = identity.location?.trim();
-	// Planes behind the portrait, deepest first so paint order matches depth.
 	const behind = chapters.slice(0, 6);
 
 	return (

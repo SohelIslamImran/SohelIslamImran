@@ -1,18 +1,9 @@
-/* Field controls and section editors. */
-
 @layer components {
-	/*
-	 * Fields keep a reading measure: prose wraps near 70 characters and
-	 * inputs grow no wider. A group puts its heading beside the fields only
-	 * when its container fits both (see the container query at the end of
-	 * this layer); otherwise the heading sits on top.
-	 */
 	.cms-editor {
 		--cms-field-measure: 38rem;
 		--cms-group-heading: 12rem;
 		--cms-group-gap: clamp(1.5rem, 3vw, 2.5rem);
 		--cms-group-pad: clamp(16px, 2.2vw, 26px);
-		/* A stacked group is one measure wide; a two-column group adds the heading column. */
 		--cms-group-stacked: calc(var(--cms-field-measure) + 2 * var(--cms-group-pad));
 		--cms-group-wide: calc(
 			var(--cms-group-heading) + var(--cms-group-gap) + var(--cms-field-measure) + 2 *
@@ -25,10 +16,6 @@
 		container: cms-groups / inline-size;
 	}
 
-	/*
-	 * Headings take focus only from code (opening an entry, jumping to a page).
-	 * The trace mark shows where focus landed; a box would read as a field.
-	 */
 	.cms-root .cms-landing-heading {
 		position: relative;
 		outline: none;
@@ -80,7 +67,6 @@
 		max-width: var(--cms-group-stacked);
 	}
 
-	/* Object editors end the title row where their groups end; list editors keep it full width. */
 	.cms-editor:not(:has(.cms-collection, [role="tablist"])) > header {
 		max-width: var(--cms-group-stacked);
 	}
@@ -91,7 +77,6 @@
 
 	.cms-root,
 	.cms-field-popup {
-		/* Surface */
 		--cms-field-bg: var(--cms-well);
 		--cms-field-bg-hover: color-mix(in srgb, var(--theme-ink) 6%, transparent);
 		--cms-field-bg-focus: var(--theme-surface-solid);
@@ -102,12 +87,10 @@
 		--cms-field-invalid-bg: color-mix(in srgb, var(--theme-destructive) 3%, var(--cms-field-bg));
 		--cms-field-selection: color-mix(in srgb, var(--theme-accent) 20%, transparent);
 		--cms-field-placeholder: var(--theme-muted);
-		/* Chips and tracks */
 		--cms-chip-bg: color-mix(in srgb, var(--theme-ink) 6%, var(--theme-surface-solid));
 		--cms-chip-edge: color-mix(in srgb, var(--theme-ink) 7%, transparent);
 		--cms-track-bg: color-mix(in srgb, var(--theme-ink) 5%, var(--theme-surface-solid));
 		--cms-track-thumb: var(--theme-surface-solid);
-		/* Geometry */
 		--cms-field-h: 40px;
 		--cms-field-h-sm: 36px;
 		--cms-field-pad: 12px;
@@ -432,11 +415,6 @@
 		color: var(--theme-accent-text);
 	}
 
-	/*
-	 * The line under a control. It takes no space while the field is valid
-	 * and has no description; an error opens it with a row transition (the one
-	 * layout transition fields use), and replaces the description in place.
-	 */
 	.cms-field-foot {
 		display: grid;
 		grid-template-rows: 0fr;
@@ -499,7 +477,6 @@
 		background-color: var(--cms-field-bg);
 	}
 
-	/* The focused row's fill covers the stack's inset line, so draw it on top. */
 	.cms-stack:has(.cms-string-row .cms-input-native:focus)::after {
 		content: "";
 		position: absolute;
@@ -603,7 +580,6 @@
 		}
 	}
 
-	/* Switches and checkboxes ring the visible track or box, not the hit area. */
 	.cms-field :is(.cms-switch, .cms-checkbox):focus-visible {
 		box-shadow: none;
 	}
@@ -616,10 +592,6 @@
 	}
 
 	.cms-field-popup {
-		/*
-		 * Base UI portals popups to <body>, outside .cms-root where the motion
-		 * tokens live (motion.css), so the popup carries its own copy.
-		 */
 		--cms-dur-press: 100ms;
 		--cms-dur-fast: 160ms;
 		--cms-dur-base: 240ms;
@@ -633,11 +605,6 @@
 		border: 1px solid var(--cms-glass-rim);
 		padding: 4px;
 		font-size: 14px;
-		/*
-		 * Base UI keeps popups mounted and sets these attributes on every open
-		 * and close, so the transition runs each time (a mount animation would
-		 * only run once).
-		 */
 		transition:
 			opacity var(--cms-dur-fast) var(--cms-ease-out),
 			scale var(--cms-dur-base) var(--cms-ease-out);
@@ -680,11 +647,6 @@
 		background: var(--theme-accent-soft);
 	}
 
-	/*
-	 * The highlighted option is the keyboard focus in selects and suggestion
-	 * lists, so it is drawn like a macOS menu selection: a solid accent fill
-	 * with light text, which needs no outline to stand out.
-	 */
 	.cms-choice-option > .cms-choice-highlight {
 		background: var(--theme-accent);
 	}
@@ -758,7 +720,6 @@
 		width: 44px;
 		height: 26px;
 		padding-inline: 2px;
-		/* An off switch is a plain gray capsule, as on iOS. */
 		border: 1px solid transparent;
 		border-radius: 999px;
 		background: color-mix(
@@ -922,7 +883,6 @@
 		.cms-field-popup:is([data-starting-style], [data-ending-style]) {
 			scale: 1;
 			transition-property: opacity;
-			/* Keep the fade through the global reduced-motion reset. */
 			transition-duration: 150ms !important;
 		}
 		.cms-field-foot {
@@ -1063,7 +1023,6 @@
 		}
 	}
 
-	/* Disclosure rows: one line with a chevron that turns as the body opens. */
 	.cms-repeater-summary {
 		display: flex;
 		align-items: center;
@@ -1110,15 +1069,10 @@
 		rotate: 90deg;
 	}
 
-	/*
-	 * Inline disclosures that open in place point down and flip when open,
-	 * so they never read as the drill-down chevron used for navigation.
-	 */
 	.cms-disclosure[open] > summary .cms-disclosure-chevron-down {
 		rotate: 180deg;
 	}
 
-	/* Open and close the body smoothly where the browser can size to auto. */
 	.cms-disclosure {
 		interpolate-size: allow-keywords;
 	}
@@ -1222,19 +1176,11 @@
 	}
 
 	.cms-tag-chip[data-armed] {
-		/* Switch the foreground and accent fill together in both directions.
-		 * The background-color transition is reserved for duplicate feedback. */
 		background-image: linear-gradient(var(--theme-accent), var(--theme-accent));
 		color: var(--theme-accent-foreground);
 		box-shadow: none;
 	}
 
-	/*
-	 * Collection rows: handle | text | menu | open affordance, in DOM and
-	 * Tab order. The button's ::after covers the whole row, so the trailing
-	 * chevron and the gaps open the item too; the handle and the menu sit
-	 * above it.
-	 */
 	.cms-collection-row {
 		--cms-row-handle: 28px;
 		display: flex;
@@ -1261,12 +1207,10 @@
 		text-align: start;
 	}
 
-	/* Rows that cannot reorder keep the text where the handle would start. */
 	.cms-collection-row:not(:has(> .cms-drag-handle)) .cms-collection-row-button {
 		padding-inline-start: 0.75rem;
 	}
 
-	/* While a search hides the handles, the titles stay where they were. */
 	.cms-collection-rows[data-filtering] .cms-collection-row-button {
 		padding-inline-start: calc(var(--cms-row-handle) + 2px + 0.5rem);
 	}
@@ -1278,10 +1222,6 @@
 		border-radius: inherit;
 	}
 
-	/*
-	 * The button never scales: a scale would make it the containing block of
-	 * its row-wide ::after and shrink the hit area mid-press. The row tints.
-	 */
 	.cms-collection-row {
 		transition: background-color var(--cms-dur-fast) var(--cms-ease-out);
 	}
@@ -1302,7 +1242,6 @@
 		box-shadow: var(--cms-ring);
 	}
 
-	/* Title over metadata; metadata (subtitle, then chips) shares one line. */
 	.cms-collection-row-text {
 		display: grid;
 		flex: 1;
@@ -1323,11 +1262,6 @@
 		margin-inline-end: 2px;
 	}
 
-	/*
-	 * Wide lists put title and metadata on one line where they fit. Titles
-	 * share one column so metadata lines up; rows without metadata keep the
-	 * whole width for the title.
-	 */
 	@container cms-collection-rows (min-width: 34rem) {
 		.cms-collection-row-text:has(> .cms-collection-meta:not(:empty)) {
 			grid-template-columns: minmax(0, clamp(15rem, 36%, 24rem)) minmax(0, 1fr);
@@ -1362,8 +1296,6 @@
 		color: var(--theme-ink-soft);
 	}
 
-	/* Count and Add share the first row; search takes its own row until the
-	   toolbar is wide enough to set it at the end of the first. */
 	.cms-collection-toolbar {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
@@ -1374,7 +1306,6 @@
 		gap: 8px;
 	}
 
-	/* Only the hidden heading remains while the list is empty. */
 	.cms-collection-toolbar:not(:has(.cms-collection-count)) {
 		display: contents;
 	}
@@ -1436,17 +1367,14 @@
 		container: cms-collection-rows / inline-size;
 	}
 
-	/* Desktop's Back, inside the detail's header card (phones use the sticky bar). */
 	.cms-collection-back-inline {
 		display: none;
 	}
 
-	/* Detail groups size to the pane, not the editor. */
 	.cms-collection-detail {
 		container: cms-groups / inline-size;
 	}
 
-	/* Fade an edge of the list while rows hide past it. */
 	.cms-collection-rows[data-fade] {
 		--cms-fade-top: 0px;
 		--cms-fade-bottom: 0px;
@@ -1472,15 +1400,10 @@
 		max-width: 100%;
 	}
 
-	/* The list’s error line keeps its live region but adds no gap while closed. */
 	.cms-collection-list > .cms-field-foot:not([data-open]) {
 		margin-top: -12px;
 	}
 
-	/*
-	 * Phones show one pane at a time in a single grid cell, so the detail
-	 * pane can slide over the list (and back) while both are painted.
-	 */
 	@media (max-width: 63.999rem) {
 		.cms-collection {
 			grid-template-areas: "pane";
@@ -1519,16 +1442,11 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		/* Zero the slide on the first reduced-motion frame, even before Motion stops it. */
 		.cms-collection[data-pane] > :is(.cms-collection-detail, .cms-collection-list-pane) {
 			transform: none !important;
 		}
 	}
 
-	/*
-	 * Desktop: the list spans the editor until an item opens; then it docks
-	 * as a sticky column beside a detail pane one field measure wide.
-	 */
 	@media (min-width: 64rem) {
 		.cms-collection {
 			grid-template-columns: minmax(0, 1fr);
@@ -1566,7 +1484,6 @@
 			overflow: auto;
 		}
 
-		/* The detail's header card carries Back, so the list and detail tops align. */
 		.cms-collection-back {
 			display: none;
 		}
@@ -1577,16 +1494,10 @@
 			margin-inline-start: -6px;
 		}
 
-		/* The selected row marks the open item; the chevron is for the full list. */
 		.cms-collection[data-split] .cms-collection-open {
 			display: none;
 		}
 
-		/*
-		 * The docked list is for moving between items, so its rows give the
-		 * text the handle's width. The row menu still moves rows (and Alt
-		 * with the arrow keys); the full list keeps the handle for dragging.
-		 */
 		.cms-collection[data-split] .cms-collection-row > .cms-drag-handle {
 			display: none;
 		}
@@ -1596,7 +1507,6 @@
 			padding-inline-start: 0.75rem;
 		}
 
-		/* Dock Undo over the detail column, clear of the sticky list's footer. */
 		.cms-root:has(.cms-collection) .cms-undo-stack {
 			inset-inline: auto 1rem;
 			max-width: 24rem;
@@ -1613,7 +1523,6 @@
 			background: color-mix(in srgb, var(--theme-ink) 5%, transparent);
 		}
 
-		/* The handle stays faintly visible as the drag affordance; the menu waits for hover. */
 		.cms-collection-row > :is(.cms-collection-row-actions, .cms-drag-handle) {
 			opacity: 0;
 			transition: opacity var(--cms-dur-fast) var(--cms-ease-out);
@@ -1658,7 +1567,6 @@
 		.cms-collection-count .rolling-number__strip {
 			transition: none;
 		}
-		/* Color-only feedback tints remain active under reduced motion. */
 		.cms-tag-chip {
 			transition-duration: var(--cms-dur-slow) !important;
 		}
@@ -1667,11 +1575,6 @@
 		}
 	}
 
-	/*
-	 * A group lays its heading beside its fields once its container (the
-	 * editor, or a collection's detail pane) fits the heading column and a
-	 * full measure; below that the heading sits on top.
-	 */
 	@container cms-groups (min-width: 52rem) {
 		.cms-editor-group,
 		.cms-editor:not(:has(.cms-collection, [role="tablist"])) > header {
@@ -1686,7 +1589,6 @@
 			gap: var(--cms-group-gap);
 		}
 	}
-	/* List settings end where the list below them ends. */
 	.cms-collection-settings .cms-editor-group.cms-editor-group {
 		max-width: none;
 	}

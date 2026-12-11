@@ -38,15 +38,6 @@ import { EditorGroup } from "./EditorLayout";
 import { SoundBoardPlayer, VoiceSamplePlayer, type PreviewState } from "./wisp-preview-audio";
 import { PREVIEW_SOUNDS } from "./wisp-sounds";
 
-/**
- * The CMS section for Wisp, the portfolio's companion. Every field binds to a
- * `wisp.*` path; `readWispSettings` validates and clamps the values, and
- * publishing makes them live on the next page load.
- *
- * Wisp's booleans default to on, so their switches store `false` explicitly
- * (`optional={false}`); an empty value would read as "on".
- */
-
 const R = WISP_SETTING_RANGES;
 const L = WISP_TEXT_LIMITS;
 const D = DEFAULT_WISP_SETTINGS;
@@ -116,7 +107,6 @@ const ENERGIES: ChoiceOption<WispEnergy>[] = [
 	{ value: "bouncy", label: "Bouncy", hint: "Hops and spins more" },
 ];
 
-/** Rough Workers AI cost of one turn, for the capacity estimate; keep in step with `NEURON_RATES`. */
 const NEURONS_PER_TEXT_TURN = 60;
 const NEURONS_PER_STUDIO_REPLY = 410;
 
@@ -271,7 +261,6 @@ function PersonalityGroup() {
 	);
 }
 
-/** Wisp's favourite project, chosen from the draft's projects, and why. */
 function FavoriteFields() {
 	const projects = useDraftValue<ProjectContent[] | undefined>("projects") ?? [];
 	const options: ChoiceOption<string>[] = projects
@@ -616,7 +605,6 @@ function CapacityEstimate() {
 	const studioOn = useDraftValue<boolean | undefined>("wisp.features.studioVoice") ?? false;
 	const cappedDaily = Math.min(Math.max(daily, R.dailyNeurons.min), R.dailyNeurons.max);
 	const studioShare = studioOn ? Math.min(Math.max(studio, 0), cappedDaily) : 0;
-	// Studio replies come out of the same daily total: each costs its answer plus its voice.
 	const studioReplies = Math.min(
 		Math.floor(studioShare / NEURONS_PER_STUDIO_REPLY),
 		Math.floor(cappedDaily / (NEURONS_PER_TEXT_TURN + NEURONS_PER_STUDIO_REPLY)),
@@ -640,10 +628,8 @@ function CapacityEstimate() {
 	);
 }
 
-/** A real reply in the Luna voice, played through the chosen character (no neurons). */
 const STUDIO_SAMPLE = "/wisp-voice-sample.mp3";
 
-/** The draft on-device speaker, recorded, through the draft character and pitch. */
 function LocalVoicePreview() {
 	const local = useDraftValue<WispLocalVoice | undefined>("wisp.voice.local") ?? D.voice.local;
 	const speaker =
@@ -658,7 +644,6 @@ function LocalVoicePreview() {
 	);
 }
 
-/** Plays a recorded reply through the draft character and pitch, as visitors will hear it. */
 function VoicePreview({ sample, note }: { sample: string; note: string }) {
 	const character =
 		useDraftValue<WispVoiceCharacter | undefined>("wisp.voice.character") ?? D.voice.character;
@@ -685,7 +670,6 @@ function VoicePreview({ sample, note }: { sample: string; note: string }) {
 	);
 }
 
-/** Plays each sound at the draft volume, so the owner hears what visitors will. */
 function SoundBoard() {
 	const volume = useDraftValue<number | undefined>("wisp.sounds.volume") ?? D.sounds.volume;
 	const [busy, setBusy] = useState(false);

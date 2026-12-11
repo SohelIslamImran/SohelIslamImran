@@ -1,11 +1,5 @@
 import { CLOSED_MOUTH, wordMouth, wordSeconds, type MouthShape } from "./mouth";
 
-/**
- * Wisp's free voice: the browser's own speech synthesis. It costs nothing and
- * starts instantly, so it takes over whenever the studio voice's daily share
- * is used up. A raised pitch and a slightly quicker rate keep it Wisp-like.
- */
-
 const PREFERRED = [
 	/samantha/i,
 	/google us english/i,
@@ -15,7 +9,6 @@ const PREFERRED = [
 ];
 
 const RATE = 1.06;
-/** Slack past twice a sentence's expected length before a voice that never ends is given up on. */
 const SPEECH_DEADLINE_SLACK_MS = 4_000;
 
 export function deviceVoiceSupported(): boolean {
@@ -28,9 +21,7 @@ export class DeviceVoice {
 	#startedAt = 0;
 	#cancel: (() => void) | undefined;
 	#muted = false;
-	/** The word being said, from the engine's boundary events (the mouth follows it). */
 	#word: { text: string; at: number } | undefined;
-	/** Where in the current sentence the voice has reached, and how to end it. */
 	#spokenTo = 0;
 	#finish: ((ok: boolean) => void) | undefined;
 	#silentTimer: ReturnType<typeof setTimeout> | undefined;
@@ -43,7 +34,6 @@ export class DeviceVoice {
 		speechSynthesis.addEventListener?.("voiceschanged", this.#onVoicesChanged);
 	}
 
-	/** Stops talking and stops listening for the browser's voice list. */
 	dispose() {
 		this.stop();
 		speechSynthesis.removeEventListener?.("voiceschanged", this.#onVoicesChanged);
@@ -61,14 +51,13 @@ export class DeviceVoice {
 		this.#voice = english.find((v) => v.localService) ?? english[0];
 	}
 
-	/** Call inside the visitor's gesture: some browsers only speak after a gesture-initiated utterance. */
 	prime() {
 		try {
 			const silent = new SpeechSynthesisUtterance(" ");
 			silent.volume = 0;
 			speechSynthesis.speak(silent);
 		} catch {
-			// Not available.
+			void 0;
 		}
 	}
 
@@ -76,17 +65,12 @@ export class DeviceVoice {
 		return !!this.#current;
 	}
 
-	/** A plausible 0–1 level while speaking (the browser exposes no audio). */
 	level(now: number): number {
 		if (!this.#current || !this.#startedAt) return 0;
 		const t = (now - this.#startedAt) / 1000;
 		return 0.28 + 0.2 * Math.abs(Math.sin(t * 9.1)) * (0.6 + 0.4 * Math.sin(t * 2.3));
 	}
 
-	/**
-	 * The mouth, from the word being said: each syllable opens and closes,
-	 * shaped by its vowel. Engines without word boundaries get a steady patter.
-	 */
 	mouth(now: number): MouthShape {
 		if (!this.#current || !this.#startedAt) return CLOSED_MOUTH;
 		const word = this.#word;
@@ -100,11 +84,6 @@ export class DeviceVoice {
 		return { open, width: 0.5 + 0.3 * Math.sin(t * 4.1), hiss: 0 };
 	}
 
-	/**
-	 * Muted: the words are still "said" silently, so captions and mouth keep
-	 * time. A sentence already playing can't be turned down, so it stops now
-	 * and the rest of it is "said" silently, ending when it would have.
-	 */
 	setMuted(muted: boolean) {
 		this.#muted = muted;
 		const current = this.#current;
@@ -117,7 +96,7 @@ export class DeviceVoice {
 		try {
 			speechSynthesis.cancel();
 		} catch {
-			// Not available.
+			void 0;
 		}
 		this.#word = undefined;
 		this.#boundaries = false;
@@ -128,7 +107,6 @@ export class DeviceVoice {
 		this.#silentTimer = setTimeout(() => finish(true), seconds * 1000);
 	}
 
-	/** Speaks one sentence. `onStart` fires when sound begins; resolves when it ends or fails. */
 	speak(text: string, onStart: () => void): Promise<boolean> {
 		this.stop();
 		return new Promise<boolean>((resolve) => {
@@ -153,9 +131,7 @@ export class DeviceVoice {
 				};
 			};
 			let started = false;
-			// Some engines never fire `start` (or anything) when they can't speak.
 			const watchdog = setTimeout(() => finish(false), 2500);
-			/** Some engines start and never end: give up well after the words should be over. */
 			let deadline: ReturnType<typeof setTimeout> | undefined;
 			const finish = (ok: boolean) => {
 				clearTimeout(watchdog);
@@ -184,9 +160,8 @@ export class DeviceVoice {
 						try {
 							speechSynthesis.cancel();
 						} catch {
-							// Not available.
+							void 0;
 						}
-						// Its words are on screen: carry on as if it had finished.
 						finish(true);
 					},
 					seconds * 2000 + SPEECH_DEADLINE_SLACK_MS,
@@ -222,7 +197,7 @@ export class DeviceVoice {
 		try {
 			speechSynthesis.cancel();
 		} catch {
-			// Not available.
+			void 0;
 		}
 		cancel?.();
 	}

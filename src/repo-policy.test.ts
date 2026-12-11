@@ -1,7 +1,4 @@
-/**
- * Repository rules that used to live as prose in AGENTS.md and docs/. Each
- * check names the rule it enforces; change the rule here, not in a document.
- */
+import { parse } from "@babel/parser";
 import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
@@ -39,7 +36,6 @@ describe("dependencies and data", () => {
 });
 
 describe("public copy", () => {
-	// Location is a fact, not a selling point: never position Sohel by city or country.
 	const framing =
 		/\b(?:based (?:in|out of) (?:dhaka|bangladesh)|dhaka[- ]based|(?:engineer|developer|designer) (?:in|from) (?:dhaka|bangladesh)|bangladeshi (?:software )?(?:engineer|developer)|from bangladesh)\b/iu;
 
@@ -119,7 +115,6 @@ describe("server boundary", () => {
 	});
 
 	it("logs nothing new on the server without review", () => {
-		// Each entry logs no visitor text, tokens, cookies, drafts, or media keys.
 		const server = matching(/console\.(?:log|info|warn|error|debug)\(/u).filter(
 			(file) =>
 				file.startsWith("src/server/") ||
@@ -179,7 +174,6 @@ describe("Wisp", () => {
 				"u",
 			).exec(editor);
 			if (!field) out.push(`${path}: no field in wisp-editor.tsx`);
-			// A switch that defaults to on must save "off" explicitly, or it reads back as on.
 			else if (value === true && !/optional=\{false\}/u.test(field[1]!)) {
 				out.push(`${path}: default-on switch needs optional={false}`);
 			}
@@ -210,5 +204,150 @@ describe("Wisp", () => {
 			"src/server/wisp/brains.server.ts",
 			"src/server/wisp/turn.server.ts",
 		]);
+	});
+});
+
+const commentDirective =
+	/@(?:vite-ignore|ts-nocheck|ts-expect-error|ts-ignore|ts-check)\b|\breact-doctor-disable(?:-next-line)?\b|#__PURE__|@__PURE__/u;
+
+const commentLine = (text: string, index: number) => text.slice(0, index).split("\n").length;
+
+const scriptPlugins = (file: string) => {
+	if (file.endsWith(".tsx") || file.endsWith(".jsx")) return ["typescript", "jsx"] as const;
+	if (file.endsWith(".ts") || file.endsWith(".mts") || file.endsWith(".cts"))
+		return ["typescript"] as const;
+	return [] as const;
+};
+
+const walkAst = (
+	node: unknown,
+	visit: (node: { type: string; start: number; end: number }) => void,
+) => {
+	if (!node || typeof node !== "object") return;
+	const record = node as Record<string, unknown>;
+	if (typeof record.type === "string" && typeof record.start === "number") {
+		visit(record as { type: string; start: number; end: number });
+	}
+	for (const value of Object.values(record)) {
+		if (Array.isArray(value)) {
+			for (const entry of value) walkAst(entry, visit);
+		} else if (
+			value &&
+			typeof value === "object" &&
+			typeof (value as { type?: unknown }).type === "string"
+		) {
+			walkAst(value, visit);
+		}
+	}
+};
+
+const shaderFindings = (file: string, text: string, ast: { program?: unknown }) => {
+	const findings: string[] = [];
+	walkAst(ast, (node) => {
+		if (node.type !== "TemplateLiteral" || !text.slice(node.start, node.end).includes("#version"))
+			return;
+		let index = node.start + 1;
+		const stop = node.end - 1;
+		while (index < stop) {
+			if (text[index] === "\\") {
+				index += 2;
+				continue;
+			}
+			if (text[index] === "$" && text[index + 1] === "{") {
+				index += 2;
+				let depth = 1;
+				while (index < stop && depth > 0) {
+					if (text[index] === "{") depth++;
+					else if (text[index] === "}") depth--;
+					index++;
+				}
+				continue;
+			}
+			if (text[index] === "/" && (text[index + 1] === "/" || text[index + 1] === "*")) {
+				findings.push(`${file}:${commentLine(text, index)}`);
+				return;
+			}
+			index++;
+		}
+	});
+	return findings;
+};
+
+const scriptFindings = (file: string, text: string) => {
+	const ast = parse(text, {
+		sourceType: "module",
+		plugins: [...scriptPlugins(file)],
+		sourceFilename: file,
+	});
+	const comments = (ast.comments ?? []).flatMap((comment) => {
+		if (commentDirective.test(comment.value)) return [];
+		if (comment.start == null) return [`${file}: ${comment.value.slice(0, 60)}`];
+		return [`${file}:${commentLine(text, comment.start)}`];
+	});
+	const sql = text
+		.split("\n")
+		.flatMap((line, index) => (/^\s*--(?:\s|$)/u.test(line) ? [`${file}:${index + 1}`] : []));
+	return [...comments, ...sql, ...shaderFindings(file, text, ast)];
+};
+
+const cssFindings = (file: string, text: string) => {
+	const findings: string[] = [];
+	let index = 0;
+	while (index < text.length) {
+		const char = text[index];
+		if (char === '"' || char === "'") {
+			const quote = char;
+			index++;
+			while (index < text.length) {
+				if (text[index] === "\\") {
+					index += 2;
+					continue;
+				}
+				if (text[index] === quote) {
+					index++;
+					break;
+				}
+				index++;
+			}
+			continue;
+		}
+		if (char === "/" && text[index + 1] === "*") {
+			findings.push(`${file}:${commentLine(text, index)}`);
+			const end = text.indexOf("*/", index + 2);
+			index = end === -1 ? text.length : end + 2;
+			continue;
+		}
+		index++;
+	}
+	return findings;
+};
+
+const hashFindings = (file: string, text: string) =>
+	text.split("\n").flatMap((line, index) => {
+		if (index === 0 && line.startsWith("#!")) return [];
+		return /^\s*#/u.test(line) ? [`${file}:${index + 1}`] : [];
+	});
+
+describe("comments", () => {
+	it("keeps source free of comments except toolchain directives", () => {
+		const scripts = scan("**/*.{ts,mjs,js}", "scripts");
+		const files = [
+			...scan("**/*.{ts,tsx}").filter((file) => file !== "src/routeTree.gen.ts"),
+			...scripts,
+			...scan("**/*.css"),
+			...scan("**/*.js", "public"),
+			"vite.config.ts",
+			"cloudflare.config.ts",
+			"bunfig.toml",
+			"scripts/ci/production.sh",
+			...scan("**/*.{yml,yaml}", ".github"),
+		];
+		const findings = files.flatMap((file) => {
+			const text = read(file);
+			if (/\.(?:ts|tsx|js|jsx|mjs|cjs)$/u.test(file)) return scriptFindings(file, text);
+			if (file.endsWith(".css")) return cssFindings(file, text);
+			return hashFindings(file, text);
+		});
+		expect(findings).toEqual([]);
 	});
 });

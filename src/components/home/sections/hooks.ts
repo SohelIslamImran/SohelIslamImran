@@ -1,10 +1,5 @@
 import { useEffect, useState, type RefObject } from "react";
 
-/**
- * True while the element is (nearly) on screen and the tab is visible. Starts
- * false so the server and the hydration render agree; loops key off it so they
- * never run off-screen.
- */
 export function useOnScreen(ref: RefObject<Element | null>, rootMargin = "80px"): boolean {
 	const [visible, setVisible] = useState(false);
 	useEffect(() => {
@@ -33,7 +28,6 @@ export function useOnScreen(ref: RefObject<Element | null>, rootMargin = "80px")
 	return visible;
 }
 
-/** Resolves after `ms`, or rejects with an AbortError when `signal` aborts. */
 export function wait(ms: number, signal: AbortSignal): Promise<void> {
 	return new Promise((resolve, reject) => {
 		if (signal.aborted) {

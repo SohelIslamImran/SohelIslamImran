@@ -1,52 +1,23 @@
-/**
- * Wisp's playful side, as pure rules the life engine asks about. The engine
- * owns the body; this decides when a game is welcome and where to be for it.
- *
- * Plays, from calm to cheeky:
- * - `meander`: a lazy float around its perch, like a light in a breeze.
- * - `doodle`: a small figure-eight in place, when it has nothing to do.
- * - `sigh`: inhale, slump, droop: bored, and a little theatrical about it.
- * - `follow`: trails a calmly moving mouse pointer for a few seconds, never on it.
- * - `peek`: hides half behind the nearest edge, then pops out.
- * - `beckon`: two hops and a wiggle, for a visitor who hasn't met it yet.
- *
- * The rules keep play delightful rather than needy: never while the visitor
- * reads or talks to Wisp, cooldowns between games, and a cap per page visit
- * for the attention-seeking ones.
- */
-
 import { clamp } from "./motion";
 import type { Point } from "./spatial";
 
 export type Play = "meander" | "doodle" | "sigh" | "follow" | "peek" | "beckon";
 
 export interface PlayContext {
-	/** Seconds, any monotonic clock. */
 	now: number;
-	/** Seconds since Wisp appeared. */
 	sinceMount: number;
-	/** Seconds since the visitor last moved, scrolled, typed, or tapped. */
 	idle: number;
-	/** The visitor is scrolling through content at reading speed. */
 	reading: boolean;
-	/** Wisp's own energy drive, 0–1. */
 	energy: number;
-	/** The CMS energy multiplier (calm 0.55, lively 1, bouncy 1.5). */
 	bias: number;
-	/** `wisp.motion.roam`: Wisp may leave its corner. */
 	roam: boolean;
-	/** `wisp.motion.playful`: games with the visitor. */
 	playful: boolean;
-	/** A mouse pointer, if any: resting, browsing at a calm speed, or none (touch, stale, fast). */
 	pointer: "none" | "resting" | "browsing";
-	/** The visitor has tapped Wisp during this visit, so it needn't ask for attention. */
 	known: boolean;
 }
 
 interface PlayRule {
-	/** Seconds before the same play may start again. */
 	cooldown: number;
-	/** Most starts per page visit. */
 	perVisit?: number;
 }
 
@@ -59,7 +30,6 @@ export const PLAY_RULES: Record<Play, PlayRule> = {
 	beckon: { cooldown: 50, perVisit: 2 },
 };
 
-/** Nobody has played with Wisp for a while: 0 below 15 s idle, 1 at 45 s. */
 export function boredom(idle: number): number {
 	return clamp((idle - 15) / 30, 0, 1);
 }
@@ -68,10 +38,6 @@ export class PlayPlanner {
 	#last = new Map<Play, number>();
 	#count = new Map<Play, number>();
 
-	/**
-	 * Relative weights for the plays welcome right now; absent means not now.
-	 * The life engine mixes them with its own behaviours (look, hop, fly…).
-	 */
 	weights(ctx: PlayContext): Partial<Record<Play, number>> {
 		const out: Partial<Record<Play, number>> = {};
 		const bored = boredom(ctx.idle);
@@ -79,7 +45,6 @@ export class PlayPlanner {
 			if (weight > 0 && this.#ready(play, ctx.now)) out[play] = weight;
 		};
 		if (ctx.reading) {
-			// Reading is the visitor's time: at most a quiet sigh once they stop.
 			return out;
 		}
 		if (ctx.roam) offer("meander", 0.7 * (0.6 + ctx.energy * 0.6));
@@ -92,7 +57,6 @@ export class PlayPlanner {
 		return out;
 	}
 
-	/** Record that a play started. */
 	mark(play: Play, now: number) {
 		this.#last.set(play, now);
 		this.#count.set(play, (this.#count.get(play) ?? 0) + 1);
@@ -108,19 +72,11 @@ export class PlayPlanner {
 export interface Bounds {
 	viewport: { w: number; h: number };
 	insets: { top: number; right: number; bottom: number; left: number };
-	/** Wisp's size in pixels (the canvas square). */
 	size: number;
 }
 
-/** Wisp's body fits inside this radius of its centre; keep it on screen. */
 const BODY = 0.3;
 
-/**
- * Where to float while trailing the pointer: a body's length behind its
- * motion and a little above, or beside it when it rests (then the other side
- * if a screen edge is in the way). Returns nothing when every spot would put
- * Wisp on the pointer: then it stops following.
- */
 export function followSpot(
 	bounds: Bounds,
 	pointer: Point,
@@ -153,7 +109,6 @@ export function followSpot(
 	return undefined;
 }
 
-/** Half hidden behind the left or right edge, at the given height, clear of the dock. */
 export function peekSpot(bounds: Bounds, side: "left" | "right", y: number): Point {
 	const { viewport, insets, size } = bounds;
 	const r = size * BODY;
@@ -163,12 +118,6 @@ export function peekSpot(bounds: Bounds, side: "left" | "right", y: number): Poi
 	};
 }
 
-/**
- * Notices a pointer drawing circles around Wisp (the visitor is teasing it).
- * Feed it pointer positions relative to Wisp's centre; it says yes once the
- * pointer has gone one and a quarter turns round within a few seconds,
- * without wandering off or pausing.
- */
 export class CircleTracker {
 	#angle: number | undefined;
 	#turned = 0;
@@ -196,7 +145,6 @@ export class CircleTracker {
 			let step = angle - this.#angle;
 			if (step > Math.PI) step -= Math.PI * 2;
 			if (step < -Math.PI) step += Math.PI * 2;
-			// A reversal starts a new circle.
 			if (
 				this.#turned !== 0 &&
 				Math.sign(step) !== Math.sign(this.#turned) &&
@@ -220,11 +168,6 @@ export class CircleTracker {
 	}
 }
 
-/**
- * Notices a visitor chasing Wisp with the mouse: several quick runs at it
- * within a few seconds. Then Wisp plays tag. Feed it every pointer move with
- * the distance to Wisp and how fast the pointer is closing in.
- */
 export class ChaseTracker {
 	#runs = 0;
 	#first = -Infinity;
@@ -249,18 +192,12 @@ export class ChaseTracker {
 		return true;
 	}
 
-	/** The pointer reached Wisp: those runs were a visitor reaching for it, not a chase. */
 	reset() {
 		this.#runs = 0;
 		this.#first = -Infinity;
 	}
 }
 
-/**
- * Where to slip to when the pointer reaches for Wisp in a game of tag: a
- * body and a half straight away from it, kept on screen. Cornered, Wisp
- * slides along the edge instead, whichever way leaves more room.
- */
 export function dodgeSpot(bounds: Bounds, here: Point, pointer: Point): Point {
 	const { viewport, insets, size } = bounds;
 	const r = size * BODY;
@@ -282,7 +219,6 @@ export function dodgeSpot(bounds: Bounds, here: Point, pointer: Point): Point {
 	const reach = size * 1.5;
 	const away = inside({ x: here.x + dx * reach, y: here.y + dy * reach });
 	if (Math.hypot(away.x - pointer.x, away.y - pointer.y) >= size) return away;
-	// Cornered: slide sideways, perpendicular to the pointer.
 	const left = inside({ x: here.x - dy * reach * 1.4, y: here.y + dx * reach * 1.4 });
 	const right = inside({ x: here.x + dy * reach * 1.4, y: here.y - dx * reach * 1.4 });
 	const gap = (p: Point) => Math.hypot(p.x - pointer.x, p.y - pointer.y);

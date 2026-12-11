@@ -4,22 +4,10 @@ import { cn } from "@/lib/utils";
 
 type TiltTileProps = HTMLAttributes<HTMLElement> & {
 	as?: "div" | "article" | "section" | "figure";
-	/** Maximum tilt in degrees. */
 	max?: number;
-	/**
-	 * Classes for the grid cell that holds the tile (spans, order). The cell
-	 * is a separate element so reveal transitions on it never delay the tilt.
-	 */
 	frameClassName?: string;
 };
 
-/**
- * A bento tile that leans toward a mouse pointer and shifts its
- * `[data-par]` children (1, 2, 3, or -2) by different amounts, so the content reads as
- * layers at different distances. Mouse/trackpad only (touch and keyboard see
- * a still tile); the CSS (`.depth-tile`) drops the motion under reduced motion.
- * Writes CSS variables, so pointer moves never re-render React.
- */
 export function TiltTile({
 	as = "article",
 	max = 5,

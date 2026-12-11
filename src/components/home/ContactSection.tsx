@@ -19,18 +19,12 @@ interface ContactSectionProps {
 	responseTime?: string;
 	email: string;
 	links: LinkContent[];
-	/** IANA zone for the live clock. */
 	timeZone?: string;
-	/** City shown with the clock. */
 	city?: string;
 }
 
 const SPRING = { type: "spring", stiffness: 420, damping: 26, mass: 0.7 } as const;
 
-/**
- * The address as the main control: one press copies it, with a springy
- * check, a ring that spreads from the button, and a polite announcement.
- */
 function CopyEmail({ email }: { email: string }) {
 	const { status, copy } = useCopyToClipboard(2400);
 	const reduceMotion = usePrefersReducedMotion();
@@ -119,11 +113,6 @@ function CopyEmail({ email }: { email: string }) {
 	);
 }
 
-/**
- * The closing block. Left: the question and the one clear action, copy the
- * address. Right: everything else you need to decide to write, the local
- * time and availability, and the other ways to reach me.
- */
 export function ContactSection({
 	title,
 	intro,

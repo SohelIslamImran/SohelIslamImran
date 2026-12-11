@@ -5,11 +5,9 @@ export const ORIGIN = "https://sohelislamimran.com";
 export const SOCIAL_IMAGE = "/images/social-home.png";
 export const FALLBACK_PORTRAIT = "/images/sohel-linkedin-800.webp";
 
-/** Stable JSON-LD node IDs, so every page describes the same person and site. */
 export const PERSON_ID = `${ORIGIN}/#person`;
 export const WEBSITE_ID = `${ORIGIN}/#website`;
 
-/** A share image. The static social cards are 1200 × 630 PNGs. */
 export interface SocialImage {
 	href: string;
 	width?: number;
@@ -27,18 +25,12 @@ export interface PageHeadOptions {
 	title: string;
 	description: string;
 	path: string;
-	/** Short breadcrumb label for this page. Defaults to the title. */
 	crumb?: string;
-	/** A path under `public/`, or a sized image such as a CMS cover. */
 	image?: string | SocialImage;
-	/** Open Graph object type. `profile` and `article` add their own tags. */
 	type?: "website" | "profile" | "article";
-	/** ISO dates for `article` pages and the WebPage node. */
 	publishedTime?: string;
 	modifiedTime?: string;
-	/** Crumbs between home and this page, such as Work on a project page. */
 	parents?: BreadcrumbStep[];
-	/** Extra properties for the WebPage node, including a more specific `@type`. */
 	page?: Record<string, unknown>;
 	structuredData?: Record<string, unknown>[];
 }
@@ -69,14 +61,12 @@ export function absolute(path: string) {
 	return new URL(path, ORIGIN).href;
 }
 
-/** `en` → `en_US`, `en-GB` → `en_GB`: Open Graph wants language_TERRITORY. */
 export function ogLocale(locale: string) {
 	const [language = "en", territory] = locale.trim().split(/[-_]/u);
 	if (territory) return `${language.toLowerCase()}_${territory.toUpperCase()}`;
 	return language.toLowerCase() === "en" ? "en_US" : language.toLowerCase();
 }
 
-/** The X handle from the social links, falling back to the identity handle. */
 export function twitterHandle(content: PortfolioContent) {
 	const x = content.social.find((link) => /^(x|twitter)$/iu.test(link.platform.trim()));
 	const fromHref = x?.href.match(/(?:x|twitter)\.com\/@?([A-Za-z0-9_]{1,15})/iu)?.[1];
@@ -87,7 +77,6 @@ export function twitterHandle(content: PortfolioContent) {
 	return handle ? `@${handle}` : undefined;
 }
 
-/** A CMS media asset as a share image, with the dimensions it was uploaded at. */
 export function mediaSocialImage(asset: MediaAsset | null | undefined): SocialImage | undefined {
 	const href = mediaHref(asset);
 	if (!asset || !href) return undefined;
@@ -198,7 +187,6 @@ export function pageHead(content: PortfolioContent, options: PageHeadOptions) {
 		meta,
 		links: [
 			{ rel: "canonical", href: canonical },
-			// Profiles that link back here, for rel="me" identity verification.
 			...externalProfileUrls(content)
 				.filter((href) => href.startsWith("https:"))
 				.map((href) => ({ rel: "me", href })),
@@ -213,10 +201,6 @@ export function pageHead(content: PortfolioContent, options: PageHeadOptions) {
 	};
 }
 
-/**
- * Social profile URLs on other sites. The host is compared after parsing, so
- * "https://sohelislamimran.com.example.net" is not mistaken for this site.
- */
 export function externalProfileUrls(content: PortfolioContent) {
 	const site = new URL(ORIGIN).hostname;
 	return content.social.flatMap((link) => {
@@ -266,7 +250,6 @@ export function websiteJsonLd(content: PortfolioContent) {
 	};
 }
 
-/** A schema.org node for a page's main subject, authored by the site owner. */
 export function jsonLd(type: string, name: string, path: string) {
 	return {
 		"@context": "https://schema.org",

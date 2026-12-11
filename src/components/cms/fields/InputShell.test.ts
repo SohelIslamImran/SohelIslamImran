@@ -50,8 +50,6 @@ describe("CopyAction", () => {
 			: vi.fn().mockRejectedValue(new Error());
 		vi.stubGlobal("navigator", { clipboard: { writeText } });
 		let status = "";
-		// SSR has no event loop for state updates. Retain the state slot across
-		// static renders and invoke the real action handler between renders.
 		vi.mocked(useState).mockImplementation(() => [
 			status,
 			(next) => {

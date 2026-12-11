@@ -26,8 +26,6 @@ export async function reactCompiler() {
 	}
 	const compiler = version.digest("hex");
 
-	// The pinned preset uses no project Babel config. Cache the input Rolldown
-	// actually passes, including virtual route IDs and the transformed source.
 	hook.handler = async function (code, id, options) {
 		const key = createHash("sha256")
 			.update(
@@ -46,7 +44,6 @@ export async function reactCompiler() {
 			if (error.code !== "ENOENT") throw error;
 		});
 		if (cached !== undefined) {
-			// production.sh prunes entries this build did not touch before the cache is saved.
 			const now = new Date();
 			await utimes(path, now, now);
 			return JSON.parse(cached);

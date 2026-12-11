@@ -1,8 +1,3 @@
-/**
- * Infrastructure (`/cms/infrastructure`): how the Worker, D1 database, R2
- * bucket, and daily job behind the site are doing, from Cloudflare's
- * analytics. Each section links to the matching dashboard page for detail.
- */
 import { Link, createFileRoute, useRouter, useRouterState } from "@tanstack/react-router";
 import { m } from "motion/react";
 import { useState, type ReactNode } from "react";
@@ -69,10 +64,7 @@ export const Route = createFileRoute("/cms/infrastructure")({
 	component: Infrastructure,
 });
 
-// ── Formatting ───────────────────────────────────────────────────────────────
-
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
-/** Full digits below 10,000, then 12.3K style. */
 const requestCount = (value: number) =>
 	Math.abs(value) < 10_000 ? countLabel(value) : compact.format(value);
 
@@ -102,7 +94,6 @@ function formatRate(errors: number, requests: number): string {
 	return rate < 0.01 ? "<0.01%" : `${rate < 1 ? rate.toFixed(2) : rate.toFixed(1)}%`;
 }
 
-/** Invocation outcomes from `workersInvocationsAdaptive`, in plain words. */
 const outcomeLabels: Record<string, string> = {
 	success: "Completed",
 	clientDisconnected: "Visitor left early",
@@ -113,8 +104,6 @@ const outcomeLabels: Record<string, string> = {
 	internalError: "Cloudflare internal error",
 	responseStreamDisconnected: "Response stream closed",
 };
-
-// ── Small pieces ─────────────────────────────────────────────────────────────
 
 function ExternalLink({
 	href,
@@ -143,7 +132,6 @@ interface Stat {
 	title?: string;
 }
 
-/** Four headline numbers: two-up on phones, four-up from `sm`. */
 function StatStrip({ stats, stagger }: { stats: readonly Stat[]; stagger?: number }) {
 	return (
 		<section
@@ -185,7 +173,6 @@ function StatStrip({ stats, stagger }: { stats: readonly Stat[]; stagger?: numbe
 	);
 }
 
-/** Label / value pairs inside a compact card; labels and values wrap instead of truncating. */
 function MetricGrid({
 	items,
 }: {
@@ -216,7 +203,6 @@ function DeploymentRow({
 	latest: boolean;
 	current: boolean;
 }) {
-	// Builds tag each version with its commit; older versions show their id.
 	const label = item.tag ? item.tag.slice(0, 7) : shortVersionId(item.versionId);
 	const rawMessage = item.message?.trim() || null;
 	const displayMessage = rawMessage
@@ -395,13 +381,10 @@ function Unavailable() {
 	);
 }
 
-// ── Page ─────────────────────────────────────────────────────────────────────
-
 function Infrastructure() {
 	const reduced = useLiveReducedMotion();
 	const { range } = Route.useSearch();
 	const result = Route.useLoaderData();
-	// Scope pending dimming to this route's own range updates so leaving or invalidating never dims.
 	const isRangePending = useRouterState({
 		select: (state) =>
 			state.status === "pending" &&
@@ -564,7 +547,6 @@ function InsightsBody({
 			) : null}
 			<StatStrip stats={stats} stagger={0} />
 
-			{/* Primary band: Requests chart paired with Outcomes + Deployments on wide screens. */}
 			<div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
 				<TrafficChart
 					title="Requests"
@@ -603,7 +585,6 @@ function InsightsBody({
 				</div>
 			</div>
 
-			{/* Compact platform services band: Database, Media storage, and Daily maintenance. */}
 			<div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)]">
 				<Panel
 					title="Database"

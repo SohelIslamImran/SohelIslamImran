@@ -1,9 +1,3 @@
-/**
- * Refuses to deploy a build that isn't a production build: one made with
- * `--mode development` (or anything but production) could carry local
- * settings, such as ENVIRONMENT="development", which relaxes Wisp's bot
- * check and the CMS's loopback rules. Run before every `cf deploy --prebuilt`.
- */
 import { readFileSync } from "node:fs";
 
 const output = ".cloudflare/output/v1";

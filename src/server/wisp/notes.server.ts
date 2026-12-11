@@ -10,28 +10,12 @@ import {
 import type { WispSettings } from "../../lib/wisp/settings";
 import type { PortfolioContent } from "../../types/content";
 
-/**
- * Wisp's notes: answers that cost no AI at all. When the day's Workers AI
- * allowance is spent (Wisp's own budget, or Cloudflare's daily free
- * allocation), typed and tapped questions are answered here from the same
- * published content and CMS knowledge the model reads, by plain word
- * matching. The answers are shorter and plainer than the model's, but true,
- * and they still open pages and light things up.
- *
- * Order: commands (play, scroll, hide, theme, accent, joke), topics the owner
- * asked Wisp to steer away from, the owner's prepared answers,
- * a named project, a named employer, the owner's extra facts, a named
- * technology, broad questions about experience or skills, then the browser's
- * offline notes (contact, résumé, story, work, links, hello, a pointer).
- */
-
 const STOP = new Set(
 	`a an and are as at be been but by can could did do does for from get give got had has have he her his him how i if in into is it its just me more most my of on or our out please she should so some tell than that the their them then there these they this to too us was we were what when where which who whom why will with would you your about any ever really much many also wisp`.split(
 		" ",
 	),
 );
 
-/** Lower-case words worth matching on, without punctuation, filler, or the `names` (the owner's). */
 export function significantWords(text: string, names: ReadonlySet<string> = new Set()): string[] {
 	return text
 		.toLowerCase()
@@ -51,7 +35,6 @@ const line = (text: string, mood: WispMood, actions: WispAction[] = []): Fallbac
 
 const clean = (value: string | undefined) => (value ?? "").replace(/\s+/g, " ").trim();
 
-/** The first sentence or two, at most about `max` characters. */
 function brief(text: string, max = 200): string {
 	const value = clean(text);
 	if (value.length <= max) return value;
@@ -66,7 +49,6 @@ function brief(text: string, max = 200): string {
 	return `${value.slice(0, max).replace(/\s+\S*$/, "")}…`;
 }
 
-/** Splits an owner's answer into a few speakable lines. */
 function speakable(text: string, mood: WispMood, max = 3): FallbackLine[] {
 	const sentences = clean(text).match(/[^.!?]+[.!?]*/g) ?? [];
 	return sentences
@@ -76,7 +58,6 @@ function speakable(text: string, mood: WispMood, max = 3): FallbackLine[] {
 		.map((sentence, index) => line(sentence, index === 0 ? mood : "neutral"));
 }
 
-/** Whether `phrase` appears in `question` as whole words. */
 function mentions(question: string, phrase: string): boolean {
 	const value = clean(phrase).toLowerCase();
 	if (value.length < 2) return false;
@@ -174,7 +155,6 @@ function technologyAnswer(content: PortfolioContent, question: string): Fallback
 	const terms = new Map<string, string>();
 	const add = (term: string) => {
 		const value = clean(term);
-		// Two-letter names ("Go") collide with ordinary words; keep them only with symbols ("C#").
 		const usable = value.length >= 3 || /[^a-z]/i.test(value);
 		if (usable && !terms.has(value.toLowerCase())) terms.set(value.toLowerCase(), value);
 	};
@@ -182,7 +162,6 @@ function technologyAnswer(content: PortfolioContent, question: string): Fallback
 	for (const job of content.experience) job.technologies.forEach(add);
 	for (const project of content.projects) project.tags.forEach(add);
 
-	// Longest names first, so "React Native" wins over "React".
 	const term = [...terms.entries()]
 		.sort((a, b) => b[0].length - a[0].length)
 		.find(([key]) => mentions(question, key));
@@ -196,7 +175,6 @@ function technologyAnswer(content: PortfolioContent, question: string): Fallback
 	);
 	const titles = new Set(projects.slice(0, 2).map((project) => clean(project.title).toLowerCase()));
 	const companies = [...new Set(jobs.map((job) => clean(job.company)))]
-		// "Kuno and his work at Kuno" says the same thing twice.
 		.filter((company) => !titles.has(company.toLowerCase()))
 		.slice(0, 2);
 	const places = [
@@ -253,7 +231,6 @@ function broadAnswer(content: PortfolioContent, question: string): FallbackLine[
 			question,
 		)
 	) {
-		// Titles without commas read cleanly in a list.
 		const areas = content.capabilities
 			.map((capability) => clean(capability.title))
 			.filter((title) => title && !title.includes(","))
@@ -273,7 +250,6 @@ function broadAnswer(content: PortfolioContent, question: string): FallbackLine[
 		if (tools.length) lines.push(line(`Day to day: ${joinList(tools)}.`, "neutral"));
 		return lines;
 	}
-	// The general introduction comes last: "tell me about Sohel's experience" is about experience.
 	if (
 		new RegExp(
 			`\\b(who is|who's|introduce|about (${him})|tell me about (${him})|what does (he|${him}) do)\\b`,
@@ -291,7 +267,6 @@ function broadAnswer(content: PortfolioContent, question: string): FallbackLine[
 				[{ kind: "show", target: "hero", path: "/" }],
 			),
 		];
-		// The intro is written in his voice ("I'm Sohel…"); keep only what reads in Wisp's.
 		if (story) lines.push(line(story, "happy"));
 		lines.push(line("His story's a good one, if you want it.", "curious"));
 		return lines;
@@ -299,7 +274,6 @@ function broadAnswer(content: PortfolioContent, question: string): FallbackLine[
 	return undefined;
 }
 
-/** Drops actions the CMS has switched off. */
 function allowed(lines: FallbackLine[], allow: ActionAllowance): FallbackLine[] {
 	return lines.map((item) => ({
 		...item,
@@ -307,12 +281,10 @@ function allowed(lines: FallbackLine[], allow: ActionAllowance): FallbackLine[] 
 	}));
 }
 
-/** The owner's names, which say nothing about what a question is after. */
 function ownerNames(content: PortfolioContent): Set<string> {
 	return new Set(significantWords(content.identity.name));
 }
 
-/** Answers `question` without any AI. Always returns at least one line. */
 export function notesAnswer(
 	content: PortfolioContent,
 	settings: WispSettings,

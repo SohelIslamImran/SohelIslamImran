@@ -1,6 +1,5 @@
 import { MIC_SAMPLE_RATE } from "./protocol";
 
-/** Packs 16 kHz float frames into a mono PCM16 WAV. */
 export function encodeWav(
 	frames: readonly Float32Array[],
 	sampleRate = MIC_SAMPLE_RATE,
@@ -16,8 +15,8 @@ export function encodeWav(
 	ascii(8, "WAVE");
 	ascii(12, "fmt ");
 	view.setUint32(16, 16, true);
-	view.setUint16(20, 1, true); // PCM
-	view.setUint16(22, 1, true); // mono
+	view.setUint16(20, 1, true);
+	view.setUint16(22, 1, true);
 	view.setUint32(24, sampleRate, true);
 	view.setUint32(28, sampleRate * 2, true);
 	view.setUint16(32, 2, true);

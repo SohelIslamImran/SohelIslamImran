@@ -6,17 +6,6 @@ import { backupEars } from "./brains.server";
 import { budgetFor } from "./config.server";
 import { devWithoutAi, type WispEnvironment } from "./guard.server";
 
-/**
- * `GET /api/wisp/config`: the settings the browser needs (appearance, motion,
- * sounds, proactive behaviour, availability). Never the private parts.
- *
- * Fetched once per full page load, after the page is idle. Browsers may reuse
- * it for a minute, so a publish shows up on the next visit within a minute.
- *
- * It also says when today's site-wide AI allowance is already spent
- * (`resting`), so Wisp's first tap opens the text box instead of a microphone
- * it can't use. Only the site total: a visitor's own share is private to them.
- */
 export async function handleWispConfig(
 	request: Request,
 	env: WispEnvironment,
@@ -48,7 +37,6 @@ export async function handleWispConfig(
 			},
 		);
 	} catch {
-		// Content unreadable: stay hidden, so an owner's "off" holds even then.
 		return Response.json(
 			{ ...DEFAULT_WISP_CLIENT_SETTINGS, enabled: false },
 			{

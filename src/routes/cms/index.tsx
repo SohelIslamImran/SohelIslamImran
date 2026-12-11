@@ -100,7 +100,6 @@ function DraftStatus() {
 	const diff = useMemo(() => diffPortfolioDocuments(published, draft), [published, draft]);
 	const hasChanges = diff.changedSections.length > 0 || ahead || dirty;
 	const tone = errors > 0 ? "error" : hasChanges ? "changes" : "synced";
-	// Sections worth a jump: anything edited, plus anything that needs fixing.
 	const changedIds = new Set(diff.changedSections.map((entry) => entry.section.id));
 	const attention = SECTIONS.filter(
 		(section) => changedIds.has(section.id) || (issueCounts[section.id] ?? 0) > 0,
@@ -128,7 +127,6 @@ function DraftStatus() {
 		</span>
 	);
 
-	// In sync: one quiet line, no box of buttons.
 	if (tone === "synced") {
 		return (
 			<section
@@ -220,8 +218,6 @@ function RecentActivityCard() {
 	const fetchEvents = useServerFn(listAuditEvents);
 	const [events, setEvents] = useState<AuditEventItem[] | null>(null);
 	const [failed, setFailed] = useState(false);
-	// Saves, publishes, restores, and discards all move a revision; refetch then,
-	// keeping the current rows on screen until the new ones arrive.
 	const draftRevision = useDraftSelector((state) => state.draftRevision);
 	const publishedRevision = useDraftSelector((state) => state.publishedRevision);
 

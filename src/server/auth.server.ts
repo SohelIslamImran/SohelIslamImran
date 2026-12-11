@@ -89,7 +89,6 @@ function accessJwks(teamDomain: string) {
 	return created;
 }
 
-/** Loopback hosts, including `cms.localhost`, used only by the development exception. */
 export function isLoopbackRequest(request: Request): boolean {
 	try {
 		const hostname = new URL(request.url).hostname.toLowerCase();
@@ -105,10 +104,6 @@ export function isLoopbackRequest(request: Request): boolean {
 	}
 }
 
-/**
- * Verify the Access assertion on every owner request. The JWKS URL is kept
- * dynamic so Access key rotation does not require a deploy.
- */
 export async function authenticateAccess(
 	request: Request,
 	env: AccessAuthEnvironment,
@@ -177,7 +172,6 @@ export async function authorizeOwner(
 	return { ok: true, identity: authentication.identity };
 }
 
-/** Throw a safe response at the owner-only server-function boundary. */
 export async function requireOwner(
 	request: Request,
 	env: AccessAuthEnvironment,

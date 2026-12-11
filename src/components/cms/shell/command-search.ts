@@ -17,7 +17,6 @@ export function searchCommands<
 	return entries
 		.flatMap((item) => {
 			const nameScore = scoreItem(query, item.label, item.keywords);
-			// An explicit keyword outranks a match in descriptive copy.
 			const detailScore = scoreItem(query, "", `${item.detail ?? ""} ${item.group}`.trim());
 			if (nameScore === null && detailScore === null) return [];
 			return [{ item, score: Math.max(nameScore ?? -Infinity, (detailScore ?? -Infinity) - 180) }];

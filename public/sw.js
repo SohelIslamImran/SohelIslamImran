@@ -55,7 +55,6 @@ self.addEventListener("fetch", (event) => {
 			} catch {
 				const cache = await caches.open(cacheName);
 				const fallback = await cache.match(offlinePage);
-				// Keep the requested URL in the address bar.
 				return fallback
 					? new Response(fallback.body, {
 							status: 503,

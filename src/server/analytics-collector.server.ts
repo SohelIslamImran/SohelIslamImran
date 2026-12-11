@@ -82,7 +82,6 @@ async function getPublishedDimensions(db: D1Database, now: number) {
 			content.profileLinks.filter((link) => link.href.trim()).map((link) => link.id),
 		),
 	};
-	// Cache the resolved public values. D1 promises belong to the initiating request.
 	publishedDimensions.set(db, dimensions);
 	return dimensions;
 }
@@ -255,8 +254,6 @@ async function record(
 		);
 	}
 	if (event.kind === "engagement") {
-		// A view can resume after midnight and after its original day has rolled up.
-		// Replace that day's engagement histogram in the same transaction as the update.
 		statements.push(
 			db
 				.prepare(
@@ -279,9 +276,6 @@ async function record(
 					FROM (
 						SELECT day, SUM(visible_ms) / 1000 AS seconds
 						FROM analytics_events
-						-- Guard inside the scalar subquery: it runs once, and a NULL day
-						-- makes the outer search empty. As a per-row term it read every
-						-- engagement row of the day on each beacon.
 						WHERE kind = 'engagement'
 							AND day = (SELECT day FROM analytics_events WHERE event_id = ? AND changes() > 0)
 						GROUP BY day, tab_key
@@ -292,7 +286,6 @@ async function record(
 		);
 	}
 	if (event.kind === "heartbeat" || (event.kind === "pageview" && event.visible)) {
-		// Replace the preceding day's presence key during the two-minute overlap.
 		const midnight = Date.parse(day);
 		if (now - midnight < activeWindowMs) {
 			const yesterday = new Date(midnight - 86_400_000).toISOString().slice(0, 10);
@@ -342,8 +335,6 @@ export async function collectAnalytics(
 	}
 
 	const ip = request.headers.get("CF-Connecting-IP") ?? "";
-	// Limit on an ephemeral client digest. Neither the binding key nor the
-	// isolate cache holds the original address.
 	const quota = hex(
 		new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(ip)), 0, 16),
 	);
@@ -387,7 +378,6 @@ export async function collectAnalytics(
 		typeof code === "string" && /^[A-Z]{2}$/u.test(code) && code !== "XX" ? code : "unknown";
 	const work = record(env.DB, event, path, now, ip, ua, country);
 	if (waitUntil) {
-		// Report only a fixed error message through Worker invocation logs.
 		waitUntil(
 			work.catch(() => {
 				throw new Error("Analytics write failed");

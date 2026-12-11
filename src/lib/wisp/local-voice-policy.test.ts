@@ -13,7 +13,6 @@ const desktop = { capable: true, cores: 8, deviceMemory: 8, effectiveType: "4g",
 describe("localVoiceVerdict", () => {
 	it("allows a capable device on a fast connection", () => {
 		expect(localVoiceVerdict(desktop)).toEqual({ ok: true });
-		// Browsers that don't report network or memory (Safari, Firefox) are not penalised.
 		expect(localVoiceVerdict({ capable: true, now: NOW })).toEqual({ ok: true });
 	});
 
@@ -102,15 +101,12 @@ describe("arrivalDownloadAllowed", () => {
 	});
 
 	it("waits for interest when the browser can't vouch for the connection", () => {
-		// Safari and Firefox report neither network nor memory.
 		expect(arrivalDownloadAllowed({ capable: true, cores: 8, now: NOW }, voice)).toBe(false);
 		expect(arrivalDownloadAllowed({ ...desktop, effectiveType: undefined }, voice)).toBe(false);
 		expect(arrivalDownloadAllowed({ ...desktop, deviceMemory: undefined }, voice)).toBe(false);
-		// "4g" alone is anything over about 0.7 Mbps.
 		expect(arrivalDownloadAllowed({ ...desktop, downlink: 4 }, voice)).toBe(false);
 		expect(arrivalDownloadAllowed({ ...desktop, rtt: 300 }, voice)).toBe(false);
 		expect(arrivalDownloadAllowed({ ...desktop, downlink: undefined }, voice)).toBe(false);
-		// A phone that doesn't say what it is connected through may be on its data plan.
 		expect(arrivalDownloadAllowed({ ...desktop, mobile: true }, voice)).toBe(false);
 		expect(arrivalDownloadAllowed({ ...desktop, mobile: undefined }, voice)).toBe(false);
 		expect(

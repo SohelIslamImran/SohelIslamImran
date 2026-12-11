@@ -1,6 +1,3 @@
-/**
- * Raw JSON inspection, export, and validated file import with diff preview.
- */
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
 	MAX_CONTENT_BYTES,
@@ -114,7 +111,7 @@ export function RawJsonTab() {
 				try {
 					candidate = upgradeStoredContent(candidate);
 				} catch {
-					// Validation below provides structured issues.
+					void 0;
 				}
 			}
 
@@ -190,7 +187,6 @@ export function RawJsonTab() {
 
 	return (
 		<div className="grid min-w-0 gap-5">
-			{/* Import / Export controls */}
 			<section style={staggerStyle(0)} className="cms-panel cms-enter grid gap-4 p-4 sm:p-5">
 				<div className="flex flex-wrap items-start justify-between gap-3">
 					<div className="grid gap-1">
@@ -325,7 +321,6 @@ export function RawJsonTab() {
 				) : null}
 			</section>
 
-			{/* Import preview diff */}
 			{preview && importDiff ? (
 				<section className="cms-panel cms-enter grid gap-4 border-primary-line p-4 sm:p-5">
 					<header className="flex flex-wrap items-center justify-between gap-3">
@@ -424,7 +419,6 @@ export function RawJsonTab() {
 				</section>
 			) : null}
 
-			{/* Read-only JSON document */}
 			<section style={staggerStyle(1)} className="cms-panel cms-enter overflow-hidden">
 				<header className="flex items-center justify-between border-b border-line px-4 py-2.5">
 					<span className="font-mono text-[10.5px] text-muted-foreground">

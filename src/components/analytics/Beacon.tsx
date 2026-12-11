@@ -65,7 +65,7 @@ export function Beacon() {
 				else if (opt === "on") localStorage.removeItem(optOutKey);
 				else optedOut = localStorage.getItem(optOutKey) === "1";
 			} catch {
-				// The preference still applies for this document.
+				void 0;
 			}
 		}
 
@@ -78,14 +78,14 @@ export function Beacon() {
 					return stored;
 				}
 			} catch {
-				// Use an in-memory tab id when storage is unavailable.
+				void 0;
 			}
 			const id = crypto.randomUUID();
 			tab.current = id;
 			try {
 				sessionStorage.setItem(tabStorageKey, id);
 			} catch {
-				// The current document can still use this id.
+				void 0;
 			}
 			return id;
 		}

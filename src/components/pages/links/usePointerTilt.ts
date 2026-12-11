@@ -1,17 +1,6 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { prefersReducedMotion } from "@/components/motion";
 
-/**
- * Pointer position over an element as CSS variables, for tilt and light:
- *
- *   --pt-x / --pt-y   -0.5 … 0.5 from the element's center
- *   --pt-lx / --pt-ly where the light sits, in %
- *   data-tilting      present while a mouse is over it
- *
- * Mouse and trackpad only; touch and keyboard see a still element and the CSS
- * gives them their own press/focus state. Writes variables, never React state,
- * so moving the pointer never re-renders. Reduced motion: nothing happens.
- */
 export function usePointerTilt<T extends HTMLElement = HTMLElement>() {
 	const frame = useRef(0);
 	return {

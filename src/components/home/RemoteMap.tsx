@@ -25,7 +25,6 @@ const ALL_LAND = dotsPath(LAND_DOTS);
 
 const toPercent = (value: number, total: number) => `${((value / total) * 100).toFixed(2)}%`;
 
-/** Dotted map of the routes between home and the teams I worked with. */
 export function RemoteMap({ teams, className }: { teams: RemoteMapTeam[]; className?: string }) {
 	const home = project(HOME);
 	const mapRef = useRef<SVGSVGElement>(null);

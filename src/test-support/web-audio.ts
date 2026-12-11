@@ -1,11 +1,5 @@
 import { vi } from "bun:test";
 
-/**
- * Just enough of Web Audio, the microphone and the Audio Session API for Wisp
- * to build its graph in a test, and for the test to watch what it does: the
- * audio clock's state, resume requests, and the microphone's tracks.
- */
-
 class FakeParam {
 	value = 1;
 	setTargetAtTime() {}
@@ -41,7 +35,6 @@ export class FakeNode {
 		}
 	}
 
-	/** When a source was started on the audio clock (s), if it was. */
 	startAt: number | undefined;
 	stopped = false;
 	start(when = 0) {
@@ -54,14 +47,12 @@ export class FakeNode {
 	getFloatFrequencyData() {}
 }
 
-/** An audio context whose clock moves only when the test advances it, and whose state changes only when the test says so. */
 export class FakeContext extends EventTarget {
 	state = "suspended";
 	currentTime = 0;
 	sampleRate = 48_000;
 	destination = new FakeNode();
 	resumes = 0;
-	/** What `audioWorklet.addModule` does: the test can make it fail. */
 	worklet: () => Promise<void> = async () => {};
 	audioWorklet = { addModule: () => this.worklet() };
 
@@ -81,7 +72,6 @@ export class FakeContext extends EventTarget {
 		return source;
 	}
 
-	/** Moves the clock on, ending the sounds that have played out by then. */
 	advance(seconds: number) {
 		this.currentTime += seconds;
 		for (const source of this.sources) {
@@ -103,7 +93,6 @@ export class FakeContext extends EventTarget {
 		return { duration: length / sampleRate, getChannelData: () => data };
 	}
 
-	/** Runs, unless something outside the page holds the audio (an interruption). */
 	async resume() {
 		this.resumes++;
 		if (this.state !== "interrupted") this.become("running");
@@ -129,22 +118,13 @@ export class FakeTrack extends EventTarget {
 }
 
 export interface FakeWebAudio {
-	/** The last audio context the page made. */
 	readonly context: FakeContext;
-	/** The last microphone track the page was given. */
 	readonly track: FakeTrack;
-	/** How many times the page asked for the microphone. */
 	readonly requests: number;
-	/** `navigator.audioSession`. */
 	readonly session: { type: string };
-	/** What `getUserMedia` does next: the test can make it refuse. */
 	open: () => Promise<unknown>;
 }
 
-/**
- * Stubs `window` (with `extra` on it), `document`, `navigator`, `Audio` and
- * the audio node constructors. `vi.unstubAllGlobals()` takes them away again.
- */
 export function installWebAudio(extra: Record<string, unknown> = {}): FakeWebAudio {
 	let context: FakeContext | undefined;
 	let track: FakeTrack | undefined;
@@ -164,7 +144,6 @@ export function installWebAudio(extra: Record<string, unknown> = {}): FakeWebAud
 		},
 		session,
 		open: async () => {
-			// Each request opens its own stream, as the browser's does.
 			const opened = new FakeTrack();
 			track = opened;
 			return { getTracks: () => [opened], getAudioTracks: () => [opened] };

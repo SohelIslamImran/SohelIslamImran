@@ -23,10 +23,6 @@ interface SortableRowContextValue {
 
 const SortableRowContext = createContext<SortableRowContextValue | null>(null);
 
-/**
- * Tracks a row that actually changed position (by drag, Alt+Arrow, or menu)
- * to apply the one-shot `data-settled` tint and a polite status announcement.
- */
 export function useReorderFeedback() {
 	const [settledKey, setSettledKey] = useState<number | null>(null);
 	const [announcement, setAnnouncement] = useState("");
@@ -125,7 +121,6 @@ function SortableRowRoot({
 			dragTransition={{
 				bounceStiffness: 480,
 				bounceDamping: 36,
-				// Motion applies the zero-duration transition after release only.
 				...(reduced && { duration: 0 }),
 			}}
 			onKeyDown={(event) => {
@@ -158,7 +153,6 @@ function SortableRowRoot({
 	);
 }
 
-/** Drag handle composed inside a `SortableRow`; renders nothing when the row cannot reorder. */
 export function SortableRowHandle({ className }: { className?: string }) {
 	const row = use(SortableRowContext);
 	if (!row?.reorderable) return null;
@@ -177,7 +171,6 @@ export function SortableRowHandle({ className }: { className?: string }) {
 	);
 }
 
-/** Optional positioned container for `SortableRowHandle`; omitted when the row cannot reorder. */
 export function SortableRowHandleSlot({ className }: { className?: string }) {
 	const row = use(SortableRowContext);
 	if (!row?.reorderable) return null;

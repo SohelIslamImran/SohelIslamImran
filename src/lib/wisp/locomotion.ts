@@ -1,30 +1,17 @@
 import { clamp, easeInOut } from "./motion";
 import type { Point } from "./spatial";
 
-/**
- * How Wisp gets about the page: it hops, like something small with a body,
- * not a cursor that slides. A short trip is a hop (a crouch, a ballistic arc,
- * a squashy landing); a long one is a glide on a curve, shedding motes
- * behind it. Thrown, it flies under gravity and bounces off the edges of the
- * window until it runs out of puff. Pure maths in page pixels (y down), so
- * the paths can be tested without a browser.
- */
-
 export type FlightKind = "hop" | "glide";
 
 export interface Flight {
 	kind: FlightKind;
 	from: Point;
 	to: Point;
-	/** Seconds of crouch before take-off. */
 	windup: number;
-	/** Seconds in the air. */
 	duration: number;
-	/** Height of the arc above the higher end, px. */
 	apex: number;
 }
 
-/** Trips longer than this glide instead of hopping. */
 export const GLIDE_FROM_PX = 520;
 
 export function planFlight(from: Point, to: Point, apex?: number): Flight {
@@ -43,7 +30,6 @@ export function planFlight(from: Point, to: Point, apex?: number): Flight {
 	};
 }
 
-/** Where a flight is at progress `u` (0 take-off … 1 landing). */
 export function flightAt(flight: Flight, u: number): Point {
 	const t = clamp(u, 0, 1);
 	const { from, to, apex } = flight;
@@ -82,7 +68,6 @@ const GRAVITY = 1100;
 const AIR = 0.5;
 const RESTITUTION = 0.55;
 const FLOOR_RESTITUTION = 0.5;
-/** Throws are capped, so a flick off a trackpad doesn't fire Wisp into orbit. */
 export const MAX_THROW = 2600;
 
 export function startFling(x: number, y: number, vx: number, vy: number): Fling {
@@ -96,10 +81,6 @@ export function startFling(x: number, y: number, vx: number, vy: number): Fling 
 	};
 }
 
-/**
- * Advance a throw by `dt`. Returns whether it bounced this step and whether
- * it is spent (three bounces, slow after a bounce, or four seconds aloft).
- */
 export function stepFling(
 	fling: Fling,
 	dt: number,

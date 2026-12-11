@@ -1,23 +1,5 @@
 import { useEffect, type RefObject } from "react";
 
-/*
- * Drives a poster's 3D planes by writing CSS variables on the poster element
- * (never React state, so moving never re-renders):
- *
- *   --wp-rx / --wp-ry   stage rotation in deg
- *   --wp-lx / --wp-ly   where the light sits, in %
- *   data-tilt           present while a pointer or the device is steering it
- *
- * - Mouse / pen: tilt follows the pointer over the host card
- *   (`[data-poster-host]`, or the poster itself) and the light follows it.
- * - Touch: a gentle tilt from the poster's position while scrolling, and
- *   device orientation where the browser allows it without a permission prompt.
- * - Keyboard: CSS separates the planes on `:focus-within` (see project-poster.css).
- * - Reduced motion: nothing runs.
- *
- * Listeners only attach while the poster is near the viewport.
- */
-
 const MAX_X = 7;
 const MAX_Y = 9;
 
@@ -50,7 +32,6 @@ export function useDepthTilt(ref: RefObject<HTMLElement | null>, enabled = true)
 			stop = reduce.matches ? null : start(poster);
 		};
 		sync();
-		// Turning reduced motion on mid-visit detaches everything and flattens the poster at once.
 		reduce.addEventListener("change", sync);
 		return () => {
 			reduce.removeEventListener("change", sync);
@@ -93,7 +74,6 @@ function start(poster: HTMLElement): () => void {
 		schedule(() => {
 			const rect = poster.getBoundingClientRect();
 			const viewport = window.innerHeight || 1;
-			// -1 when the poster is at the bottom of the screen, 1 at the top.
 			const offset = clamp((viewport / 2 - (rect.top + rect.height / 2)) / (viewport / 2), -1, 1);
 			poster.setAttribute("data-tilt", "");
 			setTilt(poster, offset * -MAX_X * 0.6, 0, 50, 30 - offset * 30);
@@ -119,7 +99,6 @@ function start(poster: HTMLElement): () => void {
 			DeviceOrientationEvent?: { requestPermission?: unknown };
 		}
 	).DeviceOrientationEvent;
-	// iOS asks for permission first; there we keep the scroll tilt instead of prompting.
 	const orientationAllowed =
 		!finePointer && !!OrientationEvent && typeof OrientationEvent.requestPermission !== "function";
 

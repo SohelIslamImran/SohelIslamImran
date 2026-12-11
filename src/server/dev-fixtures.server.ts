@@ -9,10 +9,6 @@ function pick(value: string | null | undefined): DevDataset | null {
 		: null;
 }
 
-/**
- * Dev-only: the stress dataset named by `?data=` on the page (the request URL
- * during SSR, the Referer for RPC calls) or the toggle's cookie.
- */
 export function devFixtureFor(request: Request): PortfolioContent | null {
 	const fromUrl = (raw: string | null) => {
 		try {

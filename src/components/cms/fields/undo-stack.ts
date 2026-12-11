@@ -1,10 +1,3 @@
-/**
- * Pure geometry for the collapsible Undo removal deck:
- * - Index 0 is the newest (front) card.
- * - Up to two older cards peek behind it when collapsed; deeper cards stay
- *   mounted at opacity 0 so expanding reveals every pending removal.
- * - Optional fine-pointer hover `spread` opens the peek gap by an extra 4 px.
- */
 export interface UndoStackSlot {
 	y: number;
 	scale: number;

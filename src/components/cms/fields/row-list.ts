@@ -1,28 +1,17 @@
 import { insertItem } from "../draft/paths";
 import { MAX_COLLECTION_ITEMS } from "../../../lib/validation";
 
-/**
- * A removed row waiting for Undo. Each removal is undone on its own: later
- * edits to the list stay, and the row goes back beside the neighbours it had.
- */
 export interface PendingRemoval<T> {
 	id: number;
 	row: T;
 	label: string;
-	/**
-	 * The list just before the removal, with rows from earlier pending
-	 * removals put back, so successive removals restore in their old order.
-	 */
 	context: readonly T[];
-	/** The row's position in `context`. */
 	slot: number;
 }
 
 export interface RemovalRules<T> {
 	max: number;
-	/** The row is already in the list, so Undo has nothing to do. */
 	same: (a: T, b: T) => boolean;
-	/** Finds a neighbour from `context` in the current list. */
 	match: (a: T, b: T) => boolean;
 }
 
@@ -38,7 +27,6 @@ export function keyRows<T>(values: readonly T[], keys: readonly number[]): Keyed
 
 export const sameRowKey = <T>(a: KeyedRow<T>, b: KeyedRow<T>) => a.key === b.key;
 
-/** Same object, or rows that share an `id`. */
 export function sameRow(a: unknown, b: unknown): boolean {
 	return Object.is(a, b) || sameRowId(a, b);
 }
@@ -53,7 +41,6 @@ export function removalRules<T>(rules: Partial<RemovalRules<T>> = {}): RemovalRu
 	return { ...(DEFAULT_RULES as RemovalRules<T>), ...rules };
 }
 
-/** The match for `item` in `rows` nearest to `near`. */
 function locate<T>(rows: readonly T[], item: T, near: number, match: RemovalRules<T>["match"]) {
 	let found = -1;
 	rows.forEach((row, index) => {
@@ -63,10 +50,6 @@ function locate<T>(rows: readonly T[], item: T, near: number, match: RemovalRule
 	return found;
 }
 
-/**
- * Where a removed row goes back: after the nearest earlier neighbour still
- * in the list, else before the nearest later one, else at the end.
- */
 export function restoreIndex<T>(
 	rows: readonly T[],
 	removal: Pick<PendingRemoval<T>, "context" | "slot">,
@@ -84,7 +67,6 @@ export function restoreIndex<T>(
 	return rows.length;
 }
 
-/** Record the removal of `before[index]`, given the removals still pending. */
 export function createRemoval<T>(
 	before: readonly T[],
 	index: number,
@@ -104,10 +86,6 @@ export function createRemoval<T>(
 	return { id, row: before[index]!, label, context, slot };
 }
 
-/**
- * Put a removed row back without touching the rest of the list. Null when
- * the list is full or already holds the row.
- */
 export function restoreRemoval<T>(
 	rows: readonly T[],
 	removal: PendingRemoval<T>,
@@ -118,7 +96,6 @@ export function restoreRemoval<T>(
 	return { rows: insertItem(rows, index, removal.row), index };
 }
 
-/** The list with every pending removal undone, newest first; null if one cannot be. */
 export function restoreAll<T>(
 	rows: readonly T[],
 	removals: readonly PendingRemoval<T>[],
@@ -133,11 +110,6 @@ export function restoreAll<T>(
 	return current;
 }
 
-/**
- * A history restore, discard, or conflict resolution replaced the whole
- * draft: it arrives as a new draft that is also the saved one. Edits only
- * change the draft, so their saved copy is always an older object.
- */
 export function replacedDraft(
 	previous: { draft: unknown },
 	next: { draft: unknown; saved: unknown },
@@ -150,11 +122,8 @@ function sameRowId(a: unknown, b: unknown): boolean {
 	return id !== undefined && rowId(b) === id;
 }
 
-/** Tags are unique regardless of case. */
 export const sameTag = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-/** Attached media IDs are unique. */
 export const sameValue = (a: unknown, b: unknown) => a === b;
-/** Paragraphs and highlights may repeat. */
 export const neverSame = () => false;
 
 export function reorderOffset(event: {
@@ -186,10 +155,6 @@ export function duplicateRow<T extends object>(row: T): T {
 	return rowId(row) ? { ...structuredClone(row), id: newRowId() } : structuredClone(row);
 }
 
-/**
- * Polite announcement for a completed reorder, or `null` when the row stayed
- * in place or the target index is out of bounds.
- */
 export function moveAnnouncement(
 	label: string,
 	from: number,

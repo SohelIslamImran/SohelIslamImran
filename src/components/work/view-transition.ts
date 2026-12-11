@@ -1,19 +1,5 @@
 import type { MouseEvent } from "react";
 
-/*
- * Card → case-study shared-element transition.
- *
- * The poster of the clicked card and the hero poster of the page it opens share
- * one `view-transition-name` (`work-poster`), but only for the length of that
- * navigation: `html[data-work-vt]` switches the names on, and only the clicked
- * poster (`[data-vt-active]`) and the incoming hero (`[data-vt-hero]` without
- * `data-vt-skip`) get it. Theme switches and every other navigation are left
- * alone. The CSS lives in tailwind.css ("depth pass: work").
- *
- * Without View Transitions support, or with reduced motion, this does nothing
- * and navigation is the router's normal one.
- */
-
 let clearTimer: ReturnType<typeof setTimeout> | undefined;
 
 function clear() {
@@ -33,7 +19,6 @@ export function supportsWorkTransition(): boolean {
 	);
 }
 
-/** Call from a project link's onClick, before the router navigates. */
 export function primeWorkTransition(event: MouseEvent<HTMLElement>) {
 	if (
 		event.defaultPrevented ||
@@ -50,7 +35,6 @@ export function primeWorkTransition(event: MouseEvent<HTMLElement>) {
 	const host = event.currentTarget.closest("[data-poster-host]");
 	const poster = host?.querySelector("[data-vt-poster]");
 	if (!poster) return;
-	// The page being left may have its own hero; it must not share the name.
 	for (const hero of document.querySelectorAll("[data-vt-hero]")) {
 		hero.setAttribute("data-vt-skip", "");
 	}

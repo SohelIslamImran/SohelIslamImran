@@ -12,7 +12,6 @@ import {
 } from "../../lib/wisp/protocol";
 import type { WispKnowledge } from "./knowledge.server";
 
-/** At most this many actions per reply, and only one page change. */
 export const MAX_ACTIONS_PER_REPLY = 6;
 
 const SHOW_VERBS = new Set(["show", "glow", "highlight", "point", "spotlight"]);
@@ -22,7 +21,6 @@ const CELEBRATE_VERBS = new Set(["celebrate", "confetti", "sparkle", "party", "t
 const PLAY_VERBS = new Set(["play", "game"]);
 const HIDE_VERBS = new Set(["hide", "bye", "goodbye", "sleep"]);
 
-/** Where `[[scroll:…]]` may go, and the words a model may use for each. */
 const SCROLL_TO: Record<string, WispScroll> = {
 	"": "next",
 	top: "top",
@@ -38,14 +36,8 @@ const SCROLL_TO: Record<string, WispScroll> = {
 	back: "previous",
 };
 
-/** `[[play]]`, `[[play:hide]]`, `[[play:hide-and-seek]]`… all mean hide and seek. */
 const HIDE_AND_SEEK = /^(?:hide|seek|hide[\s_-]*and[\s_-]*(?:go[\s_-]*)?seek)?$/;
 
-/**
- * A case study's interactive part: one per page, named after what it does
- * (`components/work/case-moments.ts`). `project-demo` stands for whichever
- * one the project in question has.
- */
 export const DEMO_PARTS = CASE_MOMENT_TARGETS;
 const PROJECT_PARTS = new Set<string>([...PROJECT_TARGETS, "project-demo"]);
 
@@ -57,7 +49,6 @@ function normalisePath(target: string): string {
 		.replace(/(.)\/$/, "$1");
 }
 
-/** Something on the site to fly to: a home section or part, a project card, or a case-study part. */
 function spot(kind: "show" | "perch", target: string, knowledge: WispKnowledge) {
 	const id = target.toLowerCase().replace(/^\/?#?/, "");
 	if (knowledge.sections.has(id) || (HOME_TARGETS as readonly string[]).includes(id)) {
@@ -71,7 +62,6 @@ function spot(kind: "show" | "perch", target: string, knowledge: WispKnowledge) 
 	return undefined;
 }
 
-/** Validates one model-proposed action against what actually exists on the site. */
 export function resolveAction(raw: RawAction, knowledge: WispKnowledge): WispAction | undefined {
 	const verb = raw.verb.toLowerCase();
 	const target = raw.target.trim();
@@ -106,26 +96,17 @@ export function resolveAction(raw: RawAction, knowledge: WispKnowledge): WispAct
 	return undefined;
 }
 
-/** What the CMS lets Wisp do on the page: the visitor's own commands keep to it too. */
 export type { ActionAllowance };
 
 type Spot = Extract<WispAction, { kind: "show" | "perch" }>;
 
-/**
- * Tracks the per-reply budget so a runaway reply can't spam navigation or
- * effects: one page change, one scroll, one game and one goodbye, and things
- * shown only where they are (after a page change, on the new page; a case
- * study's parts only on that project's page, and only the parts it has).
- */
 export class ActionBudget {
 	#count = 0;
 	#navigated: string | false = false;
 	#once = new Set<WispAction["kind"]>();
 	#allow: ActionAllowance;
-	/** The visitor's page, when known. */
 	#path: string | undefined;
 
-	/** `allow` comes from the CMS; `path` is the page the visitor is on. */
 	constructor(allow: ActionAllowance = { actions: true, themeControl: true }, path?: string) {
 		this.#allow = allow;
 		this.#path = path;
@@ -157,7 +138,6 @@ export class ActionBudget {
 
 	#onPage(action: Spot, knowledge: WispKnowledge): Spot | undefined {
 		if (action.path) {
-			// After a page change, only things on the new page can be shown.
 			return this.#navigated && action.path !== this.#navigated ? undefined : action;
 		}
 		const page = this.#navigated || this.#path;

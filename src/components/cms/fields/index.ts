@@ -1,8 +1,3 @@
-/**
- * CMS form primitives. Every field binds to a content path in the validator's
- * format (`projects[2].title`) and reads its value, validation issues, and
- * change-from-live mark from the draft store.
- */
 export {
 	FieldFrame,
 	FieldPair,
