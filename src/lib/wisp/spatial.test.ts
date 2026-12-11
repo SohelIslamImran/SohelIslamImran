@@ -5,6 +5,7 @@ import {
 	bubbleRect,
 	chooseBubbleSide,
 	choosePerch,
+	distanceToRect,
 	OBSTACLE_WEIGHTS,
 	overlapArea,
 	type BubbleInput,
@@ -124,6 +125,21 @@ describe("chooseBubbleSide", () => {
 		size: { w: 280, h: 90 },
 		obstacles: [],
 	};
+
+	it("measures how far a point is from a box", () => {
+		const box = { x: 10, y: 10, w: 20, h: 20 };
+		expect(distanceToRect({ x: 15, y: 15 }, box)).toBe(0);
+		expect(distanceToRect({ x: 0, y: 15 }, box)).toBe(10);
+		expect(distanceToRect({ x: 33, y: 34 }, box)).toBe(5);
+	});
+
+	it("never keeps the words far from Wisp, even held inside the screen", () => {
+		// Near the bottom edge, a spot beside Wisp lined up with its bottom would be held up
+		// the screen; one pushed past the detach limit isn't offered.
+		const low: BubbleInput = { ...base, anchor: { x: 600, y: 780 }, size: { w: 280, h: 400 } };
+		const placed = chooseBubbleSide(low);
+		expect(distanceToRect(low.anchor, placed.rect)).toBeLessThanOrEqual(low.body + low.gap + 40);
+	});
 
 	it("only offers sides where the bubble fits", () => {
 		expect(bubbleRect({ ...base, anchor: { x: 100, y: 400 } }, "left")).toBeUndefined();

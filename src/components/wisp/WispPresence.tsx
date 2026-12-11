@@ -155,6 +155,12 @@ export function WispPresence(props: PresenceProps) {
 			<p className="wisp-sr" role="status">
 				{whisper ? announced(whisper.text, whisper.id) : ""}
 			</p>
+			{/* The little drops between Wisp and its words, placed by life.ts. */}
+			<span className="wisp-presence__trail" data-wisp-trail="" aria-hidden="true">
+				<i />
+				<i />
+				<i />
+			</span>
 			{offer ? (
 				<ThoughtLine
 					key={`thought-${offer.entry}`}

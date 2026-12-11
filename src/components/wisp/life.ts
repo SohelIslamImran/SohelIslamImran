@@ -7,7 +7,7 @@ import {
 	type Fling,
 	type Flight,
 } from "../../lib/wisp/locomotion";
-import { Dyn, approach, clamp } from "../../lib/wisp/motion";
+import { Dyn, approach, clamp, smoothstep } from "../../lib/wisp/motion";
 import {
 	hexToRgb,
 	palettesFor,
@@ -114,6 +114,12 @@ export interface LifeHooks {
 	mouthShape?: () => MouthShape;
 	/** 0–1 while its on-device voice downloads, null otherwise. */
 	voiceLoad?: () => number | null;
+	/** Saying a line outside a conversation (the spoken welcome). */
+	voicing?: () => boolean;
+	/** Its own voice has loaded and can speak at once. */
+	voiceReady?: () => boolean;
+	/** Wisp was drawn for the first time (the headline's dot, if it slept there, has stepped aside). */
+	onDrawn?: () => void;
 	/** A calm moment to offer something. Return true if an offer was shown. */
 	onOfferMoment?: (section: string | undefined) => boolean;
 	/** A reaction the body just made; the session voices it with a matching sound. */
@@ -172,6 +178,12 @@ const SIZE_SCALE = { small: 0.84, medium: 1, large: 1.16 } as const;
 const ENERGY_BIAS = { calm: 0.6, lively: 1, bouncy: 1.4 } as const;
 /** The canvas is this many body radii across, centred on the body: room for the drops and the halo. */
 const CANVAS_RADII = 5.4;
+/** Gathering before it first wakes: how long its light takes to half gather on its own, and one breath. */
+const GATHER_ALONE_S = 3.2;
+/** The welcome lets it gather at least this long, and waits at most this long for its voice (s). */
+const GATHER_MIN_S = 2.2;
+const GATHER_MAX_S = 3;
+const GATHER_BREATH_S = 1.6;
 /** A second pet within this many seconds turns giggles into a purr. */
 const PURR_WINDOW_S = 4;
 /** A click this soon after the pointer lifts belongs to the gesture that just ended. */
@@ -182,6 +194,33 @@ const WELCOME_AFTER_S = 30;
 const DOZE_AFTER_S = 75;
 /** After the caption bubble changes side, it stays there at least this long while it fits. */
 const BUBBLE_HOLD_S = 1;
+/** Clear space between Wisp's body and its words, where the trail of little drops runs (px). */
+const BUBBLE_GAP = 26;
+/**
+ * Changing side to the far one, the words sink into Wisp and well up on the
+ * other side (s): gliding across would pass over its face.
+ */
+const BUBBLE_HOP_OUT_S = 0.12;
+const BUBBLE_HOP_IN_S = 0.24;
+const OPPOSITE: Readonly<Record<BubbleSide, BubbleSide>> = {
+	left: "right",
+	right: "left",
+	top: "bottom",
+	bottom: "top",
+};
+/**
+ * The trail of drops from Wisp to its words, like a thought bubble's: where
+ * along the way each sits, its size (px radius, smallest by Wisp), and how
+ * stiffly it keeps its place as Wisp moves (Hz: the far ones lag, like
+ * droplets shaken off).
+ */
+const TRAIL = [
+	{ t: 0.16, r: 2.4, hz: 6.5 },
+	{ t: 0.5, r: 3.5, hz: 5 },
+	{ t: 0.84, r: 4.8, hz: 3.9 },
+] as const;
+/** The furthest (px) a drop trails from its place. */
+const TRAIL_LAG_MAX = 14;
 /** Asleep in the headline, its full stop is measured again at least this often (s). */
 const HOME_RECHECK_S = 0.25;
 /** Where Wisp may stand (the window less the dock) is measured again at least this often (s). */
@@ -230,6 +269,35 @@ const INTEREST_SELECTOR =
 	'a[href^="mailto:"], [data-wisp-target="contact-email"], [data-wisp-target^="project:"]';
 const EXCITING_SELECTOR = 'a[href^="mailto:"], [data-wisp-target="contact-email"]';
 const SECTION_SELECTOR = "main section[id], main [data-wisp-section]";
+/** Obstacles measured line by line (`lineBoxes`). */
+const TEXT_TAGS = new Set(["H1", "H2", "H3", "H4", "P", "LI", "BLOCKQUOTE"]);
+
+/**
+ * The boxes of an element's lines of text, viewport px: its text's own
+ * fragments, joined per line. Empty when it has no text of its own (an
+ * image's wrapper), so the caller keeps the element's box.
+ */
+function lineBoxes(el: Element, range: Range): Rect[] {
+	range.selectNodeContents(el);
+	const lines: Rect[] = [];
+	for (const r of range.getClientRects()) {
+		if (r.width < 1 || r.height < 1) continue;
+		const line = lines.find((l) => Math.abs(l.y - r.top) < r.height * 0.5);
+		if (!line) {
+			lines.push({ x: r.left, y: r.top, w: r.width, h: r.height });
+			continue;
+		}
+		const right = Math.max(line.x + line.w, r.right);
+		const bottom = Math.max(line.y + line.h, r.bottom);
+		line.x = Math.min(line.x, r.left);
+		line.y = Math.min(line.y, r.top);
+		line.w = right - line.x;
+		line.h = bottom - line.y;
+		if (lines.length > 40) break;
+	}
+	return lines;
+}
+
 const OBSTACLE_SELECTOR =
 	"h1,h2,h3,h4,p,li,blockquote,pre,figure,img,video,canvas,table,button,a,input,textarea,select,label,[role=button],nav,header";
 /** Each phase's own glow round the body (`uPhase`): listening, hearing, thinking, speaking. */
@@ -357,6 +425,8 @@ export class WispLife {
 	#hiding = false;
 	/** The page's full stop hides on the first frame Wisp draws in its place, not before. */
 	#glyphPending = false;
+	/** Shown at least once (`hooks.onDrawn`). */
+	#shown = false;
 	/** Until when the first draw waits for the headline's words to finish rising in (`#homeSettling`). */
 	#settleBy = 0;
 	/** The scroll offsets and time the home glyph was last measured at (`#stepMove`). */
@@ -367,6 +437,11 @@ export class WispLife {
 	#home: Home | null = null;
 	#homeAllowed = false;
 	#startedHome = false;
+	/** When it was first drawn asleep in the headline: its fireflies start gathering (`#stepGather`). */
+	#gatherFrom = 0;
+	/** Done gathering: awake once, or the voice arrived and it glinted. */
+	#gathered = false;
+	#gatherGlinted = false;
 	#homeHidden = false;
 	#recent: Point[] = [];
 	#radius = 24;
@@ -462,6 +537,24 @@ export class WispLife {
 	#stage: { at: number; box: Box } | undefined;
 	/** Where the presence layer was last put, in tenths of a pixel (`#moveBubble`). */
 	#bubbleAt: { x: number; y: number } | undefined;
+	/** The words' offset from Wisp (viewport px), gliding to each new spot. */
+	#bubbleGlide: { x: Dyn; y: Dyn; side: BubbleSide; at: number } | undefined;
+	/** Crossing to the far side: sinking in (then welling up there), since when. */
+	#bubbleHop: { at: number; moved: boolean } | undefined;
+	#bubbleOpacity = 1;
+	#trailAt = 0;
+	/** The trail of little drops between Wisp and its words. */
+	#trail:
+		| {
+				el: HTMLElement;
+				beads: HTMLElement[];
+				springs: { x: Dyn; y: Dyn }[];
+				shown: string[];
+				on: boolean;
+				fixed: boolean;
+				placed: boolean;
+		  }
+		| undefined;
 	/** The hit area's last size, px. */
 	#hitShown = 0;
 
@@ -540,6 +633,8 @@ export class WispLife {
 					feet: { x: this.#creature.x, y: this.#creature.y },
 					home: this.#home,
 					section: this.#section,
+					gather: this.#creature.gather,
+					flies: this.#creature.swarm.views(1).map((fly) => Number(fly.light.toFixed(2))),
 				}),
 				wake: () => this.#wakeUp(),
 				goHome: () => this.#goHome(),
@@ -753,7 +848,11 @@ export class WispLife {
 			this.greet();
 			return 0;
 		}
-		if (this.#state === "asleep") return this.#wakeUp();
+		if (this.#state === "asleep") {
+			// Still gathering itself (its voice on the way): a moment more.
+			if (!force && this.#gathering(this.#now())) return null;
+			return this.#wakeUp();
+		}
 		const free = this.#state === "awake" && this.#move.kind === "rest";
 		if (!free) {
 			if (!force) return null;
@@ -785,6 +884,24 @@ export class WispLife {
 		this.#bubbleObserver = undefined;
 		this.#bubble = element ?? undefined;
 		this.#bubbleAt = undefined;
+		this.#bubbleGlide = undefined;
+		this.#bubbleHop = undefined;
+		this.#bubbleOpacity = 1;
+		const trail = element?.querySelector<HTMLElement>("[data-wisp-trail]");
+		this.#trail = trail
+			? {
+					el: trail,
+					beads: [...trail.children] as HTMLElement[],
+					springs: TRAIL.map(({ hz }) => ({
+						x: new Dyn(hz, 0.7, 0),
+						y: new Dyn(hz, 0.7, 0),
+					})),
+					shown: TRAIL.map(() => ""),
+					on: false,
+					fixed: false,
+					placed: false,
+				}
+			: undefined;
 		element?.toggleAttribute("data-ride", this.#fixed);
 		this.#bubbleSize = { w: element?.offsetWidth ?? 0, h: element?.offsetHeight ?? 0 };
 		if (element && typeof ResizeObserver !== "undefined") {
@@ -1852,20 +1969,22 @@ export class WispLife {
 		const talking = phase !== "closed";
 		const move = this.#move;
 		if (this.#state !== "awake") return;
-		const pointer = this.#pointer && now - this.#pointer.at < 3 ? this.#pointer : null;
+		const pointer = this.#pointer;
 		const here = this.position;
 
-		// Gaze: the pointer when it is near and moving; a firefly it is watching; the visitor otherwise.
+		// Gaze: a firefly it is watching, or the visitor; and over that, the pointer, as much as it
+		// pulls its attention (near, and lately moved), so its eyes drift to it and back, never snap.
+		const pull = this.#pointerPull(now, here);
 		if (move.kind !== "drag" && move.kind !== "orbit" && phase !== "thinking") {
-			const near =
-				pointer && Math.hypot(pointer.x - here.x, pointer.y - here.y) < this.#radius * 11;
 			const watching = this.#watching && now < this.#watching.until ? this.#watching : undefined;
 			const fly = watching && c.swarm.views(this.#radius)[watching.index];
-			if (near && pointer)
-				c.lookAt({ x: pointer.x + window.scrollX, y: pointer.y + window.scrollY });
-			else if (fly && !talking && fly.light > 0.1) c.lookAt({ x: fly.x, y: fly.y });
+			if (fly && !talking && fly.light > 0.1) c.lookAt({ x: fly.x, y: fly.y });
 			else if (now > this.#glanceUntil) c.lookAt(null);
-		}
+			c.attend(
+				pointer && { x: pointer.x + window.scrollX, y: pointer.y + window.scrollY },
+				pull * (talking ? 0.6 : 1),
+			);
+		} else c.attend(null, 0);
 		if (phase === "thinking" && now > this.#glanceUntil) {
 			c.look = [this.#creature.dropSide * 0.55, 0.55];
 		}
@@ -1913,12 +2032,14 @@ export class WispLife {
 		}
 		if (move.kind !== "rest") return;
 
-		// Lean into a resting pointer; flinch from a rushing one.
-		const dist = pointer ? Math.hypot(pointer.x - here.x, pointer.y - here.y) : Infinity;
-		const speed = Math.hypot(this.#pointerV.x, this.#pointerV.y);
-		const resting = pointer && speed < 40 && dist < this.#radius * 3;
-		c.tilt.target =
-			resting && pointer && !this.#reduced ? clamp((pointer.x - here.x) / 200, -0.22, 0.22) : 0;
+		// Leans its head towards a pointer that lingers close, more the closer and stiller it is.
+		if (pointer && !this.#reduced) {
+			const dist = Math.hypot(pointer.x - here.x, pointer.y - here.y);
+			const speed = Math.hypot(this.#pointerV.x, this.#pointerV.y);
+			const lean =
+				pull * smoothstep(this.#radius * 6, this.#radius * 1.5, dist) * smoothstep(900, 120, speed);
+			c.tilt.target += lean * clamp((pointer.x - here.x) / (this.#radius * 4), -1, 1) * 0.22;
+		}
 
 		if (talking) return;
 		this.#checkInterest(now);
@@ -2277,6 +2398,20 @@ export class WispLife {
 		this.#glanceUntil = now + 1.5;
 	}
 
+	/**
+	 * How much the pointer pulls Wisp's attention, 0–1: strongest close by,
+	 * gone beyond about 18 body radii, and fading a second or two after it
+	 * last moved (a still mouse is forgotten slowly, not dropped).
+	 */
+	#pointerPull(now: number, here: Point): number {
+		const pointer = this.#pointer;
+		if (!pointer || this.#pointerType !== "mouse") return 0;
+		const R = this.#radius;
+		const dist = Math.hypot(pointer.x - here.x, pointer.y - here.y);
+		const still = Math.max(0, now - pointer.at - 1.2);
+		return smoothstep(R * 18, R * 3, dist) * Math.exp(-still / 1.6);
+	}
+
 	#onPointerMove(e: PointerEvent) {
 		const now = this.#now();
 		const point = { x: e.clientX, y: e.clientY };
@@ -2555,6 +2690,12 @@ export class WispLife {
 			this.#wakeUp();
 		}
 		this.#attention.step(dt, now);
+		// The pointer's speed is only measured as it moves: once it stops, it eases to rest.
+		const settle = Math.exp(-dt * 8);
+		if (this.#pointer && now - this.#pointer.at > 0.05) {
+			this.#pointerV.x *= settle;
+			this.#pointerV.y *= settle;
+		}
 		if (phase !== this.#phaseWas) this.#enterPhase(phase, this.#phaseWas);
 		this.#noticeJump();
 		this.#stepTuck(now);
@@ -2564,11 +2705,57 @@ export class WispLife {
 		this.#think(now, phase);
 		this.#stepMove(now, dt);
 		this.#express(now, dt, phase);
+		this.#stepGather(now);
 		this.#creature.step(dt, random, this.#reduced);
 		this.#voiceCues();
 		this.#draw(now, dt, phase);
 		this.#raf = requestAnimationFrame(this.#frame);
 	};
+
+	/**
+	 * Coming to life, before it first wakes: asleep as the headline's dot, it
+	 * gathers itself. Its fireflies arrive one by one from the edge of its
+	 * light and spiral in close (`fireflies.ts`), and its glow breathes deeper,
+	 * a little on its own and faster as its voice loads, all of them in once
+	 * the voice is ready, with a glint. Waking, they open out round it. Once
+	 * per visit, and not with reduced motion.
+	 */
+	/** Still coming to life in the headline (`#stepGather`): the welcome waits for it, within reason. */
+	#gathering(now: number): boolean {
+		if (this.#reduced || !this.#startedHome || this.#gathered) return false;
+		if (!this.#shown) return true;
+		const age = now - this.#gatherFrom;
+		return age < GATHER_MIN_S || (this.#creature.gather < 0.95 && age < GATHER_MAX_S);
+	}
+
+	#stepGather(now: number) {
+		const c = this.#creature;
+		if (this.#gathered) return;
+		if (this.#state !== "asleep" && this.#state !== "waking") {
+			this.#gathered = true;
+			c.gather = 0;
+			return;
+		}
+		if (this.#reduced || !this.#startedHome || !this.#shown) return;
+		this.#gatherFrom ||= now;
+		const ready = this.#hooks.voiceReady?.() ?? false;
+		const load = this.#hooks.voiceLoad?.() ?? null;
+		// On its own it gathers about half its light over a few breaths; the voice brings the rest.
+		const t = clamp((now - this.#gatherFrom) / GATHER_ALONE_S, 0, 1);
+		const alone = 0.5 * t * (2 - t);
+		const goal = ready ? 1 : load === null ? alone : Math.max(alone, 0.3 + 0.65 * load);
+		c.gather = Math.max(c.gather, goal);
+		if (this.#state !== "asleep") return;
+		// Each breath draws a little more light in.
+		const breath =
+			0.5 - 0.5 * Math.cos((now - this.#gatherFrom) * ((Math.PI * 2) / GATHER_BREATH_S));
+		c.glow.target = 0.1 + c.gather * (0.16 + 0.1 * breath);
+		if (ready && !this.#gatherGlinted && c.gather > 0.95) {
+			this.#gatherGlinted = true;
+			this.glint();
+			c.squash.kick(1.2);
+		}
+	}
 
 	/**
 	 * The page jumped under Wisp between frames (a new page scrolled to its
@@ -2647,7 +2834,8 @@ export class WispLife {
 		const micOn = this.#el.root.dataset.mic === "on";
 		const listening = phase === "listening" || phase === "hearing";
 
-		const speaking = phase === "speaking";
+		// The spoken welcome is said with the same mouth and glow as a reply.
+		const speaking = phase === "speaking" || !!this.#hooks.voicing?.();
 		c.smile.target = traits.smile * (1 - Math.min(1, c.mouth[0] * 1.5));
 		c.wide.target = traits.wide + (this.#anticipating ? 0.25 : 0) + (listening ? 0.1 : 0);
 		c.blush.target = traits.blush + (this.#hovering ? 0.35 : 0) + (listening ? 0.12 : 0);
@@ -2663,9 +2851,7 @@ export class WispLife {
 		c.sleep = approach(c.sleep, sleep, sleep > c.sleep ? 0.8 : 3, dt);
 		if (!asleep && this.#state !== "waking") {
 			c.glow.target =
-				traits.glow +
-				(phase === "speaking" ? out * 0.9 : 0) +
-				(phase === "hearing" ? input * 0.5 : 0);
+				traits.glow + (speaking ? out * 0.9 : 0) + (phase === "hearing" ? input * 0.5 : 0);
 			c.lid = traits.lid;
 			// Hopping out of a page's dot, it stays that small until it has left the line.
 			const move = this.#move;
@@ -2689,8 +2875,7 @@ export class WispLife {
 		const here = this.position;
 		c.dropSide = here.x > document.documentElement.clientWidth - this.#radius * 4 ? -1 : 1;
 		// The mouth follows the speech itself.
-		const shape =
-			phase === "speaking" ? (this.#hooks.mouthShape?.() ?? CLOSED_MOUTH) : CLOSED_MOUTH;
+		const shape = speaking ? (this.#hooks.mouthShape?.() ?? CLOSED_MOUTH) : CLOSED_MOUTH;
 		const open = this.#reduced ? shape.open * 0.6 : shape.open;
 		c.mouthTarget = [
 			open,
@@ -2715,7 +2900,7 @@ export class WispLife {
 		if (asleep) key = "sleepy";
 		else if (phase === "waking") key = "curious";
 		else if (phase === "listening" || phase === "hearing" || phase === "thinking") key = phase;
-		else if (phase === "speaking") key = tint === "rest" ? "speaking" : tint;
+		else if (speaking) key = tint === "rest" ? "speaking" : tint;
 		const palette = this.#palettes[key] ?? this.#palettes.rest;
 		const k = 1 - Math.exp(-dt * 3);
 		for (let i = 0; i < 3; i++) {
@@ -2772,27 +2957,29 @@ export class WispLife {
 		const pos = { x: c.x - view.sx, y: cy - view.sy };
 		// Motes trail from behind it in flight.
 		const speed = Math.hypot(c.vx, c.vy) || 1;
-		this.#habitat?.frame({
-			now,
-			dt,
-			x: pos.x,
-			y: pos.y,
-			vx: c.vx,
-			vy: c.vy,
-			radius: R,
-			trail: { x: pos.x - (c.vx / speed) * R, y: pos.y - (c.vy / speed) * R },
-			energy: clamp(c.glow.value, 0, 1),
-			level: this.#hooks.outputLevel(),
-			voice: c.level,
-			sleep: this.#state === "asleep" || this.#state === "tucked" ? 1 : this.#dozing ? 0.6 : 0,
-			beat: c.beat,
-			napping: this.#dozing && this.#state === "awake",
-			dark: this.#dark > 0.5,
-			colorA: this.#glowA,
-			colorB: this.#glowB,
-			accent: this.#accentShown,
-			pointer: this.#pointer && now - this.#pointer.at < 2 ? this.#pointer : null,
-		});
+		// Not until Wisp is drawn: its light on the page would show behind the sleeping dot.
+		if (this.#shown)
+			this.#habitat?.frame({
+				now,
+				dt,
+				x: pos.x,
+				y: pos.y,
+				vx: c.vx,
+				vy: c.vy,
+				radius: R,
+				trail: { x: pos.x - (c.vx / speed) * R, y: pos.y - (c.vy / speed) * R },
+				energy: clamp(c.glow.value, 0, 1),
+				level: this.#hooks.outputLevel(),
+				voice: c.level,
+				sleep: this.#state === "asleep" || this.#state === "tucked" ? 1 : this.#dozing ? 0.6 : 0,
+				beat: c.beat,
+				napping: this.#dozing && this.#state === "awake",
+				dark: this.#dark > 0.5,
+				colorA: this.#glowA,
+				colorB: this.#glowB,
+				accent: this.#accentShown,
+				pointer: this.#pointer && now - this.#pointer.at < 2 ? this.#pointer : null,
+			});
 
 		// Off screen: nothing to paint.
 		if (pos.y < -S || pos.y > view.h + S) return;
@@ -2817,6 +3004,10 @@ export class WispLife {
 			if (this.#renderer.render(uniforms)) this.#tookPlace();
 			return;
 		}
+		if (!this.#shown && (!this.#glyphPending || uniforms.wake > 0.05)) {
+			this.#shown = true;
+			this.#hooks.onDrawn?.();
+		}
 		// CSS body: a disc with eyes, moved and scaled like the real one.
 		const size = R * 2;
 		fallback.style.width = fallback.style.height = `${size.toFixed(1)}px`;
@@ -2838,6 +3029,10 @@ export class WispLife {
 
 	/** Wisp was just drawn: if it stands in for the headline's full stop, the glyph steps aside now. */
 	#tookPlace() {
+		if (!this.#shown) {
+			this.#shown = true;
+			this.#hooks.onDrawn?.();
+		}
 		if (!this.#glyphPending) return;
 		this.#glyphPending = false;
 		this.#showHomeGlyph(false);
@@ -2918,10 +3113,22 @@ export class WispLife {
 		const vh = window.innerHeight;
 		const out: Obstacle[] = [];
 		const own = [this.#el.root, this.#bubble].filter(Boolean) as HTMLElement[];
+		// Only what is near Wisp matters: its words never go further than this.
+		const here = this.position;
+		const near = 120 + Math.max(this.#bubbleSize.w, this.#bubbleSize.h) + this.#radius * 2;
+		const range = document.createRange();
 		for (const el of document.querySelectorAll<HTMLElement>(OBSTACLE_SELECTOR)) {
 			if (own.some((o) => o.contains(el))) continue;
 			const r = el.getBoundingClientRect();
 			if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) {
+				continue;
+			}
+			if (
+				r.right < here.x - near ||
+				r.left > here.x + near ||
+				r.bottom < here.y - near ||
+				r.top > here.y + near
+			) {
 				continue;
 			}
 			if (r.width * r.height > vw * vh * 0.7) continue;
@@ -2939,12 +3146,148 @@ export class WispLife {
 								: /^H[23]$/.test(tag)
 									? OBSTACLE_WEIGHTS.title
 									: OBSTACLE_WEIGHTS.text;
-			out.push({ x: r.left, y: r.top, w: r.width, h: r.height, weight });
+			// Text over several lines is its lines, not its box: a short last line, or a
+			// heading's ragged edge, leaves room the words may use.
+			const lines = TEXT_TAGS.has(tag) && r.height > 36 ? lineBoxes(el, range) : null;
+			if (lines?.length) for (const line of lines) out.push({ ...line, weight });
+			else out.push({ x: r.left, y: r.top, w: r.width, h: r.height, weight });
 			if (out.length > 320) break;
 		}
 		const dock = document.querySelector("[data-slot=nav-dock]")?.getBoundingClientRect();
 		if (dock) out.push({ x: dock.left, y: dock.top, w: dock.width, h: dock.height, weight: 3 });
 		return out;
+	}
+
+	/**
+	 * The words' offset from Wisp, easing to `target` on a soft spring, so a new
+	 * spot is reached in a glide, never a jump. To the far side it would glide
+	 * across Wisp's face, so instead the words sink into it and well up there.
+	 */
+	#glideBubble(target: Point, side: BubbleSide, now: number): Point {
+		const glide = this.#bubbleGlide;
+		if (!glide || this.#reduced) {
+			this.#bubbleGlide = {
+				x: new Dyn(3.4, 0.92, 0, target.x),
+				y: new Dyn(3.4, 0.92, 0, target.y),
+				side,
+				at: now,
+			};
+			this.#bubbleHop = undefined;
+			this.#bubbleOpacity = 1;
+			return target;
+		}
+		const dt = clamp(now - glide.at, 0, 0.05);
+		glide.at = now;
+		if (side !== glide.side && OPPOSITE[glide.side] === side) {
+			this.#bubbleHop = { at: now, moved: false };
+		}
+		glide.side = side;
+		const hop = this.#bubbleHop;
+		if (hop) {
+			const t = now - hop.at;
+			if (t < BUBBLE_HOP_OUT_S) {
+				this.#bubbleOpacity = 1 - t / BUBBLE_HOP_OUT_S;
+				return { x: glide.x.y, y: glide.y.y };
+			}
+			if (!hop.moved) {
+				hop.moved = true;
+				glide.x.snap(target.x);
+				glide.y.snap(target.y);
+				if (this.#trail) this.#trail.placed = false;
+			}
+			const k = clamp((t - BUBBLE_HOP_OUT_S) / BUBBLE_HOP_IN_S, 0, 1);
+			this.#bubbleOpacity = k * k * (3 - 2 * k);
+			if (k >= 1) this.#bubbleHop = undefined;
+			return target;
+		}
+		this.#bubbleOpacity = 1;
+		return { x: glide.x.step(dt, target.x), y: glide.y.step(dt, target.y) };
+	}
+
+	#fadeBubble(bubble: HTMLElement, opacity: number) {
+		const value = opacity >= 0.995 ? "" : opacity.toFixed(2);
+		if (bubble.style.opacity !== value) bubble.style.opacity = value;
+	}
+
+	#showTrail(on: boolean) {
+		const trail = this.#trail;
+		if (!trail || trail.on === on) return;
+		trail.on = on;
+		trail.placed = false;
+		trail.el.toggleAttribute("data-on", on);
+	}
+
+	/**
+	 * The trail of little drops from Wisp to its words, the way a thought
+	 * bubble rises from a thinker: smallest by Wisp, growing towards the
+	 * words, on the line between Wisp's body and the nearest part of them.
+	 * Each keeps its place on its own spring, so as Wisp moves they lag and
+	 * catch up like droplets, and each bobs a little on its own. `wisp`:
+	 * Wisp's centre from the layer's top left; `layer`: the layer's own
+	 * position (in its space: the page, or the window while riding).
+	 */
+	#placeTrail(wisp: Point, layer: Point, w: number, h: number, now: number) {
+		const trail = this.#trail;
+		if (!trail) return;
+		const side = this.#bubbleSide || "right";
+		// The nearest part of the words, off their rounded corners.
+		const end =
+			side === "left" || side === "right"
+				? { x: side === "right" ? 0 : w, y: clamp(wisp.y, h * 0.3, h * 0.7) }
+				: {
+						x: clamp(wisp.x, Math.min(26, w / 2), Math.max(w - 26, w / 2)),
+						y: side === "bottom" ? 0 : h,
+					};
+		const dx = end.x - wisp.x;
+		const dy = end.y - wisp.y;
+		const length = Math.hypot(dx, dy) || 1;
+		const from = this.#radius * this.#creature.size.value * 1.1 + 3;
+		const span = length - from - 3;
+		const hidden = this.#hiding || this.#state === "tucked" || this.#state === "asleep";
+		this.#showTrail(span > 12 && !hidden);
+		if (!trail.on) return;
+		const ux = dx / length;
+		const uy = dy / length;
+		const size = Math.min(1, span / 36);
+		if (trail.fixed !== this.#fixed) {
+			trail.fixed = this.#fixed;
+			trail.placed = false;
+		}
+		const step = clamp(now - this.#trailAt, 0, 0.05);
+		this.#trailAt = now;
+		TRAIL.forEach((bead, i) => {
+			const along = from + bead.t * span;
+			let x = wisp.x + ux * along;
+			let y = wisp.y + uy * along;
+			if (!this.#reduced) y += Math.sin(now * 2.2 + i * 1.9) * 0.8;
+			// Each keeps its place in the layer's own space, so it lags as Wisp moves.
+			const spring = trail.springs[i]!;
+			if (!trail.placed || this.#reduced) {
+				spring.x.snap(layer.x + x);
+				spring.y.snap(layer.y + y);
+			} else {
+				const lagX = clamp(
+					spring.x.step(step, layer.x + x) - layer.x - x,
+					-TRAIL_LAG_MAX,
+					TRAIL_LAG_MAX,
+				);
+				const lagY = clamp(
+					spring.y.step(step, layer.y + y) - layer.y - y,
+					-TRAIL_LAG_MAX,
+					TRAIL_LAG_MAX,
+				);
+				x += lagX;
+				y += lagY;
+			}
+			const r = bead.r * (0.6 + 0.4 * size);
+			// A 10px drop, centred on its place and scaled to its size.
+			const transform = `translate3d(${(x - 5).toFixed(1)}px, ${(y - 5).toFixed(1)}px, 0) scale(${(r / 5).toFixed(3)})`;
+			if (trail.shown[i] !== transform) {
+				trail.shown[i] = transform;
+				trail.beads[i]!.style.transform = transform;
+			}
+		});
+		trail.placed = true;
 	}
 
 	/**
@@ -2965,6 +3308,10 @@ export class WispLife {
 			const x = c.x - (this.#fixed ? view.sx : 0);
 			const y = c.y - this.#radius * c.size.value - (this.#fixed ? view.sy : 0);
 			this.#moveBubble(bubble, x, y);
+			this.#bubbleGlide = undefined;
+			this.#bubbleHop = undefined;
+			this.#fadeBubble(bubble, 1);
+			this.#showTrail(false);
 			return;
 		}
 		const now = this.#now();
@@ -2983,7 +3330,7 @@ export class WispLife {
 			viewport: { w: seen.w, h: seen.h },
 			anchor: { x: pos.x - seen.x, y: pos.y - seen.y },
 			body: this.#radius * this.#creature.size.value * 1.3,
-			gap: 12,
+			gap: BUBBLE_GAP,
 			size: { w, h },
 			obstacles: shifted
 				? obstacles.list.map((o) => ({ ...o, x: o.x - seen.x, y: o.y - seen.y }))
@@ -3000,16 +3347,26 @@ export class WispLife {
 		if (!hold) this.#bubbleArea = w * h;
 		this.#bubbleSide = side;
 		this.#bubbleSlide = slide;
+		// It glides to a new spot (or, crossing to the far side, sinks in and wells up
+		// there), held inside what the visitor can see the whole way.
+		const offset = this.#glideBubble({ x: rect.x - pos.x, y: rect.y - pos.y }, side, now);
+		const m = 6;
+		const at = {
+			x: clamp(pos.x + offset.x, seen.x + m, seen.x + seen.w - w - m),
+			y: clamp(pos.y + offset.y, seen.y + m, seen.y + seen.h - h - m),
+		};
 		// On the page with Wisp; in the window while it rides the window.
-		const x = rect.x + (this.#fixed ? 0 : view.sx);
-		const y = rect.y + (this.#fixed ? 0 : view.sy);
+		const x = at.x + (this.#fixed ? 0 : view.sx);
+		const y = at.y + (this.#fixed ? 0 : view.sy);
 		this.#moveBubble(bubble, x, y);
+		this.#fadeBubble(bubble, this.#bubbleOpacity);
 		if (bubble.dataset.side !== side) bubble.dataset.side = side;
+		this.#placeTrail({ x: pos.x - at.x, y: pos.y - at.y }, { x, y }, w, h, now);
 		// For the bubble's own styling: where Wisp is, from the bubble's top left
 		// (px), and its two current colours. Written only when they change.
 		const look = {
-			"--wisp-anchor-x": `${Math.round(pos.x - rect.x)}px`,
-			"--wisp-anchor-y": `${Math.round(pos.y - rect.y)}px`,
+			"--wisp-anchor-x": `${Math.round(pos.x - at.x)}px`,
+			"--wisp-anchor-y": `${Math.round(pos.y - at.y)}px`,
 			"--wisp-a": `rgb(${this.#glowA.map((v) => Math.round(v * 255)).join(" ")})`,
 			"--wisp-b": `rgb(${this.#glowB.map((v) => Math.round(v * 255)).join(" ")})`,
 		};

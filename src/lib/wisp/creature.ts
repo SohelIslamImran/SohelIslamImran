@@ -373,8 +373,12 @@ export class Creature {
 		this.wink[0],
 		this.wink[1],
 	];
-	#lookX = new Dyn(7, 1, 0);
-	#lookY = new Dyn(7, 1, 0);
+	// A touch under critical damping: the eyes arrive with the faintest settle, like real ones.
+	#lookX = new Dyn(5.5, 0.82, 0.25);
+	#lookY = new Dyn(5.5, 0.82, 0.25);
+	/** Where its attention is pulled (the pointer), and how strongly, 0–1: blended over `look`. */
+	#attend: [number, number] = [0, 0];
+	#attendW = 0;
 	/** Where it looks, -1–1 each way (y up); [0, 0.1] is the visitor, just above the screen. */
 	look: [number, number] = [0, 0.1];
 	/** Lids lowered by mood (0 open – 1 shut), on top of blinking. */
@@ -388,6 +392,14 @@ export class Creature {
 	sleep = 0;
 	/** 1 its fireflies are about, 0 they are not (the CMS switched them off). */
 	company = 1;
+	/**
+	 * Before it first wakes, 0–1: its fireflies gather in to the sleeping dot
+	 * (`fireflies.ts`) as its voice loads. Fades out on its own as it wakes.
+	 */
+	gather = 0;
+	#gather = 0;
+	/** The body radius the fireflies circle: the dot's, or Wisp's full one while they gather. */
+	#swarmR = 1;
 	/** Open, wide, round: driven by the speech (`mouth.ts`). */
 	mouthTarget: [number, number, number] = [0, 0.5, 0];
 	readonly mouth: [number, number, number] = [0, 0.5, 0];
@@ -465,17 +477,28 @@ export class Creature {
 
 	/** Look at a page point, or at the visitor (null). */
 	lookAt(point: { x: number; y: number } | null) {
-		if (!point) {
-			this.look = [0, 0.1];
-			return;
-		}
+		this.look = point ? this.#lookToward(point) : [0, 0.1];
+	}
+
+	/**
+	 * Something that pulls its attention (the pointer), page px, with how much
+	 * pull, 0–1, set every frame. Its eyes drift between where they were
+	 * looking and this as the pull rises and fades, so attention never snaps.
+	 */
+	attend(point: { x: number; y: number } | null, pull: number) {
+		this.#attendW = point ? clamp(pull, 0, 1) : 0;
+		if (point && pull > 0) this.#attend = this.#lookToward(point);
+	}
+
+	#lookToward(point: { x: number; y: number }): [number, number] {
 		const cx = this.x;
 		const cy = this.y - this.radius;
 		const dx = point.x - cx;
 		const dy = point.y - cy;
 		const d = Math.hypot(dx, dy) || 1;
-		const reach = clamp(d / 260, 0, 1);
-		this.look = [(dx / d) * reach, (-dy / d) * reach];
+		// Eased with distance: close by, the eyes turn only a little (no cross-eyed flip at the centre).
+		const reach = smooth(clamp(d / 260, 0, 1)) * 0.85 + clamp(d / 260, 0, 1) * 0.15;
+		return [(dx / d) * reach, (-dy / d) * reach];
 	}
 
 	/** A start: a squash, eyes wide, and it shoots up tall, a `!`. Its fireflies scatter. */
@@ -590,8 +613,11 @@ export class Creature {
 		}
 		const gaze = this.#gaze;
 		const w = gaze?.w ?? 0;
-		this.#lookX.step(dt, this.look[0] + ((gaze?.x ?? 0) - this.look[0]) * w);
-		this.#lookY.step(dt, this.look[1] + ((gaze?.y ?? 0) - this.look[1]) * w);
+		const a = this.#attendW;
+		const lx = this.look[0] + (this.#attend[0] - this.look[0]) * a;
+		const ly = this.look[1] + (this.#attend[1] - this.look[1]) * a;
+		this.#lookX.step(dt, lx + ((gaze?.x ?? 0) - lx) * w);
+		this.#lookY.step(dt, ly + ((gaze?.y ?? 0) - ly) * w);
 		for (let i = 0; i < 3; i++) {
 			const target = this.mouthTarget[i]!;
 			const tau = target > this.mouth[i]! ? 0.035 : 0.1;
@@ -664,8 +690,14 @@ export class Creature {
 		const s = this.swarm;
 		const p = this.phase;
 		const face = this.pose;
+		// Gathering eases in and out, and is over once Wisp is awake.
+		const gatherGoal = this.company * this.gather * (1 - smooth((this.wake.value - 0.2) / 0.5));
+		this.#gather += (gatherGoal - this.#gather) * (1 - Math.exp(-dt * 1.4));
+		const gathering = this.#gather > 0.01 ? this.#gather : 0;
+		s.gather = gathering;
 		let mood: SwarmMood = "rest";
-		if (this.sleep > 0.5) mood = "sleepy";
+		if (gathering && this.wake.value < 0.3) mood = "gathering";
+		else if (this.sleep > 0.5) mood = "sleepy";
 		else if (p[2] > 0.5) mood = "thinking";
 		else if (p[0] + p[1] > 0.5) mood = "listening";
 		else if (p[3] > 0.5) mood = "speaking";
@@ -675,10 +707,13 @@ export class Creature {
 		s.presence = this.company * smooth((this.wake.value - 0.6) / 0.4) * (1 - 0.6 * this.sleep);
 		const R = this.radius * this.size.value;
 		const cy = this.y - R;
+		// Gathering round the little dot, they keep the size and reach of Wisp's full body.
+		const reach = smooth(gathering / 0.12);
+		this.#swarmR = R + (Math.max(this.radius, R) - R) * reach;
 		// The mouth, for a firefly on its way in.
 		const mouth = this.mouthPoint;
 		s.aimGulp(mouth.x, mouth.y);
-		s.step(dt, this.x, cy, R, calm);
+		s.step(dt, this.x, cy, this.#swarmR, calm);
 		if (s.swallowed) {
 			this.#cues.push("gulp");
 			this.fizz.value = Math.max(this.fizz.value, 1);
@@ -893,7 +928,7 @@ export class Creature {
 		};
 		const flies = this.#flies;
 		const flyZ = this.#flyZ;
-		this.swarm.views(R).forEach((fly, i) => {
+		this.swarm.views(this.#swarmR).forEach((fly, i) => {
 			flies[i * 4] = vx(fly.x);
 			flies[i * 4 + 1] = vy(fly.y);
 			flies[i * 4 + 2] = fly.size / half;

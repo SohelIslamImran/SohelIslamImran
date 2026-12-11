@@ -103,12 +103,8 @@ function Companion({
 			presenceRef.current,
 		];
 		if (!root || !canvas || !button || !fallback || !presence) return;
-		const detach = controller.attach({ root, canvas, button, fallback, presence });
-		const frame = requestAnimationFrame(awoke);
-		return () => {
-			cancelAnimationFrame(frame);
-			detach();
-		};
+		// The full stop keeps gathering itself until Wisp is really drawn in its place.
+		return controller.attach({ root, canvas, button, fallback, presence }, () => awoke());
 	}, [controller]);
 	// Disposed only once it is really gone. StrictMode (in development) and Fast Refresh run
 	// the cleanup and then the effect again on the same controller, which a disposed session

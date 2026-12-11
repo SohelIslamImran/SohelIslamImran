@@ -33,6 +33,8 @@ export interface DeviceTraits {
 	saveData?: boolean;
 	/** Network Information API `effectiveType` (Chromium only). */
 	effectiveType?: string;
+	/** Network Information API `type` ("wifi", "cellular"…; Chromium on Android only). */
+	connectionType?: string;
 	/** Device memory in GB (Chromium only, rounded down, capped at 8). */
 	deviceMemory?: number;
 	cores?: number;
@@ -75,6 +77,26 @@ export function localVoiceVerdict(traits: DeviceTraits): LocalVoiceVerdict {
 	}
 	return { ok: true };
 }
+
+/**
+ * Whether the voice may download before the visitor shows any interest (on
+ * arrival), when it isn't on the device yet. Only on plain evidence of a fast,
+ * unmetered connection and a roomy device: the browser must say the
+ * connection is fast (`effectiveType`, Chromium), not cellular, with memory,
+ * cores and storage to spare. Everywhere else it waits for a sign of
+ * interest (the pointer on Wisp, focus, a tap), and a voice already on the
+ * device loads at once regardless.
+ */
+export function arrivalDownloadAllowed(traits: DeviceTraits, missingBytes: number): boolean {
+	if (!localVoiceVerdict(traits).ok) return false;
+	if (traits.effectiveType !== "4g" || traits.connectionType === "cellular") return false;
+	if (traits.deviceMemory === undefined || traits.deviceMemory < 4) return false;
+	if (traits.cores === undefined || traits.cores < 4) return false;
+	return traits.freeStorage === undefined || traits.freeStorage >= missingBytes + ARRIVAL_HEADROOM;
+}
+
+/** Storage left over after an arrival download. */
+const ARRIVAL_HEADROOM = 25 * 1024 * 1024;
 
 /** One file of the voice as `scripts/wisp-voice-assets.ts` writes it. */
 export interface LocalVoiceAsset {

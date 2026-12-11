@@ -55,22 +55,33 @@ export interface Home {
 }
 
 let measure: CanvasRenderingContext2D | null | undefined;
-const metrics = new Map<string, { ascent: number; radius: number; inkLeft: number }>();
+const metrics = new Map<string, { ascent: number; radius: number; inkMid: number }>();
 
-/** A full stop's metrics in a font: ascent above the baseline, dot radius, ink offset. */
+/**
+ * Wisp asleep is a round dot 1.1x as wide as the font's full stop (whose
+ * glyph may be square: a circle as wide as a square looks lighter), centred
+ * on the glyph's ink and sitting on the baseline. The headline's own dot is
+ * drawn the same way before Wisp loads (`styles/wisp-home.css`), so the two
+ * are the same circle.
+ */
+export const ROUND_DOT = 1.1;
+
+/** A full stop's metrics in a font: ascent above the baseline, dot radius, ink centre. */
 function dotMetrics(font: string, size: number) {
 	const known = metrics.get(font);
 	if (known) return known;
 	if (measure === undefined) measure = document.createElement("canvas").getContext("2d");
-	const out = { ascent: size * 0.9, radius: size * 0.058, inkLeft: size * 0.06 };
+	const out = { ascent: size * 0.9, radius: size * 0.058 * ROUND_DOT, inkMid: size * 0.118 };
 	if (measure) {
 		measure.font = font;
+		// Unspaced, like the home dot (wisp-home.css): the ink's place within the glyph's own box.
+		measure.letterSpacing = "0px";
 		const m = measure.measureText(".");
 		if (m.fontBoundingBoxAscent > 0) out.ascent = m.fontBoundingBoxAscent;
 		const width = m.actualBoundingBoxRight + m.actualBoundingBoxLeft;
 		if (width > 0) {
-			out.radius = width / 2;
-			out.inkLeft = -m.actualBoundingBoxLeft;
+			out.radius = (width / 2) * ROUND_DOT;
+			out.inkMid = -m.actualBoundingBoxLeft + width / 2;
 		}
 	}
 	// Measured once the page's fonts are in; until then, a guess that isn't kept.
@@ -106,11 +117,11 @@ function dotIn(element: Element, rect: DOMRect, glyph: boolean): Omit<Home, "ele
 	const style = getComputedStyle(element);
 	const size = Number.parseFloat(style.fontSize) || 16;
 	const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-	const { ascent, radius, inkLeft } = dotMetrics(font, size);
+	const { ascent, radius, inkMid } = dotMetrics(font, size);
 	// A text box starts at the font's ascent above the baseline.
 	const baseline = rect.top + Math.min(ascent, rect.height);
 	const left = glyph ? rect.left : rect.right + size * 0.02;
-	return { x: left + inkLeft + radius, y: baseline, radius, glyph };
+	return { x: left + inkMid, y: baseline, radius, glyph };
 }
 
 export function findHome(): Home | null {

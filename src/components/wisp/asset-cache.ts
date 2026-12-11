@@ -8,17 +8,24 @@ import type { DeviceTraits, LocalVoiceAsset } from "../../lib/wisp/local-voice-p
 
 export const ASSET_ROOT = "/wisp-voice";
 
-export async function deviceTraits(slowSince?: number): Promise<DeviceTraits> {
-	const nav = navigator as Navigator & {
-		connection?: { saveData?: boolean; effectiveType?: string };
-		deviceMemory?: number;
-	};
-	const capable =
+/** Secure context with Cache Storage, Workers, WebAssembly and DecompressionStream. */
+export function localVoiceCapable(): boolean {
+	return (
+		typeof window !== "undefined" &&
 		window.isSecureContext &&
 		typeof caches !== "undefined" &&
 		typeof Worker !== "undefined" &&
 		typeof WebAssembly === "object" &&
-		typeof DecompressionStream !== "undefined";
+		typeof DecompressionStream !== "undefined"
+	);
+}
+
+export async function deviceTraits(slowSince?: number): Promise<DeviceTraits> {
+	const nav = navigator as Navigator & {
+		connection?: { saveData?: boolean; effectiveType?: string; type?: string };
+		deviceMemory?: number;
+	};
+	const capable = localVoiceCapable();
 	let freeStorage: number | undefined;
 	try {
 		const estimate = await navigator.storage?.estimate?.();
@@ -30,6 +37,7 @@ export async function deviceTraits(slowSince?: number): Promise<DeviceTraits> {
 		capable,
 		saveData: nav.connection?.saveData,
 		effectiveType: nav.connection?.effectiveType,
+		connectionType: nav.connection?.type,
 		deviceMemory: nav.deviceMemory,
 		cores: nav.hardwareConcurrency || undefined,
 		freeStorage,
@@ -50,10 +58,25 @@ export async function dropOldCaches(prefix: string, current: string) {
 	}
 }
 
+/** The `[url, asset]` pairs not yet complete in `cache`. */
+export async function missingFrom(
+	cache: Cache,
+	wanted: [string, LocalVoiceAsset][],
+): Promise<[string, LocalVoiceAsset][]> {
+	const hits = await Promise.all(wanted.map(([url]) => cache.match(url)));
+	return wanted.filter(
+		([, asset], i) => Number(hits[i]?.headers.get("content-length")) !== asset.size,
+	);
+}
+
+/** Files downloading at once: enough to fill the pipe, few enough to keep memory and the page calm. */
+const FILL_FILES_AT_ONCE = 2;
+
 /**
  * Makes sure every `[url, asset]` is in `cache`, fetching the missing ones'
- * parts at low priority. Files unpack one at a time, so memory peaks near one
- * decompressed file rather than all of them. Returns whether anything was fetched.
+ * parts at low priority, two files at a time. Files unpack one at a time, so
+ * memory peaks near one decompressed file rather than all of them. Returns
+ * whether anything was fetched.
  */
 export async function fillCache(
 	cache: Cache,
@@ -63,10 +86,7 @@ export async function fillCache(
 	onDownload?: () => void,
 	onProgress?: (fraction: number) => void,
 ): Promise<boolean> {
-	const hits = await Promise.all(wanted.map(([url]) => cache.match(url)));
-	const missing = wanted.filter(
-		([, asset], i) => Number(hits[i]?.headers.get("content-length")) !== asset.size,
-	);
+	const missing = await missingFrom(cache, wanted);
 	if (!missing.length) return false;
 	onDownload?.();
 	// Progress by bytes received; packed sizes are unknown until headers arrive, so
@@ -80,16 +100,20 @@ export async function fillCache(
 		onProgress?.(Math.min(1, sum / total));
 	};
 	let unpacking = Promise.resolve();
-	await Promise.all(
-		missing.map(async ([url, asset]) => {
+	// Largest first, so the long file starts at once and the small ones fill in beside it.
+	const queue = [...missing].sort(([, a], [, b]) => b.size - a.size);
+	const lane = async () => {
+		for (let next = queue.shift(); next; next = queue.shift()) {
+			const [url, asset] = next;
 			const packed = await fetchParts(version, asset, signal, (fraction) =>
 				report(url, fraction, asset.size),
 			);
 			const turn = unpacking.then(() => unpack(cache, url, asset, packed));
 			unpacking = turn.catch(() => {});
 			await turn;
-		}),
-	);
+		}
+	};
+	await Promise.all(Array.from({ length: FILL_FILES_AT_ONCE }, lane));
 	void navigator.storage?.persist?.().catch(() => false);
 	return true;
 }

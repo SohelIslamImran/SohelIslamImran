@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
 	LOCAL_VOICE_SLOW_RETRY_MS,
 	LOCAL_VOICE_STORAGE_BYTES,
+	arrivalDownloadAllowed,
 	localVoiceVerdict,
 	readLocalVoiceManifest,
 } from "./local-voice-policy";
@@ -80,5 +81,27 @@ describe("readLocalVoiceManifest", () => {
 		expect(
 			readLocalVoiceManifest({ ...manifest, voices: { alba: { size: 0, parts: ["a"] } } }),
 		).toBeNull();
+	});
+});
+
+describe("arrivalDownloadAllowed", () => {
+	const voice = 130_000_000;
+	it("downloads on arrival only on a plainly fast, roomy device", () => {
+		expect(arrivalDownloadAllowed(desktop, voice)).toBe(true);
+		expect(arrivalDownloadAllowed({ ...desktop, freeStorage: voice * 2 }, voice)).toBe(true);
+	});
+
+	it("waits for interest when the browser can't vouch for the connection", () => {
+		// Safari and Firefox report neither network nor memory.
+		expect(arrivalDownloadAllowed({ capable: true, cores: 8, now: NOW }, voice)).toBe(false);
+		expect(arrivalDownloadAllowed({ ...desktop, effectiveType: undefined }, voice)).toBe(false);
+		expect(arrivalDownloadAllowed({ ...desktop, deviceMemory: undefined }, voice)).toBe(false);
+	});
+
+	it("never on a phone's data, a small device, or a full disk", () => {
+		expect(arrivalDownloadAllowed({ ...desktop, connectionType: "cellular" }, voice)).toBe(false);
+		expect(arrivalDownloadAllowed({ ...desktop, saveData: true }, voice)).toBe(false);
+		expect(arrivalDownloadAllowed({ ...desktop, cores: 2 }, voice)).toBe(false);
+		expect(arrivalDownloadAllowed({ ...desktop, freeStorage: voice }, voice)).toBe(false);
 	});
 });

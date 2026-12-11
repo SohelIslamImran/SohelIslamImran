@@ -1,5 +1,6 @@
 import { blend } from "../../lib/wisp/speech-plan";
 import {
+	arrivalDownloadAllowed,
 	LOCAL_VOICE_MIN_SPEED,
 	LOCAL_VOICE_SLOW_STRIKES,
 	localVoiceVerdict,
@@ -7,15 +8,23 @@ import {
 	type LocalVoiceAsset,
 } from "../../lib/wisp/local-voice-policy";
 import type { WispPocketVoice } from "../../lib/wisp/settings";
-import { ASSET_ROOT as ROOT, deviceTraits, dropOldCaches, fillCache } from "./asset-cache";
+import {
+	ASSET_ROOT as ROOT,
+	deviceTraits,
+	dropOldCaches,
+	fillCache,
+	missingFrom,
+} from "./asset-cache";
 
 /**
  * Wisp's on-device voice: Pocket TTS (Kyutai, CC BY 4.0) running in a Web
  * Worker, so a capable visitor's device speaks every reply itself, at no AI
  * cost, with a natural voice.
  *
- * Lifecycle, all after the visitor's first tap and only on eligible devices
- * (`local-voice-policy.ts`):
+ * Lifecycle, as early as the device allows (`local-voice-policy.ts`): a voice
+ * already on the device loads as soon as Wisp wakes; a first download starts
+ * on arrival only on a plainly fast, unmetered connection, and otherwise at
+ * the visitor's first sign of interest (`prepare({ cold })`):
  *
  * 1. **Download once, in the background.** The gzipped parts that
  *    `scripts/wisp-voice-assets.ts` put under `/wisp-voice/` are fetched at low
@@ -38,7 +47,15 @@ import { ASSET_ROOT as ROOT, deviceTraits, dropOldCaches, fillCache } from "./as
  */
 
 export type LocalVoiceState =
-	"idle" | "downloading" | "loading" | "ready" | "failed" | "slow" | "unsupported";
+	| "idle"
+	/** Not on this device, and not worth downloading until the visitor shows interest. */
+	| "deferred"
+	| "downloading"
+	| "loading"
+	| "ready"
+	| "failed"
+	| "slow"
+	| "unsupported";
 
 /** What the on-device voice is doing and why, for `?wisp-debug` and the console. */
 export interface LocalVoiceDiagnostics {
@@ -232,10 +249,15 @@ export class LocalVoice {
 		};
 	}
 
-	/** Starts the background download and load. Safe to call more than once. */
-	prepare(): Promise<void> {
+	/**
+	 * Starts the background load. Safe to call more than once. Without `cold`,
+	 * a voice that isn't on the device yet downloads only on a plainly fast,
+	 * unmetered connection (`arrivalDownloadAllowed`); otherwise it waits in
+	 * "deferred" for a call with `cold`, the visitor's sign of interest.
+	 */
+	prepare({ cold = true }: { cold?: boolean } = {}): Promise<void> {
 		this.#startedAt ||= performance.now();
-		this.#preparing ??= this.#prepare().catch((error: unknown) => {
+		this.#preparing ??= this.#prepare(cold).catch((error: unknown) => {
 			if (this.#state !== "slow" && this.#state !== "unsupported") {
 				this.#setState("failed", error instanceof Error ? error.message : String(error));
 			}
@@ -245,9 +267,11 @@ export class LocalVoice {
 		return this.#preparing;
 	}
 
-	async #prepare() {
-		const verdict = localVoiceVerdict(await deviceTraits(readSlowSince()));
-		if (!verdict.ok) {
+	async #prepare(cold: boolean) {
+		const traits = await deviceTraits(readSlowSince());
+		const verdict = localVoiceVerdict(traits);
+		// A device that can't run it, or proved too slow lately, never loads it.
+		if (!verdict.ok && (verdict.reason === "too-slow" || verdict.reason === "unsupported")) {
 			this.#setState(verdict.reason === "too-slow" ? "slow" : "unsupported", verdict.reason);
 			return;
 		}
@@ -265,7 +289,6 @@ export class LocalVoice {
 		this.#version = manifest.version;
 
 		const cacheName = `${CACHE_PREFIX}${manifest.version}`;
-		await dropOldCaches(CACHE_PREFIX, cacheName);
 		const cache = await caches.open(cacheName);
 		const base = `${location.origin}${ROOT}/${manifest.version}`;
 		const modelBase = `${base}/${manifest.language}`;
@@ -276,6 +299,22 @@ export class LocalVoice {
 			[`${base}/voice-${this.#speaker}.bin`, voice],
 		];
 		this.#cacheName = cacheName;
+		// Already on the device: load it, whatever the connection. Otherwise the
+		// download has to be worth it, and on arrival plainly harmless.
+		const missing = await missingFrom(cache, wanted);
+		if (missing.length) {
+			if (!verdict.ok) {
+				this.#setState("unsupported", verdict.reason);
+				return;
+			}
+			const bytes = missing.reduce((sum, [, asset]) => sum + asset.size, 0);
+			if (!cold && !arrivalDownloadAllowed(traits, bytes)) {
+				this.#preparing = undefined;
+				this.#startedAt = 0;
+				this.#setState("deferred", "waits for the visitor's interest");
+				return;
+			}
+		}
 		const fetched = await fillCache(
 			cache,
 			manifest.version,
@@ -286,6 +325,8 @@ export class LocalVoice {
 		);
 
 		this.#cached = !fetched;
+		// Older versions go once this one is whole.
+		void dropOldCaches(CACHE_PREFIX, cacheName);
 		this.#setState("loading");
 		const { PocketTTS } = await import("pocket-tts-js");
 		const engine = new PocketTTS({

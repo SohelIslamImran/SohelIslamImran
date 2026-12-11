@@ -1,5 +1,5 @@
 import { useRouterState } from "@tanstack/react-router";
-import { Component, Suspense, lazy, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { Component, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import {
 	DEFAULT_WISP_CLIENT_SETTINGS,
 	clientWispSettings,
@@ -12,17 +12,26 @@ import "../../styles/wisp-home.css";
 /** A beat after `load`, so Wisp's code never competes with the page for first paint or input. */
 const SETTLE_MS = 120;
 /** The longest Wisp then waits for an idle moment. */
-const IDLE_TIMEOUT_MS = 800;
+const IDLE_TIMEOUT_MS = 300;
+/** Where the head script leaves the settings request it started (`wispBootScript`). */
+const EARLY_CONFIG = "__wispConfig";
+/** Set on the root while Wisp's code loads: the headline's dot gathers itself (`wisp-home.css`). */
+const STIRRING = "data-wisp-stirring";
+/** One breath of the dot's halo, as `wisp-home.css` animates it. */
+const INHALE_MS = 1600;
 
 const HIDDEN: WispClientSettings = { ...DEFAULT_WISP_CLIENT_SETTINGS, enabled: false };
 
 /**
- * Before `head` scripts run nothing is known; this one marks a visitor who
- * tucked Wisp away (the companion then shows its tab, and the full stop
- * stays a full stop).
+ * Runs in the document's head, before anything else is known. It marks a
+ * visitor who tucked Wisp away (the companion then shows its tab, and the
+ * full stop stays a full stop), and asks for Wisp's settings while the page
+ * is still being parsed, so they are back by the time the page has
+ * hydrated instead of being asked for only then.
  */
 export const wispBootScript =
-	'try{localStorage.getItem("wisp:hidden")==="1"&&document.documentElement.setAttribute("data-wisp-away","")}catch{}';
+	'try{localStorage.getItem("wisp:hidden")==="1"&&document.documentElement.setAttribute("data-wisp-away","")}catch{}' +
+	`try{window.${EARLY_CONFIG}=fetch("/api/wisp/config",{headers:{Accept:"application/json"},priority:"low"})}catch{}`;
 
 /** Wisp is optional: if it ever throws, it quietly leaves instead of taking the page down. */
 class WispBoundary extends Component<
@@ -50,10 +59,17 @@ class WispBoundary extends Component<
  */
 async function loadSettings(): Promise<WispClientSettings> {
 	try {
-		const response = await fetch("/api/wisp/config", {
-			headers: { Accept: "application/json" },
-			priority: "low",
-		});
+		// The head script's request when there is one (taken once: a body reads once).
+		const early = (window as unknown as Record<string, Promise<Response> | undefined>)[
+			EARLY_CONFIG
+		];
+		(window as unknown as Record<string, unknown>)[EARLY_CONFIG] = undefined;
+		const response =
+			(await (early?.catch(() => null) ?? null)) ??
+			(await fetch("/api/wisp/config", {
+				headers: { Accept: "application/json" },
+				priority: "low",
+			}));
 		if (!response.ok) return HIDDEN;
 		// Read through the same validator as the CMS, so a bad value can't break the page.
 		const body: unknown = await response.json();
@@ -66,11 +82,15 @@ async function loadSettings(): Promise<WispClientSettings> {
 	}
 }
 
+type CompanionModule = typeof import("./WispCompanion");
+
 interface Boot {
 	settings: WispClientSettings | null;
+	/** Wisp's code, once it has arrived. */
+	Companion: CompanionModule["default"] | null;
 }
 
-const SERVER_BOOT: Boot = { settings: null };
+const SERVER_BOOT: Boot = { settings: null, Companion: null };
 
 /**
  * Wisp's start-up, once per page. Its settings (a few hundred bytes) are asked
@@ -81,34 +101,72 @@ const SERVER_BOOT: Boot = { settings: null };
  * stop stirs (`styles/wisp-home.css`) while it loads, and the companion then
  * takes the dot over and wakes up. A tiny external store: React only
  * subscribes, so the wait starts after hydration and survives remounts.
+ *
+ * The code is imported directly, not through `lazy` and `Suspense`: React
+ * holds back revealing a suspended boundary by up to 300 ms, a delay Wisp's
+ * first frame has no need of. It is asked for as soon as the settings say
+ * Wisp is on (fetching and evaluating it costs a couple of milliseconds of
+ * main thread), and rendered once the page has settled.
  */
 const boot = (() => {
 	let state: Boot = SERVER_BOOT;
 	let started = false;
 	let woken = false;
 	let asked: Promise<WispClientSettings> | undefined;
+	let code: Promise<CompanionModule | null> | undefined;
 	const listeners = new Set<() => void>();
 	const update = (patch: Partial<Boot>) => {
 		state = { ...state, ...patch };
 		for (const listener of listeners) listener();
 	};
+	let stirEnd = 0;
 	const stir = (on: boolean) => {
 		const root = document.documentElement;
-		if (on) root.setAttribute("data-wisp-stirring", "");
-		else root.removeAttribute("data-wisp-stirring");
+		window.clearTimeout(stirEnd);
+		if (on) {
+			root.setAttribute(STIRRING, "");
+			return;
+		}
+		if (!root.hasAttribute(STIRRING)) return;
+		// The halo finishes the breath it is in (each ends drawn into the dot, faint),
+		// so it never blinks out while Wisp's own light takes over.
+		const breath = document
+			.getAnimations?.()
+			.find((a) => a instanceof CSSAnimation && a.animationName === "wisp-inhale");
+		const at = Number(breath?.currentTime ?? 0);
+		const left = breath && at > 0 ? INHALE_MS - (at % INHALE_MS) : 0;
+		stirEnd = window.setTimeout(() => root.removeAttribute(STIRRING), left);
 	};
 	const ask = () => (asked ??= loadSettings());
+	const fetchCode = () =>
+		(code ??= import("./WispCompanion").catch(() => {
+			code = undefined;
+			return null;
+		}));
+	const wanted = (settings: WispClientSettings) => {
+		const away = document.documentElement.hasAttribute("data-wisp-away");
+		const here = !isHiddenOn(window.location.pathname, settings.hiddenOn);
+		return {
+			on: settings.enabled && here,
+			sleeping: settings.enabled && here && !away && settings.appearance.home !== false,
+		};
+	};
 	const wake = () => {
 		if (woken) return;
 		woken = true;
 		// The poke only hurries this along: nothing left for it to do.
 		document.removeEventListener("pointerdown", onPoke);
-		void ask().then((settings) => {
-			const away = document.documentElement.hasAttribute("data-wisp-away");
-			const here = !isHiddenOn(window.location.pathname, settings.hiddenOn);
+		void ask().then(async (settings) => {
+			const { on, sleeping } = wanted(settings);
 			// Wisp sleeps in the headline's full stop (CMS `appearance.home`): it stirs while it loads.
-			if (settings.enabled && here && !away && settings.appearance.home !== false) stir(true);
-			update({ settings });
+			if (sleeping) stir(true);
+			if (!settings.enabled) return update({ settings });
+			const loaded = await fetchCode();
+			if (!loaded) {
+				if (on) stir(false);
+				return update({ settings });
+			}
+			update({ settings, Companion: loaded.default });
 		});
 	};
 	// A poke on the sleeping full stop: no more waiting for an idle moment.
@@ -119,7 +177,13 @@ const boot = (() => {
 		if (started) return;
 		started = true;
 		document.addEventListener("pointerdown", onPoke, { passive: true });
-		void ask();
+		// The code is fetched as soon as the settings say Wisp is on here, and the
+		// full stop starts gathering itself; Wisp renders once the page settles.
+		void ask().then((settings) => {
+			const { on, sleeping } = wanted(settings);
+			if (sleeping) stir(true);
+			if (on) void fetchCode();
+		});
 		const whenIdle = () => {
 			if (typeof window.requestIdleCallback === "function") {
 				window.requestIdleCallback(wake, { timeout: IDLE_TIMEOUT_MS });
@@ -144,8 +208,6 @@ const boot = (() => {
 	};
 })();
 
-const WispCompanion = lazy(() => import("./WispCompanion"));
-
 /**
  * Loads Wisp after the page has settled, so the companion never competes with
  * the portfolio for first paint, hydration, or input responsiveness. Its
@@ -160,22 +222,20 @@ const WispCompanion = lazy(() => import("./WispCompanion"));
 export function Wisp() {
 	const state = useSyncExternalStore(boot.subscribe, boot.get, boot.server);
 	const pathname = useRouterState({ select: (s) => s.location.pathname });
-	const { settings } = state;
+	const { settings, Companion } = state;
 	const away = !settings?.enabled || isHiddenOn(pathname, settings.hiddenOn);
 	// Off to a page Wisp stays away from while its code was still loading: stop stirring.
 	useEffect(() => {
 		if (settings && away) boot.rest();
 	}, [settings, away]);
-	if (!settings || away) return null;
+	if (!settings || away || !Companion) return null;
 	return (
 		<WispBoundary onError={boot.rest}>
-			<Suspense fallback={null}>
-				<WispCompanion
-					settings={settings}
-					awaken={settings.appearance.home !== false}
-					onAwake={boot.awake}
-				/>
-			</Suspense>
+			<Companion
+				settings={settings}
+				awaken={settings.appearance.home !== false}
+				onAwake={boot.awake}
+			/>
 		</WispBoundary>
 	);
 }

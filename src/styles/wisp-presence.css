@@ -5,8 +5,10 @@
    Each piece is a drop of the same glass as Wisp: translucent, blurred, with
    a soft rim of light (like the creature's fresnel) and a faint tint of its
    two glow colours, strongest on the side that faces it. No tail, pointer or
-   arrow: the only link to Wisp is light, a rounder curve on the near side,
-   and the way words grow out of it and sink back into it.
+   arrow: what links them to Wisp is a trail of three little drops of the
+   same glass, smallest by Wisp (like a thought rising), its light, a rounder
+   curve on the near side, and the way words grow out of it and sink back
+   into it.
 
    life.ts writes, on the layer:
    - data-side: which side of Wisp the layer is on (left, right, top, bottom);
@@ -53,7 +55,7 @@
 	--bubble-swell: 1.02, 1.02;
 	--bubble-settle: 0.995, 0.995;
 	--bubble-shrink: 0.92, 0.92;
-	--bubble-in: 560ms;
+	--bubble-in: 420ms;
 
 	/* In document space with Wisp (placed by life.ts), so words and creature scroll as one. */
 	position: absolute;
@@ -282,6 +284,88 @@ html[data-theme-resolved="dark"] .wisp-presence {
 @keyframes wisp-fade-out {
 	to {
 		opacity: 0;
+	}
+}
+
+/* ── The trail: little drops from Wisp to its words ───────────────────── */
+
+/* Placed by life.ts on the line from Wisp to the words (transforms only):
+   each is a 10px drop scaled to its size. They well up one after another
+   from Wisp's side as words appear, and dry up as the last words leave. */
+.wisp-presence__trail {
+	position: absolute;
+	inset: 0 auto auto 0;
+	width: 0;
+	height: 0;
+	pointer-events: none;
+}
+.wisp-presence__trail i {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background:
+		radial-gradient(
+			circle at 35% 30%,
+			color-mix(in srgb, var(--bubble-sheen) 90%, transparent),
+			transparent 45%
+		),
+		radial-gradient(
+			circle at 50% 50%,
+			color-mix(in srgb, var(--bubble-a) calc(var(--bubble-tint) * 1.6), transparent),
+			transparent 75%
+		),
+		var(--bubble-glass);
+	box-shadow:
+		inset 0 0 0 1px color-mix(in srgb, var(--bubble-a) 55%, transparent),
+		0 0 6px color-mix(in srgb, var(--bubble-a) 45%, transparent);
+	opacity: 0;
+	will-change: transform;
+}
+.wisp-presence__trail[data-on] i {
+	animation: wisp-bead-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+.wisp-presence__trail[data-on] i:nth-child(2) {
+	animation-delay: 50ms;
+}
+.wisp-presence__trail[data-on] i:nth-child(3) {
+	animation-delay: 100ms;
+}
+/* Every piece leaving (or none left): the drops dry up, the far one first. */
+.wisp-presence:not(:has(.wisp-bubble:not([data-leaving], .wisp-presence__controls)))
+	.wisp-presence__trail[data-on]
+	i {
+	animation: wisp-bead-out 220ms ease-in both;
+}
+.wisp-presence:not(:has(.wisp-bubble:not([data-leaving], .wisp-presence__controls)))
+	.wisp-presence__trail[data-on]
+	i:nth-child(2) {
+	animation-delay: 50ms;
+}
+.wisp-presence:not(:has(.wisp-bubble:not([data-leaving], .wisp-presence__controls)))
+	.wisp-presence__trail[data-on]
+	i:nth-child(1) {
+	animation-delay: 100ms;
+}
+@keyframes wisp-bead-in {
+	from {
+		opacity: 0;
+		scale: 0.2;
+	}
+	to {
+		opacity: 1;
+		scale: 1;
+	}
+}
+@keyframes wisp-bead-out {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+		scale: 0.3;
 	}
 }
 
@@ -535,6 +619,10 @@ html[data-theme-resolved="dark"] .wisp-presence {
 	.wisp-presence__controls {
 		animation: none;
 	}
+	.wisp-presence__trail[data-on] i {
+		animation: wisp-fade-in 200ms ease both;
+		animation-duration: 200ms !important;
+	}
 	.wisp-bubble[data-leaving] {
 		animation: wisp-fade-out 560ms ease both;
 		animation-duration: 560ms !important;
@@ -569,7 +657,8 @@ html[data-theme-resolved="dark"] .wisp-presence {
 		-webkit-backdrop-filter: none;
 		backdrop-filter: none;
 	}
-	.wisp-bubble::before {
+	.wisp-bubble::before,
+	.wisp-presence__trail {
 		display: none;
 	}
 	.wisp-presence__send {

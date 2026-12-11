@@ -61,7 +61,7 @@ export function overlapArea(a: Rect, b: Rect): number {
 	return w > 0 && h > 0 ? w * h : 0;
 }
 
-function distanceToRect(p: Point, r: Rect): number {
+export function distanceToRect(p: Point, r: Rect): number {
 	const dx = Math.max(r.x - p.x, 0, p.x - (r.x + r.w));
 	const dy = Math.max(r.y - p.y, 0, p.y - (r.y + r.h));
 	return Math.hypot(dx, dy);
@@ -208,6 +208,12 @@ const BUBBLE_PUSH_COST = 0.002;
 /** Covering any of the headline or the page's chrome, however little: a sliver of a big line is enough to spoil it. */
 const BUBBLE_TOUCH_PENALTY = 0.5;
 const SLIDES = [0, 1, 2, 3] as const;
+/**
+ * The furthest (px) the words may sit beyond the usual gap from Wisp's body
+ * once held inside the screen (near an edge, a spot beside it can slide far
+ * along): further, and they would no longer read as Wisp's own.
+ */
+const BUBBLE_DETACH_MAX = 40;
 
 /**
  * Where the bubble would sit on `side` (slid along it by `slide`, see
@@ -304,7 +310,11 @@ export function chooseBubbleSide(input: BubbleInput): BubblePlacement {
 	const options = sides.flatMap((side) =>
 		SLIDES.flatMap((slide) => {
 			const rect = bubbleRect(input, side, slide);
-			return rect ? [{ side, slide, rect }] : [];
+			if (!rect) return [];
+			// Held inside the screen far from Wisp: not its words any more.
+			const reach = input.body + input.gap + BUBBLE_DETACH_MAX;
+			if (slide !== 3 && distanceToRect(input.anchor, rect) > reach) return [];
+			return [{ side, slide, rect }];
 		}),
 	);
 	if (!options.length) {

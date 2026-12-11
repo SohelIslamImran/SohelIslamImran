@@ -54,6 +54,10 @@ const HOW_TO_AFTER_MS = 5500;
 const ACT_GAP_MS = 1200;
 /** An act the body was too busy for (still landing) is tried once more this much later. */
 const ACT_RETRY_MS = 700;
+/** After Wisp's first frame, its own voice starts loading (at the next idle moment). */
+const VOICE_AFTER_DRAW_MS = 600;
+/** The welcome waits this long at most for its own voice, still loading from the device, to say it aloud. */
+const WELCOME_VOICE_WAIT_MS = 2000;
 /** How long a whisper (a status or a one-time tip) stays beside Wisp. */
 const WHISPER_MS = 2600;
 const TIP_MS = 7000;
@@ -188,6 +192,7 @@ export class WispController {
 	#hidingListeners = new Set<() => void>();
 	#idleKey = "";
 	#idleTimer = 0;
+	#voiceTimer = 0;
 	#pageTimer = 0;
 	#thought: Thought | null = null;
 	#thoughtListeners = new Set<() => void>();
@@ -326,7 +331,7 @@ export class WispController {
 	// ── Lifecycle ──────────────────────────────────────────────────────────
 
 	/** Bring Wisp to life in the rendered elements. Returns the cleanup. */
-	attach(elements: CompanionElements): () => void {
+	attach(elements: CompanionElements, onDrawn?: () => void): () => void {
 		this.#el = elements;
 		this.#soul ??= new SoulStore();
 		const life = new WispLife(
@@ -338,6 +343,12 @@ export class WispController {
 				inputLevel: () => this.session.inputLevel,
 				mouthShape: () => this.session.mouthShape,
 				voiceLoad: () => this.session.getSnapshot().voiceLoad,
+				voiceReady: () => this.session.voiceReady,
+				voicing: () => this.session.getSnapshot().voicing,
+				onDrawn: () => {
+					onDrawn?.();
+					this.#prepareVoiceSoon();
+				},
 				onReact: (reaction, detail) => {
 					this.session.react(reaction, detail);
 					this.#buzz(reaction);
@@ -411,6 +422,7 @@ export class WispController {
 			this.#stopTricks?.();
 			this.#stopTricks = undefined;
 			window.clearTimeout(this.#idleTimer);
+			window.clearTimeout(this.#voiceTimer);
 			window.clearTimeout(this.#pageTimer);
 			window.clearTimeout(this.#thoughtTimer);
 			window.clearTimeout(this.#tapTimer);
@@ -513,8 +525,10 @@ export class WispController {
 		void this.session.ask(text);
 	}
 
+	/** A sign of interest (the pointer on Wisp, focus): get ready to talk, own voice included. */
 	prepare() {
 		this.session.prepare();
+		this.session.prepareVoice("intent");
 	}
 
 	hide() {
@@ -637,11 +651,31 @@ export class WispController {
 	};
 
 	/** The on-device voice arrived: a glint, and (if nobody is talking) a proud little thought. */
+	/**
+	 * Its own voice is ready. Loaded before any talk (from this device, while
+	 * it gathered itself), that is simply how it wakes; found while the
+	 * visitor waited, after their tap, it is news.
+	 */
 	#foundVoice() {
+		const { phase, voiceOn } = this.session.getSnapshot();
+		if (!voiceOn) return;
 		this.#life?.react("proud", 2);
-		if (this.session.getSnapshot().phase === "closed" && !this.#thought) {
-			this.#setThought({ line: MOMENTS.foundVoice });
-		}
+		if (phase === "closed" && !this.#thought) this.#setThought({ line: MOMENTS.foundVoice });
+	}
+
+	/**
+	 * Its own voice starts loading a moment after Wisp is first drawn, when
+	 * the page is idle: from the device at once if it is there, downloaded
+	 * only on a plainly fast connection (`local-voice.ts`); otherwise at the
+	 * visitor's first sign of interest (`prepare`).
+	 */
+	#prepareVoiceSoon() {
+		window.clearTimeout(this.#voiceTimer);
+		this.#voiceTimer = window.setTimeout(() => {
+			const start = () => this.session.prepareVoice("arrival");
+			if (typeof requestIdleCallback === "function") requestIdleCallback(start, { timeout: 1500 });
+			else start();
+		}, VOICE_AFTER_DRAW_MS);
 	}
 
 	// ── Captions (a per-visitor preference) ─────────────────────────────────
@@ -882,6 +916,7 @@ export class WispController {
 				this.#soul?.usedWelcome("greeting", greeting.keys);
 				const thought: Thought = { line: greeting.text, intro: true };
 				this.#setThought(thought);
+				this.#sayWelcome(greeting.text, thought);
 				if (celebrate) this.director.sparkle();
 				const [act, next] = greeting.acts;
 				if (act) this.#life?.perform(act);
@@ -915,8 +950,26 @@ export class WispController {
 				if (landsIn === null) this.#introTimer = window.setTimeout(() => flip(tries - 1), 150);
 				else this.#introTimer = window.setTimeout(hello, landsIn);
 			};
-			flip(25);
+			// Up to six seconds: it may still be gathering itself in the headline.
+			flip(40);
 		}, introDelay * 1000);
+	}
+
+	/**
+	 * The welcome, aloud too, in Wisp's own voice, where the browser lets a
+	 * page make sound before a tap (a site the visitor often uses, say) and
+	 * that voice is ready (it may finish loading from the device a moment
+	 * later). Elsewhere it stays a silent thought, and the visitor's first tap
+	 * gets the spoken hello. Never the browser's voice: robotic, and it can't
+	 * start without a tap anyway.
+	 */
+	#sayWelcome(text: string, thought: Thought) {
+		const still = () => this.#thought === thought && this.session.getSnapshot().phase === "closed";
+		void this.session.probeAutoplay().then(async (allowed) => {
+			if (!allowed || !still()) return;
+			if (!(await this.session.voiceWithin(WELCOME_VOICE_WAIT_MS)) || !still()) return;
+			await this.session.announce(text);
+		});
 	}
 
 	/** The welcome's chunk; null if it can't load (offline, or a new deploy). */

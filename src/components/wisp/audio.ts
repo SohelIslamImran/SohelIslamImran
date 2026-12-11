@@ -86,6 +86,47 @@ export function audioSupported(): boolean {
 	);
 }
 
+/**
+ * Whether this page may start sound now, before any gesture. Browsers decide
+ * (Chrome lets sites a visitor uses often play on arrival; Safari and Firefox
+ * usually wait for a tap). Asked the honest way where the browser can say
+ * (`getAutoplayPolicy`, Firefox); a page the visitor already touched may
+ * always; elsewhere a silent audio context gets `timeoutMs` to start.
+ */
+export async function probeAutoplay(timeoutMs = 400): Promise<boolean> {
+	if (!audioSupported()) return false;
+	const nav = navigator as Navigator & {
+		getAutoplayPolicy?: (type: "audiocontext") => "allowed" | "allowed-muted" | "disallowed";
+		userActivation?: { hasBeenActive: boolean };
+	};
+	if (nav.userActivation?.hasBeenActive) return true;
+	if (nav.getAutoplayPolicy) {
+		try {
+			return nav.getAutoplayPolicy("audiocontext") === "allowed";
+		} catch {
+			// An older shape of the API: try the context.
+		}
+	}
+	const Context = (window.AudioContext ??
+		(window as unknown as { webkitAudioContext: AudioContextConstructor })
+			.webkitAudioContext) as AudioContextConstructor;
+	let ctx: AudioContext | undefined;
+	try {
+		ctx = new Context();
+		if (ctx.state !== "running") {
+			await Promise.race([
+				ctx.resume().catch(() => {}),
+				new Promise((resolve) => setTimeout(resolve, timeoutMs)),
+			]);
+		}
+		return ctx.state === "running";
+	} catch {
+		return false;
+	} finally {
+		void ctx?.close().catch(() => {});
+	}
+}
+
 export function micSupported(): boolean {
 	return (
 		typeof navigator !== "undefined" &&

@@ -253,7 +253,9 @@ void main() {
 		float haloF = exp(-rr2 * 0.07) * 0.32;
 		float twinkle = 0.0016 / (abs(d.x * d.y) / (r0 * r0) * 0.002 + 0.0016) * exp(-sqrt(rr2) * 0.33) * 0.22;
 		vec4 dk = glowLayer(flyLight * (coreF * 1.15 + haloF + twinkle) * F.w);
-		vec4 lt = tintLayer(flyInk, (coreF * 0.9 + haloF * 0.45 + twinkle * 0.5) * F.w);
+		// On a light page: a crisp, deeper core with a pinpoint of white, not a smudge.
+		vec4 lt = tintLayer(flyInk, (coreF * 1.35 + haloF * 0.3 + twinkle * 0.6) * F.w);
+		lt = over(glowLayer(vec3(1.0) * exp(-rr2 * 6.0) * 0.55 * F.w), lt);
 		vec4 layer = mix(dk, lt, uTheme);
 		if (uFlyZ[i] >= 0.0) front = over(layer, front);
 		else back = over(layer, back);
