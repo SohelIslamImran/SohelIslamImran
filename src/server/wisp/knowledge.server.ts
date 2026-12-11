@@ -501,7 +501,12 @@ function titleTopics(title: string): string {
 	const words = term(title)
 		.split(" ")
 		.filter((word) => word.length >= 4 && !/^(and|with|down|from|into|that|have)$/.test(word));
-	return words.length ? `|${words.map((word) => word.replace(/[.+#]/g, "\\$&")).join("|")}` : "";
+	return words.length ? `|${words.map(escapeRegExp).join("|")}` : "";
+}
+
+/** Text as a literal inside a regular expression: every character the syntax gives a meaning is escaped. */
+function escapeRegExp(text: string): string {
+	return text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 }
 
 /** The years in a chapter's eyebrow ("2021 — Jan 2024 · Tilleli" → 2021|2024), or a word that never matches. */
