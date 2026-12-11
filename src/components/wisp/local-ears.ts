@@ -37,6 +37,8 @@ const SLOW_KEY = "wisp.localEars.slowSince";
 const SLOW_RETRY_MS = 30 * 24 * 60 * 60 * 1000;
 /** Slower than this (ms of work per ms of speech) and the visitor waits too long for an answer. */
 const MAX_WORK_RATIO = 1.5;
+/** However short the utterance, an answer later than this means the worker is stuck. */
+const HEAR_TIMEOUT_MS = 8_000;
 
 function remember(key: string, value: string | null) {
 	try {
@@ -127,7 +129,11 @@ export class LocalEars {
 					this.#pending.delete(data.id);
 				} else resolve(data.type === "loaded");
 			};
-			worker.onerror = () => resolve(false);
+			worker.onerror = () => {
+				resolve(false);
+				// It crashed after loading (out of memory, say): what it was hearing comes back empty.
+				if (this.#state === "ready") this.#fail();
+			};
 		});
 		worker.postMessage(request);
 		if (!(await loaded) || signal.aborted) throw new Error("load failed");
@@ -230,7 +236,15 @@ export class LocalEars {
 		const started = performance.now();
 		const speechMs = (samples.length / 16) | 0;
 		return new Promise<string | null>((resolve) => {
-			this.#pending.set(id, resolve);
+			// A worker that never answers is as good as a slow one: the utterance goes elsewhere.
+			const timer = setTimeout(
+				() => this.#pending.delete(id) && resolve(null),
+				Math.max(HEAR_TIMEOUT_MS, speechMs * MAX_WORK_RATIO * 2),
+			);
+			this.#pending.set(id, (text) => {
+				clearTimeout(timer);
+				resolve(text);
+			});
 			const request: EarsRequest = { type: "hear", id, samples };
 			worker.postMessage(request, [samples.buffer]);
 		}).then((text) => {
@@ -243,11 +257,23 @@ export class LocalEars {
 		});
 	}
 
+	#fail() {
+		this.#setState("failed");
+		this.#worker?.terminate();
+		this.#worker = undefined;
+		this.#settlePending();
+	}
+
+	#settlePending() {
+		const pending = [...this.#pending.values()];
+		this.#pending.clear();
+		for (const resolve of pending) resolve(null);
+	}
+
 	dispose() {
 		this.#abort.abort();
 		this.#worker?.terminate();
 		this.#worker = undefined;
-		for (const resolve of this.#pending.values()) resolve(null);
-		this.#pending.clear();
+		this.#settlePending();
 	}
 }

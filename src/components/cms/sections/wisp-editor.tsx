@@ -14,7 +14,6 @@ import { useDraftValue } from "../draft/context";
 import { newRowId } from "../fields/row-list";
 import { Button } from "../../ui/button";
 import { accentOptions } from "../../appearance";
-import type { SoundKind } from "../../../lib/wisp/sound-gate";
 import {
 	DEFAULT_WISP_SETTINGS,
 	WISP_POCKET_VOICES,
@@ -34,8 +33,10 @@ import {
 	type WispVoiceCharacter,
 	type WispVoiceFallback,
 } from "../../../lib/wisp/settings";
+import type { ProjectContent } from "../../../types/content";
 import { EditorGroup } from "./EditorLayout";
 import { SoundBoardPlayer, VoiceSamplePlayer, type PreviewState } from "./wisp-preview-audio";
+import { PREVIEW_SOUNDS } from "./wisp-sounds";
 
 /**
  * The CMS section for Wisp, the portfolio's companion. Every field binds to a
@@ -73,8 +74,8 @@ const LOCAL_VOICES: ChoiceOption<WispLocalVoice>[] = [
 ];
 
 const DEVICE_EARS: ChoiceOption<WispDeviceEars>[] = [
-	{ value: "moonshine", label: "Moonshine", hint: "Most accurate; ~46 MB once" },
-	{ value: "whistle", label: "Whistle", hint: "Lighter; ~17 MB once, slightly less accurate" },
+	{ value: "whistle", label: "Whistle", hint: "Default; ~17 MB once, best with accents" },
+	{ value: "moonshine", label: "Moonshine", hint: "~46 MB once; best with native English" },
 ];
 
 const POCKET_VOICES: ChoiceOption<WispPocketVoice>[] = WISP_POCKET_VOICES.map((voice) => ({
@@ -163,7 +164,13 @@ function FreeFallbacksGroup() {
 					path="wisp.features.backupBrains"
 					optional={false}
 					label="Backup brains"
-					description="Once the day's Workers AI allowance is spent, free Gemma on Google AI Studio, then Groq, answer instead (each needs its key as a Worker secret). Off, or without keys: Wisp answers from its prepared notes."
+					description="When the day's Workers AI allowance is spent, or it is slow or failing, free Gemma on Google AI Studio and OpenRouter, then Groq, answer instead (each needs its key as a Worker secret: GOOGLE_AI_API_KEY, OPENROUTER_API_KEY, GROQ_API_KEY). Off, or without keys: the next fallback answers."
+				/>
+				<SwitchField
+					path="wisp.features.deviceBrain"
+					optional={false}
+					label="On-device brain"
+					description="When no server brain can answer, browsers with a built-in model already on the device (desktop Chrome's Gemini Nano) answer from Wisp's knowledge instead of its prepared notes. Free, the conversation stays on the device, and nothing is downloaded for it."
 				/>
 			</div>
 		</EditorGroup>
@@ -249,7 +256,45 @@ function PersonalityGroup() {
 				maxLength={L.guidance}
 				description="Private. Extra instructions, such as what to highlight this month. Wisp follows them unless they conflict with the facts or its character."
 			/>
+			<FavoriteFields />
+			<StringListField
+				path="wisp.personality.lore"
+				label="Lore"
+				description="Private. Small truths about Wisp itself, one a line. It brings one up now and then."
+				itemLabel="Line"
+				addLabel="Add line"
+				placeholder="Afraid of the close-tab button."
+				max={L.lore}
+				maxLength={L.loreLine}
+			/>
 		</EditorGroup>
+	);
+}
+
+/** Wisp's favourite project, chosen from the draft's projects, and why. */
+function FavoriteFields() {
+	const projects = useDraftValue<ProjectContent[] | undefined>("projects") ?? [];
+	const options: ChoiceOption<string>[] = projects
+		.filter((project) => project.slug.trim() && project.title.trim())
+		.map((project) => ({ value: project.slug.trim(), label: project.title.trim() }));
+	return (
+		<div className="cms-field-pair">
+			<SelectField
+				path="wisp.personality.favorite.project"
+				label="Favourite project"
+				optional
+				options={options}
+				description="Wisp names it when asked for the best work. None: the first featured project."
+			/>
+			<WrappingLineField
+				path="wisp.personality.favorite.reason"
+				label="Why it's the favourite"
+				optional
+				maxLength={L.favoriteReason}
+				placeholder="It haunts terminals. Relatable."
+				description="Private. One line; Wisp says it in its own words."
+			/>
+		</div>
 	);
 }
 
@@ -363,6 +408,12 @@ function LookAndMotionGroup() {
 					description="In the dark theme a few fireflies drift about the page, scatter from the pointer, and gather round Wisp while it naps."
 				/>
 			</div>
+			<SwitchField
+				path="wisp.appearance.home"
+				optional={false}
+				label="Sleeps in the headline's full stop"
+				description="On the home page Wisp naps as the full stop at the end of the headline, and wakes from there. Off: it sleeps in its corner, as on other pages."
+			/>
 			<SegmentedField path="wisp.motion.energy" label="Energy" options={ENERGIES} />
 			<div className="cms-field-pair">
 				<SwitchField
@@ -456,8 +507,8 @@ function ProactiveMomentsGroup() {
 				<SwitchField
 					path="wisp.proactive.intro"
 					optional={false}
-					label="First-visit hello"
-					description="A one-time wave and greeting."
+					label="Welcome"
+					description="A greeting made for each visitor, once a visit, with the how-to on a first visit."
 				/>
 				<NumberField
 					path="wisp.proactive.introDelay"
@@ -589,31 +640,6 @@ function CapacityEstimate() {
 	);
 }
 
-const PREVIEW_SOUNDS: { kind: SoundKind; label: string }[] = [
-	{ kind: "chirp", label: "Chirp" },
-	{ kind: "coo", label: "Coo" },
-	{ kind: "giggle", label: "Giggle" },
-	{ kind: "purr", label: "Purr" },
-	{ kind: "squeak", label: "Squeak" },
-	{ kind: "whee", label: "Whee" },
-	{ kind: "oof", label: "Oof" },
-	{ kind: "gasp", label: "Gasp" },
-	{ kind: "yawn", label: "Yawn" },
-	{ kind: "sigh", label: "Sigh" },
-	{ kind: "ooh", label: "Ooh" },
-	{ kind: "chirrup", label: "Chirrup" },
-	{ kind: "yay", label: "Yay" },
-	{ kind: "dizzy", label: "Dizzy" },
-	{ kind: "peekaboo", label: "Peekaboo" },
-	{ kind: "brighten", label: "Brighten" },
-	{ kind: "wonder", label: "Wonder" },
-	{ kind: "droop", label: "Droop" },
-	{ kind: "eep", label: "Eep" },
-	{ kind: "hello", label: "Hello" },
-	{ kind: "happy", label: "Happy" },
-	{ kind: "oops", label: "Oops" },
-];
-
 /** A real reply in the Luna voice, played through the chosen character (no neurons). */
 const STUDIO_SAMPLE = "/wisp-voice-sample.mp3";
 
@@ -667,20 +693,27 @@ function SoundBoard() {
 	useEffect(() => () => player.dispose(), [player]);
 
 	return (
-		<div className="grid gap-2">
+		<div className="grid gap-3">
 			<p className="m-0 text-[13px] font-medium">Preview</p>
-			<div className="flex flex-wrap gap-2" role="group" aria-label="Preview Wisp's sounds">
-				{PREVIEW_SOUNDS.map(({ kind, label }) => (
-					<Button
-						key={kind}
-						type="button"
-						variant="outline"
-						size="sm"
-						disabled={busy}
-						onClick={() => void player.play(kind, volume)}
-					>
-						{label}
-					</Button>
+			<div className="grid gap-3" role="group" aria-label="Preview Wisp's sounds">
+				{PREVIEW_SOUNDS.map(({ title, sounds }) => (
+					<div key={title} className="grid gap-1.5">
+						<p className="m-0 text-[12px] text-muted-foreground">{title}</p>
+						<div className="flex flex-wrap gap-2" role="group" aria-label={`Preview: ${title}`}>
+							{sounds.map(({ kind, label }) => (
+								<Button
+									key={kind}
+									type="button"
+									variant="outline"
+									size="sm"
+									disabled={busy}
+									onClick={() => void player.play(kind, volume)}
+								>
+									{label}
+								</Button>
+							))}
+						</div>
+					</div>
 				))}
 			</div>
 			<p className="m-0 text-[12px] text-muted-foreground">

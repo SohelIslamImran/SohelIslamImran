@@ -17,11 +17,9 @@ const text = (question: string, path = "/", custom = settings) =>
 
 describe("Wisp's notes (answers without AI)", () => {
 	it("keeps the words that carry meaning", () => {
-		expect(significantWords("What's Sohel's experience with React Native?")).toEqual([
-			"experience",
-			"react",
-			"native",
-		]);
+		expect(
+			significantWords("What's Sohel's experience with React Native?", new Set(["sohel"])),
+		).toEqual(["experience", "react", "native"]);
 	});
 
 	it("answers about a named project and opens it", () => {
@@ -75,19 +73,37 @@ describe("Wisp's notes (answers without AI)", () => {
 		expect(text("does he mentors junior developers?", "/", custom)).toBe(
 			"He mentors junior developers every week.",
 		);
-		expect(text("what's his salary?", "/", custom)).toMatch(/keep in my pocket/);
+		expect(text("what's his salary?", "/", custom)).toMatch(/in my pocket/);
 	});
 
 	it("runs commands before topics, and respects switched-off actions", () => {
 		expect(answer("switch to dark mode")[0]?.actions).toEqual([{ kind: "theme", mode: "dark" }]);
+		expect(answer("let's play hide and seek")[0]?.actions).toEqual([
+			{ kind: "play", game: "hide" },
+		]);
+		expect(answer("scroll down")[0]?.actions).toEqual([{ kind: "scroll", to: "next" }]);
 		const quiet = readWispSettings({ features: { actions: false, themeControl: false } });
 		expect(answer("switch to dark mode", "/", quiet)[0]?.actions).toEqual([]);
 		expect(answer("tell me about tilleli", "/", quiet)[0]?.actions).toEqual([]);
+		expect(answer("scroll down", "/", quiet)[0]?.actions).toEqual([]);
+		expect(answer("How can I hire him?", "/", quiet)[0]?.actions).toEqual([]);
+		// Hide and seek needs Wisp free to roam and play.
+		const still = readWispSettings({ motion: { roam: false } });
+		expect(answer("let's play hide and seek", "/", still)[0]?.actions).toEqual([]);
+	});
+
+	it("knows the owner by name without hard-coding it", () => {
+		const renamed = {
+			...content,
+			identity: { ...content.identity, name: "Ada Lovelace", role: "Analyst" },
+		};
+		const lines = notesAnswer(renamed, settings, "tell me about Ada", "/");
+		expect(lines[0]?.text).toBe("Ada is an Analyst.");
 	});
 
 	it("falls back to the browser notes, and never comes back empty", () => {
 		expect(answer("How can I hire him?")[0]?.actions).toEqual([
-			{ kind: "show", target: "contact-email", path: "/" },
+			{ kind: "perch", target: "contact-email", path: "/" },
 		]);
 		expect(answer("What is the airspeed of a swallow?").length).toBeGreaterThan(0);
 	});

@@ -1,7 +1,7 @@
 /**
  * Workers Builds deploy command (`bun run deploy:ci`).
  *
- * Runs `wrangler deploy` with the commit as the version tag and the commit
+ * Runs `cf deploy --prebuilt` with the commit as the version tag and the commit
  * subject as the version message, so the dashboard and the CMS Infrastructure
  * page show what each deployment shipped. Falls back to a plain deploy when
  * git details are unavailable.
@@ -21,16 +21,25 @@ function git(...args: string[]): string {
 	}
 }
 
+// Only a production build may ship (`check-deploy-build.ts`).
+const checked = await Bun.spawn(["bun", "scripts/check-deploy-build.ts"], {
+	stdout: "inherit",
+	stderr: "inherit",
+}).exited;
+if (checked !== 0) process.exit(checked);
+
 // Run the installed binary directly: going through `bunx` re-splits
 // arguments on spaces in Workers Builds, which broke multi-word messages.
-const wrangler = "node_modules/.bin/wrangler";
+const cf = "node_modules/.bin/cf";
+const d1DatabaseId = "999eab4e-2274-49f5-9bdb-a9acc5075b40";
 const extra = process.argv.slice(2);
 
 if (extra.includes("--dry-run")) {
 	console.log("Dry run: skipping remote D1 migrations.");
 } else {
-	// `CI` keeps wrangler from waiting on its confirmation prompt.
-	const migrate = Bun.spawn([wrangler, "d1", "migrations", "apply", "DB", "--remote"], {
+	// `CI` keeps `cf` from waiting on its confirmation prompt.
+	// Unlike Wrangler, `cf d1 migrations apply` targets the remote database by default.
+	const migrate = Bun.spawn([cf, "d1", "migrations", "apply", d1DatabaseId], {
 		env: { ...process.env, CI: "true" },
 		stdout: "inherit",
 		stderr: "inherit",
@@ -44,20 +53,27 @@ if (extra.includes("--dry-run")) {
 
 // Wisp's on-device voice is added to the built assets here, not in `build`,
 // so CI builds stay offline. It never fails the deploy (see the script).
-await Bun.spawn(["bun", "scripts/wisp-voice-assets.ts", "dist/client/wisp-voice"], {
-	stdout: "inherit",
-	stderr: "inherit",
-}).exited;
+await Bun.spawn(
+	[
+		"bun",
+		"scripts/wisp-voice-assets.ts",
+		".cloudflare/output/v1/workers/default/assets/wisp-voice",
+	],
+	{
+		stdout: "inherit",
+		stderr: "inherit",
+	},
+).exited;
 
 const sha = process.env.WORKERS_CI_COMMIT_SHA || git("rev-parse", "HEAD");
 const subject = git("log", "-1", "--pretty=%s");
 
-const args = ["deploy", ...extra];
+const args = ["deploy", "--prebuilt", ...extra];
 // Tags are short; 12 hex characters stay unique for this repository.
 if (/^[0-9a-f]{7,40}$/iu.test(sha)) args.push("--tag", sha.slice(0, 12));
 if (subject) args.push("--message", subject.slice(0, 100));
 
-const child = Bun.spawn([wrangler, ...args], {
+const child = Bun.spawn([cf, ...args], {
 	stdout: "inherit",
 	stderr: "inherit",
 });

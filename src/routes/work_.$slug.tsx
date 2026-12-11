@@ -12,6 +12,7 @@ import { ProjectPoster } from "../components/work/ProjectPoster";
 import { GhostReplay } from "../components/work/GhostReplay";
 import { HighlightList, StackAnatomy } from "../components/work/StackAnatomy";
 import { UpdateFlow, updateFlowModel } from "../components/work/UpdateFlow";
+import { caseDemo, type CaseDemo, type CaseMoment } from "../components/work/case-moments";
 import { readWorkOrigin } from "../components/work/work-origin";
 import { primeWorkTransition } from "../components/work/view-transition";
 import {
@@ -99,38 +100,44 @@ function position(projects: ProjectContent[], project: ProjectContent, group: Wo
 		: `${String(index + 1).padStart(2, "0")} / ${String(list.length).padStart(2, "0")}`;
 }
 
-/**
- * The interactive middle of a case study. A project gets its own diagram when
- * its content tells that story; everything else shows where it sits in the stack.
- */
-function caseMoment(project: ProjectContent): {
-	id: string;
+interface CaseBlock {
+	id: CaseMoment;
 	title: string;
 	lead?: string;
 	body: ReactNode;
-} {
-	const flow = project.id === "expo-in-app-updates" ? updateFlowModel(project) : null;
-	if (flow) {
-		return {
-			id: "how-it-works",
-			title: "One call, two platforms",
-			lead: flow.lead,
-			body: <UpdateFlow model={flow} />,
-		};
-	}
-	if (project.id === "ghosttime") {
-		return {
-			id: "try-it",
-			title: "Try it here",
-			lead: "A small replay in the browser. Type the command or press Replay.",
-			body: (
-				<div className="grid min-w-0 gap-8">
-					<GhostReplay />
-					<HighlightList highlights={nonEmpty(project.highlights)} />
-				</div>
-			),
-		};
-	}
+}
+
+/**
+ * Each demo the shared list names (`CASE_DEMOS`), drawn from the project's
+ * own content: null when the content can't tell that story, and the page
+ * shows the stack instead.
+ */
+const DEMO_BLOCKS: Record<CaseDemo, (project: ProjectContent) => Omit<CaseBlock, "id"> | null> = {
+	"how-it-works": (project) => {
+		const flow = updateFlowModel(project);
+		if (!flow) return null;
+		return { title: "One call, two platforms", lead: flow.lead, body: <UpdateFlow model={flow} /> };
+	},
+	"try-it": (project) => ({
+		title: "Try it here",
+		lead: "A small replay in the browser. Type the command or press Replay.",
+		body: (
+			<div className="grid min-w-0 gap-8">
+				<GhostReplay />
+				<HighlightList highlights={nonEmpty(project.highlights)} />
+			</div>
+		),
+	}),
+};
+
+/**
+ * The interactive middle of a case study: the project's own demo where
+ * `components/work/case-moments.ts` lists one, else where it sits in the stack.
+ */
+function caseMoment(project: ProjectContent): CaseBlock {
+	const demo = caseDemo(project);
+	const block = demo ? DEMO_BLOCKS[demo](project) : null;
+	if (demo && block) return { id: demo, ...block };
 	return {
 		id: "anatomy",
 		title: "Where this project sits in the stack",

@@ -1,3 +1,4 @@
+import { listenLocale } from "../../lib/wisp/listen-locale";
 /**
  * The browser's own speech recognition (Web Speech API): Wisp's last-resort
  * ears, for a day when the server can't listen and this device has no ears of
@@ -65,6 +66,9 @@ export class BrowserEars {
 	#heard = false;
 	#refused: "denied" | "unavailable" | undefined;
 	#watchdog: ReturnType<typeof setTimeout> | undefined;
+	/** The visitor's English isn't offered here: plain US English from now on. */
+	#plainEnglish = false;
+	#retryPlain = false;
 
 	constructor(hooks: BrowserEarsHooks) {
 		this.#hooks = hooks;
@@ -74,12 +78,16 @@ export class BrowserEars {
 		const Recognition = recognitionClass();
 		if (!Recognition || this.#recognition) return !!this.#recognition;
 		const recognition = new Recognition();
-		recognition.lang = document.documentElement.lang || "en-US";
+		const lang = this.#plainEnglish
+			? "en-US"
+			: listenLocale(navigator.languages ?? [navigator.language]);
+		recognition.lang = lang;
 		recognition.continuous = false;
 		recognition.interimResults = true;
 		recognition.maxAlternatives = 1;
 		this.#heard = false;
 		this.#refused = undefined;
+		this.#retryPlain = false;
 		recognition.onspeechstart = () => this.#hooks.onSpeech();
 		recognition.onaudiostart = () => clearTimeout(this.#watchdog);
 		clearTimeout(this.#watchdog);
@@ -109,7 +117,11 @@ export class BrowserEars {
 			}
 		};
 		recognition.onerror = ({ error }) => {
-			if (error === "not-allowed") this.#refused = "denied";
+			if (error === "language-not-supported" && lang !== "en-US") {
+				// An English this service doesn't know (en-IN, say): listen again in plain English.
+				this.#plainEnglish = true;
+				this.#retryPlain = true;
+			} else if (error === "not-allowed") this.#refused = "denied";
 			else if (
 				error === "service-not-allowed" ||
 				error === "network" ||
@@ -122,6 +134,10 @@ export class BrowserEars {
 			clearTimeout(this.#watchdog);
 			if (this.#recognition !== recognition) return;
 			this.#recognition = undefined;
+			if (this.#retryPlain) {
+				if (this.start()) return;
+				this.#refused = "unavailable";
+			}
 			if (this.#refused) this.#hooks.onRefused(this.#refused);
 			else if (!this.#heard) this.#hooks.onQuiet();
 		};

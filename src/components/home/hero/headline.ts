@@ -67,3 +67,12 @@ export function groupShortWords(words: string[]): WordGroup[] {
 	});
 	return groups;
 }
+
+/**
+ * Splits a single closing full stop off a word ("release." → ["release", "."]),
+ * so the headline can mark it as Wisp's home: Wisp sleeps as that full stop.
+ * Ellipses and other marks stay part of the word.
+ */
+export function splitStop(word: string): [string, string] {
+	return /[^.]\.$/u.test(word) ? [word.slice(0, -1), "."] : [word, ""];
+}

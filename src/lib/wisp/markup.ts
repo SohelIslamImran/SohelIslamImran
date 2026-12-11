@@ -1,4 +1,4 @@
-import { isWispMood, type WispMood } from "./protocol";
+import { isWispMood, type WispAction, type WispMood } from "./protocol";
 
 /**
  * The chat model writes plain spoken text with inline cues:
@@ -7,10 +7,16 @@ import { isWispMood, type WispMood } from "./protocol";
  *   Follow me. [[open:/work/kuno]] This …   → an action, validated by the caller
  *   [[celebrate]]                           → an action without a target
  *
+ * Verbs: open, show, perch, scroll, theme, accent, celebrate, play, hide
+ * (`server/wisp/actions.server.ts` validates them and accepts a few synonyms).
+ *
  * `CueStream` turns streamed deltas into speakable sentences. Each action
  * belongs to the sentence it sits in (it fires as that sentence starts); an
  * action after the final sentence is `trailing` (it fires when speech ends).
  * It never emits half a cue, half a word, or markup that would be read aloud.
+ *
+ * Wisp's history keeps a finished reply with its cues (`taggedReply`), so the
+ * model remembers what it did as well as what it said.
  */
 
 export interface RawAction {
@@ -35,6 +41,8 @@ const MAX_SENTENCE = 220;
 const ABBREVIATIONS = /\b(?:e\.g|i\.e|etc|vs|mr|mrs|ms|dr|st|jr|sr|approx|no)\.$/i;
 const MOOD_MARK = "\uE000";
 const ACTION_MARK = "\uE001";
+/** Actions held over from pieces with no words; the server runs at most a few per reply anyway. */
+const MAX_CARRIED = 12;
 const ACTION_MARKS = /\uE001([a-z]+)\uE002([^\uE001]*)\uE001/g;
 
 export class CueStream {
@@ -42,6 +50,12 @@ export class CueStream {
 	#pending = "";
 	#mood: WispMood = "neutral";
 	#pendingMood: WispMood | undefined;
+	/**
+	 * Actions from a piece with no words, held for the next sentence. Kept
+	 * apart from `#pending`, which only ever shrinks as sentences are cut, so
+	 * a run of cues with no words can't keep the splitter going round.
+	 */
+	#carried: RawAction[] = [];
 
 	/** Feed a streamed delta. Returns whatever became complete. */
 	push(delta: string): CueOutput {
@@ -117,10 +131,10 @@ export class CueStream {
 		}
 		if (final) {
 			const piece = this.#pending;
-			const sentence = this.#makeSentence(piece);
 			this.#pending = "";
+			const sentence = this.#makeSentence(piece);
 			if (sentence) sentences.push(sentence);
-			else trailing = actionsIn(piece);
+			else trailing = this.#carried.splice(0);
 		}
 		return { sentences, trailing };
 	}
@@ -148,12 +162,12 @@ export class CueStream {
 		if (carried) this.#pendingMood = carried;
 		if (!text) {
 			// Only cues in this piece: keep its actions for the next sentence.
-			const actions = actionsIn(piece);
-			if (actions.length)
-				this.#pending = `${piece.match(ACTION_MARKS)?.join(" ") ?? ""} ${this.#pending}`;
+			this.#carried.push(...actionsIn(piece));
+			this.#carried.splice(0, this.#carried.length - MAX_CARRIED);
 			return undefined;
 		}
-		return { text, mood, actions: actionsIn(piece) };
+		const actions = [...this.#carried.splice(0), ...actionsIn(piece)];
+		return { text, mood, actions };
 	}
 }
 
@@ -184,8 +198,18 @@ function findBoundary(text: string, final: boolean): number {
 		break;
 	}
 	if (found >= 0 && found <= MAX_SENTENCE) return found;
-	if (text.length > MAX_SENTENCE) return softCut(text);
+	if (text.length > MAX_SENTENCE) return outsideActions(text, softCut(text));
 	return found;
+}
+
+/** Moves a cut out of an action's marker, so no action is split between two sentences. */
+function outsideActions(text: string, cut: number): number {
+	for (const match of text.matchAll(ACTION_MARKS)) {
+		const end = match.index + match[0].length;
+		if (match.index >= cut) break;
+		if (cut < end) return end;
+	}
+	return cut;
 }
 
 /** Cuts an over-long sentence at a comma, semicolon, dash, or space. */
@@ -210,6 +234,67 @@ export function cleanSpoken(text: string): string {
 		.replace(/https?:\/\/\S+/g, "")
 		.replace(/[*_`#>~]+/g, "")
 		.replace(/^\s*[-•]\s+/gm, "")
+		.replace(/\s+/g, " ")
+		.trim();
+}
+
+/** The cue the model writes for an action: `[[show:work]]`, `[[celebrate]]`. */
+export function actionTag(action: WispAction): string {
+	switch (action.kind) {
+		case "navigate":
+			return `[[open:${action.href}]]`;
+		case "show":
+		case "perch":
+			return `[[${action.kind}:${action.target}]]`;
+		case "scroll":
+			return `[[scroll:${action.to}]]`;
+		case "theme":
+			return `[[theme:${action.mode}]]`;
+		case "accent":
+			return `[[accent:${action.accent}]]`;
+		case "play":
+			return `[[play:${action.game}]]`;
+		case "celebrate":
+		case "hide":
+			return `[[${action.kind}]]`;
+	}
+}
+
+/** One cue tag, `[[verb]]` or `[[verb:target]]`, with the verb and target captured. */
+export const CUE_TAG = /\[\[\s*([a-z]+)\s*(?::\s*([^\][\n]{0,80}?))?\s*\]\]/gi;
+
+/**
+ * A finished reply as Wisp's history keeps it: each sentence after the cues
+ * that fired with it, then the cues that fired at the end. If that would run
+ * past `max` characters the words are kept and the cues dropped, never cut.
+ */
+export function taggedReply(
+	sentences: readonly { text: string; actions: readonly WispAction[] }[],
+	trailing: readonly WispAction[] = [],
+	max = Number.POSITIVE_INFINITY,
+): string {
+	const tags = (actions: readonly WispAction[]) => actions.map(actionTag).join(" ");
+	const tagged = [
+		...sentences.map(({ text, actions }) => (actions.length ? `${tags(actions)} ${text}` : text)),
+		...(trailing.length ? [tags(trailing)] : []),
+	].join(" ");
+	if (tagged.length <= max) return tagged;
+	return sentences
+		.map(({ text }) => text)
+		.join(" ")
+		.slice(0, max);
+}
+
+/**
+ * Text with every cue taken out: action tags, mood cues, and stray brackets
+ * or braces. For words that must never act or set a mood (the visitor's own
+ * words, page titles, headings).
+ */
+export function stripCues(text: string): string {
+	return text
+		.replace(CUE_TAG, " ")
+		.replace(/\{\s*[a-z]+\s*\}/gi, " ")
+		.replace(/\[\[|\]\]|[{}]/g, " ")
 		.replace(/\s+/g, " ")
 		.trim();
 }

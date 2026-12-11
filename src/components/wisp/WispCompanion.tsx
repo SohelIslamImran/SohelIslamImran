@@ -15,9 +15,9 @@ import "../../styles/wisp.css";
 
 interface CompanionProps {
 	settings: WispClientSettings;
-	/** The ember was showing: Wisp starts where it was, half asleep, and finishes waking. */
+	/** Begin asleep as the headline's full stop and wake up (the visit's opening). */
 	awaken?: boolean;
-	/** Wisp drew its first frame: the ember can hand over. */
+	/** Wisp drew its first frame. */
 	onAwake?: () => void;
 }
 
@@ -51,8 +51,9 @@ export default function WispCompanion({ settings, awaken = false, onAwake }: Com
 	);
 }
 
-function labelFor(snapshot: WispSnapshot): string {
+function labelFor(snapshot: WispSnapshot, hiding: boolean): string {
 	const { phase, canUseMic } = snapshot;
+	if (hiding) return "Wisp is hiding in a full stop somewhere on the page. Press to find it.";
 	if (phase === "closed") {
 		return "Wisp, Sohel's AI sidekick. Press and ask anything about Sohel, out loud.";
 	}
@@ -79,10 +80,9 @@ function Companion({
 	const { session } = controller;
 
 	const rootRef = useRef<HTMLDivElement>(null);
-	const glassRef = useRef<HTMLDivElement>(null);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const buttonRef = useRef<HTMLButtonElement>(null);
-	const zzzRef = useRef<HTMLDivElement>(null);
+	const fallbackRef = useRef<HTMLDivElement>(null);
 	const presenceRef = useRef<HTMLDivElement>(null);
 	const [draft, setDraft] = useState("");
 
@@ -95,24 +95,28 @@ function Companion({
 
 	// Life engine and page wiring: created once the DOM exists.
 	useEffect(() => {
-		const [root, glass, canvas, button, zzz, presence] = [
+		const [root, canvas, button, fallback, presence] = [
 			rootRef.current,
-			glassRef.current,
 			canvasRef.current,
 			buttonRef.current,
-			zzzRef.current,
+			fallbackRef.current,
 			presenceRef.current,
 		];
-		if (!root || !glass || !canvas || !button || !zzz || !presence) return;
-		const detach = controller.attach({ root, glass, canvas, button, zzz, presence });
-		// Once its first frame is on screen, the ember hands over.
-		const frame = requestAnimationFrame(awoke);
+		if (!root || !canvas || !button || !fallback || !presence) return;
+		// The full stop keeps gathering itself until Wisp is really drawn in its place.
+		return controller.attach({ root, canvas, button, fallback, presence }, () => awoke());
+	}, [controller]);
+	// Disposed only once it is really gone. StrictMode (in development) and Fast Refresh run
+	// the cleanup and then the effect again on the same controller, which a disposed session
+	// would serve without its on-device voice and ears. A cleanup followed by a fresh run in
+	// the same task cancels the disposal.
+	const disposal = useRef(0);
+	useEffect(() => {
+		window.clearTimeout(disposal.current);
 		return () => {
-			cancelAnimationFrame(frame);
-			detach();
+			disposal.current = window.setTimeout(() => controller.dispose(), 0);
 		};
 	}, [controller]);
-	useEffect(() => () => controller.dispose(), [controller]);
 
 	const snapshot = useSyncExternalStore(
 		session.subscribe,
@@ -133,6 +137,11 @@ function Companion({
 		controller.subscribeWhisper,
 		controller.getWhisper,
 		controller.getWhisper,
+	);
+	const hiding = useSyncExternalStore(
+		controller.subscribeHiding,
+		controller.getHiding,
+		controller.getHiding,
 	);
 	const open = snapshot.phase !== "closed";
 
@@ -158,27 +167,22 @@ function Companion({
 				data-voice={snapshot.engine ?? undefined}
 				data-muted={snapshot.muted || undefined}
 			>
-				<div ref={glassRef} className="wisp__glass" aria-hidden="true" />
 				<canvas ref={canvasRef} className="wisp__canvas" aria-hidden="true" />
-				<div className="wisp__fallback" aria-hidden="true">
+				<div ref={fallbackRef} className="wisp__fallback" aria-hidden="true">
 					<span className="wisp__eye" />
 					<span className="wisp__eye" />
 					<span className="wisp__mouth" />
-				</div>
-				<div ref={zzzRef} className="wisp__zzz" aria-hidden="true" data-on="false">
-					<span>z</span>
-					<span>z</span>
-					<span>z</span>
 				</div>
 				<button
 					ref={buttonRef}
 					type="button"
 					className="wisp__body"
-					aria-label={labelFor(snapshot)}
+					aria-label={labelFor(snapshot, hiding)}
 					aria-keyshortcuts="Escape"
 					onClick={() => controller.tap()}
 					onKeyDown={onWispKey}
-					onPointerEnter={() => controller.prepare()}
+					onPointerEnter={() => controller.prepare({ linger: true })}
+					onPointerLeave={() => controller.passBy()}
 					onFocus={() => controller.prepare()}
 				/>
 			</div>

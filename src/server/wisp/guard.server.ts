@@ -1,5 +1,6 @@
 import { isCmsHostname } from "../../lib/cms-host";
 import type { PortfolioContent } from "../../types/content";
+import type { BrainHealth } from "./brains.server";
 
 type Limiter = { limit(input: { key: string }): Promise<{ success: boolean }> };
 
@@ -20,8 +21,10 @@ export interface WispEnvironment {
 	WISP_PASS_SECRET?: string;
 	/** Backup brain (Gemma on Google AI Studio), used once Workers AI is spent. */
 	GOOGLE_AI_API_KEY?: string;
-	/** Backup brain and ears (Groq), used once Workers AI is spent. */
+	/** Backup brains and ears (Groq), used once Workers AI is spent. */
 	GROQ_API_KEY?: string;
+	/** Backup brain (Gemma on OpenRouter's free models). */
+	OPENROUTER_API_KEY?: string;
 	/** `1` lets `vite dev` use real AI; otherwise local testing never spends the visitors' allowance. */
 	WISP_DEV_AI?: string;
 }
@@ -33,6 +36,8 @@ export interface WispDependencies {
 	fetch?: typeof fetch;
 	/** Keeps the Worker alive for bookkeeping after the response ends. */
 	waitUntil?: (promise: Promise<unknown>) => void;
+	/** Which brains are resting; one per isolate unless a test brings its own. */
+	brainHealth?: BrainHealth;
 }
 
 /**

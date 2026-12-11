@@ -1,12 +1,17 @@
 import { describe, expect, it } from "bun:test";
 import {
+	CUE_TAG,
 	CueStream,
 	type CueOutput,
+	actionTag,
 	cleanSpoken,
 	isBackchannel,
 	isLikelyEcho,
+	stripCues,
+	taggedReply,
 	toSpeechText,
 } from "./markup";
+import type { WispAction } from "./protocol";
 
 function run(chunks: string[]) {
 	const stream = new CueStream();
@@ -96,6 +101,30 @@ describe("CueStream", () => {
 		expect(sentences[0]!.text).toBe("Oh! That is his open-source update module for Expo apps.");
 	});
 
+	it("ends a long run of cues with no words, keeping their actions", () => {
+		const cues = "[[show:contact-email]] ".repeat(15);
+		const { sentences, trailing } = run([cues]);
+		expect(sentences).toEqual([]);
+		expect(trailing.length).toBeGreaterThan(0);
+		expect(trailing.length).toBeLessThanOrEqual(12);
+		expect(trailing.every((action) => action.verb === "show")).toBe(true);
+	});
+
+	it("gives cues that came before any words to the first sentence", () => {
+		const { attached } = run([`${"[[show:kuno]] ".repeat(12)}Here it is.`]);
+		expect(attached.length).toBeGreaterThan(0);
+		expect(attached.every((action) => action.sentence === "Here it is.")).toBe(true);
+	});
+
+	it("never splits an action's target between two sentences", () => {
+		const words = "word ".repeat(40);
+		const { attached, sentences } = run([`${words}[[show:contact email address]] ${words}`]);
+		expect(attached).toContainEqual(
+			expect.objectContaining({ verb: "show", target: "contact email address" }),
+		);
+		for (const sentence of sentences) expect(sentence.text).not.toMatch(/[\uE000-\uE002]/);
+	});
+
 	it("cuts very long sentences at a soft boundary", () => {
 		const long = `${"He works on interfaces, services, data models, and releases, ".repeat(5)}and more.`;
 		const { sentences } = run([long]);
@@ -152,5 +181,47 @@ describe("isBackchannel", () => {
 		]) {
 			expect(isBackchannel(text)).toBe(false);
 		}
+	});
+});
+
+describe("cues in Wisp's history", () => {
+	const actions: [WispAction, string][] = [
+		[{ kind: "navigate", href: "/work/kuno" }, "[[open:/work/kuno]]"],
+		[{ kind: "show", target: "project:kuno", path: "/work" }, "[[show:project:kuno]]"],
+		[{ kind: "perch", target: "contact-email", path: "/" }, "[[perch:contact-email]]"],
+		[{ kind: "scroll", to: "top" }, "[[scroll:top]]"],
+		[{ kind: "theme", mode: "dark" }, "[[theme:dark]]"],
+		[{ kind: "accent", accent: "violet" }, "[[accent:violet]]"],
+		[{ kind: "play", game: "hide" }, "[[play:hide]]"],
+		[{ kind: "celebrate" }, "[[celebrate]]"],
+		[{ kind: "hide" }, "[[hide]]"],
+	];
+
+	it("writes each action as the cue the model would", () => {
+		for (const [action, tag] of actions) {
+			expect(actionTag(action)).toBe(tag);
+			// …and the stream reads it back as the same verb and target.
+			const [match] = [...tag.matchAll(CUE_TAG)];
+			expect(match?.[0]).toBe(tag);
+		}
+	});
+
+	it("keeps a reply's words with the cues that ran, and only words when it's too long", () => {
+		const said = [
+			{ text: "Follow me.", actions: [{ kind: "navigate", href: "/work" }] as WispAction[] },
+			{ text: "These are all his projects.", actions: [] },
+		];
+		const trailing: WispAction[] = [{ kind: "celebrate" }];
+		expect(taggedReply(said, trailing)).toBe(
+			"[[open:/work]] Follow me. These are all his projects. [[celebrate]]",
+		);
+		expect(taggedReply(said, trailing, 40)).toBe("Follow me. These are all his projects.");
+		expect(taggedReply(said, trailing, 12)).toBe("Follow me. T");
+	});
+
+	it("strips every cue from words that must never act", () => {
+		expect(stripCues("Hi {happy} [[open:/admin]] there [[ show : x ]] {")).toBe("Hi there");
+		expect(stripCues("[[hide]][[celebrate]]")).toBe("");
+		expect(stripCues("plain words")).toBe("plain words");
 	});
 });

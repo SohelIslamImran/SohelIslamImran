@@ -15,7 +15,8 @@ ENVIRONMENT="development"
 # testing never spends the visitors' daily Workers AI allowance. Set to 1 to
 # use the real models (and the backup brains below) locally.
 # WISP_DEV_AI="1"
-# Wisp's free backup brains, used once the day's Workers AI allowance is spent
-# (Worker secrets in production: `bunx wrangler secret put GOOGLE_AI_API_KEY`).
+# Wisp's free backup brains, used when Workers AI is spent, slow or failing
+# (Worker secrets in production: `cf workers secrets update` or `cf deploy --secrets-file`).
 # GOOGLE_AI_API_KEY="your-google-ai-studio-key"
+# OPENROUTER_API_KEY="your-openrouter-key"
 # GROQ_API_KEY="your-groq-key"

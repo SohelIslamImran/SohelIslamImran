@@ -1,7 +1,7 @@
-import { SPEECH_SAMPLE_RATE, type WispMood } from "../../lib/wisp/protocol";
+import { SPEECH_SAMPLE_RATE } from "../../lib/wisp/protocol";
 import type { WispVoiceCharacter } from "../../lib/wisp/settings";
 import type * as Sounds from "./sounds";
-import type { SoundKind } from "./sounds";
+import type { PlayOptions, SoundKind } from "./sounds";
 import { SpeechPlayer, type SpeechTrack } from "./speech-player";
 import { VoiceChain } from "./voice-chain";
 import { speechMouth, type MouthShape } from "./mouth";
@@ -20,14 +20,49 @@ import { speechMouth, type MouthShape } from "./mouth";
  * hush (Wisp mirrors a whisper) → master → analyser (the glow and the echo
  * gate read everything Wisp plays) → mute (after both analysers, so a muted
  * Wisp still mouths its words in time with its captions).
+ *
+ * Interruptions (a phone call, Siri, a page Safari suspended) stop the audio
+ * clock: the context is asked to run again at the visitor's next touch or key,
+ * and when the page is shown again; the session decides what a reply does
+ * meanwhile (`onRunningChange`). Where the Audio Session API exists, the page
+ * says it plays and records while the microphone is open, and plays otherwise.
  */
 
 /** Default studio-voice playback rate; the CMS can set 1–1.25 (`voice.pitch`). */
 export const VOICE_RATE = 1.12;
 /** Wisp's voice while the visitor may be starting to talk over it: lower, not stopped. */
 const DUCKED_GAIN = 0.3;
+/** Input that counts as a user gesture, so a stopped audio clock may start again inside it. */
+const WAKE_EVENTS = ["pointerdown", "pointerup", "touchend", "keydown", "click"] as const;
 
 export type ChirpKind = SoundKind;
+
+/**
+ * The microphone opened, but Wisp's capture couldn't start (its worklet didn't
+ * load, or the browser refused the graph): unlike a refusal, worth another tap.
+ */
+export class CaptureError extends Error {
+	constructor(cause: unknown) {
+		super("Wisp's microphone capture could not start", { cause });
+		this.name = "CaptureError";
+	}
+}
+
+/**
+ * Tells the platform what kind of audio this is (Safari's Audio Session API):
+ * `playback` is heard even with the ring switch off, `play-and-record` keeps
+ * playing while the microphone is open, `auto` hands the choice back.
+ */
+function setAudioSession(type: "auto" | "playback" | "play-and-record") {
+	if (typeof navigator === "undefined") return;
+	const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+	if (!session) return;
+	try {
+		if (session.type !== type) session.type = type;
+	} catch {
+		// Not allowed here: the browser keeps choosing.
+	}
+}
 
 let soundsModule: Promise<typeof Sounds | null> | undefined;
 
@@ -49,6 +84,47 @@ export function audioSupported(): boolean {
 	return (
 		typeof window !== "undefined" && ("AudioContext" in window || "webkitAudioContext" in window)
 	);
+}
+
+/**
+ * Whether this page may start sound now, before any gesture. Browsers decide
+ * (Chrome lets sites a visitor uses often play on arrival; Safari and Firefox
+ * usually wait for a tap). Asked the honest way where the browser can say
+ * (`getAutoplayPolicy`, Firefox); a page the visitor already touched may
+ * always; elsewhere a silent audio context gets `timeoutMs` to start.
+ */
+export async function probeAutoplay(timeoutMs = 400): Promise<boolean> {
+	if (!audioSupported()) return false;
+	const nav = navigator as Navigator & {
+		getAutoplayPolicy?: (type: "audiocontext") => "allowed" | "allowed-muted" | "disallowed";
+		userActivation?: { hasBeenActive: boolean };
+	};
+	if (nav.userActivation?.hasBeenActive) return true;
+	if (nav.getAutoplayPolicy) {
+		try {
+			return nav.getAutoplayPolicy("audiocontext") === "allowed";
+		} catch {
+			// An older shape of the API: try the context.
+		}
+	}
+	const Context = (window.AudioContext ??
+		(window as unknown as { webkitAudioContext: AudioContextConstructor })
+			.webkitAudioContext) as AudioContextConstructor;
+	let ctx: AudioContext | undefined;
+	try {
+		ctx = new Context();
+		if (ctx.state !== "running") {
+			await Promise.race([
+				ctx.resume().catch(() => {}),
+				new Promise((resolve) => setTimeout(resolve, timeoutMs)),
+			]);
+		}
+		return ctx.state === "running";
+	} catch {
+		return false;
+	} finally {
+		void ctx?.close().catch(() => {});
+	}
 }
 
 export function micSupported(): boolean {
@@ -87,14 +163,23 @@ export class WispAudio {
 	#source: MediaStreamAudioSourceNode | undefined;
 	#capture: AudioWorkletNode | undefined;
 	#sink: GainNode | undefined;
+	/** The microphone being opened: a second tap while the browser asks shares the request. */
+	#starting: Promise<void> | undefined;
 	#workletLoaded = false;
 	#disposed = false;
+	#running = false;
+	/** Listening for the next gesture (or the page being shown) to start the audio clock again. */
+	#waking = false;
 
 	/**
 	 * 20 ms of microphone audio at 16 kHz, with what Wisp played in the same
 	 * 20 ms on the same clock (missing from a worklet cached before it sent both).
 	 */
 	onFrame?: (mic: Float32Array, output: Float32Array | undefined) => void;
+	/** The audio clock stopped (an interruption, a suspended page) or runs again. */
+	onRunningChange?: (running: boolean) => void;
+	/** The microphone went away by itself (unplugged, or its permission revoked). */
+	onMicEnded?: () => void;
 
 	/** Must run inside a user gesture so the context starts unlocked. */
 	constructor() {
@@ -131,12 +216,58 @@ export class WispAudio {
 			this.sounds = new sounds.WispSounds(ctx, master);
 			this.sounds.setVolume(this.#volume);
 		});
+		this.#running = ctx.state === "running";
+		ctx.addEventListener("statechange", this.#onState);
 		void ctx.resume().catch(() => {});
 
-		// iOS: playing a media element inside the gesture moves the page into the
-		// "playback" audio session, so Web Audio is heard even with the ring switch off.
+		// iOS: a "playback" audio session is heard even with the ring switch off. Where the
+		// Audio Session API is missing, playing a media element inside the gesture does it.
+		setAudioSession("playback");
 		const unlock = new Audio("/wisp-silence.mp3");
 		void unlock.play().catch(() => {});
+	}
+
+	/** Whether the audio clock is running (scheduled speech is being heard). */
+	get running(): boolean {
+		return this.#running;
+	}
+
+	#onState = () => {
+		const state: string = this.ctx.state;
+		const running = state === "running";
+		// Interrupted (a call, Siri) or suspended (a page Safari put away): ask again at the next chance.
+		if (running || state === "closed" || this.#disposed) this.#stopWaking();
+		else this.#wakeLater();
+		if (running === this.#running) return;
+		this.#running = running;
+		this.onRunningChange?.(running);
+	};
+
+	/** Starts the audio clock again, if it stopped. Safe to call from any gesture. */
+	#wake = () => {
+		const state: string = this.ctx.state;
+		if (this.#disposed || state === "running" || state === "closed") return;
+		void this.ctx.resume().catch(() => {});
+	};
+
+	#onVisible = () => {
+		if (document.visibilityState === "visible") this.#wake();
+	};
+
+	#wakeLater() {
+		if (this.#waking || typeof document === "undefined") return;
+		this.#waking = true;
+		for (const type of WAKE_EVENTS) {
+			document.addEventListener(type, this.#wake, { capture: true, passive: true });
+		}
+		document.addEventListener("visibilitychange", this.#onVisible);
+	}
+
+	#stopWaking() {
+		if (!this.#waking) return;
+		this.#waking = false;
+		for (const type of WAKE_EVENTS) document.removeEventListener(type, this.#wake, true);
+		document.removeEventListener("visibilitychange", this.#onVisible);
 	}
 
 	/** Sound effects volume, 0–100 (from the CMS). */
@@ -255,28 +386,67 @@ export class WispAudio {
 		return !!this.#stream;
 	}
 
-	/** Opens the microphone. Rejects when permission is denied or no device exists. */
-	async startMic(): Promise<void> {
-		if (this.#stream) return;
-		const stream = await navigator.mediaDevices.getUserMedia({
-			audio: {
-				echoCancellation: true,
-				noiseSuppression: true,
-				// A steady gain, so the visitor's voice and Wisp's echo keep the levels the
-				// detector learned (automatic gain lifts the room and the echo in every pause).
-				autoGainControl: false,
-				channelCount: 1,
-			},
+	/**
+	 * Opens the microphone. Rejects when permission is denied or no device
+	 * exists, or with `CaptureError` when Wisp's own capture can't start. On
+	 * every failure the microphone is released, so its indicator goes off.
+	 */
+	startMic(): Promise<void> {
+		if (this.#stream) return Promise.resolve();
+		// A second stream opened meanwhile would never be released.
+		this.#starting ??= this.#openMic().finally(() => {
+			this.#starting = undefined;
 		});
-		if (this.#disposed) {
+		return this.#starting;
+	}
+
+	async #openMic(): Promise<void> {
+		setAudioSession("play-and-record");
+		let stream: MediaStream;
+		try {
+			stream = await navigator.mediaDevices.getUserMedia({
+				audio: {
+					echoCancellation: true,
+					noiseSuppression: true,
+					// A steady gain, so the visitor's voice and Wisp's echo keep the levels the
+					// detector learned (automatic gain lifts the room and the echo in every pause).
+					autoGainControl: false,
+					channelCount: 1,
+				},
+			});
+		} catch (error) {
+			setAudioSession("playback");
+			throw error;
+		}
+		const release = () => {
 			for (const track of stream.getTracks()) track.stop();
+			if (!this.#stream) setAudioSession("playback");
+		};
+		if (this.#disposed) {
+			release();
 			return;
 		}
-		await this.resume().catch(() => {});
-		if (!this.#workletLoaded) {
-			await this.ctx.audioWorklet.addModule("/wisp-capture.worklet.js");
-			this.#workletLoaded = true;
+		try {
+			await this.resume().catch(() => {});
+			if (!this.#workletLoaded) {
+				await this.ctx.audioWorklet.addModule("/wisp-capture.worklet.js");
+				this.#workletLoaded = true;
+			}
+			if (this.#disposed) {
+				release();
+				return;
+			}
+			this.#connectMic(stream);
+		} catch (error) {
+			// Whatever was built comes down again, and the microphone is let go.
+			this.stopMic();
+			release();
+			throw new CaptureError(error);
 		}
+	}
+
+	/** Wires an open microphone into the capture worklet, beside everything Wisp plays. */
+	#connectMic(stream: MediaStream) {
 		this.#stream = stream;
 		this.#source = this.ctx.createMediaStreamSource(stream);
 		this.#capture = new AudioWorkletNode(this.ctx, "wisp-capture", {
@@ -294,26 +464,45 @@ export class WispAudio {
 		// Everything Wisp plays (voice and chirps) as heard, so it can recognise its own echo.
 		this.#mute.connect(this.#capture, 0, 1);
 		for (const track of stream.getAudioTracks()) {
-			track.addEventListener("ended", () => this.stopMic());
+			// Unplugged or revoked (stopping it ourselves fires nothing): the session rests its ears.
+			track.addEventListener("ended", () => {
+				if (this.#stream !== stream) return;
+				this.stopMic();
+				this.onMicEnded?.();
+			});
 		}
 	}
 
 	/** Releases the microphone so the browser's recording indicator turns off. */
 	stopMic() {
-		if (this.#capture) this.#capture.port.onmessage = null;
-		this.#source?.disconnect();
-		if (this.#capture) this.#mute.disconnect(this.#capture);
-		this.#capture?.disconnect();
-		this.#sink?.disconnect();
+		// The microphone first: whatever the graph does, the recording indicator goes off.
 		for (const track of this.#stream?.getTracks() ?? []) track.stop();
+		const capture = this.#capture;
+		if (capture) {
+			capture.port.onmessage = null;
+			try {
+				this.#mute.disconnect(capture);
+			} catch {
+				// Never connected: the capture failed halfway.
+			}
+			capture.disconnect();
+		}
+		this.#source?.disconnect();
+		this.#sink?.disconnect();
 		this.#stream = undefined;
 		this.#source = undefined;
 		this.#capture = undefined;
 		this.#sink = undefined;
+		// Still asking for the microphone: the session stays play-and-record until that settles.
+		if (!this.#starting) setAudioSession("playback");
 	}
 
-	/** Wisp's non-verbal voice (see sounds.ts). Returns whether it played. */
-	chirp(kind: ChirpKind, options?: { mood?: WispMood; speaking?: boolean }): boolean {
+	/**
+	 * Wisp's non-verbal voice (see sounds.ts): `mood` colours it, `speaking`
+	 * holds back all but cues, `pan` and `strength` place and size it.
+	 * Returns whether it played.
+	 */
+	chirp(kind: ChirpKind, options?: Omit<PlayOptions, "preview">): boolean {
 		return this.sounds?.play(kind, options) ?? false;
 	}
 
@@ -321,6 +510,9 @@ export class WispAudio {
 		this.#disposed = true;
 		this.stop();
 		this.stopMic();
+		this.#stopWaking();
+		this.ctx.removeEventListener("statechange", this.#onState);
+		setAudioSession("auto");
 		void this.ctx.close().catch(() => {});
 	}
 }

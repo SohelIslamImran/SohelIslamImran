@@ -1,5 +1,12 @@
 import { describe, expect, it } from "bun:test";
-import { FRAME_SAMPLES, VoiceActivityDetector, frameDb, periodicity, type VadEvent } from "./vad";
+import {
+	FRAME_SAMPLES,
+	UNHEARD_VOICE_DB,
+	VoiceActivityDetector,
+	frameDb,
+	periodicity,
+	type VadEvent,
+} from "./vad";
 
 let seed = 1;
 const noise = () => {
@@ -385,6 +392,38 @@ describe("VoiceActivityDetector", () => {
 			talk(vad, 150, 4, -14);
 			const events = talk(vad, 60, 4, -14, (i) => syllables(-18, i * FRAME_SAMPLES), 150);
 			expect(events.map((e) => e.type)).toContain("barge-in");
+		});
+	});
+
+	describe("what Wisp is playing", () => {
+		const played = new Float32Array(FRAME_SAMPLES).fill(0.01);
+		const playback = VoiceActivityDetector.playback;
+
+		it("assumes the browser's voice, which the page can't hear, at a fixed level", () => {
+			expect(playback(-120, { browserVoice: true, muted: false })).toBe(UNHEARD_VOICE_DB);
+			expect(playback(played, { browserVoice: true, muted: false })).toBe(UNHEARD_VOICE_DB);
+			expect(playback(played, { browserVoice: false, muted: false })).toBe(played);
+			expect(playback(-30, { browserVoice: false, muted: false })).toBe(-30);
+		});
+
+		it("expects no echo while Wisp is muted", () => {
+			expect(playback(-120, { browserVoice: true, muted: true })).toBe(-120);
+			// A level is measured before the mute; a captured frame after it, so it is the truth.
+			expect(playback(-30, { browserVoice: false, muted: true })).toBe(-120);
+			expect(playback(played, { browserVoice: true, muted: true })).toBe(played);
+		});
+
+		it("hears the visitor over a muted browser voice as over silence", () => {
+			const assumed = new VoiceActivityDetector();
+			const muted = new VoiceActivityDetector();
+			feed(assumed, 50, -66);
+			feed(muted, 50, -66);
+			// The browser's voice reads a reply while the room is quiet.
+			feed(assumed, 5, -66, playback(-120, { browserVoice: true, muted: false }) as number, true);
+			feed(muted, 5, -66, playback(-120, { browserVoice: true, muted: true }) as number, true);
+			// An ordinary voice (-30 dBFS) is masked by the assumed echo only when Wisp is audible.
+			expect(assumed.threshold()).toBeGreaterThan(-30);
+			expect(muted.threshold()).toBeLessThan(-40);
 		});
 	});
 });

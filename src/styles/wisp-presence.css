@@ -1,0 +1,710 @@
+/* ── Presence: everything beside Wisp that isn't Wisp (WispPresence.tsx) ──
+   One layer, moved with Wisp's body in the same frame (life.ts), so it never
+   leads, lags or detaches. Never transition its transform.
+
+   Each piece is a drop of the same glass as Wisp: translucent, blurred, with
+   a soft rim of light (like the creature's fresnel) and a faint tint of its
+   two glow colours, strongest on the side that faces it. No tail, pointer or
+   arrow: what links them to Wisp is a trail of three little drops of the
+   same glass, smallest by Wisp (like a thought rising), its light, a rounder
+   curve on the near side, and the way words grow out of it and sink back
+   into it.
+
+   life.ts writes, on the layer:
+   - data-side: which side of Wisp the layer is on (left, right, top, bottom);
+   - --wisp-anchor-x/y: Wisp's centre from the layer's top left, in px;
+   - --wisp-a/b: Wisp's two current glow colours.
+   The anchor is measured from the layer, not from each piece, so light aimed
+   at it is soft enough that the offset of a second piece never shows.
+
+   Effects are transforms and opacity; nothing animates a filter or shadow.
+   Wisp is controlled by gestures and voice: its controls exist as buttons
+   only for keyboards, out of sight until focus reaches them. Only thoughts,
+   links, the text box and focused controls take clicks; the words let the
+   page through. */
+
+.wisp-presence {
+	/* Wisp's light, with the resting colours until life.ts writes the live ones. */
+	--bubble-a: var(--wisp-a, color-mix(in oklab, var(--theme-accent) 62%, white));
+	--bubble-b: var(--wisp-b, color-mix(in oklab, var(--theme-accent) 40%, #c9a2ff));
+	--bubble-at: var(--wisp-anchor-x, -32px) var(--wisp-anchor-y, 50%);
+	/* Glass dense enough that text keeps AA contrast over anything behind it. */
+	--bubble-glass: color-mix(in srgb, var(--theme-surface-solid) 86%, transparent);
+	--bubble-ink: var(--theme-ink);
+	/* Secondary words (the visitor's, notes, whispers): 4.5:1 or better even over a bright
+	   page seen through the glass, next to Wisp's brightest glow. */
+	--bubble-soft: color-mix(in oklab, var(--theme-ink) 88%, var(--theme-surface-solid));
+	--bubble-tint: 26%;
+	--bubble-rim: 1;
+	--bubble-hairline: color-mix(in srgb, var(--theme-ink) 9%, transparent);
+	--bubble-sheen: color-mix(in srgb, white 70%, transparent);
+	/* A pebble, not a card: elliptical corners whose vertical radii reach the
+	   middle of the side, so the outline is one continuous curve, rounder
+	   (wider) on the side that faces Wisp. */
+	--near-x: 20px;
+	--far-x: 14px;
+	--near-y: 50%;
+	--far-y: 44%;
+	--bubble-r: var(--far-x) / var(--far-y);
+	--rim-core: var(--bubble-a);
+	/* Where a piece grows from and sinks back to, and its liquid settle. */
+	--bubble-from: 50% 50%;
+	--bubble-drift: 0px, 6px;
+	--bubble-lean: 0px 0px;
+	--bubble-squash: 0.6, 0.6;
+	--bubble-swell: 1.02, 1.02;
+	--bubble-settle: 0.995, 0.995;
+	--bubble-shrink: 0.92, 0.92;
+	--bubble-in: 420ms;
+
+	/* In document space with Wisp (placed by life.ts), so words and creature scroll as one. */
+	position: absolute;
+	left: 0;
+	top: 0;
+	z-index: calc(var(--z-dock) + 2);
+	/* Never `display: none`: the live regions and the keyboard controls must
+	   stay in the accessibility tree and the tab order. Empty, it has no size
+	   and draws nothing. */
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+	width: max-content;
+	max-width: min(288px, calc(100vw - 24px));
+	color: var(--bubble-ink);
+	pointer-events: none;
+	will-change: transform;
+}
+/* Riding the window with Wisp (life.ts, see wisp.css). */
+.wisp-presence[data-ride] {
+	position: fixed;
+}
+html[data-theme-resolved="dark"] .wisp-presence {
+	--bubble-tint: 18%;
+	--bubble-soft: color-mix(in oklab, var(--theme-ink) 88%, var(--theme-surface-solid));
+	--bubble-hairline: color-mix(in srgb, white 10%, transparent);
+	--bubble-sheen: color-mix(in srgb, white 16%, transparent);
+	--rim-core: color-mix(in srgb, var(--bubble-a) 75%, white);
+}
+
+/* Beside Wisp, every piece leans towards it; the words inside always read
+   from a straight left edge (ragged right or centred lines are hard to read). */
+.wisp-presence[data-side="right"] {
+	--bubble-r: var(--near-x) var(--far-x) var(--far-x) var(--near-x) / var(--near-y) var(--far-y)
+		var(--far-y) var(--near-y);
+	--bubble-from: 0 clamp(0px, var(--wisp-anchor-y, 50%), 100%);
+	--bubble-drift: -8px, 0px;
+	--bubble-lean: -6px 0px;
+	--bubble-squash: 0.46, 0.7;
+	--bubble-swell: 1.035, 0.985;
+	--bubble-settle: 0.994, 1.006;
+	--bubble-shrink: 0.88, 0.94;
+}
+.wisp-presence[data-side="left"] {
+	--bubble-r: var(--far-x) var(--near-x) var(--near-x) var(--far-x) / var(--far-y) var(--near-y)
+		var(--near-y) var(--far-y);
+	--bubble-from: 100% clamp(0px, var(--wisp-anchor-y, 50%), 100%);
+	--bubble-drift: 8px, 0px;
+	--bubble-lean: 6px 0px;
+	--bubble-squash: 0.46, 0.7;
+	--bubble-swell: 1.035, 0.985;
+	--bubble-settle: 0.994, 1.006;
+	--bubble-shrink: 0.88, 0.94;
+	align-items: flex-end;
+}
+.wisp-presence[data-side="top"] {
+	--bubble-r: var(--far-x) var(--far-x) var(--near-x) var(--near-x) / var(--far-y) var(--far-y)
+		var(--near-y) var(--near-y);
+	--bubble-from: clamp(0px, var(--wisp-anchor-x, 50%), 100%) 100%;
+	--bubble-drift: 0px, 8px;
+	--bubble-lean: 0px 6px;
+	--bubble-squash: 0.7, 0.4;
+	--bubble-swell: 0.985, 1.05;
+	--bubble-settle: 1.004, 0.99;
+	--bubble-shrink: 0.94, 0.86;
+	align-items: center;
+}
+.wisp-presence[data-side="bottom"] {
+	--bubble-r: var(--near-x) var(--near-x) var(--far-x) var(--far-x) / var(--near-y) var(--near-y)
+		var(--far-y) var(--far-y);
+	--bubble-from: clamp(0px, var(--wisp-anchor-x, 50%), 100%) 0;
+	--bubble-drift: 0px, -8px;
+	--bubble-lean: 0px -6px;
+	--bubble-squash: 0.7, 0.4;
+	--bubble-swell: 0.985, 1.05;
+	--bubble-settle: 1.004, 0.99;
+	--bubble-shrink: 0.94, 0.86;
+	align-items: center;
+}
+/* Superellipse corners where the browser draws them: the curve flows into
+   the edge with no seam, like a drop, so the radii can run larger. */
+@supports (corner-shape: squircle) {
+	.wisp-presence {
+		--near-x: 32px;
+		--far-x: 22px;
+	}
+}
+
+.wisp-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* ── The glass every piece is made of ────────────────────────────────── */
+
+.wisp-bubble {
+	position: relative;
+	max-width: 100%;
+	margin: 0;
+	padding: 8px 14px 9px;
+	border-radius: var(--bubble-r);
+	color: var(--bubble-ink);
+	background:
+		radial-gradient(
+			150px 110px at var(--bubble-at),
+			color-mix(in srgb, var(--bubble-a) var(--bubble-tint), transparent),
+			transparent
+		),
+		radial-gradient(
+			260px 180px at var(--bubble-at),
+			color-mix(in srgb, var(--bubble-b) calc(var(--bubble-tint) * 0.55), transparent),
+			transparent
+		),
+		var(--bubble-glass);
+	-webkit-backdrop-filter: blur(18px) saturate(1.8);
+	backdrop-filter: blur(18px) saturate(1.8);
+	box-shadow:
+		inset 0 0 0 1px var(--bubble-hairline),
+		inset 0 1px 0 var(--bubble-sheen),
+		var(--bubble-lean) 24px -8px color-mix(in srgb, var(--bubble-a) 42%, transparent),
+		0 12px 30px -18px var(--theme-shadow-strong);
+	text-align: start;
+	text-wrap: pretty;
+	hyphens: manual;
+	overflow-wrap: break-word;
+	transform-origin: var(--bubble-from);
+	animation: wisp-bubble-in var(--bubble-in) both;
+}
+/* The rim: a thin ring of Wisp's light, brightest where the glass faces it
+   and fading away around the far side, like the creature's own fresnel. */
+.wisp-bubble::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border: 1.25px solid transparent;
+	border-radius: inherit;
+	background: radial-gradient(
+			190px 140px at var(--bubble-at),
+			var(--rim-core),
+			color-mix(in srgb, var(--bubble-b) 55%, transparent) 45%,
+			transparent 80%
+		)
+		border-box;
+	-webkit-mask:
+		linear-gradient(#000 0 0) padding-box,
+		linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask:
+		linear-gradient(#000 0 0) padding-box exclude,
+		linear-gradient(#000 0 0);
+	opacity: var(--bubble-rim);
+	pointer-events: none;
+	transition: opacity var(--motion-control) var(--theme-ease);
+}
+@supports (corner-shape: squircle) {
+	.wisp-bubble,
+	.wisp-bubble::before {
+		corner-shape: squircle;
+	}
+}
+
+/* Words: each new piece grows out of Wisp and settles like a drop; leaving,
+   it sinks back towards Wisp and fades. A new line replaces the old one in
+   place, its words just brightening in. */
+.wisp-presence__text {
+	animation: wisp-text-in 220ms 60ms var(--theme-ease) both;
+}
+.wisp-bubble[data-leaving] {
+	pointer-events: none;
+	animation: wisp-bubble-out 560ms cubic-bezier(0.45, 0, 0.6, 1) both;
+}
+.wisp-bubble[data-leaving] .wisp-presence__text {
+	animation: wisp-text-out 360ms ease-in both;
+}
+@keyframes wisp-bubble-in {
+	0% {
+		opacity: 0;
+		transform: translate(var(--bubble-drift)) scale(var(--bubble-squash));
+		animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+	}
+	52% {
+		opacity: 1;
+		transform: scale(var(--bubble-swell));
+		animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+	}
+	78% {
+		transform: scale(var(--bubble-settle));
+		animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+@keyframes wisp-bubble-out {
+	0% {
+		opacity: 1;
+		transform: none;
+	}
+	100% {
+		opacity: 0;
+		transform: translate(var(--bubble-drift)) scale(var(--bubble-shrink));
+	}
+}
+@keyframes wisp-text-in {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes wisp-text-out {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes wisp-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes wisp-fade-out {
+	to {
+		opacity: 0;
+	}
+}
+
+/* ── The trail: little drops from Wisp to its words ───────────────────── */
+
+/* Placed by life.ts on the line from Wisp to the words (transforms only):
+   each is a 10px drop scaled to its size. They well up one after another
+   from Wisp's side as words appear, and dry up as the last words leave. */
+.wisp-presence__trail {
+	position: absolute;
+	inset: 0 auto auto 0;
+	width: 0;
+	height: 0;
+	pointer-events: none;
+}
+.wisp-presence__trail i {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background:
+		radial-gradient(
+			circle at 35% 30%,
+			color-mix(in srgb, var(--bubble-sheen) 90%, transparent),
+			transparent 45%
+		),
+		radial-gradient(
+			circle at 50% 50%,
+			color-mix(in srgb, var(--bubble-a) calc(var(--bubble-tint) * 1.6), transparent),
+			transparent 75%
+		),
+		var(--bubble-glass);
+	box-shadow:
+		inset 0 0 0 1px color-mix(in srgb, var(--bubble-a) 55%, transparent),
+		0 0 6px color-mix(in srgb, var(--bubble-a) 45%, transparent);
+	opacity: 0;
+	will-change: transform;
+}
+.wisp-presence__trail[data-on] i {
+	animation: wisp-bead-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+.wisp-presence__trail[data-on] i:nth-child(2) {
+	animation-delay: 50ms;
+}
+.wisp-presence__trail[data-on] i:nth-child(3) {
+	animation-delay: 100ms;
+}
+/* Every piece leaving (or none left): the drops dry up, the far one first. */
+.wisp-presence:not(:has(.wisp-bubble:not([data-leaving], .wisp-presence__controls)))
+	.wisp-presence__trail[data-on]
+	i {
+	animation: wisp-bead-out 220ms ease-in both;
+}
+.wisp-presence:not(:has(.wisp-bubble:not([data-leaving], .wisp-presence__controls)))
+	.wisp-presence__trail[data-on]
+	i:nth-child(2) {
+	animation-delay: 50ms;
+}
+.wisp-presence:not(:has(.wisp-bubble:not([data-leaving], .wisp-presence__controls)))
+	.wisp-presence__trail[data-on]
+	i:nth-child(1) {
+	animation-delay: 100ms;
+}
+@keyframes wisp-bead-in {
+	from {
+		opacity: 0;
+		scale: 0.2;
+	}
+	to {
+		opacity: 1;
+		scale: 1;
+	}
+}
+/* The drops start unseen, so their fade in has to say where it ends. */
+@keyframes wisp-bead-fade-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+@keyframes wisp-bead-out {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+		scale: 0.3;
+	}
+}
+
+/* In the dark the glass is nearly opaque; drops that small read as matte
+   pellets beside Wisp's light. They glow instead, like the drops Wisp buds. */
+html[data-theme-resolved="dark"] .wisp-presence__trail i {
+	background:
+		radial-gradient(circle at 35% 30%, color-mix(in srgb, white 65%, transparent), transparent 40%),
+		radial-gradient(
+			circle at 50% 50%,
+			color-mix(in srgb, var(--rim-core) 70%, transparent),
+			color-mix(in srgb, var(--bubble-a) 38%, transparent) 70%
+		);
+	box-shadow:
+		inset 0 0 0 1px color-mix(in srgb, var(--rim-core) 50%, transparent),
+		0 0 8px color-mix(in srgb, var(--bubble-a) 60%, transparent);
+}
+
+/* ── The pieces ──────────────────────────────────────────────────────── */
+
+/* Wisp's line. */
+.wisp-presence__line {
+	font-size: 15px;
+	line-height: 1.42;
+	letter-spacing: -0.006em;
+}
+
+/* The visitor's words: theirs, not Wisp's, so plainer glass and only a
+   whisper of its light; brightening to full ink while they are still talking. */
+.wisp-presence__you {
+	--bubble-tint: 7%;
+	--bubble-rim: 0.45;
+	padding: 6px 12px 7px;
+	font-size: 13px;
+	line-height: 1.4;
+	font-style: italic;
+	color: var(--bubble-soft);
+}
+.wisp-presence__you[data-live] {
+	color: var(--bubble-ink);
+}
+/* Leaving as the answer arrives: quickly (VISITOR_EXIT_MS in caption-timing.ts). */
+.wisp-presence__you[data-leaving],
+.wisp-presence__you[data-leaving] .wisp-presence__text {
+	animation-duration: 240ms;
+}
+
+.wisp-presence__note {
+	--bubble-tint: 12%;
+	--bubble-rim: 0.6;
+	max-width: min(264px, 100%);
+	padding: 7px 12px 8px;
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--bubble-soft);
+}
+
+/* "Muted.", or a tip said once: small, and gone in a moment. */
+.wisp-presence__whisper {
+	--bubble-r: 999px;
+	--bubble-rim: 0.75;
+	padding: 4px 11px 5px;
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--bubble-soft);
+}
+
+/* A thought Wisp offers unasked: tapping it starts that conversation. Its
+   rim brightens under the pointer, as if Wisp noticed. */
+.wisp-presence__thought {
+	--bubble-rim: 0.8;
+	display: block;
+	border: 0;
+	font: inherit;
+	font-size: 14px;
+	line-height: 1.42;
+	color: var(--bubble-ink);
+	text-align: start;
+	cursor: pointer;
+	pointer-events: auto;
+}
+@media (hover: hover) and (pointer: fine) {
+	.wisp-presence__thought:hover {
+		--bubble-rim: 1;
+	}
+}
+
+.wisp-presence__consent {
+	pointer-events: auto;
+}
+.wisp-presence__link {
+	padding: 0;
+	border: 0;
+	font: inherit;
+	font-weight: 600;
+	color: var(--bubble-ink);
+	text-decoration: underline;
+	text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+	text-underline-offset: 3px;
+	background: none;
+	cursor: pointer;
+}
+
+/* Controls: for keyboards only. Out of sight (but in the tab order and the
+   accessibility tree) until focus reaches one, then a small glass row that
+   grows out of Wisp like the words. */
+.wisp-presence__controls {
+	--bubble-r: 999px;
+	display: flex;
+	gap: 2px;
+	padding: 3px;
+	pointer-events: auto;
+	animation-name: none;
+}
+.wisp-presence__controls:focus-within {
+	animation-name: wisp-bubble-in;
+}
+.wisp-presence__controls:not(:focus-within) {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.wisp-presence__control {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	color: var(--bubble-soft);
+	background: transparent;
+	cursor: pointer;
+	transition:
+		color var(--motion-control) var(--theme-ease),
+		background-color var(--motion-control) var(--theme-ease);
+}
+.wisp-presence__control[data-text] {
+	width: auto;
+	padding: 0 12px;
+	border-radius: 999px;
+	font: 600 13px/1 var(--font-sans);
+	color: var(--bubble-ink);
+}
+.wisp-presence__control[aria-pressed="true"] {
+	color: var(--bubble-ink);
+	background: color-mix(in srgb, var(--bubble-a) 26%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+	.wisp-presence__control:hover {
+		color: var(--bubble-ink);
+		background: color-mix(in srgb, var(--theme-ink) 8%, transparent);
+	}
+}
+.wisp-presence__control svg,
+.wisp-presence__send svg {
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* The text box: a single drop of glass, its rim brightening while it has focus. */
+.wisp-presence__form {
+	--bubble-r: 999px;
+	--bubble-rim: 0.7;
+	--bubble-tint: 14%;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	width: min(280px, calc(100vw - 24px));
+	padding: 4px 4px 4px 15px;
+	pointer-events: auto;
+}
+.wisp-presence__form:focus-within {
+	--bubble-rim: 1;
+	--bubble-hairline: color-mix(in srgb, var(--theme-accent) 45%, transparent);
+}
+.wisp-presence__input {
+	flex: 1;
+	min-width: 0;
+	height: 34px;
+	border: 0;
+	outline: 0;
+	font: inherit;
+	/* 16px keeps phones from zooming in on focus. */
+	font-size: 16px;
+	color: var(--bubble-ink);
+	background: transparent;
+}
+.wisp-presence__input::placeholder {
+	color: var(--bubble-soft);
+	opacity: 1;
+}
+.wisp-presence__send {
+	position: relative;
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	color: var(--theme-accent-foreground);
+	background: var(--theme-accent);
+	cursor: pointer;
+	transition: opacity var(--motion-control) var(--theme-ease);
+}
+.wisp-presence__send:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.wisp-presence__control:focus-visible,
+.wisp-presence__thought:focus-visible,
+.wisp-presence__link:focus-visible,
+.wisp-presence__send:focus-visible {
+	outline: 2px solid var(--theme-focus);
+	outline-offset: 2px;
+}
+
+/* Fingers: every control is at least 44 × 44 px to touch, even where the
+   shape drawn is smaller (the hit area grows past it, unseen). */
+@media (pointer: coarse) {
+	.wisp-presence__control {
+		width: 44px;
+		height: 44px;
+	}
+	.wisp-presence__thought {
+		min-height: 44px;
+	}
+	.wisp-presence__send::after {
+		content: "";
+		position: absolute;
+		inset: -5px;
+		border-radius: 50%;
+	}
+	/* An inline link: padding reaches past the line without moving it. */
+	.wisp-presence__link {
+		margin: -12px -6px;
+		padding: 12px 6px;
+	}
+}
+
+/* ── Preferences ─────────────────────────────────────────────────────── */
+
+/* Reduced motion: pieces only fade, in and out. The site-wide reset
+   (tailwind.css) shortens every animation to 0.01ms; these opacity-only fades
+   opt back in, so a caption still eases away instead of blinking out. */
+@media (prefers-reduced-motion: reduce) {
+	.wisp-bubble,
+	.wisp-presence__controls:focus-within {
+		animation: wisp-fade-in 200ms ease both;
+		animation-duration: 200ms !important;
+	}
+	.wisp-presence__controls {
+		animation: none;
+	}
+	.wisp-presence__trail[data-on] i {
+		animation: wisp-bead-fade-in 200ms ease both;
+		animation-duration: 200ms !important;
+		animation-delay: 0ms;
+	}
+	.wisp-presence:not(:has(.wisp-bubble:not([data-leaving], .wisp-presence__controls)))
+		.wisp-presence__trail[data-on]
+		i {
+		animation: wisp-fade-out 560ms ease both;
+		animation-duration: 560ms !important;
+		animation-delay: 0ms;
+	}
+	.wisp-bubble[data-leaving] {
+		animation: wisp-fade-out 560ms ease both;
+		animation-duration: 560ms !important;
+	}
+	.wisp-presence__you[data-leaving] {
+		animation-duration: 240ms !important;
+	}
+	.wisp-presence__text,
+	.wisp-bubble[data-leaving] .wisp-presence__text {
+		animation: none;
+	}
+}
+
+/* Reduced transparency: solid glass, no blur (Wisp's tint stays, painted on it). */
+@media (prefers-reduced-transparency: reduce) {
+	.wisp-presence {
+		--bubble-glass: var(--theme-surface-solid);
+	}
+	.wisp-bubble {
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+}
+
+/* Forced colours: plain system surfaces with a real border. */
+@media (forced-colors: active) {
+	.wisp-bubble {
+		border: 1px solid CanvasText;
+		color: CanvasText;
+		background: Canvas;
+		box-shadow: none;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+	.wisp-bubble::before,
+	.wisp-presence__trail {
+		display: none;
+	}
+	.wisp-presence__send {
+		border: 1px solid ButtonText;
+		color: ButtonText;
+		background: ButtonFace;
+	}
+	.wisp-presence__control[aria-pressed="true"] {
+		outline: 1px solid Highlight;
+	}
+}
+
+@media print {
+	.wisp-presence {
+		display: none !important;
+	}
+}

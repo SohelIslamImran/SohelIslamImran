@@ -9,31 +9,37 @@ import {
 	PASS_HEADER,
 	SPEECH_SAMPLE_RATE,
 	WISP_LIMITS,
+	type WispBrief,
 	type WispEvent,
+	type WispNotesReason,
 	type WispTurnRequest,
 	type WispVoice,
 } from "../../lib/wisp/protocol";
-import { DEFAULT_WISP_SETTINGS } from "../../lib/wisp/settings";
+import { DEFAULT_WISP_SETTINGS, publicWispSettings } from "../../lib/wisp/settings";
 import { wispTurnRequest } from "./schemas.server";
 import { getWispPublication, type WispPublication } from "../cms-storage.server";
 import {
+	chargeTurn,
+	holdStudio,
 	chatNeurons,
 	estimateTokens,
 	listenNeurons,
 	markExhausted,
 	planTurn,
-	readUsage,
 	recordUsage,
 	speechNeurons,
 	utcDay,
+	withoutCharge,
 	type TurnPlan,
 } from "./budget.server";
 import {
+	WISP_BACKUP_TURNS,
 	WISP_BUDGET,
 	WISP_MODELS,
-	WISP_VOCABULARY,
 	budgetFor,
 	generationFor,
+	listeningPrompt,
+	vocabularyFor,
 } from "./config.server";
 import {
 	dailyVisitorKey,
@@ -47,31 +53,52 @@ import {
 	type WispEnvironment,
 } from "./guard.server";
 import { hearNames } from "../../lib/wisp/names";
-import { knowledgeFor, spokenNames } from "./knowledge.server";
+import { voiceCommand } from "../../lib/wisp/commands";
+import { knowledgeFor } from "./knowledge.server";
 import { notesAnswer } from "./notes.server";
 import { hasValidPass } from "./pass.server";
-import { buildMessages } from "./prompt.server";
+import { buildMessages, type ChatMessage } from "./prompt.server";
 import { isQuotaError, streamReply, type TokenUsage } from "./reply.server";
-import { backupBrains, backupEars, workersChat, type Listener } from "./brains.server";
+import {
+	backupBrains,
+	backupEars,
+	brainReady,
+	primaryBrain,
+	type BrainOptions,
+	type Listener,
+} from "./brains.server";
 
 /**
  * One conversational turn: `POST /api/wisp/turn`.
  *
- *   pass → rate limit → daily budget → (Whisper) → Gemma → (Aura-2 per sentence)
+ *   pass (while the body arrives) → rate limit
+ *     → published content ∥ up-front charge (one D1 batch that also reads the day's totals)
+ *     → (Whisper) → Gemma → (Aura-2 per sentence)
  *
- * When the day's allowance is spent (Wisp's budget or Cloudflare's free
- * allocation), typed turns are answered from Wisp's notes instead
- * (`notes.server.ts`), which costs no AI. Spoken turns can't be: listening is
- * a model too.
+ * A voice command, typed or spoken ("dark mode", "scroll down"), never reaches
+ * a model: the response is its transcript and the browser runs it
+ * (`lib/wisp/commands.ts`).
+ *
+ * Brains, in order: Gemma on Workers AI, then the free backup brains
+ * (`brains.server.ts`), each skipped while it rests after a refusal or stall.
+ * The backups also answer once the visitor has had their share of Workers AI,
+ * up to twice that many turns. When no brain answers (the day is spent, or
+ * every brain is resting or failing), typed turns are answered from Wisp's
+ * notes (`notes.server.ts`), which costs no AI, with Wisp's prompt attached
+ * when the device has a model of its own to answer from (`notes.brief`).
+ * Spoken turns can't be: listening is a model too, so the device listens.
  *
  * Everything that can refuse happens before the response starts, as a JSON
  * error with a status. After that the response streams frames (see protocol):
  * a `say` event the moment each sentence is written, then that sentence's
  * studio speech while the model writes the next one.
  *
- * Cost safety: the turn is charged before any model runs (so abandoned or
- * parallel turns still count) and corrected after. Nothing here logs request
- * content: visitors' words never leave the request.
+ * Cost safety: the turn is charged a reserve before any model runs (so
+ * abandoned or parallel turns still count) and settled after. A turn that
+ * never asked a brain (refused, left early, noise, a command) gets its turn
+ * back; turns the browser starts early (`speculative`) are rate-limited on
+ * their own count. Nothing here logs request content: visitors' words never
+ * leave the request.
  */
 
 const encoder = new TextEncoder();
@@ -81,6 +108,31 @@ const SPEECH_CONCURRENCY = 3;
 const SPEECH_CHUNK = 16_384;
 
 type WispAi = NonNullable<WispEnvironment["AI"]>;
+/** Studio speech: the longest wait for a sentence's first audio, then between pieces. */
+const SPEECH_FIRST_MS = 8_000;
+const SPEECH_STALL_MS = 5_000;
+
+/** What `promise` gives, or undefined if it takes longer than `ms` or `signal` aborts. */
+async function within<T>(
+	promise: Promise<T>,
+	ms: number,
+	signal?: AbortSignal,
+): Promise<T | undefined> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let leave = () => {};
+	const late = new Promise<undefined>((resolve) => {
+		timer = setTimeout(() => resolve(undefined), Math.max(0, ms));
+		leave = () => resolve(undefined);
+		signal?.addEventListener("abort", leave, { once: true });
+		if (signal?.aborted) leave();
+	});
+	try {
+		return await Promise.race([promise, late]);
+	} finally {
+		clearTimeout(timer);
+		signal?.removeEventListener("abort", leave);
+	}
+}
 
 function frame(kind: number, payload: Uint8Array): Uint8Array {
 	const out = new Uint8Array(4 + payload.length);
@@ -102,14 +154,15 @@ function speechFrame(index: number, pcm: Uint8Array): Uint8Array {
 
 function notesEvents(
 	lines: FallbackLine[],
-	reason: "budget" | "visitor_limit",
+	reason: WispNotesReason,
 	voice: boolean,
 	corrected?: string,
+	brief?: WispBrief,
 ): WispEvent[] {
 	const said = lines.slice(0, WISP_LIMITS.sentences);
 	return [
 		...(corrected ? [{ type: "transcript", text: corrected } satisfies WispEvent] : []),
-		{ type: "notes", reason },
+		{ type: "notes", reason, ...(brief && { brief }) },
 		...said.map((line, index): WispEvent => ({
 			type: "say",
 			index,
@@ -122,8 +175,21 @@ function notesEvents(
 	];
 }
 
-/** A whole reply from Wisp's notes, in the same frames as a model reply. */
-function notesResponse(events: WispEvent[]): Response {
+/** The prompt a brain would have had, for the device's own model (`notes.brief`). */
+export function briefOf(messages: readonly ChatMessage[]): WispBrief {
+	return {
+		system: messages
+			.filter((m) => m.role === "system")
+			.map((m) => m.content)
+			.join("\n\n"),
+		messages: messages.flatMap((m) =>
+			m.role === "system" ? [] : [{ role: m.role, content: m.content }],
+		),
+	};
+}
+
+/** A whole reply known up front (Wisp's notes, a command), in the same frames as a model reply. */
+function eventsResponse(events: WispEvent[]): Response {
 	const chunks = events.map(eventFrame);
 	const body = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.length, 0));
 	let at = 0;
@@ -205,7 +271,12 @@ class Slots {
 	}
 }
 
-async function transcribe(ai: WispAi, audio: string, signal: AbortSignal): Promise<string> {
+async function transcribe(
+	ai: WispAi,
+	audio: string,
+	prompt: string,
+	signal: AbortSignal,
+): Promise<string> {
 	const result = (await ai.run(
 		WISP_MODELS.listen,
 		{
@@ -213,7 +284,7 @@ async function transcribe(ai: WispAi, audio: string, signal: AbortSignal): Promi
 			task: "transcribe",
 			language: "en",
 			vad_filter: true,
-			initial_prompt: WISP_VOCABULARY,
+			initial_prompt: prompt,
 		} as never,
 		{ signal },
 	)) as { text?: unknown };
@@ -221,6 +292,8 @@ async function transcribe(ai: WispAi, audio: string, signal: AbortSignal): Promi
 }
 
 function startSpeech(ai: WispAi, text: string, speaker: string, signal: AbortSignal) {
+	// A turn that ended (or failed) while this sentence waited for a slot starts no billable speech.
+	if (signal.aborted) return Promise.resolve(undefined);
 	return ai
 		.run(
 			WISP_MODELS.speech,
@@ -236,24 +309,6 @@ function startSpeech(ai: WispAi, text: string, speaker: string, signal: AbortSig
 		.then(toAudioStream);
 }
 
-async function planFor(
-	env: WispEnvironment,
-	day: string,
-	visitor: string,
-	wantsVoice: boolean,
-	budget: typeof WISP_BUDGET,
-): Promise<TurnPlan> {
-	if (!env.DB) {
-		// Local development without D1 only; production refuses earlier.
-		return {
-			ok: true,
-			studioChars: wantsVoice && budget.studioNeurons > 0 ? budget.visitorStudioChars : 0,
-		};
-	}
-	const usage = await readUsage(env.DB, day, visitor);
-	return planTurn(usage.site, usage.visitor, wantsVoice, budget);
-}
-
 async function loadPublication(
 	env: WispEnvironment,
 	deps: WispDependencies,
@@ -264,6 +319,12 @@ async function loadPublication(
 	}
 	return getWispPublication(env);
 }
+
+const promptChars = (messages: readonly ChatMessage[]) =>
+	messages.reduce((total, message) => total + message.content.length, 0);
+
+/** The words of a turn are a voice command the browser runs itself (`commands.ts`). */
+const isCommand = (text: string) => voiceCommand(text) !== null;
 
 export async function handleWispTurn(
 	request: Request,
@@ -280,102 +341,221 @@ export async function handleWispTurn(
 		return jsonError(415, "bad_request");
 	}
 	const now = (deps.now ?? Date.now)();
-	if (!(await hasValidPass(request, env, PASS_HEADER, now))) {
-		return jsonError(401, "pass_required");
+	// The body arrives while the pass is checked.
+	const [passed, raw] = await Promise.all([
+		hasValidPass(request, env, PASS_HEADER, now),
+		request.text().catch(() => undefined),
+	]);
+	if (!passed) return jsonError(401, "pass_required");
+
+	let body: WispTurnRequest;
+	try {
+		const parsed = raw === undefined ? undefined : wispTurnRequest.safeParse(JSON.parse(raw));
+		if (!parsed?.success) return jsonError(400, "bad_request");
+		body = parsed.data;
+	} catch {
+		return jsonError(400, "bad_request");
 	}
-	if (await isRateLimited(`turn:${await visitorKey(request)}`, env.WISP_LIMITER)) {
+	// A turn the browser started early, before the visitor finished, is limited on its own
+	// count, so the ones it abandons don't use up the visitor's.
+	const limiterKey = `${body.speculative ? "turn-eager" : "turn"}:${await visitorKey(request)}`;
+	if (await isRateLimited(limiterKey, env.WISP_LIMITER)) {
 		return jsonError(429, "rate_limited", { "Retry-After": "30" });
 	}
 	if (!env.AI) return jsonError(503, "unavailable");
 	if (!env.DB && env.ENVIRONMENT === "production") return jsonError(503, "unavailable");
 
-	let body: WispTurnRequest;
-	try {
-		const parsed = wispTurnRequest.safeParse(JSON.parse(await request.text()));
-		if (!parsed.success) return jsonError(400, "bad_request");
-		body = parsed.data;
-	} catch {
-		return jsonError(400, "bad_request");
-	}
-
-	let publication: WispPublication;
-	try {
-		publication = await loadPublication(env, deps);
-	} catch {
-		return jsonError(503, "unavailable");
-	}
-	const settings = publication.wisp;
-	// The CMS can switch Wisp, or just its microphone, off at any time.
-	if (!settings.enabled) return jsonError(403, "forbidden");
-	if (body.audio && !settings.features.voiceInput) return jsonError(400, "bad_request");
-	const knowledge = knowledgeFor(publication.content);
-	const generation = generationFor(settings);
-	const names = spokenNames(publication.content);
-	// Heard on the device: put misheard names right, and tell the visitor what was understood.
-	let corrected: string | undefined;
-	if (body.heard && body.text) {
-		const fixed = hearNames(body.text, names);
-		if (fixed !== body.text) body = { ...body, text: (corrected = fixed) };
-	}
-
 	const day = utcDay(now);
-	const visitor = await dailyVisitorKey(request, day);
-	const devNoAi = devWithoutAi(env);
-	const fetcher = deps.fetch ?? fetch;
-	const backups = devNoAi ? [] : backupBrains(env, settings, fetcher);
-	const spareEars = devNoAi ? undefined : backupEars(env, settings, fetcher);
-
-	let plan: TurnPlan;
-	try {
-		// A device with its own voice gets words only: no studio audio, no studio allowance.
-		const wantsStudio = body.voice && !body.local;
-		plan = devNoAi
-			? { ok: false, code: "budget" }
-			: await planFor(env, day, visitor, wantsStudio, budgetFor(settings));
-	} catch {
-		// Cannot see the budget: refuse rather than spend blind.
-		return jsonError(503, "unavailable");
-	}
-	/** Today's Workers AI allowance is spent: only the free backups (if any) and the notes answer. */
-	const backupOnly = !plan.ok && plan.code === "budget" && (backups.length > 0 || !!spareEars);
-	if (!plan.ok && !backupOnly) {
-		// Typed questions still get an answer, from the notes, at no AI cost.
-		if (body.text && !body.audio) {
-			const lines = notesAnswer(publication.content, settings, body.text, body.context.path);
-			return notesResponse(notesEvents(lines, plan.code, body.voice, corrected));
-		}
-		return jsonError(429, plan.code);
-	}
-	if (backupOnly && body.audio && !spareEars) return jsonError(429, "budget");
-
-	// Up-front charge: listening plus a pessimistic chat estimate (nothing when only backups run).
-	const listenSeconds = body.audio ? audioSeconds(body.audio) : 0;
-	const promptChars = buildMessages(
-		knowledge,
-		body.context,
-		body.history,
-		body.text ?? "x".repeat(200),
-		settings,
-	)
-		.map((message) => message.content.length)
-		.reduce((a, b) => a + b, 0);
-	const estimate = backupOnly
-		? 0
-		: listenNeurons(listenSeconds) + chatNeurons(estimateTokens(promptChars), generation.maxTokens);
 	const db = env.DB;
+	const devNoAi = devWithoutAi(env);
 	const keepAlive = deps.waitUntil ?? ((promise: Promise<unknown>) => void promise);
-	if (db) {
-		try {
-			// Counts the visitor's turn too, so the per-visitor limit holds on backup days.
-			await recordUsage(
+	const reserve = WISP_BUDGET.turnReserve;
+	// Typed words that are a command ("dark mode", "scroll down") need no model and cost nothing.
+	const typedCommand = !body.audio && !!body.text && isCommand(body.text);
+	const visitorDay = dailyVisitorKey(request, day);
+	// The published content and the turn's up-front charge (which reads the day's totals) in parallel.
+	const [loaded, charged] = await Promise.allSettled([
+		loadPublication(env, deps),
+		db && !devNoAi && !typedCommand
+			? visitorDay.then((visitor) => chargeTurn(db, day, visitor, reserve))
+			: Promise.resolve(undefined),
+	]);
+	const visitor = await visitorDay;
+	// Cannot see the budget: refuse rather than spend blind (a failed batch charged nothing).
+	if (charged.status === "rejected") return jsonError(503, "unavailable");
+	const usage = charged.value;
+	/** Neurons charged for this turn so far; settled when it ends. */
+	let held = usage ? reserve : 0;
+	/** Gives the charge back, for a turn that won't run. */
+	const refund = () => {
+		if (!db || !held) return;
+		const neurons = held;
+		held = 0;
+		keepAlive(
+			recordUsage(
 				db,
 				day,
 				visitor,
-				{ neurons: estimate, studioChars: 0, studioNeurons: 0 },
-				true,
-			);
+				{ neurons: -neurons, studioChars: 0, studioNeurons: 0 },
+				-1,
+			).catch(() => {}),
+		);
+	};
+	if (loaded.status === "rejected") {
+		refund();
+		return jsonError(503, "unavailable");
+	}
+	const publication = loaded.value;
+	const settings = publication.wisp;
+	// The CMS can switch Wisp, or just its microphone, off at any time.
+	if (!settings.enabled) {
+		refund();
+		return jsonError(403, "forbidden");
+	}
+	if (body.audio && !settings.features.voiceInput) {
+		refund();
+		return jsonError(400, "bad_request");
+	}
+	// The browser hears the transcript, sees a command, and runs it (or, switched off in
+	// the CMS, whispers that it can't); nothing else happens.
+	if (typedCommand) {
+		return eventsResponse([
+			{ type: "transcript", text: body.text! },
+			{ type: "done", sentences: 0 },
+		]);
+	}
+	const knowledge = knowledgeFor(publication.content);
+	const generation = generationFor(settings);
+	const vocabulary = vocabularyFor(knowledge);
+	/** What the visitor is answering, if anything: Whisper hears them in that context. */
+	const lastWisp = [...body.history].reverse().find((item) => item.role === "wisp")?.text ?? "";
+	const heardPrompt = listeningPrompt(vocabulary, lastWisp);
+	// Heard on the device: put misheard names right, and tell the visitor what was understood.
+	let corrected: string | undefined;
+	if (body.heard && body.text) {
+		const fixed = hearNames(body.text, knowledge.names);
+		if (fixed !== body.text) body = { ...body, text: (corrected = fixed) };
+	}
+
+	const fetcher = deps.fetch ?? fetch;
+	const brainOptions: BrainOptions = {
+		fetcher,
+		country: (request as { cf?: { country?: unknown } }).cf?.country as string | undefined,
+		health: deps.brainHealth,
+		now: deps.now,
+	};
+	const backups = devNoAi ? [] : backupBrains(env, settings, brainOptions);
+	const spareEars = devNoAi ? undefined : backupEars(env, settings, fetcher, heardPrompt);
+	const primary = primaryBrain(env.AI, brainOptions);
+	/** Workers AI is resting after a stall or an outage a moment ago: the backups answer first. */
+	const primaryResting = !brainReady(primary, brainOptions);
+	/**
+	 * The device's own model can answer when no brain does: send it the prompt with the
+	 * notes. Built from the public settings only: the owner's private notes, lore, extra
+	 * knowledge and topics to avoid never leave the Worker.
+	 */
+	const briefFor = (question: string) =>
+		body.thinks && settings.features.deviceBrain
+			? briefOf(
+					buildMessages(
+						knowledge,
+						body.context,
+						body.history,
+						question,
+						publicWispSettings(settings),
+					),
+				)
+			: undefined;
+	const budget = budgetFor(settings);
+	// A device with its own voice gets words only: no studio audio, no studio allowance.
+	const wantsStudio = body.voice && !body.local;
+	const plan: TurnPlan = devNoAi
+		? { ok: false, code: "budget" }
+		: usage
+			? planTurn(
+					withoutCharge(usage.site, reserve),
+					withoutCharge(usage.visitor, reserve),
+					wantsStudio,
+					budget,
+				)
+			: // Local development without D1 only; production refuses earlier.
+				{
+					ok: true,
+					studioChars: wantsStudio && budget.studioNeurons > 0 ? budget.visitorStudioChars : 0,
+				};
+	/**
+	 * This visitor has had their share of Workers AI, but not yet a few more
+	 * turns (`WISP_BACKUP_TURNS`): the free backups still answer them (they cost
+	 * no neurons).
+	 */
+	const overflow =
+		!plan.ok &&
+		plan.code === "visitor_limit" &&
+		!!usage &&
+		withoutCharge(usage.visitor, reserve).turns < budget.visitorTurns + WISP_BACKUP_TURNS;
+	/** Workers AI can't be used for this turn: only the free backups (if any) and the notes answer. */
+	const backupOnly =
+		!plan.ok &&
+		((plan.code === "budget" && (backups.length > 0 || !!spareEars)) ||
+			(overflow && backups.length > 0));
+	if (!plan.ok && !backupOnly) {
+		refund();
+		// Typed questions still get an answer, from the notes, at no AI cost.
+		if (body.text && !body.audio) {
+			const lines = notesAnswer(publication.content, settings, body.text, body.context.path);
+			const brief = briefFor(body.text);
+			return eventsResponse(notesEvents(lines, plan.code, body.voice, corrected, brief));
+		}
+		return jsonError(429, plan.code);
+	}
+	if (backupOnly && body.audio && !spareEars) {
+		refund();
+		return jsonError(429, plan.ok ? "budget" : plan.code);
+	}
+
+	// Typed: the prompt is built once, now, priced, and handed to the brain. Spoken: after listening.
+	let messages =
+		body.text && !body.audio
+			? buildMessages(knowledge, body.context, body.history, body.text, settings)
+			: undefined;
+	const listenSeconds = body.audio ? audioSeconds(body.audio) : 0;
+	const estimate = backupOnly
+		? 0
+		: listenNeurons(listenSeconds) +
+			(messages ? chatNeurons(estimateTokens(promptChars(messages)), generation.maxTokens) : 0);
+	// The reserve covers a turn several times over; one that could cost more pays the rest first.
+	if (db && held && estimate > held) {
+		try {
+			await recordUsage(db, day, visitor, {
+				neurons: estimate - held,
+				studioChars: 0,
+				studioNeurons: 0,
+			});
+			held = estimate;
 		} catch {
+			refund();
 			return jsonError(503, "unavailable");
+		}
+	}
+
+	// The studio voice this turn may use, held before it speaks so parallel turns can't all
+	// take the same share; planned again from the totals with every earlier hold counted.
+	let studioAllowed = plan.ok ? plan.studioChars : 0;
+	let studioHeld = 0;
+	if (db && usage && studioAllowed > 0) {
+		try {
+			const before = await holdStudio(db, day, visitor, studioAllowed);
+			studioHeld = studioAllowed;
+			const again = planTurn(
+				withoutCharge(before.site, reserve),
+				withoutCharge(before.visitor, reserve),
+				true,
+				budget,
+			);
+			studioAllowed = again.ok ? Math.min(studioAllowed, again.studioChars) : 0;
+		} catch {
+			// Couldn't hold it: the device voice speaks this turn.
+			studioAllowed = 0;
 		}
 	}
 
@@ -400,24 +580,33 @@ export async function handleWispTurn(
 	const send = (event: WispEvent) => write(eventFrame(event));
 
 	const run = async () => {
-		let usage: TokenUsage | undefined;
+		let tokens: TokenUsage | undefined;
+		/** Characters Workers AI said (a backup's words cost it nothing). */
 		let replyChars = 0;
+		/** Studio-voice characters actually sent to Workers AI. */
 		let studioChars = 0;
+		/** Studio sentences in order; awaited before the turn settles, even when it fails. */
+		let speech = Promise.resolve();
 		/** Workers AI said the account's allowance is gone during this turn. */
 		let quotaHit = false;
 		let workersListened = false;
 		let workersChatted = false;
+		/** A brain was asked: the turn counts. Otherwise (left early, noise, a command) it's given back. */
+		let asked = false;
 		let question = body.text ?? "";
 		let said = 0;
 		try {
 			if (body.audio) {
 				// Whisper on Workers AI, then (once that is spent) the backup ears.
 				const listeners: Listener[] = [
-					...(backupOnly ? [] : [(audio: string) => transcribe(ai, audio, signal)]),
+					...(backupOnly ? [] : [(audio: string) => transcribe(ai, audio, heardPrompt, signal)]),
 					...(spareEars ? [spareEars] : []),
 				];
 				let heard: string | undefined;
 				for (const [n, listen] of listeners.entries()) {
+					// The backup ears' allowance is shared too: a turn sent to them counts, even
+					// one that turns out to be noise or a command, or that the visitor leaves.
+					if (n > 0 || backupOnly) asked = true;
 					try {
 						heard = await listen(body.audio, signal);
 						workersListened = n === 0 && !backupOnly;
@@ -431,33 +620,42 @@ export async function handleWispTurn(
 					await send({ type: "error", code: quotaHit || backupOnly ? "budget" : "unavailable" });
 					return;
 				}
-				question = hearNames(heard, names).slice(0, WISP_LIMITS.textChars);
-				const lastWisp =
-					[...body.history].reverse().find((item) => item.role === "wisp")?.text ?? "";
+				question = hearNames(heard, knowledge.names).slice(0, WISP_LIMITS.textChars);
 				if (isNoiseTranscript(question) || isLikelyEcho(question, lastWisp)) {
 					await send({ type: "error", code: "no_speech" });
 					return;
 				}
 				await send({ type: "transcript", text: question });
+				// A spoken command: the browser runs it when it reads the transcript.
+				if (isCommand(question)) {
+					await send({ type: "done", sentences: 0 });
+					return;
+				}
+				messages = buildMessages(knowledge, body.context, body.history, question, settings);
 			} else if (corrected) {
 				await send({ type: "transcript", text: corrected });
 			}
+			if (signal.aborted) return;
 
 			const slots = new Slots(SPEECH_CONCURRENCY);
-			let studioLeft = plan.ok ? plan.studioChars : 0;
+			let studioLeft = studioAllowed;
 			let studioOpen = studioLeft > 0;
-			let speech = Promise.resolve();
 			let index = 0;
 			let answered = false;
 
 			// Gemma on Workers AI, then the free backup brains, in order, until one answers.
-			const brains = [...(backupOnly || quotaHit ? [] : [workersChat(ai)]), ...backups];
-			const primaryAt = backupOnly || quotaHit ? -1 : 0;
-			for (const [n, chat] of brains.entries()) {
+			const skipPrimary = backupOnly || quotaHit || primaryResting;
+			const brains = [...(skipPrimary ? [] : [primary]), ...backups];
+			const primaryAt = skipPrimary ? -1 : 0;
+			for (const [n, brain] of brains.entries()) {
 				const primary = n === primaryAt;
+				// A brain that refused a moment ago (on this turn or another) rests.
+				if (!primary && !brainReady(brain, brainOptions)) continue;
+				const chat = brain.run;
 				// The studio voice is Workers AI too: a backup brain's words use the device voice.
 				if (!primary) studioOpen = false;
 				workersChatted ||= primary;
+				asked = true;
 				try {
 					for await (const piece of streamReply(chat, {
 						knowledge,
@@ -465,18 +663,21 @@ export async function handleWispTurn(
 						history: body.history,
 						question,
 						settings,
+						messages,
 						signal,
-						onUsage: primary ? (u) => (usage = u) : undefined,
+						onUsage: primary ? (u) => (tokens = u) : undefined,
 					})) {
 						if (signal.aborted) break;
 						if (piece.kind === "trailing") {
+							// Actions with no sentence are a reply that wasn't: the next brain answers.
+							if (index === 0) continue;
 							await send({ type: "act", after: index - 1, actions: piece.actions });
 							continue;
 						}
 						if (index >= Math.min(generation.sentences, WISP_LIMITS.sentences)) break;
 						const i = index++;
 						said = index;
-						replyChars += piece.text.length;
+						if (primary) replyChars += piece.text.length;
 						const spoken = toSpeechText(piece.text);
 						// One voice per reply: once the studio share runs out, the rest uses the device voice.
 						if (studioOpen && spoken.length > studioLeft) studioOpen = false;
@@ -491,26 +692,50 @@ export async function handleWispTurn(
 						});
 						if (voice !== "studio") continue;
 						studioLeft -= spoken.length;
-						studioChars += spoken.length;
 						const release = slots.take();
-						const audio = release.then(() =>
-							startSpeech(ai, spoken, settings.voice.speaker, signal),
-						);
+						/** One deadline from asking for the voice to its first sound. */
+						let firstBy = Infinity;
+						const audio = release.then(() => {
+							if (signal.aborted) return undefined;
+							firstBy = Date.now() + SPEECH_FIRST_MS;
+							studioChars += spoken.length;
+							return startSpeech(ai, spoken, settings.voice.speaker, signal);
+						});
 						audio.catch(() => {});
 						speech = speech.then(async () => {
 							const done = await release;
+							// Whole: the stream reached its end. A stream that failed part-way
+							// says so, and the browser shows that sentence's words.
 							let ok = false;
 							try {
-								const stream = await audio;
-								if (!stream) return;
+								// A voice that doesn't start in time is let go (and its stream, if it comes).
+								const stream = await within(audio, firstBy - Date.now(), signal);
+								if (!stream) {
+									audio.then((late) => late?.cancel().catch(() => {})).catch(() => {});
+									return;
+								}
 								const reader = stream.getReader();
 								let first = true;
+								/** Some sound has come: from here on, only the stall deadline applies. */
+								let sounding = false;
 								let carry: Uint8Array | undefined;
 								for (;;) {
-									const { done: end, value } = await reader.read();
+									// A stream that goes quiet ends the sentence as not whole.
+									const read: Awaited<ReturnType<typeof reader.read>> | undefined = await within(
+										reader.read(),
+										sounding ? SPEECH_STALL_MS : firstBy - Date.now(),
+										signal,
+									);
+									if (!read) {
+										reader.cancel().catch(() => {});
+										break;
+									}
+									const { done: end, value } = read;
+									if (end) ok = true;
 									if (end || signal.aborted) break;
-									let chunk = first ? stripWavHeader(value) : value;
+									let chunk: Uint8Array = first ? stripWavHeader(value) : value;
 									first = false;
+									sounding ||= chunk.length > 0;
 									if (carry) {
 										const joined = new Uint8Array(carry.length + chunk.length);
 										joined.set(carry);
@@ -529,7 +754,6 @@ export async function handleWispTurn(
 										frames.push(write(speechFrame(i, chunk.subarray(at, at + SPEECH_CHUNK))));
 									}
 									await Promise.all(frames);
-									ok = true;
 								}
 							} catch (error) {
 								if (isQuotaError(error)) quotaHit = true;
@@ -539,6 +763,8 @@ export async function handleWispTurn(
 							}
 						});
 					}
+					// A brain that ended without a sentence didn't answer: the next one tries.
+					if (said === 0 && !signal.aborted) continue;
 					answered = true;
 					break;
 				} catch (error) {
@@ -547,15 +773,28 @@ export async function handleWispTurn(
 						quotaHit = true;
 						workersChatted = false;
 					}
-					// Half an answer stays half: a second brain would start over in another voice.
-					if (said > 0) throw error;
+					// Half an answer stays half (a second brain would start over in another
+					// voice): what was said ends the reply.
+					if (said > 0) {
+						answered = true;
+						break;
+					}
 				}
 			}
 			if (!answered) {
-				if (question && (quotaHit || backupOnly)) {
-					// No brain could answer today: Wisp's notes do, at no AI cost.
+				if (question && !signal.aborted) {
+					// No brain could answer: Wisp's notes do, at no AI cost (or the device's own
+					// model, from the prompt sent with them).
+					const reason: WispNotesReason =
+						quotaHit || backupOnly
+							? !plan.ok && plan.code === "visitor_limit"
+								? "visitor_limit"
+								: "budget"
+							: "unavailable";
 					const lines = notesAnswer(publication.content, settings, question, body.context.path);
-					await Promise.all(notesEvents(lines, "budget", body.voice).map(send));
+					await Promise.all(
+						notesEvents(lines, reason, body.voice, undefined, briefFor(question)).map(send),
+					);
 				} else if (!signal.aborted) {
 					await send({ type: "error", code: "unavailable" });
 				}
@@ -567,25 +806,38 @@ export async function handleWispTurn(
 			// Details stay out of logs and responses: they may include visitor words.
 			if (isQuotaError(error)) quotaHit = true;
 			if (!signal.aborted) await send({ type: "error", code: quotaHit ? "budget" : "unavailable" });
+			// Sentences still waiting for the studio voice start nothing more.
+			abort.abort();
 		} finally {
+			await speech.catch(() => {});
 			await output.catch(() => {});
 			await writer.close().catch(() => {});
-			if (db) {
+			if (db && (held || studioHeld || quotaHit)) {
 				const chat = !workersChatted
 					? 0
-					: usage
-						? chatNeurons(usage.input, usage.output)
-						: chatNeurons(estimateTokens(promptChars), estimateTokens(replyChars + 40));
+					: tokens
+						? chatNeurons(tokens.input, tokens.output)
+						: chatNeurons(
+								estimateTokens(messages ? promptChars(messages) : 0),
+								estimateTokens(replyChars + 40),
+							);
 				const actual = (workersListened ? listenNeurons(listenSeconds) : 0) + chat;
-				const studioNeurons = speechNeurons(studioChars);
+				// What the studio voice really used, less what was held for it up front.
+				const studioNeurons = speechNeurons(studioChars) - speechNeurons(studioHeld);
 				const settle = Promise.all([
-					recordUsage(
-						db,
-						day,
-						visitor,
-						{ neurons: actual - estimate + studioNeurons, studioChars, studioNeurons },
-						false,
-					),
+					held || studioHeld
+						? recordUsage(
+								db,
+								day,
+								visitor,
+								{
+									neurons: actual - held + studioNeurons,
+									studioChars: studioChars - studioHeld,
+									studioNeurons,
+								},
+								asked || !held ? 0 : -1,
+							)
+						: undefined,
 					quotaHit ? markExhausted(db, day) : undefined,
 				]).catch(() => {});
 				keepAlive(settle);

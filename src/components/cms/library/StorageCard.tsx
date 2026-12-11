@@ -30,8 +30,8 @@ export function StorageDisconnectedCard({ hasAssets }: { hasAssets: boolean }) {
 						: "Uploads need media storage."}{" "}
 					Bind an R2 bucket as{" "}
 					<code className="font-mono text-[12.5px] text-foreground">MEDIA</code> in{" "}
-					<code className="font-mono text-[12.5px] text-foreground">wrangler.jsonc</code>, then
-					redeploy.
+					<code className="font-mono text-[12.5px] text-foreground">cloudflare.config.ts</code>,
+					then redeploy.
 				</p>
 				<a
 					href="https://developers.cloudflare.com/r2/api/workers/workers-api-usage/"

@@ -6,7 +6,7 @@ port="${PREVIEW_URL##*:}"
 compiled_since="$(mktemp)"
 bun run build &
 build=$!
-bun run db:migrate --config wrangler.jsonc &
+bun run db:migrate &
 migrate=$!
 status=0
 wait "$build" || status=1

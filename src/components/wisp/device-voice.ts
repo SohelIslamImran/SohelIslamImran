@@ -15,6 +15,8 @@ const PREFERRED = [
 ];
 
 const RATE = 1.06;
+/** Slack past twice a sentence's expected length before a voice that never ends is given up on. */
+const SPEECH_DEADLINE_SLACK_MS = 4_000;
 
 export function deviceVoiceSupported(): boolean {
 	return typeof window !== "undefined" && "speechSynthesis" in window;
@@ -34,9 +36,17 @@ export class DeviceVoice {
 	#silentTimer: ReturnType<typeof setTimeout> | undefined;
 	#boundaries = false;
 
+	#onVoicesChanged = () => this.#pickVoice();
+
 	constructor() {
 		this.#pickVoice();
-		speechSynthesis.addEventListener?.("voiceschanged", () => this.#pickVoice());
+		speechSynthesis.addEventListener?.("voiceschanged", this.#onVoicesChanged);
+	}
+
+	/** Stops talking and stops listening for the browser's voice list. */
+	dispose() {
+		this.stop();
+		speechSynthesis.removeEventListener?.("voiceschanged", this.#onVoicesChanged);
 	}
 
 	#pickVoice() {
@@ -145,8 +155,11 @@ export class DeviceVoice {
 			let started = false;
 			// Some engines never fire `start` (or anything) when they can't speak.
 			const watchdog = setTimeout(() => finish(false), 2500);
+			/** Some engines start and never end: give up well after the words should be over. */
+			let deadline: ReturnType<typeof setTimeout> | undefined;
 			const finish = (ok: boolean) => {
 				clearTimeout(watchdog);
+				clearTimeout(deadline);
 				if (this.#current !== utterance) return;
 				clearTimeout(this.#silentTimer);
 				this.#finish = undefined;
@@ -159,6 +172,25 @@ export class DeviceVoice {
 				clearTimeout(watchdog);
 				started = true;
 				this.#startedAt = performance.now();
+				const seconds = text
+					.split(/\s+/)
+					.filter(Boolean)
+					.reduce((sum, word) => sum + wordSeconds(word, RATE), 0);
+				deadline = setTimeout(
+					() => {
+						if (this.#current !== utterance) return;
+						utterance.onend = null;
+						utterance.onerror = null;
+						try {
+							speechSynthesis.cancel();
+						} catch {
+							// Not available.
+						}
+						// Its words are on screen: carry on as if it had finished.
+						finish(true);
+					},
+					seconds * 2000 + SPEECH_DEADLINE_SLACK_MS,
+				);
 				onStart();
 			};
 			utterance.onend = () => finish(started);
@@ -167,6 +199,7 @@ export class DeviceVoice {
 			this.#finish = finish;
 			this.#cancel = () => {
 				clearTimeout(watchdog);
+				clearTimeout(deadline);
 				resolve(false);
 			};
 			speechSynthesis.speak(utterance);

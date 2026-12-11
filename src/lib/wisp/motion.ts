@@ -102,6 +102,12 @@ export function clamp(value: number, min: number, max: number): number {
 	return Math.min(max, Math.max(min, value));
 }
 
+/** 0 at `edge0`, 1 at `edge1`, eased between (either order). */
+export function smoothstep(edge0: number, edge1: number, x: number): number {
+	const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+	return t * t * (3 - 2 * t);
+}
+
 export function mix(a: number, b: number, t: number): number {
 	return a + (b - a) * t;
 }
@@ -175,4 +181,59 @@ export function easeInOut(t: number): number {
 export function glideDuration(distance: number, viewport: number): number {
 	const screens = Math.abs(distance) / Math.max(1, viewport);
 	return Math.round(clamp(380 + 260 * Math.log2(1 + screens), 380, 1100));
+}
+
+/**
+ * Second-order dynamics (after t3ssel8r's "Giving Personality to Procedural
+ * Animations"): `y` follows a moving input `x` like a physical system with a
+ * natural frequency `f` (Hz), damping `z` (under 1 overshoots, 1 is critical)
+ * and initial response `r` (0 eases in, 1 meets the input at once, above 1
+ * anticipates, below 0 winds up first). Used for gaze, carrying and floating,
+ * where a target moves every frame and a plain spring feels either sluggish
+ * or rubbery.
+ */
+export class Dyn {
+	y: number;
+	yd = 0;
+	#xp: number;
+	#k1 = 0;
+	#k2 = 0;
+	#k3 = 0;
+
+	constructor(f: number, z: number, r: number, x0 = 0) {
+		this.set(f, z, r);
+		this.y = x0;
+		this.#xp = x0;
+	}
+
+	set(f: number, z: number, r: number) {
+		this.#k1 = z / (Math.PI * f);
+		this.#k2 = 1 / (2 * Math.PI * f) ** 2;
+		this.#k3 = (r * z) / (2 * Math.PI * f);
+	}
+
+	step(dt: number, x: number): number {
+		if (dt <= 0) return this.y;
+		const xd = (x - this.#xp) / dt;
+		this.#xp = x;
+		// Clamped for stability: a long frame never makes it explode.
+		const k2 = Math.max(this.#k2, (dt * dt) / 2 + (dt * this.#k1) / 2, dt * this.#k1);
+		this.y += dt * this.yd;
+		this.yd += (dt * (x + this.#k3 * xd - this.y - this.#k1 * this.yd)) / k2;
+		return this.y;
+	}
+
+	/** Jump to `x` and rest there. */
+	snap(x: number) {
+		this.y = x;
+		this.#xp = x;
+		this.yd = 0;
+	}
+}
+
+/** Lub-dub: two soft pulses per beat, 0–1, for a phase in [0, 1). */
+export function heartbeat(phase: number): number {
+	const lub = Math.exp(-(((phase - 0.05) / 0.045) ** 2));
+	const dub = 0.6 * Math.exp(-(((phase - 0.24) / 0.05) ** 2));
+	return Math.min(1, lub + dub);
 }

@@ -1,5 +1,6 @@
 {
 	"compilerOptions": {
+		"allowImportingTsExtensions": true,
 		"checkJs": true,
 		"esModuleInterop": true,
 		"jsx": "react-jsx",
@@ -22,6 +23,7 @@
 		"src/**/*.tsx",
 		"scripts/ci/**/*.ts",
 		"vite.config.ts",
-		"worker-configuration.d.ts"
+		"cloudflare.config.ts",
+		".cloudflare/types/**/*.d.ts"
 	]
 }

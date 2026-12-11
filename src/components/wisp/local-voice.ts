@@ -1,5 +1,6 @@
 import { blend } from "../../lib/wisp/speech-plan";
 import {
+	arrivalDownloadAllowed,
 	LOCAL_VOICE_MIN_SPEED,
 	LOCAL_VOICE_SLOW_STRIKES,
 	localVoiceVerdict,
@@ -7,15 +8,23 @@ import {
 	type LocalVoiceAsset,
 } from "../../lib/wisp/local-voice-policy";
 import type { WispPocketVoice } from "../../lib/wisp/settings";
-import { ASSET_ROOT as ROOT, deviceTraits, dropOldCaches, fillCache } from "./asset-cache";
+import {
+	ASSET_ROOT as ROOT,
+	deviceTraits,
+	dropOldCaches,
+	fillCache,
+	missingFrom,
+} from "./asset-cache";
 
 /**
  * Wisp's on-device voice: Pocket TTS (Kyutai, CC BY 4.0) running in a Web
  * Worker, so a capable visitor's device speaks every reply itself, at no AI
  * cost, with a natural voice.
  *
- * Lifecycle, all after the visitor's first tap and only on eligible devices
- * (`local-voice-policy.ts`):
+ * Lifecycle, as early as the device allows (`local-voice-policy.ts`): a voice
+ * already on the device loads as soon as Wisp wakes; a first download starts
+ * on arrival only on a plainly fast, unmetered connection, and otherwise at
+ * the visitor's first sign of interest (`prepare({ cold })`):
  *
  * 1. **Download once, in the background.** The gzipped parts that
  *    `scripts/wisp-voice-assets.ts` put under `/wisp-voice/` are fetched at low
@@ -38,7 +47,15 @@ import { ASSET_ROOT as ROOT, deviceTraits, dropOldCaches, fillCache } from "./as
  */
 
 export type LocalVoiceState =
-	"idle" | "downloading" | "loading" | "ready" | "failed" | "slow" | "unsupported";
+	| "idle"
+	/** Not on this device, and not worth downloading until the visitor shows interest. */
+	| "deferred"
+	| "downloading"
+	| "loading"
+	| "ready"
+	| "failed"
+	| "slow"
+	| "unsupported";
 
 /** What the on-device voice is doing and why, for `?wisp-debug` and the console. */
 export interface LocalVoiceDiagnostics {
@@ -78,13 +95,27 @@ const FAST_KEY = "wisp.localVoice.fastFor";
 const WARM_UP = "Hi!";
 /** Long enough to warm up and to measure real speed. */
 const SPEED_TEST = "Hello there! It's lovely to meet you. Let me show you around.";
+/**
+ * Pocket makes speech 80 ms frame by frame and decodes it to sound in chunks.
+ * Its default (3 frames, then 12) sent 0.24 s and then nothing for half a
+ * second, so every sentence stuttered after its first word. Small, steady
+ * chunks cost almost nothing (the decoder is streaming) and arrive every
+ * ~0.1 s on a laptop.
+ */
+const FRAME_S = 0.08;
+const CHUNKING = { firstFrames: 2, chunkFrames: 3 } as const;
 
 interface PocketVoiceEngine {
 	load(onProgress?: (progress: unknown) => void): Promise<unknown>;
 	loadVoice(name: string): Promise<string>;
 	generate(
 		text: string,
-		options: { voice: string; onChunk?: (audio: Float32Array) => void },
+		options: {
+			voice: string;
+			onChunk?: (audio: Float32Array) => void;
+			firstFrames?: number;
+			chunkFrames?: number;
+		},
 	): Promise<{ rtfx: number }>;
 	stop(): Promise<void>;
 	destroy(): void;
@@ -125,8 +156,12 @@ function passedSpeedTest(version: string): boolean {
 	}
 }
 
-/** The speed this device measured last time, so the first sentence is planned well. */
-const SPEED_KEY = "wisp.localVoice.speed";
+/**
+ * The speed audio arrived at on this device last time (wall clock), so the
+ * first sentence is planned well. A new key: the old one held the model's own,
+ * more optimistic, speed.
+ */
+const SPEED_KEY = "wisp.localVoice.arrival";
 
 function readSpeed(): number | undefined {
 	try {
@@ -168,6 +203,42 @@ function forgetStrikes() {
 	}
 }
 
+/** Resolves once the page is visible (at once if it is), or when `signal` aborts. */
+function whenVisible(signal: AbortSignal): Promise<void> {
+	if (document.visibilityState === "visible" || signal.aborted) return Promise.resolve();
+	return new Promise((resolve) => {
+		const done = () => {
+			if (document.visibilityState !== "visible" && !signal.aborted) return;
+			document.removeEventListener("visibilitychange", done);
+			signal.removeEventListener("abort", done);
+			resolve();
+		};
+		document.addEventListener("visibilitychange", done);
+		signal.addEventListener("abort", done);
+	});
+}
+
+/** Times the page has been hidden or shown: a timing that spans one measured a throttled tab. */
+let visibilityChanges = 0;
+if (typeof document !== "undefined") {
+	document.addEventListener("visibilitychange", () => visibilityChanges++);
+}
+
+/** When a timing began, to tell later whether it is worth anything. */
+function startTiming() {
+	return { at: performance.now(), flips: visibilityChanges, hidden: document.hidden };
+}
+
+/**
+ * Audio seconds that arrived per wall-clock second since `began`, or 0 if
+ * the page was hidden at any point (background tabs are throttled).
+ */
+function wallSpeed(seconds: number, began: ReturnType<typeof startTiming>): number {
+	if (began.hidden || document.hidden || began.flips !== visibilityChanges) return 0;
+	const elapsed = (performance.now() - began.at) / 1000;
+	return elapsed > 0 ? seconds / elapsed : 0;
+}
+
 export class LocalVoice {
 	#state: LocalVoiceState = "idle";
 	#speaker: WispPocketVoice;
@@ -182,8 +253,10 @@ export class LocalVoice {
 	#spoken = 0;
 	#behindInARow = 0;
 	#cacheName = "";
-	/** Audio seconds made per second of work, as measured (the speech player plans with it). */
+	/** Audio seconds made per wall-clock second, as measured (the speech player plans with it). */
 	speed = 1;
+	/** Seconds of audio in each chunk the speech player receives. */
+	readonly grain = CHUNKING.chunkFrames * FRAME_S;
 	/** Characters per audio second, as measured (for estimating a sentence's length). */
 	charsPerSecond: number | undefined;
 	onStateChange?: (state: LocalVoiceState) => void;
@@ -191,6 +264,8 @@ export class LocalVoice {
 	#version: string | undefined;
 	#cached: boolean | undefined;
 	#startedAt = 0;
+	/** The visitor has shown interest: a missing voice may download now. */
+	#interested = false;
 	#readyMs: number | undefined;
 	/** Download progress, 0–1, while the voice's files arrive. */
 	onProgress?: (fraction: number) => void;
@@ -232,9 +307,17 @@ export class LocalVoice {
 		};
 	}
 
-	/** Starts the background download and load. Safe to call more than once. */
-	prepare(): Promise<void> {
+	/**
+	 * Starts the background load. Safe to call more than once. Without `cold`,
+	 * a voice that isn't on the device yet downloads only on a plainly fast,
+	 * unmetered connection (`arrivalDownloadAllowed`); otherwise it waits in
+	 * "deferred" for a call with `cold`, the visitor's sign of interest.
+	 */
+	prepare({ cold = true }: { cold?: boolean } = {}): Promise<void> {
 		this.#startedAt ||= performance.now();
+		// Interest arriving while an arrival check is still running counts: the
+		// check reads it at the moment it decides.
+		if (cold) this.#interested = true;
 		this.#preparing ??= this.#prepare().catch((error: unknown) => {
 			if (this.#state !== "slow" && this.#state !== "unsupported") {
 				this.#setState("failed", error instanceof Error ? error.message : String(error));
@@ -246,8 +329,10 @@ export class LocalVoice {
 	}
 
 	async #prepare() {
-		const verdict = localVoiceVerdict(await deviceTraits(readSlowSince()));
-		if (!verdict.ok) {
+		const traits = await deviceTraits(readSlowSince());
+		const verdict = localVoiceVerdict(traits);
+		// A device that can't run it, or proved too slow lately, never loads it.
+		if (!verdict.ok && (verdict.reason === "too-slow" || verdict.reason === "unsupported")) {
 			this.#setState(verdict.reason === "too-slow" ? "slow" : "unsupported", verdict.reason);
 			return;
 		}
@@ -265,8 +350,9 @@ export class LocalVoice {
 		this.#version = manifest.version;
 
 		const cacheName = `${CACHE_PREFIX}${manifest.version}`;
-		await dropOldCaches(CACHE_PREFIX, cacheName);
-		const cache = await caches.open(cacheName);
+		// Only looked into if it is there: opening one would leave an empty cache
+		// behind on a device that never downloads the voice.
+		const stored = (await caches.has(cacheName)) ? await caches.open(cacheName) : undefined;
 		const base = `${location.origin}${ROOT}/${manifest.version}`;
 		const modelBase = `${base}/${manifest.language}`;
 		const wanted: [string, LocalVoiceAsset][] = [
@@ -276,8 +362,24 @@ export class LocalVoice {
 			[`${base}/voice-${this.#speaker}.bin`, voice],
 		];
 		this.#cacheName = cacheName;
+		// Already on the device: load it, whatever the connection. Otherwise the
+		// download has to be worth it, and on arrival plainly harmless.
+		const missing = stored ? await missingFrom(stored, wanted) : wanted;
+		if (missing.length) {
+			if (!verdict.ok) {
+				this.#setState("unsupported", verdict.reason);
+				return;
+			}
+			const bytes = missing.reduce((sum, [, asset]) => sum + asset.size, 0);
+			if (!this.#interested && !arrivalDownloadAllowed(traits, bytes)) {
+				this.#preparing = undefined;
+				this.#startedAt = 0;
+				this.#setState("deferred", "waits for the visitor's interest");
+				return;
+			}
+		}
 		const fetched = await fillCache(
-			cache,
+			stored ?? (await caches.open(cacheName)),
 			manifest.version,
 			wanted,
 			signal,
@@ -286,8 +388,11 @@ export class LocalVoice {
 		);
 
 		this.#cached = !fetched;
+		// Older versions go once this one is whole.
+		void dropOldCaches(CACHE_PREFIX, cacheName);
 		this.#setState("loading");
 		const { PocketTTS } = await import("pocket-tts-js");
+		if (signal.aborted) throw new Error("disposed");
 		const engine = new PocketTTS({
 			language: manifest.language,
 			quantized: true,
@@ -308,14 +413,20 @@ export class LocalVoice {
 		// the speed test only needs a short wake-up line; the first time, one
 		// full sentence warms it up (a short one leaves it measuring ~35% slow)
 		// and a second one measures the real speed.
+		// Measured where the visitor is: a background tab is throttled, and would
+		// record a fast device as too slow for a week.
+		await whenVisible(signal);
+		if (signal.aborted) throw new Error("disposed");
 		if (passedSpeedTest(manifest.version)) {
-			await engine.generate(WARM_UP, { voice: this.#voiceRef });
+			await engine.generate(WARM_UP, { voice: this.#voiceRef, ...CHUNKING });
 			this.speed = readSpeed() ?? this.speed;
 		} else {
-			await engine.generate(SPEED_TEST, { voice: this.#voiceRef });
+			await engine.generate(SPEED_TEST, { voice: this.#voiceRef, ...CHUNKING });
 			let samples = 0;
+			const began = startTiming();
 			const { rtfx } = await engine.generate(SPEED_TEST, {
 				voice: this.#voiceRef,
+				...CHUNKING,
 				onChunk: (audio) => (samples += audio.length),
 			});
 			if (signal.aborted) throw new Error("disposed");
@@ -324,10 +435,13 @@ export class LocalVoice {
 				await this.#giveUpAsSlow();
 				return;
 			}
-			this.speed = rtfx;
 			const seconds = samples / engine.sampleRate;
+			// The verdict is on the model's own speed; playback is planned on what
+			// really arrives (start-up, messages, and yields included: ~10% less).
+			const arrived = wallSpeed(seconds, began);
+			this.speed = arrived > 0 ? Math.min(rtfx, arrived) : rtfx * 0.9;
 			if (seconds > 0) this.charsPerSecond = SPEED_TEST.length / seconds;
-			rememberFast(manifest.version, rtfx);
+			rememberFast(manifest.version, this.speed);
 			forgetStrikes();
 		}
 		if (signal.aborted) throw new Error("disposed");
@@ -348,25 +462,28 @@ export class LocalVoice {
 	/**
 	 * Speaks one sentence, streaming chunks as they are made. Calls run one
 	 * after another; `stop()` drops everything queued. Resolves with whether
-	 * any audio came out and how fast it was made.
+	 * any audio came out, whether the whole sentence was made, and whether it
+	 * fell behind real time.
 	 */
 	speak(
 		text: string,
 		onChunk: (samples: Float32Array, sampleRate: number) => void,
 		onStart?: () => void,
-	): Promise<{ ok: boolean; behind: boolean }> {
+	): Promise<{ ok: boolean; complete: boolean; behind: boolean }> {
 		const generation = this.#generation;
 		const run = async () => {
 			const engine = this.#engine;
 			if (!engine || !this.ready || generation !== this.#generation) {
-				return { ok: false, behind: false };
+				return { ok: false, complete: false, behind: false };
 			}
 			onStart?.();
 			let produced = false;
 			let samples = 0;
+			const began = startTiming();
 			try {
 				const { rtfx } = await engine.generate(text, {
 					voice: this.#voiceRef,
+					...CHUNKING,
 					onChunk: (audio) => {
 						if (generation !== this.#generation) return;
 						produced = true;
@@ -374,16 +491,19 @@ export class LocalVoice {
 						onChunk(audio, engine.sampleRate);
 					},
 				});
-				if (text.length >= 24 && samples > 0) {
-					this.speed = blend(this.speed, rtfx);
+				const arrived = wallSpeed(samples / engine.sampleRate, began);
+				if (text.length >= 24 && arrived > 0 && generation === this.#generation) {
+					this.speed = blend(this.speed, arrived);
 					this.charsPerSecond = blend(
 						this.charsPerSecond,
 						text.length / (samples / engine.sampleRate),
 					);
 				}
-				return { ok: produced, behind: this.#judge(text, rtfx) };
+				// Stopped part-way (`stop()`) is not a whole sentence either.
+				const complete = generation === this.#generation;
+				return { ok: produced, complete, behind: this.#judge(text, rtfx) };
 			} catch {
-				return { ok: produced, behind: false };
+				return { ok: produced, complete: false, behind: false };
 			}
 		};
 		const result = this.#queue.then(run, run);

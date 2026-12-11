@@ -1,63 +1,66 @@
-/* Wisp: the companion and the presence layer that moves with it.
-   Position and squash are written by the life engine as transforms only,
-   so the page never reflows because of Wisp. */
+/* Wisp: the full stop at the end of the headline, alive (life.ts), and the
+   presence layer that moves with it. Wisp lives in document space: its layer
+   spans the page and scrolls with it, so a perched Wisp rides its perch with
+   no lag. Position and squash are transforms only; the page never reflows
+   because of Wisp. */
 
 .wisp {
-	/* Until the life engine paints its first frame: the ember's colours, from the accent. */
 	--wisp-a: color-mix(in oklab, var(--theme-accent) 62%, white);
-	--wisp-b: color-mix(in oklab, var(--theme-accent) 40%, #c9a2ff);
 	--wisp-open: 1;
-	--wisp-gx: 0px;
-	--wisp-gy: 0px;
-	--wisp-glow: 0.5;
-	position: fixed;
+	--wisp-wake: 1;
+	--wisp-mouth: 0;
+	position: absolute;
 	left: 0;
 	top: 0;
-	width: 150px;
-	height: 150px;
-	z-index: calc(var(--z-dock) + 1);
+	width: 100%;
+	/* The page's height, kept by life.ts; clipped so Wisp never widens or lengthens the page. */
+	height: 100%;
+	z-index: calc(var(--z-dock) - 1);
+	overflow: clip;
 	pointer-events: none;
+	contain: layout style;
 	opacity: 0;
-	transition: opacity 700ms var(--theme-ease);
-	will-change: transform;
-	contain: layout style size;
+	transition: opacity 400ms var(--theme-ease);
 }
 .wisp[data-ready="true"] {
 	opacity: 1;
 }
-
-.wisp__glass {
-	position: absolute;
-	left: 30.5%;
-	top: 30.5%;
-	width: 39%;
-	height: 39%;
-	border-radius: 50%;
-	-webkit-backdrop-filter: blur(6px) saturate(1.7) brightness(1.05);
-	backdrop-filter: blur(6px) saturate(1.7) brightness(1.05);
-	transform-origin: 50% 50%;
+/* Asleep in the headline, Wisp *is* the full stop: it takes the glyph's place
+   in one frame, with no fade that would dim the dot (life.ts). */
+.wisp[data-start="home"] {
+	transition: none;
 }
-.wisp[data-renderer="css"] .wisp__glass {
-	display: none;
+/* Riding the window (the page racing past, or a new page coming in): for a
+   moment Wisp and its words are fixed to the viewport, so the page slides
+   under them instead of carrying them off. life.ts writes viewport
+   coordinates in the same frame the attribute changes. */
+.wisp[data-ride] {
+	position: fixed;
+	/* The window, not the page (life.ts keeps the page's height inline). */
+	height: 100% !important;
 }
 
 .wisp__canvas {
 	position: absolute;
-	inset: 0;
+	left: 0;
+	top: 0;
 	display: block;
-	width: 100%;
-	height: 100%;
+	will-change: transform;
+}
+.wisp[data-renderer="css"] .wisp__canvas {
+	visibility: hidden;
 }
 
-/* Centred by offsets, never `translate`: the site's interaction guards
+/* The tap target follows the body (life.ts sets its size and transform). It
+   moves by transform, never `translate`: the site's interaction guards
    (tailwind.css) reset `translate` on button:hover for touch screens and on
    button:focus-visible, which would shift the hit area from under the tap. */
 .wisp__body {
 	position: absolute;
-	left: 27%;
-	top: 27%;
-	width: 46%;
-	height: 46%;
+	left: 0;
+	top: 0;
+	width: 44px;
+	height: 44px;
 	padding: 0;
 	border: 0;
 	border-radius: 50%;
@@ -66,371 +69,69 @@
 	cursor: pointer;
 	touch-action: none;
 	-webkit-tap-highlight-color: transparent;
+	will-change: transform;
+}
+/* Keyboard focus only, and quiet: a thin ring in the focus colour, not a glow
+   that could read as Wisp listening. */
+.wisp__body:focus {
+	outline: none;
 }
 .wisp__body:focus-visible {
-	outline: 2px solid var(--theme-focus);
-	outline-offset: 3px;
+	outline: 1.5px solid var(--theme-focus);
+	outline-offset: 4px;
 }
 
-/* Fallback creature for browsers without WebGL2. */
+/* A CSS body for browsers without WebGL2 (or while the GPU recovers). */
 .wisp__fallback {
 	display: none;
 }
 .wisp[data-renderer="css"] .wisp__fallback {
 	position: absolute;
-	left: 30%;
-	top: 30%;
-	width: 40%;
-	height: 40%;
+	left: 0;
+	top: 0;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	gap: 22%;
-	padding-bottom: 6%;
-	border-radius: 48% 48% 50% 50% / 46% 46% 54% 54%;
+	padding-bottom: 8%;
+	border-radius: 50%;
+	opacity: var(--wisp-wake);
 	background:
-		radial-gradient(circle at 32% 26%, #ffffffe6 0 9%, transparent 22%),
+		radial-gradient(circle at 32% 26%, #ffffffd9 0 9%, transparent 24%),
 		radial-gradient(circle at 50% 62%, var(--wisp-a), transparent 72%),
-		radial-gradient(circle at 50% 50%, var(--wisp-b), color-mix(in srgb, var(--wisp-b) 45%, white));
+		radial-gradient(
+			circle at 50% 50%,
+			var(--theme-accent),
+			color-mix(in srgb, var(--theme-accent) 55%, white)
+		);
 	box-shadow:
-		0 0 calc(30px * var(--wisp-glow)) color-mix(in srgb, var(--wisp-a) 70%, transparent),
-		inset 0 -6px 14px color-mix(in srgb, var(--wisp-b) 60%, transparent),
-		inset 0 0 0 1px #ffffff80;
+		0 0 18px color-mix(in srgb, var(--wisp-a) 60%, transparent),
+		inset 0 0 0 1px #ffffff70;
+	will-change: transform;
 }
-/* The fallback's mouth opens with Wisp's voice (--wisp-mouth, 0–1, from life.ts). */
 .wisp__mouth {
 	display: none;
 }
 .wisp[data-renderer="css"] .wisp__mouth {
 	position: absolute;
 	left: 50%;
-	top: 64%;
+	top: 66%;
 	display: block;
-	width: calc(14% + var(--wisp-mouth, 0) * 8%);
-	height: calc(3% + var(--wisp-mouth, 0) * 14%);
-	margin-left: calc(-7% - var(--wisp-mouth, 0) * 4%);
+	width: calc(14% + var(--wisp-mouth) * 8%);
+	height: calc(4% + var(--wisp-mouth) * 14%);
+	margin-left: calc(-7% - var(--wisp-mouth) * 4%);
 	border-radius: 999px;
-	background: #3d0c22;
+	background: #1c0b1a;
 }
 .wisp__eye {
 	width: 13%;
 	height: calc(30% * var(--wisp-open) + 2%);
 	border-radius: 999px;
-	background: #120f26;
-	translate: var(--wisp-gx) var(--wisp-gy);
+	background: #0d0b18;
 }
 
-.wisp__zzz {
-	position: absolute;
-	left: 62%;
-	top: 12%;
-	font: 600 13px/1 var(--font-sans);
-	color: color-mix(in srgb, var(--theme-ink) 55%, transparent);
-	opacity: 0;
-	transition: opacity 600ms ease;
-}
-.wisp__zzz[data-on="true"] {
-	opacity: 1;
-}
-.wisp__zzz span {
-	position: absolute;
-	animation: wisp-z 3.2s ease-in infinite;
-	opacity: 0;
-}
-.wisp__zzz span:nth-child(2) {
-	animation-delay: 1.05s;
-	font-size: 11px;
-}
-.wisp__zzz span:nth-child(3) {
-	animation-delay: 2.1s;
-	font-size: 9px;
-}
-@keyframes wisp-z {
-	0% {
-		opacity: 0;
-		translate: 0 0;
-	}
-	20% {
-		opacity: 1;
-	}
-	100% {
-		opacity: 0;
-		translate: 14px -26px;
-	}
-}
-
-/* ── Presence: everything beside Wisp that isn't Wisp ───────────────────
-   One layer, moved with Wisp's body in the same frame (life.ts), so it never
-   leads, lags or detaches. No bubble, no tail, no panel, no button bar:
-   floating words. Wisp is controlled by gestures and voice; its controls exist
-   as buttons only for keyboards, out of sight until focus reaches them. Only
-   thoughts, links, the text box and focused controls take clicks; the words
-   let the page through. */
-
-.wisp-presence {
-	position: fixed;
-	left: 0;
-	top: 0;
-	z-index: calc(var(--z-dock) + 2);
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 6px;
-	width: max-content;
-	max-width: min(290px, calc(100vw - 24px));
-	color: var(--theme-ink);
-	pointer-events: none;
-	will-change: transform;
-}
-.wisp-presence:empty,
-.wisp-presence:not(:has(> :not(.wisp-sr, .wisp-presence__controls:not(:focus-within)))) {
-	display: none;
-}
-/* Beside Wisp, every block leans towards it; the words inside always read
-   from a straight left edge (ragged right or centred lines are hard to read). */
-.wisp-presence[data-side="left"] {
-	align-items: flex-end;
-}
-.wisp-presence[data-side="top"],
-.wisp-presence[data-side="bottom"] {
-	align-items: center;
-}
-/* Above Wisp the last word sits nearest it; below, the first. */
-.wisp-presence[data-side="bottom"] {
-	flex-direction: column-reverse;
-}
-
-.wisp-sr {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	margin: -1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-}
-
-/* Words: frosted just enough to read over anything, with no edge or tail. */
-.wisp-presence__line,
-.wisp-presence__you,
-.wisp-presence__thought,
-.wisp-presence__note,
-.wisp-presence__whisper {
-	margin: 0;
-	padding: 7px 12px;
-	border-radius: 16px;
-	background: color-mix(in srgb, var(--theme-surface-solid) 72%, transparent);
-	-webkit-backdrop-filter: blur(14px) saturate(1.6);
-	backdrop-filter: blur(14px) saturate(1.6);
-	box-shadow: 0 6px 24px -14px var(--theme-shadow-strong);
-	text-align: start;
-	text-wrap: pretty;
-	hyphens: manual;
-	overflow-wrap: break-word;
-}
-.wisp-presence__line {
-	font-size: 15px;
-	line-height: 1.42;
-	animation: wisp-words 260ms var(--theme-ease) both;
-}
-@keyframes wisp-words {
-	from {
-		opacity: 0;
-		translate: 0 4px;
-	}
-}
-.wisp-presence__you {
-	font-size: 13px;
-	line-height: 1.4;
-	color: var(--theme-muted);
-	font-style: italic;
-	animation: wisp-words 200ms var(--theme-ease) both;
-}
-.wisp-presence__you[data-live] {
-	color: var(--theme-ink);
-}
-.wisp-presence__note {
-	font-size: 12px;
-	line-height: 1.45;
-	color: var(--theme-muted);
-}
-/* "Muted.", or a tip said once: small, and gone in a moment. */
-.wisp-presence__whisper {
-	padding: 4px 10px;
-	font-size: 12px;
-	line-height: 1.4;
-	color: var(--theme-muted);
-	animation: wisp-words 220ms var(--theme-ease) both;
-}
-
-/* A thought Wisp offers unasked: soft, and tapping it starts that conversation. */
-.wisp-presence__thought {
-	display: block;
-	border: 0;
-	font: inherit;
-	font-size: 14px;
-	line-height: 1.42;
-	color: inherit;
-	text-align: start;
-	cursor: pointer;
-	pointer-events: auto;
-	animation: wisp-words 320ms var(--theme-ease) both;
-	transition: background-color var(--motion-control) var(--theme-ease);
-}
-@media (hover: hover) and (pointer: fine) {
-	.wisp-presence__thought:hover {
-		background: color-mix(
-			in srgb,
-			color-mix(in oklab, var(--theme-accent) 10%, var(--theme-surface-solid)) 82%,
-			transparent
-		);
-	}
-}
-
-.wisp-presence__consent {
-	pointer-events: auto;
-	animation: wisp-words 260ms var(--theme-ease) both;
-}
-.wisp-presence__link {
-	padding: 0;
-	border: 0;
-	font: inherit;
-	font-weight: 600;
-	color: var(--theme-ink);
-	text-decoration: underline;
-	text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-	text-underline-offset: 3px;
-	background: none;
-	cursor: pointer;
-}
-
-/* Controls: for keyboards only. Out of sight (but in the tab order) until
-   focus reaches one, then a small glass row. */
-.wisp-presence__controls {
-	display: flex;
-	gap: 4px;
-	padding: 3px;
-	border-radius: 999px;
-	background: color-mix(in srgb, var(--theme-surface-solid) 82%, transparent);
-	-webkit-backdrop-filter: blur(14px) saturate(1.5);
-	backdrop-filter: blur(14px) saturate(1.5);
-	pointer-events: auto;
-}
-.wisp-presence__controls:not(:focus-within) {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	margin: -1px;
-	padding: 0;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-}
-.wisp-presence__control {
-	display: grid;
-	place-items: center;
-	width: 32px;
-	height: 32px;
-	padding: 0;
-	border: 0;
-	border-radius: 50%;
-	color: var(--theme-muted);
-	background: transparent;
-	cursor: pointer;
-	transition:
-		color var(--motion-control) var(--theme-ease),
-		background-color var(--motion-control) var(--theme-ease);
-}
-.wisp-presence__control[data-text] {
-	width: auto;
-	padding: 0 12px;
-	border-radius: 999px;
-	font: 600 13px/1 var(--font-sans);
-	color: var(--theme-ink);
-}
-.wisp-presence__control[aria-pressed="true"] {
-	color: var(--theme-ink);
-	background: color-mix(in srgb, var(--theme-accent) 16%, transparent);
-}
-@media (hover: hover) and (pointer: fine) {
-	.wisp-presence__control:hover {
-		color: var(--theme-ink);
-		background: color-mix(in srgb, var(--theme-ink) 8%, transparent);
-	}
-}
-@media (pointer: coarse) {
-	.wisp-presence__control {
-		width: 40px;
-		height: 40px;
-	}
-}
-.wisp-presence__control svg,
-.wisp-presence__send svg {
-	width: 16px;
-	height: 16px;
-	fill: none;
-	stroke: currentColor;
-	stroke-width: 1.5;
-	stroke-linecap: round;
-	stroke-linejoin: round;
-}
-
-.wisp-presence__form {
-	display: flex;
-	align-items: center;
-	gap: 4px;
-	width: min(280px, calc(100vw - 24px));
-	padding: 4px 4px 4px 14px;
-	border: 1px solid var(--theme-glass-border);
-	border-radius: 999px;
-	background: color-mix(in srgb, var(--theme-surface-solid) 82%, transparent);
-	-webkit-backdrop-filter: blur(16px) saturate(1.6);
-	backdrop-filter: blur(16px) saturate(1.6);
-	pointer-events: auto;
-	animation: wisp-words 260ms var(--theme-ease) both;
-}
-.wisp-presence__form:focus-within {
-	border-color: color-mix(in srgb, var(--theme-accent) 60%, var(--theme-glass-border));
-}
-.wisp-presence__input {
-	flex: 1;
-	min-width: 0;
-	height: 32px;
-	border: 0;
-	outline: 0;
-	font: inherit;
-	font-size: 16px;
-	color: var(--theme-ink);
-	background: transparent;
-}
-.wisp-presence__input::placeholder {
-	color: var(--theme-muted);
-}
-.wisp-presence__send {
-	display: grid;
-	place-items: center;
-	width: 32px;
-	height: 32px;
-	padding: 0;
-	border: 0;
-	border-radius: 50%;
-	color: var(--theme-accent-foreground);
-	background: var(--theme-accent);
-	cursor: pointer;
-}
-.wisp-presence__send:disabled {
-	opacity: 0.4;
-	cursor: default;
-}
-
-.wisp-presence__control:focus-visible,
-.wisp-presence__thought:focus-visible,
-.wisp-presence__link:focus-visible,
-.wisp-presence__send:focus-visible,
-.wisp-tab:focus-visible {
-	outline: 2px solid var(--theme-focus);
-	outline-offset: 2px;
-}
+/* The presence layer (captions, whispers, the text box) is styled in
+   wisp-presence.css, imported by WispPresence.tsx. */
 
 /* `?wisp-debug`: which voice speaks, and why. */
 .wisp-debug {
@@ -534,10 +235,25 @@
 	box-shadow: 0 6px 18px var(--theme-shadow);
 	cursor: pointer;
 }
+/* A finger gets 44 × 44 px: the hit area reaches past the slim tab, unseen. */
+@media (pointer: coarse) {
+	.wisp-tab::before {
+		content: "";
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		width: 44px;
+	}
+}
 @media (min-width: 768px) {
 	.wisp-tab {
 		bottom: 24px;
 	}
+}
+.wisp-tab:focus-visible {
+	outline: 2px solid var(--theme-focus);
+	outline-offset: 2px;
 }
 .wisp-tab__light {
 	width: 10px;
@@ -561,13 +277,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.wisp-presence > *,
-	.wisp__zzz span,
 	.wisp-spotlight__ring {
 		animation: none;
-	}
-	.wisp__zzz span:first-child {
-		opacity: 1;
 	}
 	.wisp-spotlight {
 		transition: none;
@@ -576,7 +287,6 @@
 
 @media print {
 	.wisp,
-	.wisp-presence,
 	.wisp-debug,
 	.wisp-tab,
 	.wisp-spotlight,

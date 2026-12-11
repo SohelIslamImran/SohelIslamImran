@@ -12,8 +12,8 @@
  *   text near it; on a light page it tints the paper like coloured light.
  * - **Rings.** Landing after a flight, a purr, the lights going out: a ring of
  *   light spreads through the page from where Wisp is.
- * - **Motes.** Flying fast, Wisp sheds a few glowing motes from the tip of its
- *   tail; happy moments throw a handful of sparkles. They drift up and fade.
+ * - **Motes.** Flying fast, Wisp sheds a few glowing motes behind it; happy
+ *   moments throw a handful of sparkles. They drift up and fade.
  * - **Fireflies.** After dark, a few fireflies wander the page, blinking
  *   slowly. They scatter from the pointer, wander over to Wisp now and then,
  *   and gather in a slow ring round it while it naps.
@@ -33,8 +33,8 @@ export interface HabitatFrame {
 	vy: number;
 	/** Body radius in pixels. */
 	radius: number;
-	/** Where the tail's tip is, for motes shed in flight. */
-	tip: { x: number; y: number };
+	/** Just behind Wisp as it flies, where the motes it sheds start. */
+	trail: { x: number; y: number };
 	/** 0–1: liveliness, Wisp's voice, the visitor's voice (while listening), sleep. */
 	energy: number;
 	level: number;
@@ -273,8 +273,8 @@ export class Habitat {
 			this.#emitDebt -= 1;
 			const jitter = f.radius * 0.35;
 			this.#spawn(
-				f.tip.x + (Math.random() - 0.5) * jitter,
-				f.tip.y + (Math.random() - 0.5) * jitter,
+				f.trail.x + (Math.random() - 0.5) * jitter,
+				f.trail.y + (Math.random() - 0.5) * jitter,
 				-f.vx * 0.08 + (Math.random() - 0.5) * 30,
 				-f.vy * 0.08 + (Math.random() - 0.5) * 30 - 20,
 				0.8 + Math.random() * 0.9,

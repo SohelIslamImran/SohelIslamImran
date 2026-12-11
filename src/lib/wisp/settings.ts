@@ -8,8 +8,8 @@ import type { ValidationIssue } from "../validation";
  * Settings are split by audience:
  *   - `WispClientSettings` (what the browser needs) is served by
  *     `GET /api/wisp/config` and may be public.
- *   - `personality.guidance`, `knowledge`, and `limits` are read only by the
- *     Worker and are stripped from public content.
+ *   - `personality.guidance`, `.favorite` and `.lore`, `knowledge`, and
+ *     `limits` are read only by the Worker and are stripped from public content.
  *
  * Every number is clamped to a safe range here, so no CMS value can push Wisp
  * past the free tier or make it misbehave.
@@ -134,10 +134,18 @@ export interface WispSettings {
 		 */
 		browserEars: boolean;
 		/**
-		 * Once Cloudflare's free allowance is spent, answer with free backup
-		 * brains (Gemma on Google AI Studio, then Groq) when their keys are set.
+		 * When Workers AI is spent, slow or failing, answer with free backup
+		 * brains (Gemma on Google AI Studio and OpenRouter, then Groq) when
+		 * their keys are set.
 		 */
 		backupBrains: boolean;
+		/**
+		 * When no server brain can answer, let a browser with its own built-in
+		 * model (Chrome's Gemini Nano, already on the device) answer from Wisp's
+		 * prompt instead of its notes. Free, and the words stay on the device;
+		 * never downloads a model.
+		 */
+		deviceBrain: boolean;
 		/**
 		 * Aura-2 studio voice (real words). Costs most of the daily AI allowance
 		 * (~500 neurons a reply), so it is off by default. Off: the on-device and
@@ -156,6 +164,14 @@ export interface WispSettings {
 		replyLength: WispReplyLength;
 		/** Extra instructions for the model. Private. */
 		guidance: string;
+		/**
+		 * Wisp's favourite project (a project's slug) and why, in a line. Wisp
+		 * names it when asked for the best work. No project: the first featured
+		 * one. Private.
+		 */
+		favorite: { project: string; reason: string };
+		/** Small truths about Wisp itself, one a line ("Afraid of the close-tab button."). Private. */
+		lore: string[];
 	};
 	/** Private: only the Worker reads it. */
 	knowledge: {
@@ -186,6 +202,12 @@ export interface WispSettings {
 		light: boolean;
 		/** After dark (dark theme), a few fireflies drift about and gather round Wisp when it naps. */
 		fireflies: boolean;
+		/**
+		 * Asleep, Wisp is the full stop at the end of the home page headline,
+		 * and wakes there. Off: it sleeps in its corner like on every other page.
+		 * Always set when read from content; absent (older client code) means on.
+		 */
+		home?: boolean;
 	};
 	motion: {
 		energy: WispEnergy;
@@ -239,9 +261,18 @@ export interface WispSettings {
 /** What the browser receives from `GET /api/wisp/config`. */
 export interface WispClientSettings {
 	enabled: boolean;
+	/** `actions` and `themeControl` hold the visitor's spoken commands to what the model may do. */
 	features: Pick<
 		WispSettings["features"],
-		"voiceInput" | "lookToTalk" | "captions" | "deviceEars" | "deviceEarsModel" | "browserEars"
+		| "voiceInput"
+		| "lookToTalk"
+		| "captions"
+		| "deviceEars"
+		| "deviceEarsModel"
+		| "browserEars"
+		| "deviceBrain"
+		| "actions"
+		| "themeControl"
 	>;
 	hiddenOn: string[];
 	voice: Pick<WispSettings["voice"], "pitch" | "character" | "fallback" | "local" | "localSpeaker">;
@@ -282,6 +313,10 @@ export const WISP_TEXT_LIMITS = {
 	avoids: 20,
 	introLine: 160,
 	introLines: 6,
+	favoriteProject: 160,
+	favoriteReason: 160,
+	loreLine: 200,
+	lore: 12,
 	hiddenPath: 120,
 	hiddenPaths: 20,
 } as const;
@@ -293,15 +328,22 @@ export const DEFAULT_WISP_SETTINGS: WispSettings = {
 		lookToTalk: true,
 		captions: true,
 		deviceEars: true,
-		deviceEarsModel: "moonshine",
+		deviceEarsModel: "whistle",
 		browserEars: true,
 		backupBrains: true,
+		deviceBrain: true,
 		studioVoice: false,
 		actions: true,
 		themeControl: true,
 	},
 	hiddenOn: [],
-	personality: { tone: "playful", replyLength: "balanced", guidance: "" },
+	personality: {
+		tone: "playful",
+		replyLength: "balanced",
+		guidance: "",
+		favorite: { project: "", reason: "" },
+		lore: [],
+	},
 	knowledge: { facts: [], answers: [], avoid: [] },
 	voice: {
 		local: "pocket",
@@ -311,7 +353,7 @@ export const DEFAULT_WISP_SETTINGS: WispSettings = {
 		speaker: "luna",
 		pitch: 1.12,
 	},
-	appearance: { color: "accent", size: "medium", light: true, fireflies: true },
+	appearance: { color: "accent", size: "medium", light: true, fireflies: true, home: true },
 	motion: { energy: "lively", roam: true, celebrations: true, playful: true, haptics: true },
 	sounds: {
 		enabled: true,
@@ -412,6 +454,17 @@ function texts(
 }
 
 const PATH_PREFIX = /^\/[A-Za-z0-9\-._~/]*$/;
+/** A project slug, the same shape as `PUBLIC_SLUG_PATTERN` in validation.ts. */
+const PROJECT_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** The favourite project's slug: empty, or a slug (an unknown one is ignored where it's used). */
+function favoriteProject(value: unknown, issues: Issues): string {
+	const path = "wisp.personality.favorite.project";
+	const slug = text(value, WISP_TEXT_LIMITS.favoriteProject, path, issues).trim();
+	if (!slug || PROJECT_SLUG.test(slug)) return slug;
+	issues?.push({ path, message: "must be a project's slug, such as my-project" });
+	return "";
+}
 
 /**
  * Reads `wisp` from a content document. A missing section means defaults, so
@@ -436,6 +489,10 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 	};
 	const features = group("features");
 	const personality = group("personality");
+	const favorite = object(personality.favorite) ?? {};
+	if (personality.favorite !== undefined && !object(personality.favorite)) {
+		issues?.push({ path: "wisp.personality.favorite", message: "must be an object" });
+	}
 	const knowledge = group("knowledge");
 	const voice = group("voice");
 	const appearance = group("appearance");
@@ -549,6 +606,12 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 				"wisp.features.backupBrains",
 				issues,
 			),
+			deviceBrain: bool(
+				features.deviceBrain,
+				d.features.deviceBrain,
+				"wisp.features.deviceBrain",
+				issues,
+			),
 			actions: bool(features.actions, d.features.actions, "wisp.features.actions", issues),
 			themeControl: bool(
 				features.themeControl,
@@ -574,6 +637,13 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 				issues,
 			),
 			guidance: text(personality.guidance, L.guidance, "wisp.personality.guidance", issues),
+			favorite: {
+				project: favoriteProject(favorite.project, issues),
+				reason: text(favorite.reason, L.favoriteReason, "wisp.personality.favorite.reason", issues),
+			},
+			lore: texts(personality.lore, L.lore, L.loreLine, "wisp.personality.lore", issues).filter(
+				(line) => line.trim(),
+			),
 		},
 		knowledge: {
 			facts: texts(knowledge.facts, L.facts, L.fact, "wisp.knowledge.facts", issues),
@@ -622,6 +692,7 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 				"wisp.appearance.fireflies",
 				issues,
 			),
+			home: bool(appearance.home, d.appearance.home !== false, "wisp.appearance.home", issues),
 		},
 		motion: {
 			energy: choice(motion.energy, WISP_ENERGIES, d.motion.energy, "wisp.motion.energy", issues),
@@ -696,7 +767,12 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 export function publicWispSettings(settings: WispSettings): WispSettings {
 	return {
 		...settings,
-		personality: { ...settings.personality, guidance: "" },
+		personality: {
+			...settings.personality,
+			guidance: "",
+			favorite: { project: "", reason: "" },
+			lore: [],
+		},
 		knowledge: { facts: [], answers: [], avoid: [] },
 		limits: { ...DEFAULT_WISP_SETTINGS.limits },
 	};
@@ -712,6 +788,9 @@ export function clientWispSettings(settings: WispSettings): WispClientSettings {
 			deviceEars: settings.features.deviceEars,
 			deviceEarsModel: settings.features.deviceEarsModel,
 			browserEars: settings.features.browserEars,
+			deviceBrain: settings.features.deviceBrain,
+			actions: settings.features.actions,
+			themeControl: settings.features.themeControl,
 		},
 		hiddenOn: settings.hiddenOn,
 		voice: {

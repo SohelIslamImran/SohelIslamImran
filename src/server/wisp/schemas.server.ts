@@ -1,7 +1,10 @@
 import { z } from "zod";
 import {
+	ACCENTS,
 	MAX_AUDIO_BASE64,
+	WISP_DEED_TAG,
 	WISP_LIMITS,
+	WISP_TRAIL_PATH,
 	type WispContext,
 	type WispHistoryItem,
 	type WispPassRequest,
@@ -47,6 +50,18 @@ const wispContext = z.strictObject({
 			hour: z.number().int().min(0).max(23).optional(),
 		})
 		.optional(),
+	theme: z.enum(["light", "dark"]).optional(),
+	accent: z.enum(ACCENTS).optional(),
+	headings: z.array(z.string().max(WISP_LIMITS.headingChars)).max(WISP_LIMITS.headings).optional(),
+	recentPaths: z
+		.array(z.string().max(200).regex(WISP_TRAIL_PATH))
+		.max(WISP_LIMITS.recentPaths)
+		.optional(),
+	// Cue tags only (`[[show:work]]`), so they carry no other words into the prompt.
+	actionsDone: z
+		.array(z.string().max(80).regex(WISP_DEED_TAG))
+		.max(WISP_LIMITS.actionsDone)
+		.optional(),
 });
 
 export const wispTurnRequest = z
@@ -63,6 +78,8 @@ export const wispTurnRequest = z
 		voice: z.boolean(),
 		local: z.boolean().optional(),
 		heard: z.boolean().optional(),
+		speculative: z.boolean().optional(),
+		thinks: z.boolean().optional(),
 	})
 	.refine((body) => (body.text === undefined) !== (body.audio === undefined), {
 		message: "Send text or audio",
