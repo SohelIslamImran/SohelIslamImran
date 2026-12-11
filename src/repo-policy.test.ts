@@ -208,7 +208,7 @@ describe("Wisp", () => {
 });
 
 const commentDirective =
-	/@(?:vite-ignore|ts-nocheck|ts-expect-error|ts-ignore|ts-check)\b|\beslint-disable(?:-next-line)?\b|\breact-doctor-disable(?:-next-line)?\b|#__PURE__|@__PURE__/u;
+	/@(?:vite-ignore|ts-nocheck|ts-expect-error|ts-ignore|ts-check)\b|\breact-doctor-disable(?:-next-line)?\b|#__PURE__|@__PURE__/u;
 
 const commentLine = (text: string, index: number) => text.slice(0, index).split("\n").length;
 

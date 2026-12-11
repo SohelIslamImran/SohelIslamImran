@@ -43,6 +43,7 @@ export default defineConfig(({ command, isPreview }) => {
 						],
 					},
 					generatedRouteTree: "routeTree.gen.ts",
+					routeTreeFileHeader: ["// @ts-nocheck", "// noinspection JSUnusedGlobalSymbols"],
 				},
 			}),
 			react(),

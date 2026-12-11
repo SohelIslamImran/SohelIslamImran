@@ -10,7 +10,7 @@ Workers with D1 and R2. Bun only.
 - Avoid comments. Names, types, and structure carry the meaning. Do not add
   comments, docblocks, or commented-out code. Keep a comment only when a tool
   requires it (`@vite-ignore`, `@ts-expect-error`, `@ts-nocheck`,
-  `eslint-disable`, `react-doctor-disable`). `src/routeTree.gen.ts` is generated,
+  `react-doctor-disable`). `src/routeTree.gen.ts` is generated,
   and an applied D1 migration is left as it was applied.
 - Validate: `bun scripts/ci/checks.ts`, `bun scripts/ci/tests.ts`, `bun run build`.
 
