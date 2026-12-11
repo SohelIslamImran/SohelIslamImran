@@ -260,11 +260,23 @@ export function readColor(value: string): [number, number, number, number] | nul
 	return [r / a, g / a, b / a, a / 255];
 }
 
-/** The window minus the site's dock, where Wisp may stand. */
+/**
+ * The part of the window the visitor can see, minus the site's dock, where
+ * Wisp may stand: the visual viewport where there is one, so a phone's
+ * keyboard (iOS keeps the layout viewport behind it) or a pinch zoom never
+ * leaves Wisp out of sight. In the window's (layout viewport) pixels.
+ */
 export function stageBounds(): Box {
 	const vw = document.documentElement.clientWidth;
 	const vh = window.innerHeight;
 	const box = { left: 6, right: vw - 6, top: 6, bottom: vh - 6 };
+	const visual = window.visualViewport;
+	if (visual && visual.width > 0 && visual.height > 0) {
+		box.left = Math.max(box.left, visual.offsetLeft + 6);
+		box.right = Math.min(box.right, visual.offsetLeft + visual.width - 6);
+		box.top = Math.max(box.top, visual.offsetTop + 6);
+		box.bottom = Math.min(box.bottom, visual.offsetTop + visual.height - 6);
+	}
 	const dock = document.querySelector("[data-slot=nav-dock]")?.getBoundingClientRect();
 	if (dock && dock.height > 0) {
 		if (dock.top + dock.height / 2 < vh / 2) box.top = Math.max(box.top, dock.bottom + 6);
