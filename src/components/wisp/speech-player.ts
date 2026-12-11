@@ -37,6 +37,8 @@ const SCHEDULE_AHEAD_S = 0.05;
 export interface TrackSource {
 	/** Audio seconds made per wall-clock second (before playback rate), as last measured. */
 	speed: number;
+	/** Seconds of audio in each chunk as it arrives (nothing comes in between); 0 if it flows. */
+	grain?: number;
 }
 
 export class SpeechTrack {
@@ -129,6 +131,10 @@ export class SpeechPlayer {
 	onTrackEnd?: (track: SpeechTrack) => void;
 	/** Nothing is playing or waiting to play. */
 	onIdle?: () => void;
+	/** A started track ran dry mid-sentence (a stutter the visitor hears). */
+	onStall?: (track: SpeechTrack) => void;
+	/** Times a started track ran dry, since the player was made. */
+	stalls = 0;
 
 	constructor(ctx: AudioContext, output: AudioNode) {
 		this.#ctx = ctx;
@@ -288,10 +294,16 @@ export class SpeechPlayer {
 	#ready(track: SpeechTrack): boolean {
 		if (track.complete) return true;
 		const waiting = this.#unscheduled(track);
-		if (track.started) return !this.#rebuffering || waiting >= REBUFFER_S;
+		const { speed, grain = 0 } = track.source;
+		if (track.started) {
+			// After running dry, enough to reach the next chunk too, so one stall isn't followed by another.
+			return (
+				!this.#rebuffering ||
+				waiting >= Math.max(REBUFFER_S, leadSeconds(0, speed, track.rate, grain))
+			);
+		}
 		const total = Math.max(track.estimate, track.duration);
-		const { speed } = track.source;
-		return waiting >= leadSeconds(total, speed, easedRate(this.#rate, speed));
+		return waiting >= leadSeconds(total, speed, easedRate(this.#rate, speed), grain);
 	}
 
 	#pump() {
@@ -325,6 +337,10 @@ export class SpeechPlayer {
 			if (track.started && !this.#rebuffering && this.#nextTime < now) {
 				// Ran dry mid-sentence: a pause, not the end. Wait for a little more.
 				this.#rebuffering = !track.complete;
+				if (this.#rebuffering) {
+					this.stalls++;
+					this.onStall?.(track);
+				}
 			}
 			if (track.scheduled < track.chunks.length && this.#ready(track)) {
 				this.#rebuffering = false;

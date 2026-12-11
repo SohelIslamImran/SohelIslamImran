@@ -1,0 +1,68 @@
+diff --git a/src/index.d.ts b/src/index.d.ts
+index 269ea8131c59f174ac694d6a0c55aaec4fc72489..76d3212e8b8d303662a56353c344c692ade5623a 100644
+--- a/src/index.d.ts
++++ b/src/index.d.ts
+@@ -62,6 +62,10 @@ export interface CloneOptions {
+ export interface GenerateOptions {
+   voice: string;
+   onChunk?: (audio: Float32Array, meta: ChunkMeta) => void;
++  /** Frames (80 ms each) in the first audio chunk (default 3). */
++  firstFrames?: number;
++  /** Frames (80 ms each) in each later audio chunk (default 12). */
++  chunkFrames?: number;
+ }
+ 
+ export class PocketTTS {
+diff --git a/src/index.js b/src/index.js
+index f2d4e063851cee8c7869e2a2ba5d837125a0a611..5832d48c4aaa0167bbafb9c0e4f372446e8d07ef 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -187,7 +187,12 @@ export class PocketTTS {
+         if (!opts.voice) throw new Error("generate() requires a `voice` reference.");
+         this._onChunk = opts.onChunk || null;
+         try {
+-            const { metrics } = await this._request("generate", { text, voiceRef: opts.voice });
++            const { metrics } = await this._request("generate", {
++                text,
++                voiceRef: opts.voice,
++                firstFrames: opts.firstFrames,
++                chunkFrames: opts.chunkFrames,
++            });
+             return metrics;
+         } finally {
+             this._onChunk = null;
+diff --git a/src/worker.js b/src/worker.js
+index 77e82c06cfd919b8ddaa2da5281bbcc5c60170ab..6088e2af9d39fc4b1332e240ff7b617aa74640bb 100644
+--- a/src/worker.js
++++ b/src/worker.js
+@@ -502,7 +502,7 @@ function cloneState(state) {
+     return { ...state };
+ }
+ 
+-async function generate(text, voiceRef) {
++async function generate(text, voiceRef, frames = {}) {
+     if (!voiceStateCache.has(voiceRef)) {
+         throw new Error(`Voice '${voiceRef}' is not prepared.`);
+     }
+@@ -516,8 +516,10 @@ async function generate(text, voiceRef) {
+     const emptyTextEmb = createTensor("float32", new Float32Array(0), [1, 0, conditioningDim]);
+     let flowLmState = cloneState(baseFlowState);
+ 
+-    const firstChunkFrames = 3;
+-    const normalChunkFrames = 12;
++    // Frames (80 ms each) per decoded audio chunk: a small first one for a fast start,
++    // then steady ones. Smaller chunks arrive more evenly, so playback needs less in hand.
++    const firstChunkFrames = Math.max(1, Number(frames.firstFrames) || 3);
++    const normalChunkFrames = Math.max(1, Number(frames.chunkFrames) || 12);
+     let isFirstAudioChunk = true;
+     let totalFlowLmTime = 0;
+     let totalDecodeTime = 0;
+@@ -699,7 +701,7 @@ self.onmessage = async (e) => {
+             const ref = await loadBuiltinVoice(payload.name);
+             post({ id, type: "result", result: { ref } });
+         } else if (type === "generate") {
+-            const metrics = await generate(payload.text, payload.voiceRef);
++            const metrics = await generate(payload.text, payload.voiceRef, payload);
+             post({ id, type: "result", result: { metrics } });
+         } else if (type === "stop") {
+             isGenerating = false;

@@ -155,6 +155,8 @@ export interface VoiceDiagnostics {
 	pocket: LocalVoiceDiagnostics | { state: "off" | "not requested"; reason?: string };
 	crossOriginIsolated: boolean;
 	muted: boolean;
+	/** Times speech ran dry mid-sentence this visit (each one a stutter heard). */
+	stalls: number;
 }
 
 const ENGINE_OF: Record<SentenceMode, SpeechEngine> = {
@@ -514,6 +516,7 @@ export class WispSession {
 				: { state: allowed ? "not requested" : "off", ...(!allowed && { reason: "CMS" }) },
 			crossOriginIsolated: typeof crossOriginIsolated !== "undefined" && crossOriginIsolated,
 			muted: this.#snapshot.muted,
+			stalls: this.#audio?.player.stalls ?? 0,
 		};
 	}
 
@@ -1318,6 +1321,9 @@ export class WispSession {
 			this.#deafUntil = performance.now() + DEAF_AFTER_SPEECH_MS;
 			this.#advance();
 		};
+		player.onStall = (track) => {
+			trace("stall", { turn: track.turn, index: track.index, have: track.duration });
+		};
 		player.onIdle = () => {
 			audio.duck(false);
 			this.#deafUntil = performance.now() + DEAF_AFTER_SPEECH_MS;
@@ -1821,7 +1827,7 @@ export class WispSession {
 			reply.done = true;
 			// Every studio sentence's audio is in by now; one that never got any falls back.
 			for (const sentence of reply.sentences.values()) {
-				if (sentence.mode === "studio") this.#audioComplete(sentence, !!sentence.track?.hasAudio);
+				if (sentence.mode === "studio") this.#audioComplete(sentence);
 			}
 			this.#advance();
 			return;
@@ -1883,7 +1889,7 @@ export class WispSession {
 				return;
 			case "spoken": {
 				const sentence = reply.sentences.get(event.index);
-				if (sentence?.mode === "studio") this.#audioComplete(sentence, event.ok);
+				if (sentence?.mode === "studio") this.#audioComplete(sentence);
 				return;
 			}
 			case "act":
@@ -1991,7 +1997,7 @@ export class WispSession {
 	}
 
 	/** A sentence's studio or on-device audio is complete (or never came). */
-	#audioComplete(sentence: SentenceState, ok: boolean) {
+	#audioComplete(sentence: SentenceState) {
 		const track = sentence.track;
 		if (!track || track.complete) return;
 		clearTimeout(sentence.timer);
@@ -2225,9 +2231,9 @@ export class WispSession {
 					if (current()) this.#armGrace(sentence);
 				},
 			)
-			.then(({ ok, behind }) => {
+			.then(({ behind }) => {
 				if (behind) reply.slowLocal = true;
-				if (current()) this.#audioComplete(sentence, ok);
+				if (current()) this.#audioComplete(sentence);
 			});
 	}
 

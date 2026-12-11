@@ -59,5 +59,8 @@
 		"vite": "8.4.0",
 		"wrangler": "4.168.0"
 	},
-	"packageManager": "bun@1.4.4"
+	"packageManager": "bun@1.4.4",
+	"patchedDependencies": {
+		"pocket-tts-js@0.1.0": "patches/pocket-tts-js@0.1.0.patch"
+	}
 }

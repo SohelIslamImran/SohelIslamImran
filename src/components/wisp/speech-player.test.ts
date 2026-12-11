@@ -101,6 +101,39 @@ describe("SpeechPlayer", () => {
 		expect(events).toEqual(["start 0"]);
 	});
 
+	/**
+	 * Feeds a track the way an on-device voice does: `first` seconds, then
+	 * `grain` seconds at a time, each made at `speed`. Returns how often it ran dry.
+	 */
+	function stream(source: { speed: number; grain?: number }, first: number, grain: number) {
+		const { ctx, player } = setup();
+		player.rate = 1.24;
+		const total = 3;
+		const track = player.track(1, 0, total, source);
+		player.play(track);
+		let made = 0;
+		for (let size = first; made < total; size = grain) {
+			const piece = Math.min(size, total - made);
+			// Time passes while the piece is made, then it arrives.
+			ctx.advance(piece / source.speed);
+			made += piece;
+			track.push(chunk(piece));
+		}
+		track.finish();
+		ctx.advance(10);
+		return player.stalls;
+	}
+
+	it("holds enough in hand to last from one chunk to the next", () => {
+		// Pocket's old chunks (0.24 s, then 0.96 s): planned as if audio flowed, it ran dry.
+		expect(stream({ speed: 2.3 }, 0.24, 0.96)).toBeGreaterThan(0);
+		// Told the chunk size, the player waits for the second chunk and never runs dry.
+		expect(stream({ speed: 2.3, grain: 0.96 }, 0.24, 0.96)).toBe(0);
+		// Small, steady chunks on a fast or a slow device.
+		expect(stream({ speed: 2.3, grain: 0.24 }, 0.16, 0.24)).toBe(0);
+		expect(stream({ speed: 1.1, grain: 0.24 }, 0.16, 0.24)).toBe(0);
+	});
+
 	it("chains queued sentences on the audio clock without a gap", async () => {
 		const { ctx, player } = setup();
 		const first = player.track(1, 0, 1, { speed: 4 });

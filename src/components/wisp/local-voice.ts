@@ -95,13 +95,27 @@ const FAST_KEY = "wisp.localVoice.fastFor";
 const WARM_UP = "Hi!";
 /** Long enough to warm up and to measure real speed. */
 const SPEED_TEST = "Hello there! It's lovely to meet you. Let me show you around.";
+/**
+ * Pocket makes speech 80 ms frame by frame and decodes it to sound in chunks.
+ * Its default (3 frames, then 12) sent 0.24 s and then nothing for half a
+ * second, so every sentence stuttered after its first word. Small, steady
+ * chunks cost almost nothing (the decoder is streaming) and arrive every
+ * ~0.1 s on a laptop.
+ */
+const FRAME_S = 0.08;
+const CHUNKING = { firstFrames: 2, chunkFrames: 3 } as const;
 
 interface PocketVoiceEngine {
 	load(onProgress?: (progress: unknown) => void): Promise<unknown>;
 	loadVoice(name: string): Promise<string>;
 	generate(
 		text: string,
-		options: { voice: string; onChunk?: (audio: Float32Array) => void },
+		options: {
+			voice: string;
+			onChunk?: (audio: Float32Array) => void;
+			firstFrames?: number;
+			chunkFrames?: number;
+		},
 	): Promise<{ rtfx: number }>;
 	stop(): Promise<void>;
 	destroy(): void;
@@ -200,6 +214,12 @@ function whenVisible(signal: AbortSignal): Promise<void> {
 	});
 }
 
+/** Audio seconds that arrived per wall-clock second since `began`. */
+function wallSpeed(seconds: number, began: number): number {
+	const elapsed = (performance.now() - began) / 1000;
+	return elapsed > 0 ? seconds / elapsed : 0;
+}
+
 export class LocalVoice {
 	#state: LocalVoiceState = "idle";
 	#speaker: WispPocketVoice;
@@ -214,8 +234,10 @@ export class LocalVoice {
 	#spoken = 0;
 	#behindInARow = 0;
 	#cacheName = "";
-	/** Audio seconds made per second of work, as measured (the speech player plans with it). */
+	/** Audio seconds made per wall-clock second, as measured (the speech player plans with it). */
 	speed = 1;
+	/** Seconds of audio in each chunk the speech player receives. */
+	readonly grain = CHUNKING.chunkFrames * FRAME_S;
 	/** Characters per audio second, as measured (for estimating a sentence's length). */
 	charsPerSecond: number | undefined;
 	onStateChange?: (state: LocalVoiceState) => void;
@@ -375,13 +397,15 @@ export class LocalVoice {
 		await whenVisible(signal);
 		if (signal.aborted) throw new Error("disposed");
 		if (passedSpeedTest(manifest.version)) {
-			await engine.generate(WARM_UP, { voice: this.#voiceRef });
+			await engine.generate(WARM_UP, { voice: this.#voiceRef, ...CHUNKING });
 			this.speed = readSpeed() ?? this.speed;
 		} else {
-			await engine.generate(SPEED_TEST, { voice: this.#voiceRef });
+			await engine.generate(SPEED_TEST, { voice: this.#voiceRef, ...CHUNKING });
 			let samples = 0;
+			const began = performance.now();
 			const { rtfx } = await engine.generate(SPEED_TEST, {
 				voice: this.#voiceRef,
+				...CHUNKING,
 				onChunk: (audio) => (samples += audio.length),
 			});
 			if (signal.aborted) throw new Error("disposed");
@@ -390,10 +414,12 @@ export class LocalVoice {
 				await this.#giveUpAsSlow();
 				return;
 			}
-			this.speed = rtfx;
 			const seconds = samples / engine.sampleRate;
+			// The verdict is on the model's own speed; playback is planned on what
+			// really arrives (start-up, messages, and yields included: ~10% less).
+			this.speed = Math.min(rtfx, wallSpeed(seconds, began));
 			if (seconds > 0) this.charsPerSecond = SPEED_TEST.length / seconds;
-			rememberFast(manifest.version, rtfx);
+			rememberFast(manifest.version, this.speed);
 			forgetStrikes();
 		}
 		if (signal.aborted) throw new Error("disposed");
@@ -430,9 +456,11 @@ export class LocalVoice {
 			onStart?.();
 			let produced = false;
 			let samples = 0;
+			const began = performance.now();
 			try {
 				const { rtfx } = await engine.generate(text, {
 					voice: this.#voiceRef,
+					...CHUNKING,
 					onChunk: (audio) => {
 						if (generation !== this.#generation) return;
 						produced = true;
@@ -440,8 +468,8 @@ export class LocalVoice {
 						onChunk(audio, engine.sampleRate);
 					},
 				});
-				if (text.length >= 24 && samples > 0) {
-					this.speed = blend(this.speed, rtfx);
+				if (text.length >= 24 && samples > 0 && generation === this.#generation) {
+					this.speed = blend(this.speed, wallSpeed(samples / engine.sampleRate, began));
 					this.charsPerSecond = blend(
 						this.charsPerSecond,
 						text.length / (samples / engine.sampleRate),

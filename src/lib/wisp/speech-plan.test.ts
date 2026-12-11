@@ -24,6 +24,25 @@ describe("speech plan", () => {
 		expect(lead).toBeLessThan(total);
 	});
 
+	it("holds enough to last from one chunk to the next", () => {
+		const rate = 1.24;
+		for (const [speed, grain] of [
+			[2.3, 0.24],
+			[1.2, 0.24],
+			[0.9, 0.24],
+			[2.3, 0.96],
+		] as const) {
+			const lead = leadSeconds(3, speed, rate, grain);
+			// What is in hand plays for longer than the next chunk takes to arrive.
+			expect(lead / rate).toBeGreaterThanOrEqual(grain / speed);
+			expect(lead).toBeGreaterThan(leadSeconds(3, speed, rate));
+		}
+		// A fast voice with small chunks still starts almost at once.
+		expect(leadSeconds(3, 2.6, rate, 0.24)).toBeLessThan(0.25);
+		// Pocket's old 0.96 s chunks: the first 0.24 s alone could never carry it.
+		expect(leadSeconds(3, 2.3, rate, 0.96)).toBeGreaterThan(0.5);
+	});
+
 	it("never starts a source that makes nothing", () => {
 		expect(leadSeconds(2, 0, 1)).toBe(Number.POSITIVE_INFINITY);
 	});
