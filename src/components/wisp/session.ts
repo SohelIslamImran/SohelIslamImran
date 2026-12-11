@@ -275,6 +275,8 @@ const DEAF_AFTER_SPEECH_MS = 280; // the room's echo of Wisp's last word
 const LISTEN_TIMEOUT_MS = 40_000;
 /** A sentence whose audio hasn't started this long after its turn falls back to another voice. */
 const AUDIO_GRACE_MS = 5_000;
+/** How far a download must be (voiceLoad, 0–0.85) for Wisp's own voice to take the conversation. */
+const POCKET_SOON_LOADED = 0.4;
 /**
  * How long a line waits for Wisp's own voice while it loads from the device
  * (a second or two), rather than starting as words only.
@@ -343,6 +345,8 @@ export class WispSession {
 	 * voice: lines it can no longer say in that voice are shown as words.
 	 */
 	#spokeWith: SentenceMode | null = null;
+	/** The spoken welcome was heard (in part, at least): the first tap needs no second hello. */
+	#welcomeHeard = false;
 	/** A spoken welcome being heard (`announce`). */
 	#announcing: SpeechTrack | undefined;
 	/** Whether this visit may start audio without a gesture (`probeAutoplay`), once known. */
@@ -1103,6 +1107,20 @@ export class WispSession {
 	}
 
 	/**
+	 * Wisp's own voice will speak this conversation: it is ready, loading from
+	 * the device, or most of the way downloaded. Further off (a download just
+	 * begun on a slow line), the studio voice takes this conversation rather
+	 * than leave it in words for minutes, and Wisp's own voice the next.
+	 */
+	#pocketSoon(): boolean {
+		if (this.#localReady()) return true;
+		if (!this.#pocketPossible()) return false;
+		const state = this.#local?.state;
+		if (state === "loading") return true;
+		return state === "downloading" && (this.#snapshot.voiceLoad ?? 0) >= POCKET_SOON_LOADED;
+	}
+
+	/**
 	 * Whether this visit may play sound before the visitor's first gesture
 	 * (the browser's autoplay policy, which a site the visitor uses a lot, or
 	 * has allowed, may grant). Asked once: where the browser says, it is
@@ -1171,6 +1189,7 @@ export class WispSession {
 		const { ok } = await local.speak(spoken, (samples, rate) => {
 			if (this.#announcing === track) audio.pushSamples(track, samples, rate);
 		});
+		if (ok || track.hasAudio) this.#welcomeHeard = true;
 		if (this.#announcing !== track) return ok;
 		if (ok || track.hasAudio) track.finish();
 		else this.#endAnnounce();
@@ -1404,7 +1423,8 @@ export class WispSession {
 		// The first time its ears open (inside the tap, so the browser allows them),
 		// Wisp says hello out loud while they listen, as it would any answer.
 		if (!this.#reply) {
-			if (first) {
+			// Already greeted aloud (the spoken welcome): no second hello, it just listens.
+			if (first && !this.#welcomeHeard) {
 				const hello = this.#firstHello();
 				this.#set({ hello });
 				this.#sayAloud(hello, "happy");
@@ -1731,8 +1751,9 @@ export class WispSession {
 			history: history.slice(-WISP_LIMITS.historyItems),
 			context: this.#hooks.context(),
 			voice: this.#snapshot.voiceOn && (!!this.#audio || !!this.#device),
-			// Wisp's own voice speaks (or will): words only, no studio audio to switch from.
-			local: this.#localReady() || this.#pocketPossible(),
+			// Wisp's own voice speaks (or will, soon), or this conversation already
+			// has another voice: words only, no studio audio made for nobody.
+			local: this.#pocketSoon() || (!!this.#spokeWith && this.#spokeWith !== "studio"),
 			...(!committed && { speculative: true }),
 		};
 		const deliver = (run: () => void) => {
@@ -2296,7 +2317,9 @@ export class WispSession {
 		}
 		sentence.shown = true;
 		clearTimeout(sentence.timer);
-		if (sentence.mode !== "caption") this.#spokeWith ??= sentence.mode;
+		// Wisp's own little lines (the hello, the microphone ask) don't choose the
+		// conversation's voice: its first real answer does.
+		if (sentence.mode !== "caption" && !reply.scripted) this.#spokeWith ??= sentence.mode;
 		reply.said.push(sentence.text);
 		const engine = ENGINE_OF[sentence.mode];
 		if (engine !== this.#engines.at(-1)) console.info(`Wisp voice · speaking with ${engine}`);

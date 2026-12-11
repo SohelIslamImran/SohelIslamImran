@@ -51,8 +51,12 @@ routes/api/wisp/{config,pass,turn}.ts → server/wisp/*.server.ts
   headline's full stop (`[data-wisp-home]`) from the first paint, and hides
   it while Wisp is out (`html[data-wisp-out]`).
 - Heavy parts load only when needed: the voice detector and ears after the
-  first tap (`ears.ts`), the on-device voice in the background after the
-  first tap on capable devices, haptics only on touch devices. The
+  first tap (`ears.ts`), haptics only on touch devices. The on-device voice
+  loads in the background as soon as Wisp is drawn if it is already in the
+  device's cache; otherwise it downloads on the visitor's first sign of
+  interest (a tap, focus, a pointer resting on Wisp), or at once on a plainly
+  fast, unmetered connection (`arrivalDownloadAllowed`). Its speed test runs
+  only while the tab is visible. The
   welcome's words (`lib/wisp/welcome.ts`) are fetched as Wisp appears,
   during the intro's delay.
 - Measured on a production preview (cold, three runs each): Wisp was ready
@@ -62,8 +66,10 @@ routes/api/wisp/{config,pass,turn}.ts → server/wisp/*.server.ts
 
 ## The welcome
 
-Every visit opens with a silent welcome; the first tap that opens the ears
-gets a spoken one. Both are composed on the device, instantly and for free,
+Every visit opens with a welcome, said aloud only where the browser already
+allows sound and the on-device voice is ready (`controller.ts` `#sayWelcome`,
+`session.announce`); otherwise it is silent and the first tap that opens the
+ears gets a spoken hello. Both are composed on the device, instantly and for free,
 by `lib/wisp/welcome.ts` (never the AI), from what
 `lib/wisp/welcome-context.ts` gathers:
 
@@ -249,7 +255,10 @@ Wisp's centre (`--wisp-anchor-x/y`) and its two glow colours (`--wisp-a/b`).
      The visitor is always told whose service hears them.
 - **Voices, in order:**
   1. The on-device voice: Pocket TTS in a worker. Capable devices download
-     it once (about 80 MB), in the background after the first tap.
+     it once (about 80 MB), in the background (see above). A conversation
+     keeps one voice: while Pocket is still far off (a download under way
+     on a slow line) the studio voice takes it, if it is on; a sentence whose
+     audio never comes is shown rather than read in another voice.
   2. The studio voice: Aura-2, streamed per sentence. It is off by default.
   3. The browser's speech synthesis.
   4. Captions paced by reading time.

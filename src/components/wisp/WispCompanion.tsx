@@ -181,7 +181,8 @@ function Companion({
 					aria-keyshortcuts="Escape"
 					onClick={() => controller.tap()}
 					onKeyDown={onWispKey}
-					onPointerEnter={() => controller.prepare()}
+					onPointerEnter={() => controller.prepare({ linger: true })}
+					onPointerLeave={() => controller.passBy()}
 					onFocus={() => controller.prepare()}
 				/>
 			</div>

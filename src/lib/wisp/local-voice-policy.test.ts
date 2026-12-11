@@ -91,6 +91,8 @@ describe("arrivalDownloadAllowed", () => {
 		cores: 8,
 		deviceMemory: 8,
 		effectiveType: "4g",
+		downlink: 10,
+		rtt: 50,
 		mobile: false,
 		now: NOW,
 	};
@@ -104,6 +106,10 @@ describe("arrivalDownloadAllowed", () => {
 		expect(arrivalDownloadAllowed({ capable: true, cores: 8, now: NOW }, voice)).toBe(false);
 		expect(arrivalDownloadAllowed({ ...desktop, effectiveType: undefined }, voice)).toBe(false);
 		expect(arrivalDownloadAllowed({ ...desktop, deviceMemory: undefined }, voice)).toBe(false);
+		// "4g" alone is anything over about 0.7 Mbps.
+		expect(arrivalDownloadAllowed({ ...desktop, downlink: 4 }, voice)).toBe(false);
+		expect(arrivalDownloadAllowed({ ...desktop, rtt: 300 }, voice)).toBe(false);
+		expect(arrivalDownloadAllowed({ ...desktop, downlink: undefined }, voice)).toBe(false);
 		// A phone that doesn't say what it is connected through may be on its data plan.
 		expect(arrivalDownloadAllowed({ ...desktop, mobile: true }, voice)).toBe(false);
 		expect(arrivalDownloadAllowed({ ...desktop, mobile: undefined }, voice)).toBe(false);

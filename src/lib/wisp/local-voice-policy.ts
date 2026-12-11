@@ -35,6 +35,10 @@ export interface DeviceTraits {
 	effectiveType?: string;
 	/** Network Information API `type` ("wifi", "cellular"…; Chromium on Android only). */
 	connectionType?: string;
+	/** Network Information API `downlink`, Mbps (Chromium; capped at 10). */
+	downlink?: number;
+	/** Network Information API `rtt`, ms (Chromium; rounded to 25). */
+	rtt?: number;
 	/** A phone or tablet (`userAgentData.mobile`, else a coarse pointer). */
 	mobile?: boolean;
 	/** Device memory in GB (Chromium only, rounded down, capped at 8). */
@@ -84,7 +88,7 @@ export function localVoiceVerdict(traits: DeviceTraits): LocalVoiceVerdict {
  * Whether the voice may download before the visitor shows any interest (on
  * arrival), when it isn't on the device yet. Only on plain evidence of a fast,
  * unmetered connection and a roomy device: the browser must say the
- * connection is fast (`effectiveType`, Chromium) and unmetered (`type` says
+ * connection is fast (`effectiveType`, `downlink` and `rtt`, Chromium) and unmetered (`type` says
  * wifi or ethernet, or, where browsers never say, the device is plainly not
  * a phone or tablet), with memory, cores and storage to spare. Everywhere else it waits for a sign of
  * interest (the pointer on Wisp, focus, a tap), and a voice already on the
@@ -92,7 +96,11 @@ export function localVoiceVerdict(traits: DeviceTraits): LocalVoiceVerdict {
  */
 export function arrivalDownloadAllowed(traits: DeviceTraits, missingBytes: number): boolean {
 	if (!localVoiceVerdict(traits).ok) return false;
+	// "4g" only means better than about 0.7 Mbps; the voice is ~80 MB. Chromium
+	// reports at most 10 Mbps, so that, with a quick round trip, is the bar.
 	if (traits.effectiveType !== "4g") return false;
+	if (!(traits.downlink !== undefined && traits.downlink >= ARRIVAL_DOWNLINK)) return false;
+	if (!(traits.rtt !== undefined && traits.rtt <= ARRIVAL_RTT)) return false;
 	const unmetered =
 		traits.connectionType === "wifi" ||
 		traits.connectionType === "ethernet" ||
@@ -102,6 +110,10 @@ export function arrivalDownloadAllowed(traits: DeviceTraits, missingBytes: numbe
 	if (traits.cores === undefined || traits.cores < 4) return false;
 	return traits.freeStorage === undefined || traits.freeStorage >= missingBytes + ARRIVAL_HEADROOM;
 }
+
+/** Mbps (the most Chromium reports) and ms an arrival download needs. */
+const ARRIVAL_DOWNLINK = 10;
+const ARRIVAL_RTT = 100;
 
 /** Storage left over after an arrival download. */
 const ARRIVAL_HEADROOM = 25 * 1024 * 1024;

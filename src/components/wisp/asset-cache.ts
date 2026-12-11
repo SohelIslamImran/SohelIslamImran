@@ -22,7 +22,13 @@ export function localVoiceCapable(): boolean {
 
 export async function deviceTraits(slowSince?: number): Promise<DeviceTraits> {
 	const nav = navigator as Navigator & {
-		connection?: { saveData?: boolean; effectiveType?: string; type?: string };
+		connection?: {
+			saveData?: boolean;
+			effectiveType?: string;
+			type?: string;
+			downlink?: number;
+			rtt?: number;
+		};
 		userAgentData?: { mobile?: boolean };
 		deviceMemory?: number;
 	};
@@ -39,6 +45,8 @@ export async function deviceTraits(slowSince?: number): Promise<DeviceTraits> {
 		saveData: nav.connection?.saveData,
 		effectiveType: nav.connection?.effectiveType,
 		connectionType: nav.connection?.type,
+		downlink: nav.connection?.downlink,
+		rtt: nav.connection?.rtt,
 		mobile: nav.userAgentData?.mobile ?? matchMedia("(pointer: coarse)").matches,
 		deviceMemory: nav.deviceMemory,
 		cores: nav.hardwareConcurrency || undefined,

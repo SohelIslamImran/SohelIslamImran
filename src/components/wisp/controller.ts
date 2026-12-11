@@ -56,6 +56,8 @@ const ACT_GAP_MS = 1200;
 const ACT_RETRY_MS = 700;
 /** After Wisp's first frame, its own voice starts loading (at the next idle moment). */
 const VOICE_AFTER_DRAW_MS = 600;
+/** How long a pointer rests on Wisp before it counts as interest in its voice. */
+const LINGER_MS = 350;
 /** The welcome waits this long at most for its own voice, still loading from the device, to say it aloud. */
 const WELCOME_VOICE_WAIT_MS = 4000;
 /** How long a whisper (a status or a one-time tip) stays beside Wisp. */
@@ -193,6 +195,7 @@ export class WispController {
 	#idleKey = "";
 	#idleTimer = 0;
 	#voiceTimer = 0;
+	#lingerTimer = 0;
 	#pageTimer = 0;
 	#thought: Thought | null = null;
 	#thoughtListeners = new Set<() => void>();
@@ -424,6 +427,7 @@ export class WispController {
 			this.#stopTricks = undefined;
 			window.clearTimeout(this.#idleTimer);
 			window.clearTimeout(this.#voiceTimer);
+			window.clearTimeout(this.#lingerTimer);
 			window.clearTimeout(this.#pageTimer);
 			window.clearTimeout(this.#thoughtTimer);
 			window.clearTimeout(this.#tapTimer);
@@ -526,10 +530,24 @@ export class WispController {
 		void this.session.ask(text);
 	}
 
-	/** A sign of interest (the pointer on Wisp, focus): get ready to talk, own voice included. */
-	prepare() {
+	/**
+	 * A sign of interest (focus, a pointer resting on Wisp): get ready to talk,
+	 * own voice included. A pointer that only passes over (`linger`) counts
+	 * once it has stayed a moment: the voice is a large download.
+	 */
+	prepare({ linger = false }: { linger?: boolean } = {}) {
 		this.session.prepare();
-		this.session.prepareVoice("intent");
+		window.clearTimeout(this.#lingerTimer);
+		if (!linger) {
+			this.session.prepareVoice("intent");
+			return;
+		}
+		this.#lingerTimer = window.setTimeout(() => this.session.prepareVoice("intent"), LINGER_MS);
+	}
+
+	/** The pointer left Wisp before it lingered. */
+	passBy() {
+		window.clearTimeout(this.#lingerTimer);
 	}
 
 	hide() {
@@ -965,6 +983,8 @@ export class WispController {
 	 */
 	#sayWelcome(text: string, thought: Thought) {
 		const still = () => this.#thought === thought && this.session.getSnapshot().phase === "closed";
+		// Only worth asking the browser about sound when Wisp's own voice is here or coming.
+		if (!this.session.voiceReady && !this.session.voiceComing) return;
 		void this.session.probeAutoplay().then(async (allowed) => {
 			if (!allowed || !still()) return;
 			if (!(await this.session.voiceWithin(WELCOME_VOICE_WAIT_MS)) || !still()) return;

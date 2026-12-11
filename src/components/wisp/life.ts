@@ -199,17 +199,11 @@ const BUBBLE_HOLD_S = 1;
 /** Clear space between Wisp's body and its words, where the trail of little drops runs (px). */
 const BUBBLE_GAP = 26;
 /**
- * Changing side to the far one, the words sink into Wisp and well up on the
- * other side (s): gliding across would pass over its face.
+ * Changing side, the words sink into Wisp and well up on the new side (s):
+ * gliding round, even to the next side, would pass over its face.
  */
 const BUBBLE_HOP_OUT_S = 0.12;
 const BUBBLE_HOP_IN_S = 0.24;
-const OPPOSITE: Readonly<Record<BubbleSide, BubbleSide>> = {
-	left: "right",
-	right: "left",
-	top: "bottom",
-	bottom: "top",
-};
 /**
  * The trail of drops from Wisp to its words, like a thought bubble's: where
  * along the way each sits, its size (px radius, smallest by Wisp), and how
@@ -223,6 +217,8 @@ const TRAIL = [
 ] as const;
 /** The furthest (px) a drop trails from its place. */
 const TRAIL_LAG_MAX = 14;
+/** The furthest the drops spread from Wisp towards its words (px). */
+const TRAIL_REACH = 72;
 /** Asleep in the headline, its full stop is measured again at least this often (s). */
 const HOME_RECHECK_S = 0.25;
 /** Where Wisp may stand (the window less the dock) is measured again at least this often (s). */
@@ -295,7 +291,8 @@ function lineBoxes(el: Element, range: Range): Rect[] {
 		line.y = Math.min(line.y, r.top);
 		line.w = right - line.x;
 		line.h = bottom - line.y;
-		if (lines.length > 40) break;
+		// Too many to keep: the caller falls back to the whole box.
+		if (lines.length > 40) return [];
 	}
 	return lines;
 }
@@ -429,6 +426,8 @@ export class WispLife {
 	#glyphPending = false;
 	/** Shown at least once (`hooks.onDrawn`). */
 	#shown = false;
+	/** `hooks.onDrawn` has been called: drawn, or ready while out of sight. */
+	#drawnNoted = false;
 	/** Until when the first draw waits for the headline's words to finish rising in (`#homeSettling`). */
 	#settleBy = 0;
 	/** The scroll offsets and time the home glyph was last measured at (`#stepMove`). */
@@ -534,14 +533,14 @@ export class WispLife {
 	#bubbleArea = 0;
 	/** The custom properties last written on the bubble (`#placeBubble`). */
 	#bubbleLook: Record<string, string> = {};
-	#bubbleObstacles: { at: number; list: Obstacle[]; scrolled?: boolean } | undefined;
+	#bubbleObstacles: { at: number; list: Obstacle[]; scrolled?: boolean; from?: Point } | undefined;
 	/** `stageBounds()` as last measured (`#bounds`). */
 	#stage: { at: number; box: Box } | undefined;
 	/** Where the presence layer was last put, in tenths of a pixel (`#moveBubble`). */
 	#bubbleAt: { x: number; y: number } | undefined;
 	/** The words' offset from Wisp (viewport px), gliding to each new spot. */
 	#bubbleGlide: { x: Dyn; y: Dyn; side: BubbleSide; at: number } | undefined;
-	/** Crossing to the far side: sinking in (then welling up there), since when. */
+	/** Changing side: sinking in (then welling up there), since when. */
 	#bubbleHop: { at: number; moved: boolean } | undefined;
 	/** The side the bubble is on as seen: during a hop, the old one until it swaps. */
 	#shownSide: BubbleSide | "" = "";
@@ -2739,11 +2738,17 @@ export class WispLife {
 	/** Still coming to life in the headline (`#stepGather`): the welcome waits for it, within reason. */
 	#gathering(now: number): boolean {
 		if (this.#reduced || !this.#startedHome || this.#gathered) return false;
-		if (!this.#shown) return true;
+		if (!this.#shown) return !this.#drawnNoted;
 		const age = now - this.#gatherFrom;
 		// No voice coming (deferred until a tap, or none on this device): no waiting for one.
 		const coming = this.#hooks.voiceComing?.() ?? false;
 		return age < GATHER_MIN_S || (coming && this.#creature.gather < 0.95 && age < GATHER_MAX_S);
+	}
+
+	#noteDrawn() {
+		if (this.#drawnNoted) return;
+		this.#drawnNoted = true;
+		this.#hooks.onDrawn?.();
 	}
 
 	#stepGather(now: number) {
@@ -2999,8 +3004,12 @@ export class WispLife {
 				pointer: this.#pointer && now - this.#pointer.at < 2 ? this.#pointer : null,
 			});
 
-		// Off screen: nothing to paint.
-		if (pos.y < -S || pos.y > view.h + S) return;
+		// Off screen: nothing to paint. Loaded scrolled away from its full stop, it is
+		// as good as drawn: its voice gets ready, and it doesn't gather unseen.
+		if (pos.y < -S || pos.y > view.h + S) {
+			this.#noteDrawn();
+			return;
+		}
 		// Not in the full stop's place while its word is still rising in: until then the
 		// glyph is Wisp asleep, so the handover can't be seen.
 		if (this.#glyphPending && this.#homeSettling(now)) return;
@@ -3024,7 +3033,7 @@ export class WispLife {
 		}
 		if (!this.#shown && (!this.#glyphPending || uniforms.wake > 0.05)) {
 			this.#shown = true;
-			this.#hooks.onDrawn?.();
+			this.#noteDrawn();
 		}
 		// CSS body: a disc with eyes, moved and scaled like the real one.
 		const size = R * 2;
@@ -3049,7 +3058,7 @@ export class WispLife {
 	#tookPlace() {
 		if (!this.#shown) {
 			this.#shown = true;
-			this.#hooks.onDrawn?.();
+			this.#noteDrawn();
 		}
 		if (!this.#glyphPending) return;
 		this.#glyphPending = false;
@@ -3108,10 +3117,28 @@ export class WispLife {
 	// ── Captions ────────────────────────────────────────────────────────────
 
 	/** What the caption must keep clear of, measured again when due (more often while scrolling). */
-	#freshObstacles(now: number): { at: number; list: Obstacle[]; scrolled?: boolean } {
+	#freshObstacles(now: number): {
+		at: number;
+		list: Obstacle[];
+		scrolled?: boolean;
+		from?: Point;
+	} {
 		let obstacles = this.#bubbleObstacles;
-		if (!obstacles || now - obstacles.at > (obstacles.scrolled ? 0.12 : 0.6)) {
-			obstacles = this.#bubbleObstacles = { at: now, list: this.#obstacles() };
+		// Only what was near Wisp was measured: gone far from there, measure again.
+		const here = this.position;
+		const moved = obstacles?.from
+			? Math.hypot(here.x - obstacles.from.x, here.y - obstacles.from.y)
+			: 0;
+		if (
+			!obstacles ||
+			now - obstacles.at > (obstacles.scrolled ? 0.12 : 0.6) ||
+			moved > 60 + this.#radius
+		) {
+			obstacles = this.#bubbleObstacles = {
+				at: now,
+				list: this.#obstacles(),
+				from: { x: here.x, y: here.y },
+			};
 		}
 		return obstacles;
 	}
@@ -3197,7 +3224,7 @@ export class WispLife {
 		}
 		const dt = clamp(now - glide.at, 0, 0.05);
 		glide.at = now;
-		if (side !== glide.side && OPPOSITE[glide.side] === side) {
+		if (side !== glide.side) {
 			this.#bubbleHop = { at: now, moved: false };
 		}
 		glide.side = side;
@@ -3283,7 +3310,9 @@ export class WispLife {
 		const step = clamp(now - this.#trailAt, 0, 0.05);
 		this.#trailAt = now;
 		TRAIL.forEach((bead, i) => {
-			const along = from + bead.t * span;
+			// A long way to its words (pushed clear of a headline), the drops keep a
+			// thought bubble's close rhythm from Wisp rather than spread thin.
+			const along = from + bead.t * Math.min(span, TRAIL_REACH);
 			let x = wisp.x + ux * along;
 			let y = wisp.y + uy * along;
 			if (!this.#reduced) y += Math.sin(now * 2.2 + i * 1.9) * 0.8;
@@ -3377,7 +3406,7 @@ export class WispLife {
 		if (!hold) this.#bubbleArea = w * h;
 		this.#bubbleSide = side;
 		this.#bubbleSlide = slide;
-		// It glides to a new spot (or, crossing to the far side, sinks in and wells up
+		// It glides to a new spot along its side (or, changing side, sinks in and wells up
 		// there), held inside what the visitor can see the whole way.
 		const offset = this.#glideBubble({ x: rect.x - pos.x, y: rect.y - pos.y }, side, now);
 		// Wisp out of sight (a moment mid-flight while the page races past): its

@@ -41,16 +41,22 @@ live in the source docblocks (start at `src/components/wisp/session.ts` and
 
 ## A visit
 
-1. **Asleep.** The page renders with the headline's full stop, a plain
-   glyph. While Wisp's code loads, that full stop breathes
-   (`html[data-wisp-stirring]`). Wisp takes the glyph's place only once the
-   headline has finished rising in, so the handover can't be seen.
+1. **Asleep.** The page renders with the headline's full stop drawn as a
+   round dot over the font's square glyph (`styles/wisp-home.css`). While
+   Wisp's code loads, that dot gathers itself, breathing light in
+   (`html[data-wisp-stirring]`). Wisp takes its place only once the headline
+   has finished rising in, drawing the very same disc, so the handover can't
+   be seen. Then, while its voice loads, its fireflies gather in to it from
+   the right of the headline, a little more light with each breath, and a
+   glint marks the voice arriving.
 2. **Waking.** A gloss sweeps across the ink dot, it swells into glass, opens
    its eyes and hops out of the line. It grows only as it takes off, so it
    never covers the last letter. While it is out, the glyph is hidden
    (`html[data-wisp-out]`) so the headline doesn't show two dots.
-3. **Welcome.** A moment later it does a little flip and a silent welcome
-   appears beside it (browsers allow no sound before a tap), with a small
+3. **Welcome.** A moment later it does a little flip and a welcome appears
+   beside it, said aloud where the browser already allows sound and Wisp's
+   own voice is ready (most browsers allow none before a tap, so usually it
+   is silent), with a small
    act: a wave, a peek at someone it knows, a blep for a joke. The line is
    composed for this visit from what the device knows (`lib/wisp/welcome.ts`):
    a first visit or a return (how long away, how many visits, the last
@@ -71,7 +77,8 @@ live in the source docblocks (start at `src/components/wisp/session.ts` and
    firefly chase, a yawn (more of them late at night), now and then a sneeze
    or a hiccup. Left alone long enough it dozes.
 5. **Talking.** The first tap asks, in words, for the microphone, then
-   introduces itself aloud in a line made for this visitor ("Hi, I'm Wisp.
+   (unless the welcome was already heard) introduces itself aloud in a line
+   made for this visitor ("Hi, I'm Wisp.
    Ask me anything about Kuno."). With the browser's own ears, a note on
    whose service hears them shows beside that hello. From then on it is
    hands-free, like a phone call: Wisp
@@ -135,7 +142,8 @@ most two vowels, and the hum is a closed-mouth tune.
   under 3.4 kHz, twice filtered). Levels are set from measured loudness so
   each family is even: cues, touch and moods sit together, movement about
   7 dB under them, expressions about 8 dB under.
-- Nothing plays before the first tap, and the CMS can turn sounds, hover,
+- Nothing plays before the first tap, except the welcome where the browser
+  already allows sound. The CMS can turn sounds, hover,
   petting, moods and expressions off and set the volume.
 
 ## Controls

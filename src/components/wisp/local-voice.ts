@@ -185,6 +185,21 @@ function forgetStrikes() {
 	}
 }
 
+/** Resolves once the page is visible (at once if it is), or when `signal` aborts. */
+function whenVisible(signal: AbortSignal): Promise<void> {
+	if (document.visibilityState === "visible" || signal.aborted) return Promise.resolve();
+	return new Promise((resolve) => {
+		const done = () => {
+			if (document.visibilityState !== "visible" && !signal.aborted) return;
+			document.removeEventListener("visibilitychange", done);
+			signal.removeEventListener("abort", done);
+			resolve();
+		};
+		document.addEventListener("visibilitychange", done);
+		signal.addEventListener("abort", done);
+	});
+}
+
 export class LocalVoice {
 	#state: LocalVoiceState = "idle";
 	#speaker: WispPocketVoice;
@@ -355,6 +370,10 @@ export class LocalVoice {
 		// the speed test only needs a short wake-up line; the first time, one
 		// full sentence warms it up (a short one leaves it measuring ~35% slow)
 		// and a second one measures the real speed.
+		// Measured where the visitor is: a background tab is throttled, and would
+		// record a fast device as too slow for a week.
+		await whenVisible(signal);
+		if (signal.aborted) throw new Error("disposed");
 		if (passedSpeedTest(manifest.version)) {
 			await engine.generate(WARM_UP, { voice: this.#voiceRef });
 			this.speed = readSpeed() ?? this.speed;

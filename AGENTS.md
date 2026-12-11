@@ -38,14 +38,27 @@ standards, architecture, costs and checks are in `docs/wisp/README.md`):
   locally, never an AI turn). Keyboard users get the same controls as buttons
   that appear on focus. The only visible UI is the presence layer
   (`WispPresence.tsx`: optional captions, the microphone ask, typing, brief
-  whispers), which `life.ts` moves with Wisp in the same frame.
-- Each visit opens with a silent welcome composed on the device for that
-  visit (`lib/wisp/welcome.ts`; a first visit adds how to talk to it), and the
-  first tap that opens its ears gets a spoken hello.
-- Loading: `Wisp.tsx` asks for the settings at hydration and starts Wisp a
-  beat after `load`; Wisp's code is never fetched when the CMS has it off.
-  The shader builds off the main thread where it can, and Wisp takes the
-  full stop only once the headline has risen in.
+  whispers), which `life.ts` moves with Wisp in the same frame. Its words
+  are joined to Wisp by a thought bubble's trail of three small drops
+  (owner's request), and change side by sinking in and welling up, never
+  gliding across its face.
+- Each visit opens with a welcome composed on the device for that visit
+  (`lib/wisp/welcome.ts`; a first visit adds how to talk to it). It is said
+  aloud only where the browser already allows sound (`probeAutoplay`) and
+  Wisp's own voice is ready; otherwise it is silent, and the first tap that
+  opens its ears gets a spoken hello (none if the welcome was heard).
+- Loading: the head script asks for the settings before hydration
+  (`wispBootScript`), and Wisp starts a beat after `load`; Wisp's code is
+  never fetched when the CMS has it off. While it loads the round full stop
+  gathers itself (`html[data-wisp-stirring]`), and once drawn the fireflies
+  gather in as its voice loads (`life.ts` `#stepGather`). The shader builds
+  off the main thread where it can, and Wisp takes the full stop only once
+  the headline has risen in.
+- The on-device voice loads from the device's cache at once; a voice not
+  yet downloaded waits for interest (a tap, focus, a resting pointer)
+  unless the connection is plainly fast and unmetered
+  (`arrivalDownloadAllowed`). One voice per conversation: Wisp's own once
+  it is near, the studio voice when it is far off, never switching mid-reply.
 - Keep effects to transforms and opacity, quiet while the visitor reads, and
   honour reduced motion.
 - Replies and commands act on the site through `director.ts`: open a page,

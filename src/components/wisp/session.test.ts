@@ -234,6 +234,38 @@ describe("WispSession one voice", () => {
 	});
 });
 
+describe("WispSession hello and the conversation's voice", () => {
+	it("lets the first real answer choose the voice, not the hello the browser read", async () => {
+		const { said, synth } = browserVoice();
+		const web = installWebAudio({ speechSynthesis: synth, isSecureContext: true });
+		serve([say(0, "Here's the answer.", { voice: "studio" }), { type: "done", sentences: 1 }], {
+			speech: [0],
+		});
+		const turns: { local?: boolean }[] = [];
+		const served = globalThis.fetch;
+		vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+			if (url !== "/api/wisp/pass" && typeof init?.body === "string")
+				turns.push(JSON.parse(init.body));
+			return served(url, init);
+		});
+		const hello = "Hi! I'm listening.";
+		const { session } = startSession({ hello: () => hello });
+		await session.talk();
+		await until(() => said.includes(hello));
+		session.stopListening();
+		const engines: unknown[] = [];
+		session.subscribe(() => engines.push(session.getSnapshot().engine));
+		await session.ask("what do you do?", { voice: true });
+		const clock = setInterval(() => web.context.advance(0.1), 10);
+		await until(() => session.answers === 1, 3000).finally(() => clearInterval(clock));
+		// The server was asked for studio audio, and the answer was said with it.
+		expect(turns.at(-1)?.local).toBe(false);
+		expect(engines.filter(Boolean)).toContain("studio");
+		expect(said).toEqual([hello]);
+		session.dispose();
+	});
+});
+
 describe("WispSession microphone", () => {
 	const refusal = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
 	const brokenWorklet = () => Promise.reject(new Error("404"));
