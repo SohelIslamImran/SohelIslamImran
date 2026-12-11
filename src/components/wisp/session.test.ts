@@ -672,5 +672,22 @@ describe("WispSession device brain", () => {
 		await expect(brain.answer(brief, new AbortController().signal).next()).rejects.toThrow(
 			"disposed",
 		);
+
+		// A model that ignores the deadline while measuring the conversation is let go too.
+		let freed = 0;
+		const stuck = {
+			contextWindow: 9_000,
+			contextUsage: 1_000,
+			measureContextUsage: () => new Promise<number>(() => {}),
+			clone: async () => stuck,
+			destroy: () => freed++,
+		};
+		vi.stubGlobal("LanguageModel", {
+			availability: async () => "available",
+			create: async () => stuck,
+		});
+		const slow = (await DeviceBrain.find())!;
+		await expect(slow.answer(brief, AbortSignal.timeout(20)).next()).rejects.toBeDefined();
+		expect(freed).toBeGreaterThan(0);
 	});
 });

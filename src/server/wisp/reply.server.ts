@@ -49,10 +49,11 @@ export async function* textDeltas(
 	const decoder = new TextDecoder();
 	let buffer = "";
 	try {
-		for (;;) {
-			const { done, value } = await reader.read();
-			if (done) break;
-			buffer += decoder.decode(value, { stream: true });
+		for (let done = false; !done;) {
+			const read = await reader.read();
+			done = read.done;
+			// At the end, a last line without its newline still counts.
+			buffer += done ? `${decoder.decode()}\n` : decoder.decode(read.value, { stream: true });
 			let newline: number;
 			while ((newline = buffer.indexOf("\n")) >= 0) {
 				const line = buffer.slice(0, newline).trim();
@@ -109,9 +110,20 @@ export async function* streamReply(
 		actions: budget.resolve(sentence.actions, knowledge),
 	});
 
-	for await (const delta of textDeltas(stream, onUsage)) {
-		if (signal?.aborted) return;
-		for (const sentence of cues.push(delta).sentences) yield toPiece(sentence);
+	try {
+		for await (const delta of textDeltas(stream, onUsage)) {
+			if (signal?.aborted) return;
+			for (const sentence of cues.push(delta).sentences) yield toPiece(sentence);
+		}
+	} catch (error) {
+		// The brain broke off: a sentence it had finished still counts (it waits for the next
+		// words to be sure it ended); half of one doesn't.
+		if (!signal?.aborted) {
+			for (const sentence of cues.end().sentences) {
+				if (/[.!?…]["'”’)\]]*$/u.test(sentence.text)) yield toPiece(sentence);
+			}
+		}
+		throw error;
 	}
 	if (signal?.aborted) return;
 	const last = cues.end();

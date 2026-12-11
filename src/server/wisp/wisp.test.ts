@@ -1753,7 +1753,7 @@ describe("POST /api/wisp/turn", () => {
 			read(lines(`data: ${JSON.stringify({ response: "", usage: { prompt_tokens: 1 } })}\n\n`)),
 		).rejects.toThrow("lines said nothing");
 		await expect(read(lines("data: [DONE]\n\n"))).rejects.toThrow("lines said nothing");
-		health.recovered("lines", NOW + 120_000);
+		health.recovered("lines", health.mark());
 		// Words, even in a last line without its newline, end well.
 		await read(lines(`data: ${JSON.stringify({ response: "Hi there." })}`));
 		expect(health.ready("lines", NOW)).toBe(true);
@@ -1830,6 +1830,117 @@ describe("POST /api/wisp/turn", () => {
 		);
 		expect(next.events.filter((e) => e.type === "say")).toHaveLength(2);
 		expect(next.events.at(-1)).toEqual({ type: "done", sentences: 2 });
+	});
+
+	it("keeps a finished sentence and each line once when a brain breaks off mid-line", async () => {
+		const health = new BrainHealth();
+		const encoder = new TextEncoder();
+		const line = `data: ${JSON.stringify({ choices: [{ delta: { content: "{happy} Sohel builds careful software." } }] })}\n`;
+		const chunks = [
+			line.slice(0, 30),
+			line.slice(30) + `data: ${JSON.stringify({ error: { code: 502 } })}\n`,
+		];
+		const split = {
+			name: "split",
+			pool: "split",
+			run: async () =>
+				new ReadableStream<Uint8Array>({
+					start(controller) {
+						for (const chunk of chunks) controller.enqueue(encoder.encode(chunk));
+						controller.close();
+					},
+				}),
+		};
+		const reader = (
+			await guarded(split, health, () => NOW, { firstMs: 1_000, stallMs: 1_000 })([], {
+				maxTokens: 10,
+				temperature: 0,
+			})
+		).getReader();
+		let passed = "";
+		await expect(
+			(async () => {
+				for (;;) {
+					const { done, value } = await reader.read();
+					if (done) return;
+					passed += new TextDecoder().decode(value);
+				}
+			})(),
+		).rejects.toThrow("split refused mid-stream");
+		expect(passed).toBe(line);
+
+		// Through a turn: the sentence the brain finished is said, then the reply ends.
+		const env = wispEnv(fakeAi(), KEYS);
+		spendDay(env);
+		const backups = fakeBackups({
+			[STUDIO.url]: () =>
+				new Response(chunks.join(""), { headers: { "Content-Type": "text/event-stream" } }),
+			[GROQ.url]: streams(),
+		});
+		const { events } = await readTurn(
+			await handleWispTurn(turnRequest(textTurn()), env, { ...deps(), fetch: backups.fetch }),
+		);
+		expect(events.filter((e) => e.type === "say").map((e) => (e as { text: string }).text)).toEqual(
+			["Sohel builds careful software."],
+		);
+		expect(events.at(-1)).toEqual({ type: "done", sentences: 1 });
+		expect(backups.calls.map((c) => c.url)).toEqual([STUDIO.url]);
+	});
+
+	it("says a last line without its newline, and never acts for a brain that said nothing", async () => {
+		const env = wispEnv(fakeAi(), KEYS);
+		spendDay(env);
+		const body = (content: string, newline = "\n\n") =>
+			new Response(`data: ${JSON.stringify({ choices: [{ delta: { content } }] })}${newline}`, {
+				headers: { "Content-Type": "text/event-stream" },
+			});
+		const unterminated = fakeBackups({
+			[STUDIO.url]: () => body("{happy} Sohel builds careful software.", ""),
+		});
+		const last = await readTurn(
+			await handleWispTurn(turnRequest(textTurn()), env, { ...deps(), fetch: unterminated.fetch }),
+		);
+		expect(last.events.filter((e) => e.type === "say")).toHaveLength(1);
+
+		const actionsOnly = fakeBackups({
+			[STUDIO.url]: () => body("[[open:/work]]"),
+			[GROQ.url]: streams(),
+		});
+		const { events } = await readTurn(
+			await handleWispTurn(turnRequest(textTurn()), env, { ...deps(), fetch: actionsOnly.fetch }),
+		);
+		// Only the answering brain's own trailing cue acts; the silent one's link never does.
+		const acts = events.filter((e) => e.type === "act");
+		expect(acts.every((e) => e.after >= 0)).toBe(true);
+		expect(JSON.stringify(acts)).not.toContain('"/work"');
+		expect(events.filter((e) => e.type === "say")).toHaveLength(2);
+		expect(actionsOnly.calls.map((c) => c.url)).toEqual([STUDIO.url, GROQ.url]);
+	});
+
+	it("counts a turn sent to the backup ears even if the visitor leaves before they answer", async () => {
+		const env = wispEnv(fakeAi(), KEYS);
+		const db = fakeDb(env);
+		spendDay(env);
+		const leave = new AbortController();
+		const ears = vi.fn(
+			(_input: RequestInfo | URL, init?: RequestInit) =>
+				new Promise<Response>((_, reject) => {
+					init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+					queueMicrotask(() => leave.abort());
+				}),
+		);
+		const d = { ...deps(), fetch: ears as unknown as typeof fetch };
+		const request = new Request(
+			turnRequest({ audio: AUDIO, history: [], context: { path: "/" }, voice: true }),
+			{ signal: leave.signal },
+		);
+		Object.defineProperty(request, "cf", { value: { country: "US" } });
+		const response = await handleWispTurn(request, env, d);
+		await response.arrayBuffer().catch(() => {});
+		await d.settle();
+		expect(ears).toHaveBeenCalledTimes(1);
+		const row = [...db.rows.values()].find((r) => r.scope !== "all");
+		expect(row?.turns).toBe(1);
 	});
 
 	it("ends a reply where a brain broke off, without starting over in another brain", async () => {

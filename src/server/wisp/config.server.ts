@@ -307,7 +307,18 @@ function graphemes(text: string): string[] {
 export function listeningPrompt(vocabulary: string, lastWisp: string): string {
 	// What was heard, not its action cues ("[[scroll:down]]") or moods.
 	let said = stripCues(lastWisp);
-	if (said.length > CONTEXT_CHARS) said = said.slice(-CONTEXT_CHARS).replace(/^\S*\s+/, "");
+	if (said.length > CONTEXT_CHARS) {
+		// Whole characters (an emoji's two halves stay together), then from a word's start.
+		const kept = graphemes(said);
+		let cut = kept.length;
+		for (let length = 0; cut > 0 && length + kept[cut - 1]!.length <= CONTEXT_CHARS; cut--) {
+			length += kept[cut - 1]!.length;
+		}
+		said = kept
+			.slice(cut)
+			.join("")
+			.replace(/^\S*\s+/, "");
+	}
 	const room = PROMPT_CHARS - (said ? said.length + 18 : 0);
 	let names = vocabulary;
 	if (names.length > room) names = names.slice(0, Math.max(0, names.lastIndexOf(",", room)));

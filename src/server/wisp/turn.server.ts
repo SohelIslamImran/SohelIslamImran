@@ -112,22 +112,26 @@ type WispAi = NonNullable<WispEnvironment["AI"]>;
 const SPEECH_FIRST_MS = 8_000;
 const SPEECH_STALL_MS = 5_000;
 
-/** What `promise` gives, or undefined if it takes longer than `ms`. */
-async function within<T>(promise: Promise<T>, ms: number): Promise<T | undefined> {
+/** What `promise` gives, or undefined if it takes longer than `ms` or `signal` aborts. */
+async function within<T>(
+	promise: Promise<T>,
+	ms: number,
+	signal?: AbortSignal,
+): Promise<T | undefined> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	let leave = () => {};
 	const late = new Promise<undefined>((resolve) => {
-		timer = setTimeout(() => resolve(undefined), ms);
+		timer = setTimeout(() => resolve(undefined), Math.max(0, ms));
+		leave = () => resolve(undefined);
+		signal?.addEventListener("abort", leave, { once: true });
+		if (signal?.aborted) leave();
 	});
 	try {
 		return await Promise.race([promise, late]);
 	} finally {
 		clearTimeout(timer);
+		signal?.removeEventListener("abort", leave);
 	}
-}
-
-/** One read, or undefined if nothing came within `ms`. */
-function readWithin<T>(reader: ReadableStreamDefaultReader<T>, ms: number) {
-	return within(reader.read(), ms);
 }
 
 function frame(kind: number, payload: Uint8Array): Uint8Array {
@@ -600,12 +604,12 @@ export async function handleWispTurn(
 				];
 				let heard: string | undefined;
 				for (const [n, listen] of listeners.entries()) {
+					// The backup ears' allowance is shared too: a turn sent to them counts, even
+					// one that turns out to be noise or a command, or that the visitor leaves.
+					if (n > 0 || backupOnly) asked = true;
 					try {
 						heard = await listen(body.audio, signal);
 						workersListened = n === 0 && !backupOnly;
-						// The backup ears' allowance is shared too: a turn they heard counts,
-						// even one that turns out to be noise or a command.
-						asked ||= !workersListened;
 						break;
 					} catch (error) {
 						if (signal.aborted) return;
@@ -665,6 +669,8 @@ export async function handleWispTurn(
 					})) {
 						if (signal.aborted) break;
 						if (piece.kind === "trailing") {
+							// Actions with no sentence are a reply that wasn't: the next brain answers.
+							if (index === 0) continue;
 							await send({ type: "act", after: index - 1, actions: piece.actions });
 							continue;
 						}
@@ -687,8 +693,11 @@ export async function handleWispTurn(
 						if (voice !== "studio") continue;
 						studioLeft -= spoken.length;
 						const release = slots.take();
+						/** One deadline from asking for the voice to its first sound. */
+						let firstBy = Infinity;
 						const audio = release.then(() => {
 							if (signal.aborted) return undefined;
+							firstBy = Date.now() + SPEECH_FIRST_MS;
 							studioChars += spoken.length;
 							return startSpeech(ai, spoken, settings.voice.speaker, signal);
 						});
@@ -700,17 +709,23 @@ export async function handleWispTurn(
 							let ok = false;
 							try {
 								// A voice that doesn't start in time is let go (and its stream, if it comes).
-								const stream = await within(audio, SPEECH_FIRST_MS);
+								const stream = await within(audio, firstBy - Date.now(), signal);
 								if (!stream) {
 									audio.then((late) => late?.cancel().catch(() => {})).catch(() => {});
 									return;
 								}
 								const reader = stream.getReader();
 								let first = true;
+								/** Some sound has come: from here on, only the stall deadline applies. */
+								let sounding = false;
 								let carry: Uint8Array | undefined;
 								for (;;) {
 									// A stream that goes quiet ends the sentence as not whole.
-									const read = await readWithin(reader, first ? SPEECH_FIRST_MS : SPEECH_STALL_MS);
+									const read: Awaited<ReturnType<typeof reader.read>> | undefined = await within(
+										reader.read(),
+										sounding ? SPEECH_STALL_MS : firstBy - Date.now(),
+										signal,
+									);
 									if (!read) {
 										reader.cancel().catch(() => {});
 										break;
@@ -718,8 +733,9 @@ export async function handleWispTurn(
 									const { done: end, value } = read;
 									if (end) ok = true;
 									if (end || signal.aborted) break;
-									let chunk = first ? stripWavHeader(value) : value;
+									let chunk: Uint8Array = first ? stripWavHeader(value) : value;
 									first = false;
+									sounding ||= chunk.length > 0;
 									if (carry) {
 										const joined = new Uint8Array(carry.length + chunk.length);
 										joined.set(carry);

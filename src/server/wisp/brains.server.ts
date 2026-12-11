@@ -90,7 +90,14 @@ export function restFor(error: unknown): number {
  * refusal one visitor met spares the next visitor the wait.
  */
 export class BrainHealth {
+	/** `since` orders rests against calls (`mark`); the clock only says when they end. */
 	#rests = new Map<string, { until: number; since: number }>();
+	#sequence = 0;
+
+	/** A point in this health's history: a call's start, for `recovered`. */
+	mark(): number {
+		return this.#sequence;
+	}
 
 	ready(pool: string, now: number): boolean {
 		const rest = this.#rests.get(pool);
@@ -103,13 +110,13 @@ export class BrainHealth {
 	rest(pool: string, ms: number, now: number) {
 		if (ms <= 0) return;
 		const until = Math.max(this.#rests.get(pool)?.until ?? 0, now + ms);
-		this.#rests.set(pool, { until, since: now });
+		this.#rests.set(pool, { until, since: ++this.#sequence });
 	}
 
-	/** A call begun at `startedAt` answered well: rests set before it are over, newer ones stand. */
-	recovered(pool: string, startedAt: number) {
+	/** A call begun at `mark` answered well: rests set before it are over, newer ones stand. */
+	recovered(pool: string, mark: number) {
 		const rest = this.#rests.get(pool);
-		if (rest && rest.since <= startedAt) this.#rests.delete(pool);
+		if (rest && rest.since <= mark) this.#rests.delete(pool);
 	}
 }
 
@@ -174,7 +181,7 @@ export function guarded(
 	patience: { firstMs: number; stallMs: number } = WISP_BRAIN_PATIENCE,
 ): ChatRunner {
 	return async (messages, generation, signal) => {
-		const startedAt = now();
+		const startedAt = health.mark();
 		const upstream = new AbortController();
 		const stalled = new BrainError(`${brain.name} stalled`);
 		let expire = () => {};
@@ -227,28 +234,28 @@ export function guarded(
 		const silent = () => new BrainError(`${brain.name} said nothing`);
 		/** A failure found after words in the same chunk: those words go first. */
 		let failure: BrainError | undefined;
+		const encoder = new TextEncoder();
 		/**
-		 * Reads the lines a chunk completes: whether the brain made progress, and a
-		 * refusal with the lines before it (`before`, to pass on first).
+		 * Reads the lines a chunk completes (`lines`, passed on whole: each byte once,
+		 * and a line split across chunks only once it is complete), whether the brain
+		 * made progress, and a refusal (`lines` then holds what came before it).
 		 */
-		const look = (
-			bytes: Uint8Array,
-		): { progress: boolean; error?: BrainError; before?: string } => {
-			pending += decoder.decode(bytes, { stream: true });
+		const look = (text: string): { progress: boolean; lines: string; error?: BrainError } => {
+			pending += text;
 			let progress = false;
-			let before = "";
+			let lines = "";
 			let newline: number;
 			while ((newline = pending.indexOf("\n")) >= 0) {
 				const line = pending.slice(0, newline + 1);
 				const seen = seeLine(line.trim(), brain.name);
 				pending = pending.slice(newline + 1);
 				const error = seen.error ?? (seen.done && !spoke ? silent() : undefined);
-				if (error) return { progress, error, before };
+				if (error) return { progress, lines, error };
 				spoke ||= !!seen.words;
 				progress ||= !!seen.progress;
-				before += line;
+				lines += line;
 			}
-			return { progress };
+			return { progress, lines };
 		};
 		return new ReadableStream<Uint8Array>({
 			async pull(controller) {
@@ -260,40 +267,48 @@ export function guarded(
 					stop(failure);
 					return;
 				}
-				let result: Awaited<ReturnType<typeof reader.read>>;
-				try {
-					result = await Promise.race([reader.read(), expired]);
-				} catch (error) {
-					if (!cancelled) stop(error);
-					return;
-				}
-				if (cancelled) return;
-				if (result.done) {
-					// A last line without its newline still counts.
-					const tail = look(new TextEncoder().encode("\n"));
-					if (tail.error || !spoke) {
-						stop(tail.error ?? silent());
+				// Read until there is a whole line to pass on (a pull must enqueue, close or fail).
+				for (;;) {
+					let result: Awaited<ReturnType<typeof reader.read>>;
+					try {
+						result = await Promise.race([reader.read(), expired]);
+					} catch (error) {
+						if (!cancelled) stop(error);
 						return;
 					}
-					finish();
-					health.recovered(brain.pool, startedAt);
-					controller.close();
-					return;
-				}
-				const { progress, error, before } = look(result.value);
-				if (error) {
-					if (!before) {
-						stop(error);
+					if (cancelled) return;
+					// At the end, a last line without its newline still counts.
+					const { progress, lines, error } = look(
+						result.done ? `${decoder.decode()}\n` : decoder.decode(result.value, { stream: true }),
+					);
+					if (error) {
+						if (!lines) {
+							stop(error);
+							return;
+						}
+						// Pass on what came before the refusal, then fail on the next read
+						// (an errored stream drops whatever is still queued).
+						failure = error;
+						controller.enqueue(encoder.encode(lines));
 						return;
 					}
-					// Pass on what came before the refusal, then fail on the next read
-					// (an errored stream drops whatever is still queued).
-					failure = error;
-					controller.enqueue(new TextEncoder().encode(before));
-					return;
+					if (result.done) {
+						if (!spoke) {
+							stop(silent());
+							return;
+						}
+						finish();
+						health.recovered(brain.pool, startedAt);
+						if (lines) controller.enqueue(encoder.encode(lines));
+						controller.close();
+						return;
+					}
+					if (progress) arm(patience.stallMs);
+					if (lines) {
+						controller.enqueue(encoder.encode(lines));
+						return;
+					}
 				}
-				if (progress) arm(patience.stallMs);
-				controller.enqueue(result.value);
 			},
 			cancel(reason) {
 				cancelled = true;

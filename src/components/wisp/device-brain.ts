@@ -52,18 +52,19 @@ const OPTIONS = {
 
 /**
  * `promise`, or a rejection once `signal` aborts (the model is too slow, or the
- * visitor moved on); a session that arrives after that is destroyed.
+ * visitor moved on), even if the model ignores the signal; what arrives after
+ * that goes to `late` (a session is destroyed).
  */
-function until<T extends PromptSession>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+function until<T>(promise: Promise<T>, signal: AbortSignal, late?: (value: T) => void): Promise<T> {
 	return new Promise<T>((resolve, reject) => {
 		const stop = () => reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
 		if (signal.aborted) stop();
 		signal.addEventListener("abort", stop, { once: true });
 		promise.then(
-			(session) => {
+			(value) => {
 				signal.removeEventListener("abort", stop);
-				if (signal.aborted) session.destroy();
-				else resolve(session);
+				if (signal.aborted) late?.(value);
+				else resolve(value);
 			},
 			(error: unknown) => {
 				signal.removeEventListener("abort", stop);
@@ -155,13 +156,13 @@ export class DeviceBrain {
 			if (signal.aborted) this.#forget(prefill);
 			throw error;
 		}
-		const turn = await until(base.clone({ signal }), signal);
+		const turn = await until(base.clone({ signal }), signal, (late) => late.destroy());
 		try {
-			const messages = await fit(turn, brief.messages, signal);
+			const messages = await until(fit(turn, brief.messages, signal), signal);
 			const reader = turn.promptStreaming(messages, { signal }).getReader();
 			try {
 				for (;;) {
-					const { done, value } = await reader.read();
+					const { done, value } = await until(reader.read(), signal);
 					if (done || signal.aborted) return;
 					if (value) yield value;
 				}
