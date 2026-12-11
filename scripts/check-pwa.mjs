@@ -106,12 +106,16 @@ try {
 	});
 	await expect(page).toHaveURL(offlineUrl);
 	await expect(page.getByRole("heading", { name: "You’re offline" })).toBeVisible();
+	// Wisp's voice and ears keep their own versioned caches (a fast connection may
+	// start the voice's download on arrival); the offline shell is checked here.
 	const storedPaths = await page.evaluate(async () => {
 		return Promise.all(
-			(await caches.keys()).map(async (name) => [
-				name,
-				(await (await caches.open(name)).keys()).map((entry) => new URL(entry.url).pathname),
-			]),
+			(await caches.keys())
+				.filter((name) => !name.startsWith("wisp-"))
+				.map(async (name) => [
+					name,
+					(await (await caches.open(name)).keys()).map((entry) => new URL(entry.url).pathname),
+				]),
 		);
 	});
 	expect(Object.fromEntries(storedPaths)).toEqual({

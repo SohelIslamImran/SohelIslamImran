@@ -350,7 +350,9 @@ export class LocalVoice {
 		this.#version = manifest.version;
 
 		const cacheName = `${CACHE_PREFIX}${manifest.version}`;
-		const cache = await caches.open(cacheName);
+		// Only looked into if it is there: opening one would leave an empty cache
+		// behind on a device that never downloads the voice.
+		const stored = (await caches.has(cacheName)) ? await caches.open(cacheName) : undefined;
 		const base = `${location.origin}${ROOT}/${manifest.version}`;
 		const modelBase = `${base}/${manifest.language}`;
 		const wanted: [string, LocalVoiceAsset][] = [
@@ -362,7 +364,7 @@ export class LocalVoice {
 		this.#cacheName = cacheName;
 		// Already on the device: load it, whatever the connection. Otherwise the
 		// download has to be worth it, and on arrival plainly harmless.
-		const missing = await missingFrom(cache, wanted);
+		const missing = stored ? await missingFrom(stored, wanted) : wanted;
 		if (missing.length) {
 			if (!verdict.ok) {
 				this.#setState("unsupported", verdict.reason);
@@ -377,7 +379,7 @@ export class LocalVoice {
 			}
 		}
 		const fetched = await fillCache(
-			cache,
+			stored ?? (await caches.open(cacheName)),
 			manifest.version,
 			wanted,
 			signal,
