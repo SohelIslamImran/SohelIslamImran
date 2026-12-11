@@ -30,7 +30,14 @@ import {
 	withoutCharge,
 	type TurnPlan,
 } from "./budget.server";
-import { WISP_BUDGET, WISP_MODELS, budgetFor, generationFor, vocabularyFor } from "./config.server";
+import {
+	WISP_BUDGET,
+	WISP_MODELS,
+	budgetFor,
+	generationFor,
+	listeningPrompt,
+	vocabularyFor,
+} from "./config.server";
 import {
 	dailyVisitorKey,
 	devWithoutAi,
@@ -214,7 +221,7 @@ class Slots {
 async function transcribe(
 	ai: WispAi,
 	audio: string,
-	vocabulary: string,
+	prompt: string,
 	signal: AbortSignal,
 ): Promise<string> {
 	const result = (await ai.run(
@@ -224,7 +231,7 @@ async function transcribe(
 			task: "transcribe",
 			language: "en",
 			vad_filter: true,
-			initial_prompt: vocabulary,
+			initial_prompt: prompt,
 		} as never,
 		{ signal },
 	)) as { text?: unknown };
@@ -367,6 +374,9 @@ export async function handleWispTurn(
 	const knowledge = knowledgeFor(publication.content);
 	const generation = generationFor(settings);
 	const vocabulary = vocabularyFor(knowledge);
+	/** What the visitor is answering, if anything: Whisper hears them in that context. */
+	const lastWisp = [...body.history].reverse().find((item) => item.role === "wisp")?.text ?? "";
+	const heardPrompt = listeningPrompt(vocabulary, lastWisp);
 	// Heard on the device: put misheard names right, and tell the visitor what was understood.
 	let corrected: string | undefined;
 	if (body.heard && body.text) {
@@ -376,7 +386,7 @@ export async function handleWispTurn(
 
 	const fetcher = deps.fetch ?? fetch;
 	const backups = devNoAi ? [] : backupBrains(env, settings, fetcher);
-	const spareEars = devNoAi ? undefined : backupEars(env, settings, fetcher, vocabulary);
+	const spareEars = devNoAi ? undefined : backupEars(env, settings, fetcher, heardPrompt);
 	const budget = budgetFor(settings);
 	// A device with its own voice gets words only: no studio audio, no studio allowance.
 	const wantsStudio = body.voice && !body.local;
@@ -495,7 +505,7 @@ export async function handleWispTurn(
 			if (body.audio) {
 				// Whisper on Workers AI, then (once that is spent) the backup ears.
 				const listeners: Listener[] = [
-					...(backupOnly ? [] : [(audio: string) => transcribe(ai, audio, vocabulary, signal)]),
+					...(backupOnly ? [] : [(audio: string) => transcribe(ai, audio, heardPrompt, signal)]),
 					...(spareEars ? [spareEars] : []),
 				];
 				let heard: string | undefined;
@@ -514,8 +524,6 @@ export async function handleWispTurn(
 					return;
 				}
 				question = hearNames(heard, knowledge.names).slice(0, WISP_LIMITS.textChars);
-				const lastWisp =
-					[...body.history].reverse().find((item) => item.role === "wisp")?.text ?? "";
 				if (isNoiseTranscript(question) || isLikelyEcho(question, lastWisp)) {
 					await send({ type: "error", code: "no_speech" });
 					return;

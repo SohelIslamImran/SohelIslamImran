@@ -176,6 +176,23 @@ export function vocabularyFor(knowledge: Pick<WispKnowledge, "vocabulary">): str
 	return out;
 }
 
+/** Wisp's last words kept in the listening prompt (Whisper reads ~224 tokens of it in all). */
+const CONTEXT_CHARS = 200;
+
+/**
+ * What Whisper reads before the visitor's audio: the names to expect, then
+ * what Wisp just said, as the transcript so far. Whisper continues a
+ * transcript, so an answer is heard as an answer ("yes, show me" after "Want
+ * me to show you his work?"), which matters most for accents it is less sure
+ * of. A transcript that only repeats the prompt is caught as an echo.
+ */
+export function listeningPrompt(vocabulary: string, lastWisp: string): string {
+	let said = lastWisp.replace(/\s+/g, " ").trim();
+	if (!said) return vocabulary;
+	if (said.length > CONTEXT_CHARS) said = said.slice(-CONTEXT_CHARS).replace(/^\S*\s+/, "");
+	return `${vocabulary}.\nWisp: ${said}\nVisitor:`;
+}
+
 /**
  * Names speech recognition tends to mishear, for the prompt, so the model
  * reads through them: the site's names written as one word or with hyphens

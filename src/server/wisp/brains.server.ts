@@ -112,8 +112,8 @@ export function backupEars(
 	env: Secrets,
 	settings: WispSettings,
 	fetcher: typeof fetch = fetch,
-	/** Names to expect, as `vocabularyFor` spells them. */
-	vocabulary = "Wisp",
+	/** What to expect: the names, and what Wisp just said (`listeningPrompt`). */
+	prompt = "Wisp",
 ): Listener | undefined {
 	const key = env[WISP_BACKUP_EARS.key];
 	if (!key || !settings.features.backupBrains) return undefined;
@@ -123,8 +123,8 @@ export function backupEars(
 		form.append("file", new Blob([bytes], { type: "audio/wav" }), "turn.wav");
 		form.append("model", WISP_BACKUP_EARS.model);
 		form.append("language", "en");
-		// The names Wisp hears most, spelled out, as Workers AI's Whisper gets them too.
-		form.append("prompt", vocabulary);
+		// The names Wisp hears most, and what it just said, as Workers AI's Whisper gets them too.
+		form.append("prompt", prompt);
 		form.append("temperature", "0");
 		form.append("response_format", "json");
 		const response = await fetcher(WISP_BACKUP_EARS.url, {

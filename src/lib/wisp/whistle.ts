@@ -19,10 +19,18 @@ import type { LocalVoiceAsset } from "./local-voice-policy";
  *   visitor WER          8.8–9.9 %          8.8–9.2 % (10.3 % without keywords)
  *   work per audio sec   0.05–0.07 s        0.05–0.08 s
  *
- * So Moonshine hears ordinary speech better and stays the default; Whistle
- * trades about two points of accuracy for a third of the download and an
- * instant start, and its keyword biasing (below) catches the names visitors
- * ask about.
+ * Then on accented English (25 Common Voice clips, "India and South Asia",
+ * 206 words; contractions and spellings normalised), the accent this site's
+ * visitors most often have:
+ *
+ *                        Moonshine Base     Whistle     server Whisper turbo
+ *   South Asian WER      29.1 %             17.5 %      5.3 %
+ *
+ * (Deepgram Nova-3 on Workers AI scored 4.9 % at ten times Whisper's price.)
+ * Moonshine is a little better with native English but far worse with
+ * accents, and returned nothing for 3 clips; so Whistle, a third of the
+ * download with an instant start, is the default. Both are only for days the
+ * server can't listen.
  */
 
 export interface WhistleManifest {

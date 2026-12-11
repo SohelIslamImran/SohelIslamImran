@@ -65,8 +65,12 @@ standards, architecture, costs and checks are in `docs/wisp/README.md`):
   spotlight a `[data-wisp-target]`, perch by something (on the contact email
   it becomes the address's dot), scroll, or play hide and seek (it tucks into
   a full stop somewhere on the page, and a tap finds it).
-- On-device ears are Moonshine (default, most accurate) or Whistle (a third
-  of the download), chosen in the CMS; the benchmark is in `lib/wisp/whistle.ts`.
+- On-device ears are Whistle (default: a third of the download, and far
+  better with accents) or Moonshine (a little better with native English),
+  chosen in the CMS; the benchmarks are in `lib/wisp/whistle.ts`. The
+  server's Whisper hears with the conversation as context
+  (`listeningPrompt`), and the browser's recognizer is told the visitor's
+  English (`listen-locale.ts`).
 - Which voice speaks is logged (`Wisp voice · …` in the console), shown on
   `.wisp[data-voice]`, and live at `?wisp-debug`.
 - Architecture lives in docblocks; start at `session.ts`. Cost stays near $0:

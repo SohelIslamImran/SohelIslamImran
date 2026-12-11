@@ -84,7 +84,7 @@ describe("Wisp settings", () => {
 			lookToTalk: false,
 			captions: true,
 			deviceEars: true,
-			deviceEarsModel: "moonshine",
+			deviceEarsModel: "whistle",
 			browserEars: true,
 			actions: true,
 			themeControl: true,
@@ -94,16 +94,16 @@ describe("Wisp settings", () => {
 		expect(client.proactive.tricks).toBe(false);
 	});
 
-	it("offers Whistle as the on-device ears, and falls back to Moonshine on anything else", () => {
+	it("offers Moonshine as the on-device ears, and falls back to Whistle on anything else", () => {
 		const issues: ValidationIssue[] = [];
 		expect(
-			readWispSettings({ features: { deviceEarsModel: "whistle" } }, issues).features
+			readWispSettings({ features: { deviceEarsModel: "moonshine" } }, issues).features
 				.deviceEarsModel,
-		).toBe("whistle");
+		).toBe("moonshine");
 		expect(
 			readWispSettings({ features: { deviceEarsModel: "parakeet" } }, issues).features
 				.deviceEarsModel,
-		).toBe("moonshine");
+		).toBe("whistle");
 		expect(issues.map((issue) => issue.path)).toContain("wisp.features.deviceEarsModel");
 	});
 

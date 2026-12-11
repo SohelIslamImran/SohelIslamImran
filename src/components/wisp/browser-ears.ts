@@ -1,3 +1,4 @@
+import { listenLocale } from "../../lib/wisp/listen-locale";
 /**
  * The browser's own speech recognition (Web Speech API): Wisp's last-resort
  * ears, for a day when the server can't listen and this device has no ears of
@@ -74,7 +75,7 @@ export class BrowserEars {
 		const Recognition = recognitionClass();
 		if (!Recognition || this.#recognition) return !!this.#recognition;
 		const recognition = new Recognition();
-		recognition.lang = document.documentElement.lang || "en-US";
+		recognition.lang = listenLocale(navigator.languages ?? [navigator.language]);
 		recognition.continuous = false;
 		recognition.interimResults = true;
 		recognition.maxAlternatives = 1;

@@ -74,8 +74,8 @@ const LOCAL_VOICES: ChoiceOption<WispLocalVoice>[] = [
 ];
 
 const DEVICE_EARS: ChoiceOption<WispDeviceEars>[] = [
-	{ value: "moonshine", label: "Moonshine", hint: "Most accurate; ~46 MB once" },
-	{ value: "whistle", label: "Whistle", hint: "Lighter; ~17 MB once, slightly less accurate" },
+	{ value: "whistle", label: "Whistle", hint: "Default; ~17 MB once, best with accents" },
+	{ value: "moonshine", label: "Moonshine", hint: "~46 MB once; best with native English" },
 ];
 
 const POCKET_VOICES: ChoiceOption<WispPocketVoice>[] = WISP_POCKET_VOICES.map((voice) => ({

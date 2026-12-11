@@ -319,7 +319,7 @@ export const DEFAULT_WISP_SETTINGS: WispSettings = {
 		lookToTalk: true,
 		captions: true,
 		deviceEars: true,
-		deviceEarsModel: "moonshine",
+		deviceEarsModel: "whistle",
 		browserEars: true,
 		backupBrains: true,
 		studioVoice: false,

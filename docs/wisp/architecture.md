@@ -250,7 +250,7 @@ Wisp's centre (`--wisp-anchor-x/y`) and its two glow colours (`--wisp-a/b`).
   ("mm-hmm") or noise resumes it; real words replace the reply.
 - **Ears, in order:**
   1. The server: Whisper on Workers AI, then Groq's Whisper once that is spent.
-  2. On-device ears: Moonshine by default, or Whistle, chosen in the CMS.
+  2. On-device ears: Whistle by default, or Moonshine, chosen in the CMS.
   3. The browser's own speech recognition.
      The visitor is always told whose service hears them.
 - **Voices, in order:**

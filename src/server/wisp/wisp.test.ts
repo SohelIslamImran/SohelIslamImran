@@ -32,6 +32,7 @@ import {
 	WISP_MODELS,
 	budgetFor,
 	generationFor,
+	listeningPrompt,
 	mishearingsFor,
 	vocabularyFor,
 } from "./config.server";
@@ -354,6 +355,19 @@ describe("knowledge", () => {
 		});
 		expect(mishearingsFor(renamed)).not.toMatch(/Qno|Soho/);
 		expect(vocabularyFor(renamed)).toStartWith("Wisp, Ada Lovelace, Ada");
+	});
+
+	it("lets speech recognition hear an answer in the light of what Wisp asked", () => {
+		const vocabulary = vocabularyFor(knowledge);
+		expect(listeningPrompt(vocabulary, "")).toBe(vocabulary);
+		expect(listeningPrompt(vocabulary, "  Want me to show you\n his latest work? ")).toBe(
+			`${vocabulary}.\nWisp: Want me to show you his latest work?\nVisitor:`,
+		);
+		// A long reply keeps only its end, from a whole word, so the prompt stays within Whisper's reach.
+		const long = listeningPrompt("Wisp", `${"word ".repeat(80)}and the last question?`);
+		expect(long).toEndWith("and the last question?\nVisitor:");
+		expect(long).toContain("Wisp: word ");
+		expect(long.length).toBeLessThan(230);
 	});
 
 	it("finds the details a question needs by plain word matching", () => {
@@ -1162,7 +1176,7 @@ describe("POST /api/wisp/turn", () => {
 		const listen = ai.run.mock.calls.find(([model]) => model === WISP_MODELS.listen)!;
 		expect(listen[1]).toMatchObject({
 			audio: AUDIO,
-			initial_prompt: vocabularyFor(knowledge),
+			initial_prompt: listeningPrompt(vocabularyFor(knowledge), ""),
 			language: "en",
 		});
 		// The prompt is built from what was heard.
