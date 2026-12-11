@@ -189,6 +189,100 @@ Check light and dark at a desktop size (1280×800) and on a phone
   - The tradeoff: on the small phone, the only visible spots touch the
     headline's last line.
 
+### Independent review, first round (2026-12-10)
+
+Antigravity (Gemini 4 Neon, thought level xhigh) read the redesign and
+reported 14 findings: 1 critical, 6 high, 5 medium and 2 low. All were
+traced and fixed:
+
+- A run of cues with no words looped forever in `CueStream`.
+- Captions off made the presence layer `display: none`, which silenced
+  screen readers and hid the keyboard controls.
+- The day's spent mark ignored the CMS limit and raced with refunds.
+- Studio-voice spend wasn't reserved, so parallel turns could overspend.
+- A cough while Wisp talked dropped its sentence.
+- Layout was read every frame after writes.
+- Timers and listeners outlived dispose.
+- Commands bypassed the CMS action and theme switches.
+- The on-device ears leaked their worker and left hung promises.
+- Queued studio speech wasn't cancelled after an error.
+- The director revived its canvas after dispose.
+- The visual viewport was ignored, and some touch targets were small.
+- A `voiceschanged` listener leaked.
+- Raw control tokens could reach the prompt.
+
+### Independent review, second round (2026-12-11)
+
+Antigravity (Gemini 4 Neon, thought level xhigh) read the whole branch
+against `main` and reported 22 findings. Each was traced in the code before
+anything changed. Twenty were fixed, one was already fixed, and one was
+declined.
+
+- **Fixed, and confirmed in the browser:**
+  - Development builds run under React StrictMode, which disposed the
+    session before mounting it again. With the dev server, Wisp couldn't
+    listen and never fetched its ears: both taps ended in `idle`. With the
+    fix, the second tap listens and the on-device ears load. The disposal
+    now waits a task and is cancelled by the remount.
+  - Saying goodbye (a long press) and tapping during the flight home ran the
+    flight's landing callback. This curled Wisp up and, 650 ms later, ended
+    the conversation the tap had just opened. Interrupted flights now check
+    the moment first, and a late goodbye is dropped once Wisp is awake
+    again. Both the production preview and the dev server keep the
+    conversation open.
+  - Captions stay inside the visible part of the window (see above).
+- **Fixed in the shader:**
+  - `pow()` of a negative number: the waking gloss line, and the rim when
+    `normalize()` lands a hair over 1. While asleep the base is always
+    negative, and NaN times 0 is still NaN.
+  - `atan(0, 0)` at the body's centre and the eye centres.
+  - Shaders still compiling when Wisp is disposed are now deleted.
+- **Fixed in the body:**
+  - While waking, and in a flight's windup, the listening sway added to the
+    head's tilt every frame. The tilt is now set afresh each frame.
+  - A hum or sparkle running into hiding or going home added to the glow
+    target every frame. An act's glow is now added on top, like its sway.
+  - A swallowed firefly flew into Wisp's forehead, not its mouth.
+  - Under reduced motion, a wink cocked the head and hovering squashed the
+    body.
+  - After a page jump, the fireflies stayed at the old scroll position.
+    They now come along when the ride starts.
+- **Fixed in the captions:**
+  - Thinking no longer counts as live, so an answer that already faded
+    doesn't come back while the next question is transcribed.
+  - With nothing showing, the presence layer waits at Wisp, so tabbing to
+    its controls doesn't scroll the page to where the last words were.
+  - The live regions announce a line repeated word for word. A resumed
+    sentence isn't announced twice.
+  - Secondary text (the visitor's words, notes, whispers) is 88% ink, which
+    keeps it above 4.5:1 over a bright page seen through the glass.
+- **Fixed elsewhere:**
+  - The CSS fallback hid the headline's full stop while its disc was still
+    invisible (asleep).
+  - Translucent ink was read twice too bright: `getImageData()` is
+    unpremultiplied.
+  - The welcome was marked as seen when Wisp was put away while its words
+    loaded.
+  - A press held while Wisp was disposed could act on the dead instance.
+  - Each frame wrote styles that hadn't changed and then read layout for
+    the captions. Reads now come first and writes happen only on change.
+    The stage bounds are measured a few times a second, not every frame.
+  - The creature's springs are listed once, not in a new array every
+    frame.
+- **Already fixed:** the caption bubble ignored the visual viewport.
+- **Declined:** the page watcher in `soul-store.ts` is one debounced
+  observer per document by design. It keeps the last case study read while
+  Wisp is put away and doesn't grow. The other per-frame allocations (the
+  uniforms object, firefly views) were left alone: frame pacing holds at
+  16.7 ms on the slowed phone profile.
+- **Measured after the fixes** (phone profile, Wisp's live window, 2.85 s,
+  171 frames, two traces):
+  - script fell from 90 to 84 ms;
+  - style recalculation from 35 to about 29 ms;
+  - forced style and layout from 23 to 17 ms.
+
+  Ready time, first draw and frame pacing are unchanged.
+
 ## Known limits
 
 - **Not tried on real devices.** No real iPhone or Android phone was used,

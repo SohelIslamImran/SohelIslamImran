@@ -219,7 +219,7 @@ Wisp's centre (`--wisp-anchor-x/y`) and its two glow colours (`--wisp-a/b`).
   fade; reduced motion only fades them, reduced transparency makes the
   glass solid, forced colours draw a plain bordered box.
 - **Timing** (`lib/wisp/caption-timing.ts`): a caption stays while it is
-  live (spoken, a reply still coming, or the microphone ask), then holds
+  live (spoken, or the microphone ask), then holds
   for a reading time based on its length and fades. Heard aloud it holds
   1.5 s plus 0.18 s a word (2.5–8 s); muted, before the voice is on, or
   when no voice said it, 2.4 s plus 0.3 s a word (4–15 s). A new line

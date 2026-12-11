@@ -15,7 +15,14 @@ import {
 	type PaletteKey,
 	type Rgb,
 } from "../../lib/wisp/palette";
-import { Attention, footprint, inside, pickPerch, type PerchSpot } from "../../lib/wisp/perch";
+import {
+	Attention,
+	footprint,
+	inside,
+	pickPerch,
+	type Box,
+	type PerchSpot,
+} from "../../lib/wisp/perch";
 import { CircleTracker } from "../../lib/wisp/play";
 import type { WispMood } from "../../lib/wisp/protocol";
 import type { WispClientSettings } from "../../lib/wisp/settings";
@@ -177,6 +184,8 @@ const DOZE_AFTER_S = 75;
 const BUBBLE_HOLD_S = 1;
 /** Asleep in the headline, its full stop is measured again at least this often (s). */
 const HOME_RECHECK_S = 0.25;
+/** Where Wisp may stand (the window less the dock) is measured again at least this often (s). */
+const STAGE_RECHECK_S = 0.25;
 /** The longest the first draw waits for the headline's words to finish rising in (s). */
 const HOME_SETTLE_MAX_S = 3;
 /** Scrolling faster than this (px/s), Wisp lets go of its perch and rides the window. */
@@ -449,6 +458,12 @@ export class WispLife {
 	/** The custom properties last written on the bubble (`#placeBubble`). */
 	#bubbleLook: Record<string, string> = {};
 	#bubbleObstacles: { at: number; list: Obstacle[]; scrolled?: boolean } | undefined;
+	/** `stageBounds()` as last measured (`#bounds`). */
+	#stage: { at: number; box: Box } | undefined;
+	/** Where the presence layer was last put, in tenths of a pixel (`#moveBubble`). */
+	#bubbleAt: { x: number; y: number } | undefined;
+	/** The hit area's last size, px. */
+	#hitShown = 0;
 
 	constructor(
 		elements: LifeElements,
@@ -769,6 +784,7 @@ export class WispLife {
 		this.#bubbleObserver?.disconnect();
 		this.#bubbleObserver = undefined;
 		this.#bubble = element ?? undefined;
+		this.#bubbleAt = undefined;
 		element?.toggleAttribute("data-ride", this.#fixed);
 		this.#bubbleSize = { w: element?.offsetWidth ?? 0, h: element?.offsetHeight ?? 0 };
 		if (element && typeof ResizeObserver !== "undefined") {
@@ -1206,6 +1222,7 @@ export class WispLife {
 
 	dispose() {
 		this.#disposed = true;
+		this.#press = undefined;
 		clearTimeout(this.#longPress);
 		clearTimeout(this.#wakeTimer);
 		for (const id of this.#timers) clearTimeout(id);
@@ -1351,6 +1368,9 @@ export class WispLife {
 	}
 
 	#awoke() {
+		// A wake flight replaced before it landed still calls this (see `#settle`):
+		// sent home meanwhile, it stays homing.
+		if (this.#state !== "waking") return;
 		this.#state = "awake";
 		this.#lastActivity = this.#now();
 		this.#creature.lookAt(null);
@@ -1366,6 +1386,8 @@ export class WispLife {
 		this.#feel("happy", 0.8);
 		const home = this.#homeAllowed ? (this.#home = findHome() ?? this.#home) : null;
 		const curl = (atHome: boolean) => {
+			// Woken on the way home (the flight's callback still runs, see `#settle`): no curling up.
+			if (this.#state !== "homing") return;
 			c.wake.target = 0;
 			c.thinking = false;
 			c.lit.target = 0;
@@ -1373,7 +1395,13 @@ export class WispLife {
 			c.size.target = atHome && home ? home.radius / this.#radius : 0.22;
 			this.#state = "asleep";
 			if (atHome) this.#showHomeGlyph(false);
-			this.#later(() => then?.(), atHome ? 650 : 450);
+			// Woken again before then: the goodbye is off.
+			this.#later(
+				() => {
+					if (this.#state === "asleep") then?.();
+				},
+				atHome ? 650 : 450,
+			);
 		};
 		if (!home || !this.#homeInView(home) || this.#reduced) {
 			if (home && this.#reduced) this.#placeAtHome(home);
@@ -1486,6 +1514,15 @@ export class WispLife {
 		}
 		if (!at) return;
 		this.#settle();
+		// Where the visitor saw it, on the page as it is now: after a jump (a new page, an
+		// anchor) that is far from where it was, and its fireflies come along.
+		const dx = at.x + window.scrollX - c.x;
+		const dy = at.y + window.scrollY - c.y;
+		if (dx || dy) {
+			c.swarm.shift(dx, dy);
+			c.x += dx;
+			c.y += dy;
+		}
 		const R = this.#radius;
 		const b = stageBounds();
 		const margin = floatSpot(R, this.#el.root, false);
@@ -1661,7 +1698,7 @@ export class WispLife {
 				return;
 			}
 			case "fling": {
-				const b = stageBounds();
+				const b = this.#bounds();
 				const R = this.#radius;
 				const { bounced, done } = stepFling(m.fling, dt, {
 					left: window.scrollX + b.left + R,
@@ -1699,7 +1736,7 @@ export class WispLife {
 				}
 				const R = this.#radius;
 				const v = this.#attention.scrollVelocity;
-				const b = stageBounds();
+				const b = this.#bounds();
 				// The page streams past under it: it is dragged a little way along, leaning into it.
 				const drag = clamp(-v * 0.03, -R * 2, R * 2);
 				const bob = Math.sin(c.time * 2.1) * 3;
@@ -1839,7 +1876,7 @@ export class WispLife {
 			this.#ride(RIDE_SETTLE_S);
 			return;
 		}
-		const bounds = stageBounds();
+		const bounds = this.#bounds();
 		if (move.kind === "rest" && move.spot !== "home") {
 			const y = move.y - window.scrollY;
 			const gone = y < bounds.top + this.#radius * 2 || y > bounds.bottom + 10;
@@ -2102,7 +2139,7 @@ export class WispLife {
 				e.pointerType === "mouse" &&
 				this.#move.kind !== "drag"
 			) {
-				this.#creature.squash.kick(-1.4);
+				if (!this.#reduced) this.#creature.squash.kick(-1.4);
 				this.glint();
 				this.#react("hover");
 			}
@@ -2379,6 +2416,7 @@ export class WispLife {
 	}
 
 	#onRelease() {
+		if (this.#disposed) return;
 		this.#press = undefined;
 		clearTimeout(this.#longPress);
 		if (this.#move.kind !== "drag") return;
@@ -2484,6 +2522,7 @@ export class WispLife {
 		this.#renderer?.resize(this.#canvasSize, this.#dpr);
 		this.#bubbleObstacles = undefined;
 		this.#homeSeen = undefined;
+		this.#stage = undefined;
 		if (this.#state === "asleep" || this.#state === "waking") {
 			this.#home = findHome();
 			return;
@@ -2519,6 +2558,9 @@ export class WispLife {
 		if (phase !== this.#phaseWas) this.#enterPhase(phase, this.#phaseWas);
 		this.#noticeJump();
 		this.#stepTuck(now);
+		// The head's tilt is set afresh each frame (a flight, a lean towards the pointer, the
+		// listening sway on top), so nothing builds up while no move sets it: waking, a windup.
+		this.#creature.tilt.target = 0;
 		this.#think(now, phase);
 		this.#stepMove(now, dt);
 		this.#express(now, dt, phase);
@@ -2687,9 +2729,12 @@ export class WispLife {
 	#draw(now: number, dt: number, phase: WispPhase) {
 		const c = this.#creature;
 		const { canvas, button, fallback, root } = this.#el;
-		// The viewport, read before anything is written this frame: a read after a
-		// write makes the browser lay the page out again mid-frame.
-		const view = this.#readView();
+		// The viewport, and the caption's obstacles when due, read before anything is
+		// written this frame: a read after a write makes the browser lay the page out
+		// again mid-frame.
+		const placing = !!this.#bubble && !this.#hiding;
+		const view = this.#readView(placing && this.#bubbleSize.w > 0 && this.#bubbleSize.h > 0);
+		if (placing) this.#freshObstacles(now);
 		const S = this.#canvasSize;
 		const half = S / 2;
 		const R = this.#radius * c.size.value;
@@ -2706,19 +2751,23 @@ export class WispLife {
 		const fy = fixed ? view.sy : 0;
 		this.#drawn = { x: c.x - view.sx, y: c.y - view.sy };
 		canvas.style.transform = `translate3d(${(ox - half - fx).toFixed(2)}px, ${(oy - half - fy).toFixed(2)}px, 0)`;
-		const hit = Math.max(44, R * 2 + 10);
+		const hit = Math.round(Math.max(44, R * 2 + 10));
 		const cy = c.y - R;
-		button.style.width = button.style.height = `${hit.toFixed(0)}px`;
+		// Written only when they change, like everything below that isn't a transform.
+		if (hit !== this.#hitShown) {
+			this.#hitShown = hit;
+			button.style.width = button.style.height = `${hit}px`;
+		}
 		// Tucked into the email's dot it lets clicks through to the email; hiding, a tap finds it.
 		const through = this.#state === "tucked" && !this.#tuck?.hide;
 		if (through !== (button.style.pointerEvents === "none")) {
 			button.style.pointerEvents = through ? "none" : "";
 		}
 		button.style.transform = `translate3d(${(c.x - hit / 2 - fx).toFixed(1)}px, ${(cy - hit / 2 - fy).toFixed(1)}px, 0)`;
-		root.dataset.phase = phase;
-		root.dataset.state = this.#state;
+		if (root.dataset.phase !== phase) root.dataset.phase = phase;
+		if (root.dataset.state !== this.#state) root.dataset.state = this.#state;
 		// Hiding, the words stay where they were: captions beside the dot would give it away.
-		if (this.#bubble && !this.#hiding) this.#placeBubble(view);
+		if (placing) this.#placeBubble(view);
 
 		const pos = { x: c.x - view.sx, y: cy - view.sy };
 		// Motes trail from behind it in flight.
@@ -2779,7 +2828,12 @@ export class WispLife {
 		root.style.setProperty("--wisp-open", (1 - Math.max(uniforms.blink, uniforms.lid)).toFixed(2));
 		root.style.setProperty("--wisp-wake", uniforms.wake.toFixed(2));
 		root.style.setProperty("--wisp-mouth", uniforms.mouth[0].toFixed(2));
-		this.#tookPlace();
+		// The disc can't draw the ink dot: asleep (or curled up again) the page's own full
+		// stop shows, and it steps aside only once the disc can be seen.
+		if (uniforms.wake > 0.05) {
+			this.#glyphPending = false;
+			this.#showHomeGlyph(false);
+		} else this.#showHomeGlyph(true);
 	}
 
 	/** Wisp was just drawn: if it stands in for the headline's full stop, the glyph steps aside now. */
@@ -2807,11 +2861,28 @@ export class WispLife {
 		return false;
 	}
 
-	/** The viewport's size, scroll offsets and visible part, read together. */
-	#readView(): View {
+	/**
+	 * Where Wisp may stand (`stageBounds`), for the checks made every frame. It
+	 * measures the dock, which is fixed and moves only on a resize or a new page,
+	 * so it is measured again a few times a second at most.
+	 */
+	#bounds(): Box {
+		const now = this.#now();
+		const stage = this.#stage;
+		if (stage && now - stage.at < STAGE_RECHECK_S) return stage.box;
+		const box = stageBounds();
+		this.#stage = { at: now, box };
+		return box;
+	}
+
+	/**
+	 * The viewport's size, scroll offsets and (`visible`: for placing words) the
+	 * part the visitor can see, read together.
+	 */
+	#readView(visible = true): View {
 		const w = document.documentElement.clientWidth;
 		const h = window.innerHeight;
-		const visual = window.visualViewport;
+		const visual = visible ? window.visualViewport : null;
 		let seen = { x: 0, y: 0, w, h };
 		if (visual && visual.width > 0 && visual.height > 0) {
 			const x = Math.min(Math.max(visual.offsetLeft, 0), w);
@@ -2822,6 +2893,25 @@ export class WispLife {
 	}
 
 	// ── Captions ────────────────────────────────────────────────────────────
+
+	/** What the caption must keep clear of, measured again when due (more often while scrolling). */
+	#freshObstacles(now: number): { at: number; list: Obstacle[]; scrolled?: boolean } {
+		let obstacles = this.#bubbleObstacles;
+		if (!obstacles || now - obstacles.at > (obstacles.scrolled ? 0.12 : 0.6)) {
+			obstacles = this.#bubbleObstacles = { at: now, list: this.#obstacles() };
+		}
+		return obstacles;
+	}
+
+	/** Places the presence layer, writing only when it moved (by a tenth of a pixel). */
+	#moveBubble(bubble: HTMLElement, x: number, y: number) {
+		const tx = Math.round(x * 10);
+		const ty = Math.round(y * 10);
+		const at = this.#bubbleAt;
+		if (at && at.x === tx && at.y === ty) return;
+		this.#bubbleAt = { x: tx, y: ty };
+		bubble.style.transform = `translate3d(${tx / 10}px, ${ty / 10}px, 0)`;
+	}
 
 	#obstacles(): Obstacle[] {
 		const vw = window.innerWidth;
@@ -2868,13 +2958,17 @@ export class WispLife {
 		const bubble = this.#bubble;
 		if (!bubble) return;
 		const { w, h } = this.#bubbleSize;
-		if (!w || !h) return;
-		const now = this.#now();
-		let obstacles = this.#bubbleObstacles;
-		if (!obstacles || now - obstacles.at > (obstacles.scrolled ? 0.12 : 0.6)) {
-			obstacles = this.#bubbleObstacles = { at: now, list: this.#obstacles() };
-		}
 		const c = this.#creature;
+		if (!w || !h) {
+			// Nothing showing: the layer waits at Wisp, so a keyboard visitor tabbing to its
+			// controls (which appear on focus) isn't scrolled off to where words last were.
+			const x = c.x - (this.#fixed ? view.sx : 0);
+			const y = c.y - this.#radius * c.size.value - (this.#fixed ? view.sy : 0);
+			this.#moveBubble(bubble, x, y);
+			return;
+		}
+		const now = this.#now();
+		const obstacles = this.#freshObstacles(now);
 		const pos = { x: c.x - view.sx, y: c.y - this.#radius * c.size.value - view.sy };
 		const from = this.#bubbleFrom;
 		const stayed = !!from && Math.hypot(pos.x - from.x, pos.y - from.y) < this.#radius * 3;
@@ -2909,7 +3003,7 @@ export class WispLife {
 		// On the page with Wisp; in the window while it rides the window.
 		const x = rect.x + (this.#fixed ? 0 : view.sx);
 		const y = rect.y + (this.#fixed ? 0 : view.sy);
-		bubble.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+		this.#moveBubble(bubble, x, y);
 		if (bubble.dataset.side !== side) bubble.dataset.side = side;
 		// For the bubble's own styling: where Wisp is, from the bubble's top left
 		// (px), and its two current colours. Written only when they change.

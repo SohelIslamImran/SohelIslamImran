@@ -62,6 +62,15 @@ interface PresenceProps {
  * Every line and whisper reaches screen readers through live regions that
  * are always in the document, captions or not, and never fade.
  */
+/**
+ * A line for a live region. Regions announce changes, so the same words twice
+ * running ("Listening.", a second rate limit) would be heard once: every other
+ * line carries an invisible zero-width space, which screen readers don't read.
+ */
+function announced(text: string, id: number): string {
+	return text && id % 2 ? `${text}\u200B` : text;
+}
+
 /** Which words show beside Wisp right now. */
 function wordsFor(snapshot: WispSnapshot, captionsOn: boolean) {
 	const { phase, consent, muted, caption, visitorLine, heardBy, hello } = snapshot;
@@ -141,10 +150,10 @@ export function WispPresence(props: PresenceProps) {
 			{/* Screen readers hear every line and whisper, whether or not captions
 			    show and after they fade. Always present, so no announcement is lost. */}
 			<p className="wisp-sr" aria-live="polite">
-				{open ? snapshot.caption : ""}
+				{open ? announced(snapshot.caption, snapshot.captionId) : ""}
 			</p>
 			<p className="wisp-sr" role="status">
-				{whisper?.text ?? ""}
+				{whisper ? announced(whisper.text, whisper.id) : ""}
 			</p>
 			{offer ? (
 				<ThoughtLine
@@ -200,7 +209,7 @@ export function WispPresence(props: PresenceProps) {
 
 /**
  * Whether Wisp's current line should still show. It stays while it is live
- * (being said, a reply still coming, or the microphone ask), then holds for
+ * (being said, or the microphone ask), then holds for
  * its reading time (longer when the words are the only channel) and goes.
  * A new line shows at once.
  */

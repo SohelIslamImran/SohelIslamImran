@@ -256,8 +256,8 @@ export function readColor(value: string): [number, number, number, number] | nul
 	pixel.fillRect(0, 0, 1, 1);
 	const [r = 0, g = 0, b = 0, a = 0] = pixel.getImageData(0, 0, 1, 1).data;
 	if (!a) return [0, 0, 0, 0];
-	// Un-premultiply.
-	return [r / a, g / a, b / a, a / 255];
+	// getImageData() gives straight (unpremultiplied) colour: nothing to divide out.
+	return [r / 255, g / 255, b / 255, a / 255];
 }
 
 /**

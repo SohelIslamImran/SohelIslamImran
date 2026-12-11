@@ -32,9 +32,8 @@ describe("captionHoldMs", () => {
 });
 
 describe("captionIsLive", () => {
-	it("stays while Wisp speaks, a reply is coming, or it asks for the microphone", () => {
+	it("stays while Wisp speaks or asks for the microphone", () => {
 		expect(captionIsLive({ phase: "speaking", consent: false })).toBe(true);
-		expect(captionIsLive({ phase: "thinking", consent: false })).toBe(true);
 		expect(captionIsLive({ phase: "idle", consent: true })).toBe(true);
 	});
 
@@ -42,5 +41,11 @@ describe("captionIsLive", () => {
 		for (const phase of ["idle", "listening", "hearing", "waking", "closed"]) {
 			expect(captionIsLive({ phase, consent: false })).toBe(false);
 		}
+	});
+
+	// Thinking about the next question, the last answer is not live: once faded it
+	// must not come back while the visitor's words are still on their way.
+	it("doesn't hold the last answer while the next reply is coming", () => {
+		expect(captionIsLive({ phase: "thinking", consent: false })).toBe(false);
 	});
 });

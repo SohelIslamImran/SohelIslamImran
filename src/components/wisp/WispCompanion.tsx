@@ -110,7 +110,17 @@ function Companion({
 			detach();
 		};
 	}, [controller]);
-	useEffect(() => () => controller.dispose(), [controller]);
+	// Disposed only once it is really gone. StrictMode (in development) and Fast Refresh run
+	// the cleanup and then the effect again on the same controller, which a disposed session
+	// would serve without its on-device voice and ears. A cleanup followed by a fresh run in
+	// the same task cancels the disposal.
+	const disposal = useRef(0);
+	useEffect(() => {
+		window.clearTimeout(disposal.current);
+		return () => {
+			disposal.current = window.setTimeout(() => controller.dispose(), 0);
+		};
+	}, [controller]);
 
 	const snapshot = useSyncExternalStore(
 		session.subscribe,

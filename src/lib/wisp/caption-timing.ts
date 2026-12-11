@@ -1,10 +1,12 @@
 /**
  * How long Wisp's words stay beside it (`WispPresence.tsx`).
  *
- * A caption is live while Wisp is still saying it, a reply is still coming,
- * or it is asking for the microphone: it stays. Once it settles, it holds for
- * a reading time based on its length, then fades. Muted, the words are the
- * only way the line arrives, so it holds longer. A new line shows at once.
+ * A caption is live while Wisp is still saying it or asking for the
+ * microphone: it stays. Once it settles, it holds for a reading time based
+ * on its length, then fades. Muted, the words are the only way the line
+ * arrives, so it holds longer. A new line shows at once. Thinking about the
+ * next question doesn't hold the last answer: once it has faded, it stays
+ * gone while the visitor's words are on their way.
  *
  * Every line also goes to screen readers through a live region that never
  * hides or fades; this only paces what the eyes see.
@@ -39,9 +41,9 @@ export function captionHoldMs(text: string, { quiet }: HoldOptions): number {
 	return clamp(1500 + words * MS_PER_WORD * 0.6, 2500, 8000);
 }
 
-/** Whether the line is still being said or answered, so it must not fade yet. */
+/** Whether the line is still being said (or asking for the microphone), so it must not fade yet. */
 export function captionIsLive({ phase, consent }: { phase: string; consent: boolean }): boolean {
-	return consent || phase === "speaking" || phase === "thinking";
+	return consent || phase === "speaking";
 }
 
 function clamp(value: number, min: number, max: number): number {

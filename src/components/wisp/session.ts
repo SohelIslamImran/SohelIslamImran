@@ -2026,7 +2026,10 @@ export class WispSession {
 			// naming the voice that says it now.
 			if (reply && sentence.shown) {
 				const engine = ENGINE_OF[sentence.mode];
-				this.#say(sentence.text, { phase: "speaking", mood: sentence.mood, engine });
+				const patch = { phase: "speaking" as const, mood: sentence.mood, engine };
+				// Still the line on show: the same line, so screen readers don't hear it twice.
+				if (this.#snapshot.caption === sentence.text) this.#set(patch);
+				else this.#say(sentence.text, patch);
 			}
 			return;
 		}

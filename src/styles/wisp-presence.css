@@ -29,7 +29,9 @@
 	/* Glass dense enough that text keeps AA contrast over anything behind it. */
 	--bubble-glass: color-mix(in srgb, var(--theme-surface-solid) 86%, transparent);
 	--bubble-ink: var(--theme-ink);
-	--bubble-soft: color-mix(in oklab, var(--theme-ink) 76%, var(--theme-surface-solid));
+	/* Secondary words (the visitor's, notes, whispers): 4.5:1 or better even over a bright
+	   page seen through the glass, next to Wisp's brightest glow. */
+	--bubble-soft: color-mix(in oklab, var(--theme-ink) 88%, var(--theme-surface-solid));
 	--bubble-tint: 26%;
 	--bubble-rim: 1;
 	--bubble-hairline: color-mix(in srgb, var(--theme-ink) 9%, transparent);
@@ -77,7 +79,7 @@
 }
 html[data-theme-resolved="dark"] .wisp-presence {
 	--bubble-tint: 18%;
-	--bubble-soft: color-mix(in oklab, var(--theme-ink) 76%, var(--theme-surface-solid));
+	--bubble-soft: color-mix(in oklab, var(--theme-ink) 88%, var(--theme-surface-solid));
 	--bubble-hairline: color-mix(in srgb, white 10%, transparent);
 	--bubble-sheen: color-mix(in srgb, white 16%, transparent);
 	--rim-core: color-mix(in srgb, var(--bubble-a) 75%, white);

@@ -343,6 +343,36 @@ export class Creature {
 	/** The face's turn round the body: a whole twirl is 2π. */
 	readonly spin = new Spring(0, 40, 11);
 	readonly wink = [new Spring(0, 420, 26), new Spring(0, 420, 26)] as const;
+	/** Every spring above, stepped together each frame. */
+	readonly #springs: readonly Spring[] = [
+		this.size,
+		this.squash,
+		this.tilt,
+		this.smile,
+		this.joy,
+		this.wide,
+		this.blush,
+		this.glow,
+		this.wake,
+		this.lit,
+		this.cock,
+		this.quiz,
+		this.stand,
+		this.brow,
+		this.star,
+		this.squint,
+		this.dizzy,
+		this.cat,
+		this.oh,
+		this.tongue,
+		this.yawn,
+		this.hmm,
+		this.fizz,
+		this.zzz,
+		this.spin,
+		this.wink[0],
+		this.wink[1],
+	];
 	#lookX = new Dyn(7, 1, 0);
 	#lookY = new Dyn(7, 1, 0);
 	/** Where it looks, -1–1 each way (y up); [0, 0.1] is the visitor, just above the screen. */
@@ -395,8 +425,9 @@ export class Creature {
 	#lastV: [number, number] | undefined;
 	#shiverAt = 2;
 	#act: { name: CreatureAct; at: number; dir: number; was: number } | undefined;
-	/** An act's own sway and gaze this frame, on top of whatever life asked for. */
+	/** An act's own sway, glow and gaze this frame, on top of whatever life asked for. */
 	#actTilt = 0;
+	#actGlow = 0;
 	#gaze: { x: number; y: number; w: number } | undefined;
 	/** Reduced motion (the last step's `calm`): acts keep to the face. */
 	#calm = false;
@@ -545,42 +576,12 @@ export class Creature {
 		this.tongue.target = 0;
 		this.yawn.target = 0;
 		this.hmm.target = this.thinking ? 0.55 : 0;
-		this.fizz.target = clamp((this.glow.value - 0.75) * 2, 0, 0.6);
+		this.fizz.target = clamp((this.glow.value + this.#actGlow - 0.75) * 2, 0, 0.6);
 		this.zzz.target = this.sleep > 0.4 && this.wake.value > 0.9 ? 1 : 0;
 		this.wink[0].target = 0;
 		this.wink[1].target = 0;
 		this.#perform(random, calm);
-		for (const spring of [
-			this.size,
-			this.squash,
-			this.tilt,
-			this.smile,
-			this.joy,
-			this.wide,
-			this.blush,
-			this.glow,
-			this.wake,
-			this.lit,
-			this.cock,
-			this.quiz,
-			this.stand,
-			this.brow,
-			this.star,
-			this.squint,
-			this.dizzy,
-			this.cat,
-			this.oh,
-			this.tongue,
-			this.yawn,
-			this.hmm,
-			this.fizz,
-			this.zzz,
-			this.spin,
-			this.wink[0],
-			this.wink[1],
-		]) {
-			spring.step(dt);
-		}
+		for (const spring of this.#springs) spring.step(dt);
 		// A whole twirl done: the face is home again.
 		if (Math.abs(this.spin.target) >= TAU - 1e-6 && this.spin.settled(0.004)) {
 			const turns = Math.round(this.spin.target / TAU) * TAU;
@@ -675,7 +676,8 @@ export class Creature {
 		const R = this.radius * this.size.value;
 		const cy = this.y - R;
 		// The mouth, for a firefly on its way in.
-		s.aimGulp(this.x, cy - R * 0.25);
+		const mouth = this.mouthPoint;
+		s.aimGulp(mouth.x, mouth.y);
 		s.step(dt, this.x, cy, R, calm);
 		if (s.swallowed) {
 			this.#cues.push("gulp");
@@ -691,6 +693,7 @@ export class Creature {
 	/** Holds an act's parts where the act wants them this frame. */
 	#perform(random: Random, calm: boolean) {
 		this.#actTilt = 0;
+		this.#actGlow = 0;
 		this.#gaze = undefined;
 		const act = this.#act;
 		if (!act) return;
@@ -783,7 +786,7 @@ export class Creature {
 				this.hmm.target = 0.65 * on;
 				this.joy.target = Math.max(this.joy.target, 0.75 * on);
 				this.#actTilt = calm ? 0 : 0.09 * on * Math.sin(tau * TAU * 0.7);
-				this.glow.target += 0.15 * on;
+				this.#actGlow = 0.15 * on;
 				return;
 			}
 			case "gulp": {
@@ -802,7 +805,7 @@ export class Creature {
 				this.joy.target = Math.min(this.joy.target, 1 - shut);
 				this.star.target = Math.max(this.star.target, 0.5 * shut);
 				this.smile.target = Math.max(this.smile.target, 0.8);
-				this.cock.target += 0.07 * act.dir * shut;
+				this.cock.target += 0.07 * act.dir * shut * body;
 				return;
 			}
 			case "dizzy": {
@@ -832,7 +835,7 @@ export class Creature {
 			case "sparkle": {
 				const on = e(0, 0.12, 0.9, 1.2);
 				this.star.target = Math.max(this.star.target, on);
-				this.glow.target += 0.25 * on;
+				this.#actGlow = 0.25 * on;
 				if (passed(0.05)) this.glint();
 				return;
 			}
@@ -935,7 +938,7 @@ export class Creature {
 			tongue: clamp(this.tongue.value, 0, 1),
 			yawn: clamp(this.yawn.value, 0, 1),
 			hmm: clamp(this.hmm.value, 0, 1),
-			glow: Math.max(0, this.glow.value),
+			glow: Math.max(0, this.glow.value + this.#actGlow),
 			beat: this.beat * 0.6,
 			wake: clamp(this.wake.value, 0, 1),
 			sleep: clamp(this.sleep, 0, 1),

@@ -869,8 +869,9 @@ export class WispController {
 		if (!intro || readStored("wisp:intro", "session") === "1") return;
 		this.#introTimer = window.setTimeout(async () => {
 			const welcome = await words;
-			// Offline or a new deploy: no welcome this visit.
-			if (!welcome || this.session.getSnapshot().phase !== "closed") return;
+			// Offline or a new deploy: no welcome this visit. Put away while the words loaded
+			// (a page Wisp stays off, say): not greeted, so not marked as greeted either.
+			if (!welcome || !this.#life || this.session.getSnapshot().phase !== "closed") return;
 			writeStored("wisp:intro", "1", "session");
 			writeStored("wisp:met", "1");
 			this.#offers.lastAt = performance.now() / 1000;

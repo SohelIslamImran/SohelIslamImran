@@ -112,6 +112,8 @@ float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00
 vec3 toLin(vec3 c) { return c * c; }
 vec3 toSrgb(vec3 c) { return sqrt(clamp(c, 0.0, 1.0)); }
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+// atan(y, x) is undefined at the origin (GLSL ES 3.00 8.1): the centre of the body, an eye.
+float angleOf(vec2 v) { return dot(v, v) > 1e-12 ? atan(v.y, v.x) : 0.0; }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
@@ -185,8 +187,10 @@ vec4 drop(vec2 p, vec4 D, vec3 acc, vec3 ga, float px, vec3 L) {
 	vec3 col = mix(acc, acc * acc * 0.85, h * 0.5) * mix(0.55, 1.05, clamp((dot(N, L) + 0.6) / 1.6, 0.0, 1.0));
 	vec2 e = q + vec2(0.0, 0.25);
 	col += mix(ga, vec3(1.0), 0.6) * exp(-dot(e, e) * 3.0) * 0.5 * (0.5 + uGlow);
-	col += mix(acc, vec3(1.0), 0.7) * pow(1.0 - N.z, 4.0) * mix(0.8, 0.1, uTheme);
-	col *= 1.0 - uTheme * 0.4 * pow(1.0 - N.z, 2.5);
+	// pow() of a negative is undefined, and normalize() can leave N.z a hair over 1.
+	float edge = max(1.0 - N.z, 0.0);
+	col += mix(acc, vec3(1.0), 0.7) * pow(edge, 4.0) * mix(0.8, 0.1, uTheme);
+	col *= 1.0 - uTheme * 0.4 * pow(edge, 2.5);
 	col += vec3(1.0) * smoothstep(0.75, 0.95, dot(N, normalize(vec3(-0.5, 0.6, 0.65)))) * 0.8;
 	return vec4(toSrgb(neutral(col)) * cov, cov);
 }
@@ -213,7 +217,7 @@ void main() {
 	float sn = sin(uTilt);
 	rp = vec2(cs * rp.x + sn * rp.y, -sn * rp.x + cs * rp.y);
 	vec2 q = rp / uBody.zw;
-	float ang = atan(q.y, q.x);
+	float ang = angleOf(q);
 	float wob = uWaveC.x * cos(2.0 * ang) + uWaveS.x * sin(2.0 * ang)
 		+ uWaveC.y * cos(3.0 * ang) + uWaveS.y * sin(3.0 * ang)
 		+ uWaveC.z * cos(4.0 * ang) + uWaveS.z * sin(4.0 * ang);
@@ -230,7 +234,9 @@ void main() {
 	float h = sqrt(max(1.0 - r * r, 0.0));
 	vec3 N = normalize(vec3(s / rb, h + 0.03));
 	float nv = N.z;
-	float fres = pow(1.0 - nv, 2.2);
+	// Clamped: pow() of a negative is undefined, and normalize() can leave N.z a hair over 1.
+	float edge = max(1.0 - nv, 0.0);
+	float fres = pow(edge, 2.2);
 
 	// ── Fireflies, before the body: the ones behind it glow through the glass ──
 	vec4 front = vec4(0.0);
@@ -338,7 +344,7 @@ void main() {
 		vec2 ce = vec2(f2.x - side * 0.31, e.y);
 		if (uDizzy > 0.01) {
 			// A spiral, turning: the eyes go round and round.
-			float a = atan(ce.y, ce.x) + t * 7.0 * side;
+			float a = angleOf(ce) + t * 7.0 * side;
 			float rr = length(ce);
 			float pitch = 0.05;
 			float n = floor((rr / pitch - a / TAU) + 0.5);
@@ -411,8 +417,8 @@ void main() {
 		vec3 film = 0.5 + 0.5 * cos(TAU * (fres * 1.3 + 0.12 * sin(ang + t * 0.2) + t * 0.03 + vec3(0.0, 0.33, 0.67)));
 		film = mix(film, mix(film, aur * 1.2, 0.45), uTheme);
 		col += film * fres * mix(0.26, 0.14, uTheme);
-		col += mix(acc, vec3(1.0), 0.75) * pow(1.0 - nv, 5.0) * mix(0.85, 0.1, uTheme);
-		col *= 1.0 - uTheme * 0.55 * pow(1.0 - nv, 3.5);
+		col += mix(acc, vec3(1.0), 0.75) * pow(edge, 5.0) * mix(0.85, 0.1, uTheme);
+		col *= 1.0 - uTheme * 0.55 * pow(edge, 3.5);
 		col *= 0.84 + 0.26 * clamp(dot(N, L), 0.0, 1.0);
 		col += vec3(1.0) * pow(clamp(dot(reflect(-L, N), vec3(0.0, 0.0, 1.0)), 0.0, 1.0), 36.0) * 0.8;
 		// A crescent where the key light rakes the rim; light bouncing up from below.
@@ -424,7 +430,9 @@ void main() {
 		// Waking: a gloss line sweeps across the ink dot and leaves glass behind.
 		float sweep = mix(-1.8, 1.8, smoothstep(0.04, 0.62, wake));
 		float glass = smoothstep(-0.18, 0.18, sweep - (q.x - q.y) * 0.72);
-		float gline = exp(-pow((sweep - (q.x - q.y) * 0.72) / 0.09, 2.0)) * (1.0 - alive) * step(0.02, wake);
+		// Squared by hand: pow() of a negative is undefined, and NaN * 0.0 is still NaN.
+		float gx = (sweep - (q.x - q.y) * 0.72) / 0.09;
+		float gline = exp(-gx * gx) * (1.0 - alive) * step(0.02, wake);
 		vec3 dotCol = mix(ink, ink * 0.7 + acc * 0.3, smoothstep(0.0, 0.3, wake));
 		col = mix(dotCol, col, glass) + vec3(1.0) * gline * 0.6;
 
@@ -436,16 +444,16 @@ void main() {
 	// ── Around it ────────────────────────────────────────────────────────────
 	float dOut = max(dBody, 0.0) / R;
 	float reach = length(rp) / R;
-	float angP = atan(rp.y, rp.x);
+	float angP = angleOf(rp);
 	vec3 halo = mix(mix(ga, gb, 0.5 + 0.5 * sin(angP + t * 0.8 * pace)), acc, 0.3);
 	float energy = clamp(uGlow, 0.0, 1.0);
 	float glow = exp(-dOut * mix(4.2, 2.6, energy)) * (0.24 + 0.4 * energy + uVoice * 0.7) * (1.0 - 0.55 * uSleep);
 	// Each phase glows its own way.
-	float facing = atan(uLook.y + 0.001, uLook.x);
-	float lean = pow(0.5 + 0.5 * cos(angP - facing), 3.0) * clamp(length(uLook) * 1.6, 0.3, 1.0);
+	float facing = angleOf(vec2(uLook.x, uLook.y + 0.001));
+	float lean = pow(max(0.5 + 0.5 * cos(angP - facing), 0.0), 3.0) * clamp(length(uLook) * 1.6, 0.3, 1.0);
 	glow *= 1.0 + uPhase.x * ((0.15 + 0.9 * uEars.y) + lean * (0.5 + 1.3 * uEars.y));
 	glow += uPhase.y * (0.12 + uEars.y) * (0.5 + 0.5 * sin(dOut * 16.0 + t * 7.0 * pace)) * exp(-dOut * 2.2) * 0.32;
-	glow += uPhase.z * pow(0.5 + 0.5 * cos(angP - t * 3.4 * pace), 10.0) * exp(-dOut * 2.8) * 0.6;
+	glow += uPhase.z * pow(max(0.5 + 0.5 * cos(angP - t * 3.4 * pace), 0.0), 10.0) * exp(-dOut * 2.8) * 0.6;
 	glow *= 1.0 + uPhase.w * (0.15 + uVoice) * (0.5 + 0.5 * sin(dOut * 12.0 - t * 8.0 * pace)) * 0.8;
 	// Waking draws the glow in close, like an in-breath.
 	glow = mix(glow * exp(-dOut * 3.0) * 1.6, glow, alive) * smoothstep(0.2, 0.7, wake);
@@ -589,7 +597,12 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
 	const vs = shader(gl.VERTEX_SHADER, VERTEX);
 	const fs = shader(gl.FRAGMENT_SHADER, FRAGMENT);
 	const program = gl.createProgram();
-	if (!vs || !fs || !program) return undefined;
+	if (!vs || !fs || !program) {
+		if (vs) gl.deleteShader(vs);
+		if (fs) gl.deleteShader(fs);
+		if (program) gl.deleteProgram(program);
+		return undefined;
+	}
 	gl.attachShader(program, vs);
 	gl.attachShader(program, fs);
 	gl.linkProgram(program);
@@ -711,6 +724,11 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
 		},
 		dispose() {
 			canvas.removeEventListener("webglcontextlost", onLost);
+			// Still compiling: the shaders are deleted once the build is read, which now never happens.
+			if (state === "building") {
+				gl.deleteShader(vs);
+				gl.deleteShader(fs);
+			}
 			gl.deleteVertexArray(vao);
 			gl.deleteProgram(program);
 			// Never force a context loss here: the same canvas may be reused (React remounts).
