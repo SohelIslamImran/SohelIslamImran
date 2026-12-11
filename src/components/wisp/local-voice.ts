@@ -208,6 +208,8 @@ export class LocalVoice {
 	#version: string | undefined;
 	#cached: boolean | undefined;
 	#startedAt = 0;
+	/** The visitor has shown interest: a missing voice may download now. */
+	#interested = false;
 	#readyMs: number | undefined;
 	/** Download progress, 0–1, while the voice's files arrive. */
 	onProgress?: (fraction: number) => void;
@@ -257,7 +259,10 @@ export class LocalVoice {
 	 */
 	prepare({ cold = true }: { cold?: boolean } = {}): Promise<void> {
 		this.#startedAt ||= performance.now();
-		this.#preparing ??= this.#prepare(cold).catch((error: unknown) => {
+		// Interest arriving while an arrival check is still running counts: the
+		// check reads it at the moment it decides.
+		if (cold) this.#interested = true;
+		this.#preparing ??= this.#prepare().catch((error: unknown) => {
 			if (this.#state !== "slow" && this.#state !== "unsupported") {
 				this.#setState("failed", error instanceof Error ? error.message : String(error));
 			}
@@ -267,7 +272,7 @@ export class LocalVoice {
 		return this.#preparing;
 	}
 
-	async #prepare(cold: boolean) {
+	async #prepare() {
 		const traits = await deviceTraits(readSlowSince());
 		const verdict = localVoiceVerdict(traits);
 		// A device that can't run it, or proved too slow lately, never loads it.
@@ -308,7 +313,7 @@ export class LocalVoice {
 				return;
 			}
 			const bytes = missing.reduce((sum, [, asset]) => sum + asset.size, 0);
-			if (!cold && !arrivalDownloadAllowed(traits, bytes)) {
+			if (!this.#interested && !arrivalDownloadAllowed(traits, bytes)) {
 				this.#preparing = undefined;
 				this.#startedAt = 0;
 				this.#setState("deferred", "waits for the visitor's interest");
@@ -329,6 +334,7 @@ export class LocalVoice {
 		void dropOldCaches(CACHE_PREFIX, cacheName);
 		this.#setState("loading");
 		const { PocketTTS } = await import("pocket-tts-js");
+		if (signal.aborted) throw new Error("disposed");
 		const engine = new PocketTTS({
 			language: manifest.language,
 			quantized: true,

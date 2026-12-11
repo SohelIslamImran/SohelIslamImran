@@ -73,9 +73,11 @@ function announced(text: string, id: number): string {
 
 /** Which words show beside Wisp right now. */
 function wordsFor(snapshot: WispSnapshot, captionsOn: boolean) {
-	const { phase, consent, muted, caption, visitorLine, heardBy, hello } = snapshot;
-	// Muted, the words are the only way Wisp's lines arrive: they show either way.
-	const captions = captionsOn || muted;
+	const { phase, consent, muted, caption, visitorLine, heardBy, hello, engine } = snapshot;
+	// Muted, or a line no voice is reading, the words are the only way it
+	// arrives: they show either way.
+	const unspoken = phase === "speaking" && engine === "captions";
+	const captions = captionsOn || muted || unspoken;
 	const visitor = captions && !!visitorLine && (phase === "hearing" || phase === "thinking");
 	const listening = phase === "listening" || phase === "hearing";
 	return {

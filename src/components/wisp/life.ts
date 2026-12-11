@@ -541,6 +541,8 @@ export class WispLife {
 	#bubbleGlide: { x: Dyn; y: Dyn; side: BubbleSide; at: number } | undefined;
 	/** Crossing to the far side: sinking in (then welling up there), since when. */
 	#bubbleHop: { at: number; moved: boolean } | undefined;
+	/** The side the bubble is on as seen: during a hop, the old one until it swaps. */
+	#shownSide: BubbleSide | "" = "";
 	#bubbleOpacity = 1;
 	#trailAt = 0;
 	/** The trail of little drops between Wisp and its words. */
@@ -886,6 +888,7 @@ export class WispLife {
 		this.#bubbleAt = undefined;
 		this.#bubbleGlide = undefined;
 		this.#bubbleHop = undefined;
+		this.#shownSide = "";
 		this.#bubbleOpacity = 1;
 		const trail = element?.querySelector<HTMLElement>("[data-wisp-trail]");
 		this.#trail = trail
@@ -3174,6 +3177,7 @@ export class WispLife {
 			};
 			this.#bubbleHop = undefined;
 			this.#bubbleOpacity = 1;
+			this.#shownSide = side;
 			return target;
 		}
 		const dt = clamp(now - glide.at, 0, 0.05);
@@ -3193,6 +3197,7 @@ export class WispLife {
 				hop.moved = true;
 				glide.x.snap(target.x);
 				glide.y.snap(target.y);
+				this.#shownSide = side;
 				if (this.#trail) this.#trail.placed = false;
 			}
 			const k = clamp((t - BUBBLE_HOP_OUT_S) / BUBBLE_HOP_IN_S, 0, 1);
@@ -3201,6 +3206,7 @@ export class WispLife {
 			return target;
 		}
 		this.#bubbleOpacity = 1;
+		this.#shownSide = side;
 		return { x: glide.x.step(dt, target.x), y: glide.y.step(dt, target.y) };
 	}
 
@@ -3229,7 +3235,7 @@ export class WispLife {
 	#placeTrail(wisp: Point, layer: Point, w: number, h: number, now: number) {
 		const trail = this.#trail;
 		if (!trail) return;
-		const side = this.#bubbleSide || "right";
+		const side = this.#shownSide || this.#bubbleSide || "right";
 		// The nearest part of the words, off their rounded corners.
 		const end =
 			side === "left" || side === "right"
@@ -3360,7 +3366,8 @@ export class WispLife {
 		const y = at.y + (this.#fixed ? 0 : view.sy);
 		this.#moveBubble(bubble, x, y);
 		this.#fadeBubble(bubble, this.#bubbleOpacity);
-		if (bubble.dataset.side !== side) bubble.dataset.side = side;
+		const shown = this.#shownSide || side;
+		if (bubble.dataset.side !== shown) bubble.dataset.side = shown;
 		this.#placeTrail({ x: pos.x - at.x, y: pos.y - at.y }, { x, y }, w, h, now);
 		// For the bubble's own styling: where Wisp is, from the bubble's top left
 		// (px), and its two current colours. Written only when they change.

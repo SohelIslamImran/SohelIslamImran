@@ -511,6 +511,8 @@ export class WispSession {
 
 	/** Mutes or unmutes Wisp's sound. Speech still plays silently, so lines and the mouth keep time. */
 	setMuted(muted: boolean) {
+		// A welcome is a greeting, not a reply: muted, it ends rather than going silent.
+		if (muted) this.#endAnnounce();
 		this.#set({ muted });
 		this.#audio?.setMuted(muted);
 		this.#device?.setMuted(muted);
@@ -961,6 +963,7 @@ export class WispSession {
 	 * its place, so a visitor who comes back soon hears the rest.
 	 */
 	pause() {
+		this.#endAnnounce();
 		if (this.#snapshot.phase === "closed") return;
 		const kept = this.#suspend(true);
 		if (!kept) this.#dropReply();
@@ -1150,7 +1153,13 @@ export class WispSession {
 		}
 		const audio = this.#audio;
 		await audio.resume().catch(() => {});
-		if (!audio.running || this.#snapshot.phase !== "closed" || this.#snapshot.muted) return false;
+		// Everything may have changed while the browser was asked.
+		const still = () =>
+			this.#snapshot.phase === "closed" &&
+			!this.#snapshot.muted &&
+			document.visibilityState === "visible" &&
+			!this.#announcing;
+		if (!audio.running || !still()) return false;
 		const spoken = toSpeechText(text);
 		const track = audio.player.track(
 			WELCOME_TURN,
@@ -1231,6 +1240,7 @@ export class WispSession {
 		const audio = this.#audio;
 		const local = this.#local;
 		if (!audio || !local || !this.#localReady()) return;
+		if (this.#spokeWith && this.#spokeWith !== "local") return;
 		trace("upgrade", { turn: reply.id, index: sentence.index });
 		sentence.mode = "local";
 		sentence.track = audio.player.track(
@@ -1242,12 +1252,12 @@ export class WispSession {
 		this.#speakLocal(reply, sentence);
 	}
 
-	/** Whether the on-device voice can speak right now (its audio clock runs, or may). */
 	/** Wisp's own voice (on this device) is loaded: it can speak as soon as sound may play. */
 	get voiceReady(): boolean {
 		return !!this.#local?.ready;
 	}
 
+	/** Whether the on-device voice can speak right now (its audio clock runs, or may). */
 	#localReady(): boolean {
 		return !!this.#local?.ready && !!this.#audio && this.#snapshot.voiceOn && !this.#clockStopped;
 	}
@@ -1969,11 +1979,25 @@ export class WispSession {
 			track.finish();
 			return;
 		}
-		this.#audio?.player.cancel(track);
-		sentence.track = undefined;
-		sentence.mode = this.#canUseDeviceVoice(true) ? "device" : "caption";
+		this.#rehome(sentence);
 		if (sentence.status !== "done") sentence.status = "waiting";
 		this.#advance();
+	}
+
+	/**
+	 * Moves a sentence off its studio or on-device audio. The browser's voice
+	 * may read it if this conversation hasn't been heard in another voice yet
+	 * (or no other voice can play at all); otherwise it is shown, so the voice
+	 * never changes mid-conversation.
+	 */
+	#rehome(sentence: SentenceState) {
+		if (sentence.track) this.#audio?.player.cancel(sentence.track);
+		clearTimeout(sentence.timer);
+		sentence.timer = undefined;
+		sentence.track = undefined;
+		const spoke = this.#spokeWith;
+		const mayChange = this.#clockStopped || !spoke || spoke === "device";
+		sentence.mode = mayChange && this.#canUseDeviceVoice(true) ? "device" : "caption";
 	}
 
 	/** Gives a sentence's audio a while to start; after that another voice reads it. */
@@ -2189,6 +2213,17 @@ export class WispSession {
 	#begin(reply: Reply, sentence: SentenceState) {
 		const audio = this.#audio;
 		const waitsForVoice = sentence.mode === "caption" && sentence.awaitVoice;
+		// One voice per conversation: once the browser's voice has had to take
+		// over, it reads the rest too rather than switching back mid-reply.
+		if (this.#spokeWith === "device" && (sentence.mode === "local" || sentence.mode === "studio")) {
+			this.#rehome(sentence);
+		}
+		// Chosen before the conversation was heard in another voice: shown instead.
+		const spoke = this.#spokeWith;
+		if (sentence.mode === "device" && spoke && spoke !== "device" && !this.#clockStopped) {
+			if (spoke === "local" && this.#localReady()) this.#toLocal(reply, sentence);
+			else sentence.mode = "caption";
+		}
 		if ((sentence.mode === "device" || waitsForVoice) && this.#localReady())
 			this.#toLocal(reply, sentence);
 		// Wisp's voice is loading from this device (a second or two): the line waits for it.

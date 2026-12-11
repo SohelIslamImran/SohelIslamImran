@@ -650,7 +650,6 @@ export class WispController {
 		this.session.pause();
 	};
 
-	/** The on-device voice arrived: a glint, and (if nobody is talking) a proud little thought. */
 	/**
 	 * Its own voice is ready. Loaded before any talk (from this device, while
 	 * it gathered itself), that is simply how it wakes; found while the

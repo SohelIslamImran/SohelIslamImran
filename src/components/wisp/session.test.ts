@@ -209,6 +209,31 @@ describe("WispSession voices", () => {
 	});
 });
 
+describe("WispSession one voice", () => {
+	it("shows a sentence whose audio never came rather than switch voices mid-reply", async () => {
+		const { said, synth } = browserVoice();
+		const web = installWebAudio({ speechSynthesis: synth });
+		// The studio voice says the first sentence; the second's audio never comes.
+		serve(
+			[
+				say(0, "Here's the first thing.", { voice: "studio" }),
+				say(1, "And the second.", { voice: "studio" }),
+				{ type: "done", sentences: 2 },
+			],
+			{ speech: [0] },
+		);
+		const { session } = startSession();
+		const engines: unknown[] = [];
+		session.subscribe(() => engines.push(session.getSnapshot().engine));
+		await session.ask("tell me two things", { voice: true });
+		const clock = setInterval(() => web.context.advance(0.1), 10);
+		await until(() => session.answers === 1, 3000).finally(() => clearInterval(clock));
+		expect(said).toEqual([]);
+		expect([...new Set(engines.filter(Boolean))]).toEqual(["studio", "captions"]);
+		session.dispose();
+	});
+});
+
 describe("WispSession microphone", () => {
 	const refusal = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
 	const brokenWorklet = () => Promise.reject(new Error("404"));

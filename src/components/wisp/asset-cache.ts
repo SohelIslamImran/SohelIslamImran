@@ -23,6 +23,7 @@ export function localVoiceCapable(): boolean {
 export async function deviceTraits(slowSince?: number): Promise<DeviceTraits> {
 	const nav = navigator as Navigator & {
 		connection?: { saveData?: boolean; effectiveType?: string; type?: string };
+		userAgentData?: { mobile?: boolean };
 		deviceMemory?: number;
 	};
 	const capable = localVoiceCapable();
@@ -38,6 +39,7 @@ export async function deviceTraits(slowSince?: number): Promise<DeviceTraits> {
 		saveData: nav.connection?.saveData,
 		effectiveType: nav.connection?.effectiveType,
 		connectionType: nav.connection?.type,
+		mobile: nav.userAgentData?.mobile ?? matchMedia("(pointer: coarse)").matches,
 		deviceMemory: nav.deviceMemory,
 		cores: nav.hardwareConcurrency || undefined,
 		freeStorage,

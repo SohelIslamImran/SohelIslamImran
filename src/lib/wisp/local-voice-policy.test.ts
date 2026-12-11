@@ -86,6 +86,14 @@ describe("readLocalVoiceManifest", () => {
 
 describe("arrivalDownloadAllowed", () => {
 	const voice = 130_000_000;
+	const desktop = {
+		capable: true,
+		cores: 8,
+		deviceMemory: 8,
+		effectiveType: "4g",
+		mobile: false,
+		now: NOW,
+	};
 	it("downloads on arrival only on a plainly fast, roomy device", () => {
 		expect(arrivalDownloadAllowed(desktop, voice)).toBe(true);
 		expect(arrivalDownloadAllowed({ ...desktop, freeStorage: voice * 2 }, voice)).toBe(true);
@@ -96,6 +104,12 @@ describe("arrivalDownloadAllowed", () => {
 		expect(arrivalDownloadAllowed({ capable: true, cores: 8, now: NOW }, voice)).toBe(false);
 		expect(arrivalDownloadAllowed({ ...desktop, effectiveType: undefined }, voice)).toBe(false);
 		expect(arrivalDownloadAllowed({ ...desktop, deviceMemory: undefined }, voice)).toBe(false);
+		// A phone that doesn't say what it is connected through may be on its data plan.
+		expect(arrivalDownloadAllowed({ ...desktop, mobile: true }, voice)).toBe(false);
+		expect(arrivalDownloadAllowed({ ...desktop, mobile: undefined }, voice)).toBe(false);
+		expect(
+			arrivalDownloadAllowed({ ...desktop, mobile: true, connectionType: "wifi" }, voice),
+		).toBe(true);
 	});
 
 	it("never on a phone's data, a small device, or a full disk", () => {

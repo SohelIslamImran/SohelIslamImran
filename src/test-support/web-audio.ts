@@ -41,13 +41,20 @@ export class FakeNode {
 		}
 	}
 
-	start() {}
-	stop() {}
+	/** When a source was started on the audio clock (s), if it was. */
+	startAt: number | undefined;
+	stopped = false;
+	start(when = 0) {
+		this.startAt = when;
+	}
+	stop() {
+		this.stopped = true;
+	}
 	getFloatTimeDomainData() {}
 	getFloatFrequencyData() {}
 }
 
-/** An audio context whose clock never moves; its state changes only when the test says so. */
+/** An audio context whose clock moves only when the test advances it, and whose state changes only when the test says so. */
 export class FakeContext extends EventTarget {
 	state = "suspended";
 	currentTime = 0;
@@ -66,8 +73,25 @@ export class FakeContext extends EventTarget {
 		return new FakeNode();
 	}
 
+	sources: FakeNode[] = [];
+
 	createBufferSource() {
-		return new FakeNode();
+		const source = new FakeNode();
+		this.sources.push(source);
+		return source;
+	}
+
+	/** Moves the clock on, ending the sounds that have played out by then. */
+	advance(seconds: number) {
+		this.currentTime += seconds;
+		for (const source of this.sources) {
+			const length = (source.buffer as { duration?: number } | null)?.duration ?? 0;
+			if (source.startAt === undefined || source.stopped) continue;
+			if (Math.max(source.startAt, 0) + length > this.currentTime) continue;
+			source.stopped = true;
+			source.onended?.();
+		}
+		this.sources = this.sources.filter((source) => !source.stopped);
 	}
 
 	createMediaStreamSource() {
