@@ -551,10 +551,14 @@ const NAMES = [
 ] as const;
 
 export interface Renderer {
-	render(uniforms: WispUniforms): void;
+	/** Draws a frame; false while the shader is still being built (nothing drawn yet). */
+	render(uniforms: WispUniforms): boolean;
 	resize(cssSize: number, dpr: number): void;
 	dispose(): void;
+	/** The context is gone for now; it may come back. */
 	readonly lost: boolean;
+	/** The shader could not be built: this renderer will never draw. */
+	readonly failed: boolean;
 }
 
 export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined {
@@ -568,37 +572,60 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
 	});
 	if (!gl || gl.isContextLost()) return undefined;
 
-	const compile = (type: number, source: string) => {
-		const shader = gl.createShader(type);
-		if (!shader) return undefined;
-		gl.shaderSource(shader, source);
-		gl.compileShader(shader);
-		if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-			if (import.meta.env.DEV) console.warn("Wisp shader:", gl.getShaderInfoLog(shader));
-			gl.deleteShader(shader);
-			return undefined;
-		}
-		return shader;
+	// The driver may build the program on its own thread
+	// (KHR_parallel_shader_compile). Asking for the result before then would
+	// block the page until it is done, so the first frames only poll for it,
+	// and the headline's full stop stays in place until Wisp can be drawn.
+	const parallel = gl.getExtension("KHR_parallel_shader_compile") as {
+		COMPLETION_STATUS_KHR: number;
+	} | null;
+	const shader = (type: number, source: string) => {
+		const made = gl.createShader(type);
+		if (!made) return undefined;
+		gl.shaderSource(made, source);
+		gl.compileShader(made);
+		return made;
 	};
-	const vs = compile(gl.VERTEX_SHADER, VERTEX);
-	const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT);
-	if (!vs || !fs) return undefined;
+	const vs = shader(gl.VERTEX_SHADER, VERTEX);
+	const fs = shader(gl.FRAGMENT_SHADER, FRAGMENT);
 	const program = gl.createProgram();
-	if (!program) return undefined;
+	if (!vs || !fs || !program) return undefined;
 	gl.attachShader(program, vs);
 	gl.attachShader(program, fs);
 	gl.linkProgram(program);
-	gl.deleteShader(vs);
-	gl.deleteShader(fs);
-	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return undefined;
 	// No attributes: the vertex shader makes its triangle from gl_VertexID.
 	const vao = gl.createVertexArray();
 	gl.bindVertexArray(vao);
-	gl.useProgram(program);
 	gl.clearColor(0, 0, 0, 0);
-	const loc = Object.fromEntries(
-		NAMES.map((name) => [name, gl.getUniformLocation(program, name)]),
-	) as Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
+
+	let state: "building" | "ready" | "failed" = "building";
+	let loc = {} as Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
+	/** Reads the built program; true when it can draw. */
+	const finish = () => {
+		if (gl.getProgramParameter(program, gl.LINK_STATUS)) {
+			gl.useProgram(program);
+			loc = Object.fromEntries(
+				NAMES.map((name) => [name, gl.getUniformLocation(program, name)]),
+			) as typeof loc;
+			state = "ready";
+		} else {
+			if (import.meta.env.DEV) {
+				console.warn(
+					"Wisp shader:",
+					gl.getShaderInfoLog(fs) || gl.getShaderInfoLog(vs) || gl.getProgramInfoLog(program),
+				);
+			}
+			state = "failed";
+		}
+		gl.deleteShader(vs);
+		gl.deleteShader(fs);
+		return state === "ready";
+	};
+	if (!parallel && !finish()) {
+		gl.deleteVertexArray(vao);
+		gl.deleteProgram(program);
+		return undefined;
+	}
 
 	let lost = false;
 	const onLost = (event: Event) => {
@@ -611,6 +638,9 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
 		get lost() {
 			return lost || gl.isContextLost();
 		},
+		get failed() {
+			return state === "failed";
+		},
 		resize(cssSize, dpr) {
 			const size = Math.round(cssSize * dpr);
 			// Check both: a fresh canvas is 300×150, so width alone can already "match".
@@ -621,7 +651,13 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
 			gl.viewport(0, 0, size, size);
 		},
 		render(u) {
-			if (lost) return;
+			if (lost) return false;
+			if (state === "building") {
+				if (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR))
+					return false;
+				finish();
+			}
+			if (state !== "ready") return false;
 			gl.uniform2f(loc.uRes, canvas.width, canvas.height);
 			gl.uniform1f(loc.uTime, u.time);
 			gl.uniform3fv(loc.uAccent, u.accent);
@@ -671,6 +707,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
 			gl.uniform1f(loc.uGlint, u.glint);
 			gl.clear(gl.COLOR_BUFFER_BIT);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
+			return true;
 		},
 		dispose() {
 			canvas.removeEventListener("webglcontextlost", onLost);

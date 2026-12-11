@@ -175,6 +175,10 @@ const WELCOME_AFTER_S = 30;
 const DOZE_AFTER_S = 75;
 /** After the caption bubble changes side, it stays there at least this long while it fits. */
 const BUBBLE_HOLD_S = 1;
+/** Asleep in the headline, its full stop is measured again at least this often (s). */
+const HOME_RECHECK_S = 0.25;
+/** The longest the first draw waits for the headline's words to finish rising in (s). */
+const HOME_SETTLE_MAX_S = 3;
 /** Scrolling faster than this (px/s), Wisp lets go of its perch and rides the window. */
 const RIDE_SPEED = 1300;
 /** A ride ends this long after the page is still again (s); a new page gets longer to settle. */
@@ -238,6 +242,14 @@ const FACE_PALETTE: Partial<Record<Face, PaletteKey>> = {
 
 /** `tucked`: shrunk into a full stop on the page (the email's, or hiding in a game). */
 type LifeState = "asleep" | "waking" | "awake" | "homing" | "tucked";
+
+/** The viewport's size and scroll offsets (px), read together once a frame. */
+interface View {
+	w: number;
+	h: number;
+	sx: number;
+	sy: number;
+}
 
 interface Perched {
 	kind: "rest";
@@ -330,6 +342,10 @@ export class WispLife {
 	#hiding = false;
 	/** The page's full stop hides on the first frame Wisp draws in its place, not before. */
 	#glyphPending = false;
+	/** Until when the first draw waits for the headline's words to finish rising in (`#homeSettling`). */
+	#settleBy = 0;
+	/** The scroll offsets and time the home glyph was last measured at (`#stepMove`). */
+	#homeSeen: { x: number; y: number; at: number } | undefined;
 	/** Last width seen by `#resize`: phones resize when their toolbars come and go. */
 	#width = 0;
 	#move: Move = { kind: "rest", x: 0, y: 0, spot: "float", checkedAt: 0 };
@@ -1208,6 +1224,7 @@ export class WispLife {
 			// The page's glyph steps aside on the frame Wisp first draws there, not before,
 			// and Wisp shows at once (no fade in), so the full stop never dims at the handover.
 			this.#glyphPending = true;
+			this.#settleBy = this.#now() + HOME_SETTLE_MAX_S;
 			this.#el.root.dataset.start = "home";
 			// If nothing (an intro, a tap, a scroll) wakes it first, it wakes on its own.
 			this.#wakeTimer = this.#later(() => {
@@ -1720,12 +1737,26 @@ export class WispLife {
 			case "rest": {
 				c.vx = c.vy = 0;
 				if (m.spot === "home") {
-					// The headline moves with its own scroll effects: stay on the glyph.
-					const home = this.#state === "asleep" || this.#state === "waking" ? findHome() : null;
+					// The headline moves with its own scroll effects: stay on the glyph. Its text
+					// is measured again only once the page scrolled, or now and then for a
+					// reflow, since measuring text makes the browser lay the page out mid-frame.
+					const sleepy = this.#state === "asleep" || this.#state === "waking";
+					const sx = window.scrollX;
+					const sy = window.scrollY;
+					const seen = this.#homeSeen;
+					// Every frame until Wisp first takes the glyph's place, while its word may still be rising.
+					const stale =
+						this.#glyphPending ||
+						!seen ||
+						seen.x !== sx ||
+						seen.y !== sy ||
+						now - seen.at > HOME_RECHECK_S;
+					if (sleepy && stale) this.#homeSeen = { x: sx, y: sy, at: now };
+					const home = sleepy ? (stale ? findHome() : this.#home) : null;
 					if (home) {
 						this.#home = home;
-						c.x = home.x + window.scrollX;
-						c.y = home.y + window.scrollY;
+						c.x = home.x + sx;
+						c.y = home.y + sy;
 						if (this.#state === "asleep") {
 							c.size.target = home.radius / this.#radius;
 						}
@@ -2436,6 +2467,7 @@ export class WispLife {
 		canvas.style.height = `${this.#canvasSize}px`;
 		this.#renderer?.resize(this.#canvasSize, this.#dpr);
 		this.#bubbleObstacles = undefined;
+		this.#homeSeen = undefined;
 		if (this.#state === "asleep" || this.#state === "waking") {
 			this.#home = findHome();
 			return;
@@ -2639,6 +2671,9 @@ export class WispLife {
 	#draw(now: number, dt: number, phase: WispPhase) {
 		const c = this.#creature;
 		const { canvas, button, fallback, root } = this.#el;
+		// The viewport, read before anything is written this frame: a read after a
+		// write makes the browser lay the page out again mid-frame.
+		const view = this.#readView();
 		const S = this.#canvasSize;
 		const half = S / 2;
 		const R = this.#radius * c.size.value;
@@ -2651,9 +2686,9 @@ export class WispLife {
 			root.toggleAttribute("data-ride", fixed);
 			this.#bubble?.toggleAttribute("data-ride", fixed);
 		}
-		const fx = fixed ? window.scrollX : 0;
-		const fy = fixed ? window.scrollY : 0;
-		this.#drawn = { x: c.x - window.scrollX, y: c.y - window.scrollY };
+		const fx = fixed ? view.sx : 0;
+		const fy = fixed ? view.sy : 0;
+		this.#drawn = { x: c.x - view.sx, y: c.y - view.sy };
 		canvas.style.transform = `translate3d(${(ox - half - fx).toFixed(2)}px, ${(oy - half - fy).toFixed(2)}px, 0)`;
 		const hit = Math.max(44, R * 2 + 10);
 		const cy = c.y - R;
@@ -2667,9 +2702,9 @@ export class WispLife {
 		root.dataset.phase = phase;
 		root.dataset.state = this.#state;
 		// Hiding, the words stay where they were: captions beside the dot would give it away.
-		if (this.#bubble && !this.#hiding) this.#placeBubble();
+		if (this.#bubble && !this.#hiding) this.#placeBubble(view);
 
-		const pos = this.position;
+		const pos = { x: c.x - view.sx, y: cy - view.sy };
 		// Motes trail from behind it in flight.
 		const speed = Math.hypot(c.vx, c.vy) || 1;
 		this.#habitat?.frame({
@@ -2695,8 +2730,10 @@ export class WispLife {
 		});
 
 		// Off screen: nothing to paint.
-		const vh = window.innerHeight;
-		if (pos.y < -S || pos.y > vh + S) return;
+		if (pos.y < -S || pos.y > view.h + S) return;
+		// Not in the full stop's place while its word is still rising in: until then the
+		// glyph is Wisp asleep, so the handover can't be seen.
+		if (this.#glyphPending && this.#homeSettling(now)) return;
 		const uniforms = c.render(ox, oy, half, {
 			theme: this.#theme,
 			accent: this.#accentShown,
@@ -2704,9 +2741,15 @@ export class WispLife {
 			glowA: this.#glowA,
 			glowB: this.#glowB,
 		});
+		if (this.#renderer?.failed) {
+			// The shader could not be built on this device: the CSS body stands in.
+			this.#renderer.dispose();
+			this.#renderer = undefined;
+			root.dataset.renderer = "css";
+		}
 		if (this.#renderer && !this.#renderer.lost) {
-			this.#renderer.render(uniforms);
-			this.#tookPlace();
+			// Still being built: the headline's full stop stays until Wisp can be drawn.
+			if (this.#renderer.render(uniforms)) this.#tookPlace();
 			return;
 		}
 		// CSS body: a disc with eyes, moved and scaled like the real one.
@@ -2728,6 +2771,34 @@ export class WispLife {
 		if (!this.#glyphPending) return;
 		this.#glyphPending = false;
 		this.#showHomeGlyph(false);
+	}
+
+	/**
+	 * The headline's full stop is still animating in with its word (the hero's
+	 * rise): a finite animation running on the glyph or around it. Waited for a
+	 * few seconds at most.
+	 */
+	#homeSettling(now: number): boolean {
+		const glyph = this.#home?.marked ? this.#home.element : null;
+		if (!glyph || now > this.#settleBy) return false;
+		for (let el: Element | null = glyph; el && el !== document.body; el = el.parentElement) {
+			for (const animation of el.getAnimations()) {
+				if (animation.playState !== "running") continue;
+				const end = animation.effect?.getComputedTiming().endTime;
+				if (typeof end === "number" && Number.isFinite(end)) return true;
+			}
+		}
+		return false;
+	}
+
+	/** The viewport's size and scroll offsets, read together. */
+	#readView(): View {
+		return {
+			w: document.documentElement.clientWidth,
+			h: window.innerHeight,
+			sx: window.scrollX,
+			sy: window.scrollY,
+		};
 	}
 
 	// ── Captions ────────────────────────────────────────────────────────────
@@ -2767,7 +2838,7 @@ export class WispLife {
 	 * same document space, so words and creature scroll together. The side
 	 * changes only when it must, at most once a second.
 	 */
-	#placeBubble() {
+	#placeBubble(view: View = this.#readView()) {
 		const bubble = this.#bubble;
 		if (!bubble) return;
 		const { w, h } = this.#bubbleSize;
@@ -2777,9 +2848,10 @@ export class WispLife {
 		if (!obstacles || now - obstacles.at > (obstacles.scrolled ? 0.12 : 0.6)) {
 			obstacles = this.#bubbleObstacles = { at: now, list: this.#obstacles() };
 		}
-		const pos = this.position;
+		const c = this.#creature;
+		const pos = { x: c.x - view.sx, y: c.y - this.#radius * c.size.value - view.sy };
 		const { side, rect } = chooseBubbleSide({
-			viewport: { w: document.documentElement.clientWidth, h: window.innerHeight },
+			viewport: { w: view.w, h: view.h },
 			anchor: pos,
 			body: this.#radius * this.#creature.size.value * 1.3,
 			gap: 12,
@@ -2791,8 +2863,8 @@ export class WispLife {
 		if (side !== this.#bubbleSide) this.#bubbleSideAt = now;
 		this.#bubbleSide = side;
 		// On the page with Wisp; in the window while it rides the window.
-		const x = rect.x + (this.#fixed ? 0 : window.scrollX);
-		const y = rect.y + (this.#fixed ? 0 : window.scrollY);
+		const x = rect.x + (this.#fixed ? 0 : view.sx);
+		const y = rect.y + (this.#fixed ? 0 : view.sy);
 		bubble.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
 		if (bubble.dataset.side !== side) bubble.dataset.side = side;
 		// For the bubble's own styling: where Wisp is, from the bubble's top left

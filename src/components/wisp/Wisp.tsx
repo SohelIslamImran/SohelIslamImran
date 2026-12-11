@@ -9,8 +9,10 @@ import {
 } from "../../lib/wisp/settings";
 import "../../styles/wisp-home.css";
 
-/** After `load`, so Wisp never competes with the page for first paint or input. */
-const SETTLE_MS = 400;
+/** A beat after `load`, so Wisp's code never competes with the page for first paint or input. */
+const SETTLE_MS = 120;
+/** The longest Wisp then waits for an idle moment. */
+const IDLE_TIMEOUT_MS = 800;
 
 const HIDDEN: WispClientSettings = { ...DEFAULT_WISP_CLIENT_SETTINGS, enabled: false };
 
@@ -48,7 +50,10 @@ class WispBoundary extends Component<
  */
 async function loadSettings(): Promise<WispClientSettings> {
 	try {
-		const response = await fetch("/api/wisp/config", { headers: { Accept: "application/json" } });
+		const response = await fetch("/api/wisp/config", {
+			headers: { Accept: "application/json" },
+			priority: "low",
+		});
 		if (!response.ok) return HIDDEN;
 		// Read through the same validator as the CMS, so a bad value can't break the page.
 		const body: unknown = await response.json();
@@ -68,18 +73,20 @@ interface Boot {
 const SERVER_BOOT: Boot = { settings: null };
 
 /**
- * Wisp's start-up, once per page: its settings after the page has settled (a
- * beat after `load`, then an idle moment), or at once when the visitor pokes
- * the headline's full stop, which is Wisp asleep. Once Wisp is known to be
- * on, the full stop stirs (`styles/wisp-home.css`) while its code loads; the
- * companion then takes the dot over and wakes up. A tiny external store:
- * React only subscribes, so the wait starts after hydration and survives
- * remounts.
+ * Wisp's start-up, once per page. Its settings (a few hundred bytes) are asked
+ * for as soon as the page has hydrated, so they are back by the time the page
+ * has settled (a beat after `load`, then an idle moment); Wisp wakes then, or
+ * at once when the visitor pokes the headline's full stop, which is Wisp
+ * asleep. Its code is only fetched once the settings say it is on: the full
+ * stop stirs (`styles/wisp-home.css`) while it loads, and the companion then
+ * takes the dot over and wakes up. A tiny external store: React only
+ * subscribes, so the wait starts after hydration and survives remounts.
  */
 const boot = (() => {
 	let state: Boot = SERVER_BOOT;
 	let started = false;
-	let fetching = false;
+	let woken = false;
+	let asked: Promise<WispClientSettings> | undefined;
 	const listeners = new Set<() => void>();
 	const update = (patch: Partial<Boot>) => {
 		state = { ...state, ...patch };
@@ -90,12 +97,13 @@ const boot = (() => {
 		if (on) root.setAttribute("data-wisp-stirring", "");
 		else root.removeAttribute("data-wisp-stirring");
 	};
-	const fetchSettings = () => {
-		if (fetching) return;
-		fetching = true;
+	const ask = () => (asked ??= loadSettings());
+	const wake = () => {
+		if (woken) return;
+		woken = true;
 		// The poke only hurries this along: nothing left for it to do.
 		document.removeEventListener("pointerdown", onPoke);
-		void loadSettings().then((settings) => {
+		void ask().then((settings) => {
 			const away = document.documentElement.hasAttribute("data-wisp-away");
 			const here = !isHiddenOn(window.location.pathname, settings.hiddenOn);
 			// Wisp sleeps in the headline's full stop (CMS `appearance.home`): it stirs while it loads.
@@ -105,17 +113,17 @@ const boot = (() => {
 	};
 	// A poke on the sleeping full stop: no more waiting for an idle moment.
 	const onPoke = (event: PointerEvent) => {
-		if (event.target instanceof Element && event.target.closest("[data-wisp-home]"))
-			fetchSettings();
+		if (event.target instanceof Element && event.target.closest("[data-wisp-home]")) wake();
 	};
 	const start = () => {
 		if (started) return;
 		started = true;
 		document.addEventListener("pointerdown", onPoke, { passive: true });
+		void ask();
 		const whenIdle = () => {
 			if (typeof window.requestIdleCallback === "function") {
-				window.requestIdleCallback(fetchSettings, { timeout: 1500 });
-			} else window.setTimeout(fetchSettings, 300);
+				window.requestIdleCallback(wake, { timeout: IDLE_TIMEOUT_MS });
+			} else window.setTimeout(wake, 200);
 		};
 		const afterLoad = () => window.setTimeout(whenIdle, SETTLE_MS);
 		if (document.readyState === "complete") afterLoad();
