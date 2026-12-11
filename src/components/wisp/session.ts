@@ -1190,7 +1190,7 @@ export class WispSession {
 			if (this.#announcing === track) audio.pushSamples(track, samples, rate);
 		});
 		if (this.#announcing !== track) return ok;
-		if (ok || track.hasAudio) track.finish();
+		if (track.hasAudio) track.finish();
 		else this.#endAnnounce();
 		// Heard to its end (or cut off): the mouth closes with the last sound.
 		const until = Date.now() + (track.duration ?? 0) * 1000 + 15_000;
@@ -1296,7 +1296,7 @@ export class WispSession {
 		player.onTrackStart = (track) => {
 			trace("track-start", { turn: track.turn, index: track.index, have: track.duration });
 			// The welcome is heard once it really starts sounding, not when its audio arrives.
-			if (track === this.#announcing) this.#welcomeHeard = true;
+			if (track === this.#announcing && this.#audio?.running) this.#welcomeHeard = true;
 			const sentence = this.#sentenceFor(track);
 			if (!sentence || sentence.status === "done") return;
 			sentence.status = "playing";
@@ -1991,8 +1991,9 @@ export class WispSession {
 		const track = sentence.track;
 		if (!track || track.complete) return;
 		clearTimeout(sentence.timer);
-		// Whatever audio did arrive is played; only a sentence with none falls back.
-		if (ok || track.hasAudio) track.finish();
+		// Whatever audio did arrive is played; only a sentence with none (even a
+		// stream that ended "ok" with no samples) falls back.
+		if (track.hasAudio) track.finish();
 		else this.#degrade(sentence);
 	}
 
@@ -2019,9 +2020,12 @@ export class WispSession {
 	 * never changes mid-conversation.
 	 */
 	#rehome(sentence: SentenceState) {
-		if (sentence.track) this.#audio?.player.cancel(sentence.track);
-		// The sentences queued after it wait for it, rather than play first.
-		const reply = this.#reply;
+		// The sentences queued after it wait for it, rather than play first: taken
+		// back before its own track goes (that would hand the clock to the next).
+		// Its reply may be the current one or one paused with a hidden tab.
+		const reply = [this.#reply, this.#suspended?.reply].find(
+			(r) => r?.sentences.get(sentence.index) === sentence,
+		);
 		const player = this.#audio?.player;
 		if (reply && player && sentence.status !== "done") {
 			for (const later of reply.sentences.values()) {
@@ -2029,6 +2033,7 @@ export class WispSession {
 				if (player.park(later.track)) later.status = "waiting";
 			}
 		}
+		if (sentence.track) player?.cancel(sentence.track);
 		clearTimeout(sentence.timer);
 		sentence.timer = undefined;
 		sentence.track = undefined;
@@ -2237,6 +2242,11 @@ export class WispSession {
 			const audioPair = (sentence: SentenceState) =>
 				(sentence.mode === "studio" || sentence.mode === "local") && !!sentence.track;
 			if (!next || !audioPair(previous) || previous.status === "waiting" || !audioPair(next)) break;
+			// Only the same voice runs on gaplessly; a different one goes through `#begin`,
+			// which keeps the conversation to one voice.
+			if (next.mode !== previous.mode) break;
+			const spoke = this.#spokeWith;
+			if (spoke && spoke !== next.mode) break;
 			if (next.status === "waiting") {
 				next.status = "queued";
 				this.#audio?.player.play(next.track!);
@@ -2252,7 +2262,8 @@ export class WispSession {
 		const waitsForVoice = sentence.mode === "caption" && sentence.awaitVoice;
 		// One voice per conversation: once the browser's voice has had to take
 		// over, it reads the rest too rather than switching back mid-reply.
-		if (this.#spokeWith === "device" && (sentence.mode === "local" || sentence.mode === "studio")) {
+		const audioMode = sentence.mode === "local" || sentence.mode === "studio";
+		if (audioMode && this.#spokeWith && this.#spokeWith !== sentence.mode && !sentence.shown) {
 			this.#rehome(sentence);
 		}
 		// Chosen before the conversation was heard in another voice: shown instead.

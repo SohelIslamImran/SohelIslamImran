@@ -3429,8 +3429,7 @@ export class WispLife {
 		seenFade.at = now;
 		seenFade.k += ((away ? 0 : 1) - seenFade.k) * (1 - Math.exp(-fadeDt * 14));
 		if (this.#reduced) seenFade.k = away ? 0 : 1;
-		// Something the visitor is using (the typing box, a focused control) stays seen.
-		if (bubble.contains(document.activeElement)) seenFade.k = 1;
+
 		const m = 6;
 		const at = {
 			x: clamp(pos.x + offset.x, seen.x + m, seen.x + seen.w - w - m),
@@ -3440,7 +3439,9 @@ export class WispLife {
 		const x = at.x + (this.#fixed ? 0 : view.sx);
 		const y = at.y + (this.#fixed ? 0 : view.sy);
 		this.#moveBubble(bubble, x, y);
-		this.#fadeBubble(bubble, this.#bubbleOpacity * seenFade.k);
+		// Something the visitor is using (the typing box, a focused control) stays seen.
+		const using = bubble.contains(document.activeElement);
+		this.#fadeBubble(bubble, using ? 1 : this.#bubbleOpacity * seenFade.k);
 		const shown = this.#shownSide || side;
 		if (bubble.dataset.side !== shown) bubble.dataset.side = shown;
 		this.#placeTrail({ x: pos.x - at.x, y: pos.y - at.y }, { x, y }, w, h, now);

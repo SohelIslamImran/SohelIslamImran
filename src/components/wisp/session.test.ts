@@ -18,7 +18,10 @@ const hide: WispAction = { kind: "hide" };
  * framed as the server streams them. `open` keeps the stream going, as it is
  * while the server is still making audio.
  */
-function serve(events: WispEvent[], { open = false, speech = [] as number[] } = {}) {
+function serve(
+	events: WispEvent[],
+	{ open = false, speech = [] as number[], after = [] as WispEvent[] } = {},
+) {
 	const encoder = new TextEncoder();
 	const frames = events.flatMap((event) => {
 		const payload = encoder.encode(JSON.stringify(event));
@@ -29,6 +32,11 @@ function serve(events: WispEvent[], { open = false, speech = [] as number[] } = 
 		const payload = new Uint8Array(1 + 24_000);
 		payload[0] = index;
 		frames.push(encodeFrameHeader(FRAME_SPEECH, payload.length), payload);
+	}
+	// Events that come after the audio (each sentence's "spoken").
+	for (const event of after) {
+		const payload = encoder.encode(JSON.stringify(event));
+		frames.push(encodeFrameHeader(FRAME_EVENT, payload.length), payload);
 	}
 	vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
 		if (url === "/api/wisp/pass") {
@@ -261,6 +269,40 @@ describe("WispSession order", () => {
 			"Two.",
 			"Three.",
 		]);
+		session.dispose();
+	});
+});
+
+describe("WispSession empty audio", () => {
+	it("shows a sentence whose speech ended well but brought no sound", async () => {
+		const { synth } = browserVoice();
+		const web = installWebAudio({ speechSynthesis: synth });
+		serve(
+			[
+				say(0, "One.", { voice: "studio" }),
+				say(1, "Two.", { voice: "studio" }),
+				{ type: "done", sentences: 2 },
+			],
+			{
+				open: true,
+				speech: [0],
+				after: [
+					{ type: "spoken", index: 0, ok: true },
+					{ type: "spoken", index: 1, ok: true },
+				],
+			},
+		);
+		const { session } = startSession();
+		const shown: string[] = [];
+		session.subscribe(() => {
+			const { caption } = session.getSnapshot();
+			if (caption && shown.at(-1) !== caption) shown.push(caption);
+		});
+		await session.ask("count to two", { voice: true });
+		// The stream stays open, as it does while the server is still busy.
+		const clock = setInterval(() => web.context.advance(0.1), 10);
+		await until(() => shown.includes("Two."), 3000).finally(() => clearInterval(clock));
+		expect(shown.filter((line) => /^(One|Two)\.$/.test(line))).toEqual(["One.", "Two."]);
 		session.dispose();
 	});
 });
