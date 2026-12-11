@@ -23,7 +23,7 @@ function releaseId() {
 	}
 }
 
-export default defineConfig({
+export default defineConfig(({ command, isPreview }) => ({
 	define: { "import.meta.env.VITE_RELEASE": JSON.stringify(releaseId()) },
 	build: { manifest: true, rolldownOptions: { output: { comments: false } } },
 	plugins: [
@@ -50,9 +50,12 @@ export default defineConfig({
 		renderer === "redact" && redact({ environments: ["client"] }),
 		cloudflare({
 			viteEnvironment: { name: "ssr" },
-			// Workers AI (Wisp) only runs remotely and needs a Cloudflare login. CI has none, so its
-			// previews run fully local; Wisp then answers from its notes.
-			remoteBindings: !process.env.CI,
+			// Workers AI (Wisp) only runs remotely, which needs a Cloudflare login (`cf auth
+			// login`, or CLOUDFLARE_API_TOKEN). CI has none, so its previews run fully local
+			// and Wisp answers from its notes. `vite dev` uses no AI unless WISP_DEV_AI=1
+			// (`guard.server.ts`), so it needs no login either.
+			remoteBindings:
+				!process.env.CI && (command === "build" || !!isPreview || process.env.WISP_DEV_AI === "1"),
 		}),
 		tailwindcss(),
 	],
@@ -66,4 +69,4 @@ export default defineConfig({
 	// server's scripts must agree, or Wisp's workers are refused in development.
 	server: { headers: { "Cross-Origin-Embedder-Policy": "credentialless" } },
 	worker: { format: "es" },
-});
+}));
