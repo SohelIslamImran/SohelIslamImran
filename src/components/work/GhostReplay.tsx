@@ -146,11 +146,9 @@ export function GhostReplay() {
 						className="m-0 grid h-[calc(12*1.15em+16px)] content-start justify-center overflow-hidden py-2 text-[clamp(14px,3.8vw,24px)] leading-[1.15] font-semibold tracking-[0.12em] text-ink/55"
 					>
 						{rows.map((row, rowIndex) => (
-							// oxlint-disable-next-line no-array-index-key
 							<span key={rowIndex} className="block whitespace-pre">
 								{row.map((cell, column) =>
 									cell.lit ? (
-										// oxlint-disable-next-line no-array-index-key
 										<span key={column} className="text-primary-text">
 											{cell.char}
 										</span>
