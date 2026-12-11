@@ -14,7 +14,6 @@ import { useDraftValue } from "../draft/context";
 import { newRowId } from "../fields/row-list";
 import { Button } from "../../ui/button";
 import { accentOptions } from "../../appearance";
-import type { SoundKind } from "../../../lib/wisp/sound-gate";
 import {
 	DEFAULT_WISP_SETTINGS,
 	WISP_POCKET_VOICES,
@@ -37,6 +36,7 @@ import {
 import type { ProjectContent } from "../../../types/content";
 import { EditorGroup } from "./EditorLayout";
 import { SoundBoardPlayer, VoiceSamplePlayer, type PreviewState } from "./wisp-preview-audio";
+import { PREVIEW_SOUNDS } from "./wisp-sounds";
 
 /**
  * The CMS section for Wisp, the portfolio's companion. Every field binds to a
@@ -634,31 +634,6 @@ function CapacityEstimate() {
 	);
 }
 
-const PREVIEW_SOUNDS: { kind: SoundKind; label: string }[] = [
-	{ kind: "chirp", label: "Chirp" },
-	{ kind: "coo", label: "Coo" },
-	{ kind: "giggle", label: "Giggle" },
-	{ kind: "purr", label: "Purr" },
-	{ kind: "squeak", label: "Squeak" },
-	{ kind: "whee", label: "Whee" },
-	{ kind: "oof", label: "Oof" },
-	{ kind: "gasp", label: "Gasp" },
-	{ kind: "yawn", label: "Yawn" },
-	{ kind: "sigh", label: "Sigh" },
-	{ kind: "ooh", label: "Ooh" },
-	{ kind: "chirrup", label: "Chirrup" },
-	{ kind: "yay", label: "Yay" },
-	{ kind: "dizzy", label: "Dizzy" },
-	{ kind: "peekaboo", label: "Peekaboo" },
-	{ kind: "brighten", label: "Brighten" },
-	{ kind: "wonder", label: "Wonder" },
-	{ kind: "droop", label: "Droop" },
-	{ kind: "eep", label: "Eep" },
-	{ kind: "hello", label: "Hello" },
-	{ kind: "happy", label: "Happy" },
-	{ kind: "oops", label: "Oops" },
-];
-
 /** A real reply in the Luna voice, played through the chosen character (no neurons). */
 const STUDIO_SAMPLE = "/wisp-voice-sample.mp3";
 
@@ -712,20 +687,27 @@ function SoundBoard() {
 	useEffect(() => () => player.dispose(), [player]);
 
 	return (
-		<div className="grid gap-2">
+		<div className="grid gap-3">
 			<p className="m-0 text-[13px] font-medium">Preview</p>
-			<div className="flex flex-wrap gap-2" role="group" aria-label="Preview Wisp's sounds">
-				{PREVIEW_SOUNDS.map(({ kind, label }) => (
-					<Button
-						key={kind}
-						type="button"
-						variant="outline"
-						size="sm"
-						disabled={busy}
-						onClick={() => void player.play(kind, volume)}
-					>
-						{label}
-					</Button>
+			<div className="grid gap-3" role="group" aria-label="Preview Wisp's sounds">
+				{PREVIEW_SOUNDS.map(({ title, sounds }) => (
+					<div key={title} className="grid gap-1.5">
+						<p className="m-0 text-[12px] text-muted-foreground">{title}</p>
+						<div className="flex flex-wrap gap-2" role="group" aria-label={`Preview: ${title}`}>
+							{sounds.map(({ kind, label }) => (
+								<Button
+									key={kind}
+									type="button"
+									variant="outline"
+									size="sm"
+									disabled={busy}
+									onClick={() => void player.play(kind, volume)}
+								>
+									{label}
+								</Button>
+							))}
+						</div>
+					</div>
 				))}
 			</div>
 			<p className="m-0 text-[12px] text-muted-foreground">
