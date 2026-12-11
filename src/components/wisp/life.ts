@@ -920,11 +920,17 @@ export class WispLife {
 				this.#bubbleSize = box
 					? { w: box.inlineSize, h: box.blockSize }
 					: { w: element.offsetWidth, h: element.offsetHeight };
-				if (!this.#bubbleSize.w || !this.#bubbleSize.h) return;
+				// Emptied: the next words start from where they belong, not mid-glide.
+				if (!this.#bubbleSize.w || !this.#bubbleSize.h) {
+					this.#bubbleGlide = undefined;
+					return;
+				}
 				if (empty) {
 					this.#bubbleSideAt = 0;
 					this.#bubbleFrom = undefined;
 				}
+				// Wisp is tucked away: its words wait for it to come back.
+				if (this.#hiding) return;
 				this.#placeBubble();
 			});
 			this.#bubbleObserver.observe(element);
@@ -3031,10 +3037,10 @@ export class WispLife {
 			if (this.#renderer.render(uniforms)) this.#tookPlace();
 			return;
 		}
-		if (!this.#shown && (!this.#glyphPending || uniforms.wake > 0.05)) {
-			this.#shown = true;
-			this.#noteDrawn();
-		}
+		if (!this.#shown && (!this.#glyphPending || uniforms.wake > 0.05)) this.#shown = true;
+		// Ready: asleep, the page's own full stop is Wisp until the disc wakes, so the
+		// stirring stops and its voice may load now, not at the first wake.
+		this.#noteDrawn();
 		// CSS body: a disc with eyes, moved and scaled like the real one.
 		const size = R * 2;
 		fallback.style.width = fallback.style.height = `${size.toFixed(1)}px`;
@@ -3284,7 +3290,7 @@ export class WispLife {
 	 * Wisp's centre from the layer's top left; `layer`: the layer's own
 	 * position (in its space: the page, or the window while riding).
 	 */
-	#placeTrail(wisp: Point, layer: Point, w: number, h: number, now: number) {
+	#placeTrail(wisp: Point, layer: Point, w: number, h: number, now: number, words = true) {
 		const trail = this.#trail;
 		if (!trail) return;
 		const side = this.#shownSide || this.#bubbleSide || "right";
@@ -3302,6 +3308,7 @@ export class WispLife {
 		const from = this.#radius * this.#creature.size.value * 1.1 + 3;
 		const span = length - from - 3;
 		const hidden =
+			!words ||
 			this.#hiding ||
 			this.#state === "tucked" ||
 			this.#state === "asleep" ||
@@ -3435,9 +3442,12 @@ export class WispLife {
 		if (this.#reduced) seenFade.k = away ? 0 : 1;
 
 		const m = 6;
+		// Words wider (or taller) than the window keep their start in view.
+		const left = seen.x + m;
+		const top = seen.y + m;
 		const at = {
-			x: clamp(pos.x + offset.x, seen.x + m, seen.x + seen.w - w - m),
-			y: clamp(pos.y + offset.y, seen.y + m, seen.y + seen.h - h - m),
+			x: clamp(pos.x + offset.x, left, Math.max(left, seen.x + seen.w - w - m)),
+			y: clamp(pos.y + offset.y, top, Math.max(top, seen.y + seen.h - h - m)),
 		};
 		// On the page with Wisp; in the window while it rides the window.
 		const x = at.x + (this.#fixed ? 0 : view.sx);
@@ -3448,7 +3458,11 @@ export class WispLife {
 		this.#fadeBubble(bubble, this.#bubbleOpacity * (using ? 1 : seenFade.k));
 		const shown = this.#shownSide || side;
 		if (bubble.dataset.side !== shown) bubble.dataset.side = shown;
-		this.#placeTrail({ x: pos.x - at.x, y: pos.y - at.y }, { x, y }, w, h, now);
+		// Only the keyboard's controls on show (no words): no drops lead to them.
+		const words = !!bubble.querySelector(
+			":scope > .wisp-bubble:not(.wisp-presence__controls):not([data-leaving])",
+		);
+		this.#placeTrail({ x: pos.x - at.x, y: pos.y - at.y }, { x, y }, w, h, now, words);
 		// For the bubble's own styling: where Wisp is, from the bubble's top left
 		// (px), and its two current colours. Written only when they change.
 		const look = {

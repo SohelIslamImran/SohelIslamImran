@@ -107,6 +107,25 @@ const SPEECH_CONCURRENCY = 3;
 const SPEECH_CHUNK = 16_384;
 
 type WispAi = NonNullable<WispEnvironment["AI"]>;
+/** Studio speech: the longest wait for a sentence's first audio, then between pieces. */
+const SPEECH_FIRST_MS = 8_000;
+const SPEECH_STALL_MS = 5_000;
+
+/** One read, or undefined if nothing came within `ms`. */
+async function readWithin<T>(
+	reader: ReadableStreamDefaultReader<T>,
+	ms: number,
+): Promise<Awaited<ReturnType<ReadableStreamDefaultReader<T>["read"]>> | undefined> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const late = new Promise<undefined>((resolve) => {
+		timer = setTimeout(() => resolve(undefined), ms);
+	});
+	try {
+		return await Promise.race([reader.read(), late]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
 
 function frame(kind: number, payload: Uint8Array): Uint8Array {
 	const out = new Uint8Array(4 + payload.length);
@@ -665,7 +684,13 @@ export async function handleWispTurn(
 								let first = true;
 								let carry: Uint8Array | undefined;
 								for (;;) {
-									const { done: end, value } = await reader.read();
+									// A stream that goes quiet ends the sentence as not whole.
+									const read = await readWithin(reader, first ? SPEECH_FIRST_MS : SPEECH_STALL_MS);
+									if (!read) {
+										reader.cancel().catch(() => {});
+										break;
+									}
+									const { done: end, value } = read;
 									if (end) ok = true;
 									if (end || signal.aborted) break;
 									let chunk = first ? stripWavHeader(value) : value;

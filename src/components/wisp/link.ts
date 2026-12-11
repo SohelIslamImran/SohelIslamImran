@@ -65,8 +65,12 @@ export interface TurnHandlers {
 	onSpeech: (index: number, pcm: Uint8Array) => void;
 }
 
-/** How a turn ended. `ok` means the stream completed (it may still carry an error event). */
-export type TurnOutcome = "ok" | "aborted" | WispErrorCode;
+/**
+ * How a turn ended. `ok`: the stream completed (it may still carry an error
+ * event). `cut`: it ended before the server said it was done, so whatever
+ * audio was still on its way never will be.
+ */
+export type TurnOutcome = "ok" | "cut" | "aborted" | WispErrorCode;
 
 /** Renew a little before the pass expires, so a turn never carries a stale one. */
 const PASS_MARGIN_MS = 60_000;
@@ -155,6 +159,8 @@ export class TurnClient {
 			const reader = response.body.getReader();
 			const frames = new FrameReader();
 			const decoder = new TextDecoder();
+			/** The server's last word (`done` or `error`) arrived: the stream is whole. */
+			let ended = false;
 			try {
 				for (;;) {
 					const { done, value } = await reader.read();
@@ -162,6 +168,7 @@ export class TurnClient {
 					for (const frame of frames.push(value)) {
 						if (frame.kind === FRAME_EVENT) {
 							const event = parseWispEvent(decoder.decode(frame.payload));
+							if (event?.type === "done" || event?.type === "error") ended = true;
 							if (event) handlers.onEvent(event);
 						} else if (frame.kind === FRAME_SPEECH && frame.payload.length > 1) {
 							handlers.onSpeech(frame.payload[0]!, frame.payload.subarray(1));
@@ -169,9 +176,9 @@ export class TurnClient {
 					}
 				}
 			} catch {
-				return signal.aborted ? "aborted" : "unavailable";
+				return signal.aborted ? "aborted" : ended ? "ok" : "cut";
 			}
-			return "ok";
+			return ended ? "ok" : "cut";
 		}
 		return "pass_required";
 	}

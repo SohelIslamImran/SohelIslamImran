@@ -21,10 +21,13 @@ const EARLY_CONFIG = "__wispConfig";
 const STIRRING = "data-wisp-stirring";
 /** One breath of the dot's halo, as `wisp-home.css` animates it. */
 const INHALE_MS = 1600;
-/** Set once the app has hydrated and Wisp's start-up runs. */
-const STARTED = "__wispStarted";
-/** The head script's stirring stops by itself if the app hasn't started by then (it failed to load). */
-const STIR_LIMIT_MS = 12_000;
+/** Set once Wisp has drawn itself (or knows it won't): the full stop has stopped waiting. */
+const SETTLED = "__wispSettled";
+/**
+ * The head script's stirring stops by itself if Wisp hasn't settled by then
+ * (its scripts failed, or it hit an error). Long enough for a slow phone.
+ */
+const STIR_LIMIT_MS = 20_000;
 
 const HIDDEN: WispClientSettings = { ...DEFAULT_WISP_CLIENT_SETTINGS, enabled: false };
 
@@ -49,10 +52,12 @@ export const wispBootScript =
 	'try{localStorage.getItem("wisp:hidden")==="1"&&document.documentElement.setAttribute("data-wisp-away","")}catch{}' +
 	`try{var w=window,q=w.${EARLY_CONFIG};q&&(w.${EARLY_CONFIG}=q` +
 	".then(function(r){return r.ok?r.json().then(function(b){return{ok:!0,body:b}}):{ok:!1}})" +
-	".then(function(c){var b=c.body,h=document.documentElement,p=location.pathname;" +
-	'if(c.ok&&b&&b.enabled===!0&&!(b.appearance&&b.appearance.home===!1)&&!h.hasAttribute("data-wisp-away")' +
+	// A failed request (offline, or aborted as the page was left) is read again later.
+	".catch(function(){return null})" +
+	".then(function(c){var b=c&&c.body,h=document.documentElement,p=location.pathname;" +
+	'if(c&&c.ok&&b&&b.enabled===!0&&!(b.appearance&&b.appearance.home===!1)&&!h.hasAttribute("data-wisp-away")' +
 	'&&!(b.hiddenOn||[]).some(function(x){x=String(x).replace(/\\/+$/,"")||"/";return x==="/"?p==="/":p===x||p.indexOf(x+"/")===0}))' +
-	`{h.setAttribute("${STIRRING}","");setTimeout(function(){w.${STARTED}||h.removeAttribute("${STIRRING}")},${STIR_LIMIT_MS})}` +
+	`{h.setAttribute("${STIRRING}","");setTimeout(function(){w.${SETTLED}||h.removeAttribute("${STIRRING}")},${STIR_LIMIT_MS})}` +
 	"return c}))}catch{}";
 
 /** Wisp is optional: if it ever throws, it quietly leaves instead of taking the page down. */
@@ -161,6 +166,8 @@ const boot = (() => {
 			root.setAttribute(STIRRING, "");
 			return;
 		}
+		// Drawn, or never will be here: the head script's fail-safe has nothing to do.
+		(window as unknown as Record<string, unknown>)[SETTLED] = true;
 		if (!root.hasAttribute(STIRRING)) return;
 		// The halo finishes the breath it is in (each ends drawn into the dot, faint),
 		// so it never blinks out while Wisp's own light takes over.
@@ -171,7 +178,13 @@ const boot = (() => {
 		const left = breath && at > 0 ? INHALE_MS - (at % INHALE_MS) : 0;
 		stirEnd = window.setTimeout(() => root.removeAttribute(STIRRING), left);
 	};
-	const ask = () => (asked ??= loadSettings());
+	// Settings that couldn't be read (offline, or the request died with the page) are asked
+	// for again next time rather than keeping Wisp away for the rest of the visit.
+	const ask = () =>
+		(asked ??= loadSettings().then((settings) => {
+			if (settings === HIDDEN) asked = undefined;
+			return settings;
+		}));
 	const fetchCode = () =>
 		(code ??= import("./WispCompanion").catch(() => {
 			code = undefined;
@@ -215,8 +228,13 @@ const boot = (() => {
 	const start = () => {
 		if (started) return;
 		started = true;
-		(window as unknown as Record<string, unknown>)[STARTED] = true;
 		document.addEventListener("pointerdown", onPoke, { passive: true });
+		// Back from the back/forward cache after its settings failed to load: try again.
+		window.addEventListener("pageshow", (event) => {
+			if (!event.persisted || state.settings !== HIDDEN) return;
+			woken = false;
+			wake();
+		});
 		// The code is fetched as soon as the settings say Wisp is on here, and the
 		// full stop starts gathering itself; Wisp renders once the page settles.
 		void ask().then((settings) => {

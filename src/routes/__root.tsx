@@ -150,7 +150,7 @@ function RootComponent() {
 	return (
 		<MotionConfig reducedMotion="user">
 			<LazyMotion features={loadMotionFeatures}>
-				<RootDocument>
+				<RootDocument noWisp={isResumeEditor}>
 					<Beacon />
 					<CommandPaletteProvider>
 						<a
@@ -417,7 +417,13 @@ function RouteOutlet({ focusOnClientNavigation }: { focusOnClientNavigation: boo
 	);
 }
 
-function RootDocument({ children, cms }: Readonly<{ children: ReactNode; cms?: boolean }>) {
+function RootDocument({
+	children,
+	cms,
+	noWisp,
+}: Readonly<{ children: ReactNode; cms?: boolean; noWisp?: boolean }>) {
+	// The CMS and the résumé editor have no Wisp: none of its head scripts either.
+	const wisp = !cms && !noWisp;
 	useEffect(() => {
 		if (!cms) return registerPublicServiceWorker();
 	}, [cms]);
@@ -425,14 +431,11 @@ function RootDocument({ children, cms }: Readonly<{ children: ReactNode; cms?: b
 		<html lang="en" suppressHydrationWarning>
 			<head>
 				{/* Before the stylesheets, which hold back any script after them. */}
-				{!cms && <script dangerouslySetInnerHTML={{ __html: wispConfigScript }} />}
+				{wisp && <script dangerouslySetInnerHTML={{ __html: wispConfigScript }} />}
 				<HeadContent />
 				<script dangerouslySetInnerHTML={{ __html: accentBootScript }} />
-				{cms ? (
-					<script dangerouslySetInnerHTML={{ __html: railBootScript }} />
-				) : (
-					<script dangerouslySetInnerHTML={{ __html: wispBootScript }} />
-				)}
+				{cms && <script dangerouslySetInnerHTML={{ __html: railBootScript }} />}
+				{wisp && <script dangerouslySetInnerHTML={{ __html: wispBootScript }} />}
 			</head>
 			<body className="bg-background font-sans text-foreground">
 				{children}

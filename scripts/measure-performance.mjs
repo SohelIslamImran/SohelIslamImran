@@ -44,12 +44,17 @@ const rootMotion = new Set();
 include(manifest?.["src/components/motion/features.ts"], rootMotion);
 // Wisp loads on purpose once the page has hydrated (`components/wisp/Wisp.tsx`),
 // so it starts inside the window measured here. Its code has its own budget,
-// apart from what the page itself needs.
-const wispCode = new Set();
+// apart from what the page itself needs. Only what nothing else loads counts as
+// Wisp's: a chunk it shares with a page's lazy code stays that page's.
+const isWisp = (key) => /^src\/(components|lib)\/wisp\//u.test(key);
+const wispReach = new Set();
+const otherReach = new Set(shared);
 for (const [key, asset] of Object.entries(manifest ?? {})) {
-	if (asset.isDynamicEntry && /^src\/(components|lib)\/wisp\//u.test(key)) include(asset, wispCode);
+	if (asset.isDynamicEntry) include(asset, isWisp(key) ? wispReach : otherReach);
 }
-const wispBudget = 82_000;
+const wispCode = new Set([...wispReach].filter((file) => !otherReach.has(file)));
+/** Wisp's companion (what a page fetches to show it), measured from the build itself. */
+const wispBudget = 76_000;
 
 const brotliSizes = new Map();
 const assets = new Map(Object.values(manifest ?? {}).map((asset) => [asset.file, asset]));
@@ -87,6 +92,20 @@ async function bytes(files) {
 		}
 	}
 	return totals;
+}
+
+if (manifest) {
+	// What showing Wisp costs on any page: the companion and everything it imports
+	// that the app's entry doesn't already bring.
+	const companion = new Set();
+	include(manifest["src/components/wisp/WispCompanion.tsx"], companion);
+	for (const file of shared) companion.delete(file);
+	const size = await bytes(companion);
+	console.log("wisp companion", { js: size.js, css: size.css });
+	if (!companion.size || size.js + size.css > wispBudget) {
+		console.error(`Wisp's companion exceeded its budget (limit: ${wispBudget})`);
+		process.exitCode = 1;
+	}
 }
 
 const browser = await chromium.launch();

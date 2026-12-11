@@ -260,9 +260,28 @@ const CONTEXT_CHARS = 160;
 
 /**
  * The whole listening prompt. Whisper reads at most 224 tokens of it (and
- * Groq refuses more); names tokenize at about three characters each.
+ * Groq refuses more), so it is held to an estimate with room to spare.
  */
 const PROMPT_CHARS = 540;
+const PROMPT_TOKENS = 200;
+
+/**
+ * A cautious count of Whisper's (GPT-2) tokens: short English words are one,
+ * names and long words about one per three letters, and other scripts (a
+ * Bengali name, say) take a token or more per character.
+ */
+export function whisperTokens(text: string): number {
+	let tokens = 0;
+	for (const piece of text.match(/[A-Za-z]+|\d+|\S/gu) ?? []) {
+		if (/^[A-Za-z]+$/.test(piece)) tokens += piece.length <= 4 ? 1 : Math.ceil(piece.length / 3);
+		else if (/^\d+$/.test(piece)) tokens += Math.ceil(piece.length / 3);
+		else {
+			const code = piece.codePointAt(0) ?? 0;
+			tokens += code < 0x80 ? 1 : code < 0x800 ? 2 : 3;
+		}
+	}
+	return tokens;
+}
 
 /**
  * What Whisper reads before the visitor's audio: the names to expect, then
@@ -278,8 +297,16 @@ export function listeningPrompt(vocabulary: string, lastWisp: string): string {
 	const room = PROMPT_CHARS - (said ? said.length + 18 : 0);
 	let names = vocabulary;
 	if (names.length > room) names = names.slice(0, Math.max(0, names.lastIndexOf(",", room)));
-	if (!said) return names;
-	return `${names || "Wisp"}.\nWisp: ${said}\nVisitor:`;
+	const build = () => (said ? `${names || "Wisp"}.\nWisp: ${said}\nVisitor:` : names);
+	// Over Whisper's limit: fewer names first (the last are the least likely), then fewer of
+	// Wisp's words, from the start.
+	while (whisperTokens(build()) > PROMPT_TOKENS) {
+		const comma = names.lastIndexOf(",");
+		if (comma > 0) names = names.slice(0, comma);
+		else if (said.includes(" ")) said = said.slice(said.indexOf(" ") + 1);
+		else break;
+	}
+	return build();
 }
 
 /**

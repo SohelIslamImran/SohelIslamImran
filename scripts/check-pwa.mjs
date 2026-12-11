@@ -107,18 +107,22 @@ try {
 	await expect(page).toHaveURL(offlineUrl);
 	await expect(page.getByRole("heading", { name: "You’re offline" })).toBeVisible();
 	// Wisp's voice and ears keep their own versioned caches (a fast connection may
-	// start the voice's download on arrival); the offline shell is checked here.
+	// start the voice's download on arrival): those hold only Wisp's own assets,
+	// never a page. The offline shell is checked apart from them.
 	const storedPaths = await page.evaluate(async () => {
 		return Promise.all(
-			(await caches.keys())
-				.filter((name) => !name.startsWith("wisp-"))
-				.map(async (name) => [
-					name,
-					(await (await caches.open(name)).keys()).map((entry) => new URL(entry.url).pathname),
-				]),
+			(await caches.keys()).map(async (name) => [
+				name,
+				(await (await caches.open(name)).keys()).map((entry) => new URL(entry.url).pathname),
+			]),
 		);
 	});
-	expect(Object.fromEntries(storedPaths)).toEqual({
+	const wispCaches = storedPaths.filter(([name]) => name.startsWith("wisp-"));
+	for (const [name, paths] of wispCaches) {
+		expect(name).toMatch(/^wisp-(voice|ears)-[\w.-]+$/);
+		expect(paths.filter((path) => !path.startsWith("/wisp-voice/"))).toEqual([]);
+	}
+	expect(Object.fromEntries(storedPaths.filter(([name]) => !name.startsWith("wisp-")))).toEqual({
 		"portfolio-offline-v2": ["/offline"],
 		"unrelated-cache": [],
 	});

@@ -41,6 +41,8 @@ const SCHEDULE_AHEAD_S = 0.05;
 const TOO_LATE_S = 0.006;
 /** Arrival measured over less than this is noise. */
 const ARRIVAL_WINDOW_S = 0.3;
+/** Arrival speed is judged over the latest stretch this long, so a late slowdown shows. */
+const RECENT_ARRIVAL_S = 1.2;
 
 export interface TrackSource {
 	/** Audio seconds made per wall-clock second (before playback rate), as last measured. */
@@ -92,14 +94,29 @@ export class SpeechTrack {
 		return this.chunks.length > 0;
 	}
 
+	/** Each chunk's arrival (ms) with the audio received by then (s); the latest few. */
+	#arrivals: { at: number; total: number }[] = [];
+
 	/**
-	 * Audio seconds that arrived per second while this sentence was being
-	 * made (after its first chunk), once there is enough to tell.
+	 * Audio seconds arriving per second right now: over the latest stretch
+	 * (`RECENT_ARRIVAL_S`, up to now, so a gap counts), once there is enough
+	 * to tell. A sentence that starts fast and slows late is judged by how it
+	 * arrives now, not on average.
 	 */
 	get arrivalSpeed(): number | undefined {
-		const elapsed = (this.lastPushAt - this.firstPushAt) / 1000;
-		if (elapsed < ARRIVAL_WINDOW_S) return undefined;
-		return (this.duration - (this.chunks[0]?.duration ?? 0)) / elapsed;
+		const last = this.#arrivals.at(-1);
+		if (!last || (last.at - this.firstPushAt) / 1000 < ARRIVAL_WINDOW_S) return undefined;
+		const now = Math.max(performance.now(), last.at);
+		let from = this.#arrivals[0]!;
+		for (let i = this.#arrivals.length - 2; i >= 0; i--) {
+			const arrival = this.#arrivals[i]!;
+			if ((now - arrival.at) / 1000 >= RECENT_ARRIVAL_S) {
+				from = arrival;
+				break;
+			}
+		}
+		const elapsed = (now - from.at) / 1000;
+		return elapsed > 0 ? (last.total - from.total) / elapsed : undefined;
 	}
 
 	/** Every chunk is in and on the audio clock. */
@@ -113,6 +130,8 @@ export class SpeechTrack {
 		this.duration += buffer.duration;
 		this.lastPushAt = performance.now();
 		this.firstPushAt ||= this.lastPushAt;
+		this.#arrivals.push({ at: this.lastPushAt, total: this.duration });
+		if (this.#arrivals.length > 64) this.#arrivals.shift();
 		this.#onChange();
 	}
 
@@ -380,7 +399,9 @@ export class SpeechPlayer {
 	#schedule(track: SpeechTrack) {
 		const ctx = this.#ctx;
 		const now = ctx.currentTime;
-		if (this.#nextTime < now + TOO_LATE_S) this.#nextTime = now + SCHEDULE_AHEAD_S;
+		// Ran dry (or the first chunk): start a little ahead. Just in time: right away, no gap.
+		if (this.#nextTime < now) this.#nextTime = now + SCHEDULE_AHEAD_S;
+		else if (this.#nextTime < now + TOO_LATE_S) this.#nextTime = now + TOO_LATE_S;
 		if (!track.started) {
 			track.started = true;
 			track.firstAt = this.#nextTime;

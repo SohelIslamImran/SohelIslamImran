@@ -34,6 +34,7 @@ import {
 	generationFor,
 	listeningPrompt,
 	mishearingsFor,
+	whisperTokens,
 	vocabularyFor,
 } from "./config.server";
 import type { WispEnvironment } from "./guard.server";
@@ -386,6 +387,15 @@ describe("knowledge", () => {
 		expect(both.length).toBeLessThanOrEqual(540);
 		expect(both).toStartWith("Name0, Name1");
 		expect(both).toMatch(/Name\d+\.\nWisp: word/);
+		expect(whisperTokens(both)).toBeLessThanOrEqual(200);
+		// Names in other scripts cost more tokens than letters: still within Whisper's 224.
+		const bengali = Array.from({ length: 40 }, (_, i) => `সোহেল${i}, Imran${i}`).join(", ");
+		const wide = listeningPrompt(bengali, "Want me to show you his latest work?");
+		expect(whisperTokens(wide)).toBeLessThanOrEqual(200);
+		expect(wide).toStartWith("সোহেল0, Imran0");
+		expect(wide).toEndWith("Wisp: Want me to show you his latest work?\nVisitor:");
+		expect(whisperTokens("Sohel")).toBe(2);
+		expect(whisperTokens("show me")).toBe(2);
 	});
 
 	it("finds the details a question needs by plain word matching", () => {

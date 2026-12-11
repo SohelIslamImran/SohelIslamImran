@@ -222,6 +222,8 @@ interface SentenceState {
 	status: SentenceStatus;
 	/** Shown (and its actions run) once; a resumed sentence isn't shown twice. */
 	shown: boolean;
+	/** When it was first shown (`performance.now()`), for how long its words stay up. */
+	shownAt?: number;
 	/** Studio or on-device audio for this sentence. */
 	track?: SpeechTrack;
 	/** Falls back to another voice if no audio turns up in time. */
@@ -1398,8 +1400,24 @@ export class WispSession {
 				complete: track.complete,
 			});
 			const sentence = this.#sentenceFor(track);
-			if (sentence) sentence.status = "done";
 			this.#deafUntil = performance.now() + DEAF_AFTER_SPEECH_MS;
+			// Its audio broke off: its words stay on screen long enough to be read.
+			const reply = this.#reply;
+			const left =
+				sentence?.cut && sentence.shownAt !== undefined
+					? readingMs(sentence.text) - (performance.now() - sentence.shownAt)
+					: 0;
+			if (sentence && reply && left > 0) {
+				clearTimeout(reply.pace);
+				reply.pace = setTimeout(() => {
+					reply.pace = undefined;
+					if (this.#reply !== reply || sentence.status !== "playing") return;
+					sentence.status = "done";
+					this.#advance();
+				}, left);
+				return;
+			}
+			if (sentence) sentence.status = "done";
 			this.#advance();
 		};
 		player.onStall = (track) => {
@@ -1459,6 +1477,9 @@ export class WispSession {
 		if (!reply || reply.finished || !reply.committed || !audio) return;
 		let moved = false;
 		let making = false;
+		// A conversation that has a voice of its own keeps it: the rest is shown, not read by
+		// another voice. Only one still choosing may turn to the browser's.
+		const another = !this.#spokeWith && this.#canUseDeviceVoice(true);
 		for (const sentence of reply.sentences.values()) {
 			const track = sentence.track;
 			if (sentence.status === "done" || !track) continue;
@@ -1468,7 +1489,7 @@ export class WispSession {
 			sentence.timer = undefined;
 			track.cancelled = true;
 			sentence.track = undefined;
-			sentence.mode = this.#canUseDeviceVoice(true) ? "device" : "caption";
+			sentence.mode = another ? "device" : "caption";
 			sentence.status = "waiting";
 			moved = true;
 		}
@@ -1845,7 +1866,14 @@ export class WispSession {
 		const sent = paused
 			? [
 					...history,
-					{ role: "wisp" as const, text: `${paused.slice(0, WISP_LIMITS.historyChars - 1)}…` },
+					// The end of what it said, which is what the visitor is answering (and could echo).
+					{
+						role: "wisp" as const,
+						text:
+							paused.length < WISP_LIMITS.historyChars
+								? `${paused}…`
+								: `…${paused.slice(-(WISP_LIMITS.historyChars - 2))}…`,
+					},
 				]
 			: history;
 		const body: TurnBody = {
@@ -1915,17 +1943,24 @@ export class WispSession {
 
 	#onOutcome(reply: Reply, outcome: TurnOutcome) {
 		if (outcome === "aborted") return;
+		const ended = outcome === "ok" || outcome === "cut";
 		// The device's own model answers this one (or is about to).
-		if (reply.brief && outcome === "ok") {
+		if (reply.brief && ended) {
 			this.#thinkOnDevice(reply);
 			return;
 		}
 		if (reply.thinking) return;
-		if (outcome === "ok") {
+		// Broke off before saying anything: as if the server couldn't be reached.
+		if (outcome === "cut" && !reply.sentences.size && !reply.done) {
+			this.#onError(reply, "unavailable");
+			return;
+		}
+		if (ended) {
 			reply.done = true;
-			// Every studio sentence's audio is in by now; one that never got any falls back.
+			// Every studio sentence's audio is in by now (all of it only if the stream was
+			// whole); one that never got any falls back.
 			for (const sentence of reply.sentences.values()) {
-				if (sentence.mode === "studio") this.#audioComplete(sentence);
+				if (sentence.mode === "studio") this.#audioComplete(sentence, outcome === "ok");
 			}
 			this.#advance();
 			return;
@@ -2618,7 +2653,9 @@ export class WispSession {
 			return;
 		}
 		sentence.shown = true;
-		clearTimeout(sentence.timer);
+		sentence.shownAt = performance.now();
+		// Audio still streaming keeps its watch: a stream that goes quiet now must still end.
+		if (!sentence.track || sentence.track.complete) clearTimeout(sentence.timer);
 		// Wisp's own little lines (the hello, the microphone ask) don't choose the
 		// conversation's voice: its first real answer does.
 		if (sentence.mode !== "caption" && !reply.scripted) this.#spokeWith ??= sentence.mode;

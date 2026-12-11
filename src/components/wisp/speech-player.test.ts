@@ -194,6 +194,43 @@ describe("SpeechPlayer", () => {
 		expect(player.stalls).toBeLessThanOrEqual(1);
 	});
 
+	it("plays a chunk due within a few milliseconds right after the last, not 45 ms later", () => {
+		const { ctx, player } = setup();
+		const track = player.track(1, 0, 1, { speed: 4 });
+		player.play(track);
+		track.push(chunk(0.5));
+		const [first] = ctx.sources;
+		// 4 ms before the first chunk runs out: too soon to keep its exact place.
+		ctx.advance(first!.endsAt - 0.004);
+		track.push(chunk(0.5));
+		expect(ctx.sources[1]!.startAt! - first!.endsAt).toBeLessThan(0.01);
+	});
+
+	it("judges arrival by the latest stretch, so a sentence that slows late shows it", () => {
+		const { player } = setup();
+		const track = player.track(1, 0, 6, { speed: 3 });
+		let clock = 0;
+		const realNow = performance.now;
+		performance.now = () => clock * 1000;
+		try {
+			// Three seconds arriving at 3x, then two at 0.5x.
+			for (let i = 0; i < 10; i++) {
+				clock += 0.1;
+				track.push(chunk(0.3));
+			}
+			for (let i = 0; i < 10; i++) {
+				clock += 0.2;
+				track.push(chunk(0.1));
+			}
+			expect(track.arrivalSpeed).toBeCloseTo(0.5, 1);
+			// Nothing for a while: arrival is slower still.
+			clock += 1;
+			expect(track.arrivalSpeed!).toBeLessThan(0.3);
+		} finally {
+			performance.now = realNow;
+		}
+	});
+
 	it("chains queued sentences on the audio clock without a gap", async () => {
 		const { ctx, player } = setup();
 		const first = player.track(1, 0, 1, { speed: 4 });

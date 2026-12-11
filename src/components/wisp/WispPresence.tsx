@@ -189,6 +189,61 @@ function useGlidingReflow(layer: { current: HTMLElement | null }) {
 	});
 }
 
+/**
+ * Keyboard focus inside the layer never falls to the page when the piece
+ * holding it goes (a thought chosen, the microphone ask answered, a control
+ * swapped for another): it moves to the typing box if there is one, else to
+ * the controls.
+ */
+function useKeptFocus(layer: { current: HTMLElement | null }) {
+	const inside = useRef(false);
+	useEffect(() => {
+		const root = layer.current;
+		if (!root) return;
+		// Keyboard focus only: a pointer visitor's tap must never bring the controls into view.
+		const enter = (event: FocusEvent) => {
+			inside.current = event.target instanceof Element && event.target.matches(":focus-visible");
+		};
+		// Leaving for somewhere else on the page lets go; losing it to nowhere doesn't.
+		const leave = (event: FocusEvent) => {
+			const to = event.relatedTarget;
+			if (to instanceof Node && !root.contains(to)) inside.current = false;
+		};
+		// A click elsewhere drops focus to the page on purpose: never take it back then.
+		const away = (event: PointerEvent) => {
+			if (!(event.target instanceof Node && root.contains(event.target))) inside.current = false;
+		};
+		root.addEventListener("focusin", enter);
+		root.addEventListener("focusout", leave);
+		document.addEventListener("pointerdown", away, true);
+		return () => {
+			root.removeEventListener("focusin", enter);
+			root.removeEventListener("focusout", leave);
+			document.removeEventListener("pointerdown", away, true);
+		};
+	}, [layer]);
+	useEffect(() => {
+		const root = layer.current;
+		if (!root || !inside.current) return;
+		// Inert takes focus away at the browser's next update, so look a frame later too.
+		const keep = () => {
+			const active = document.activeElement;
+			const lost = !active || active === document.body || active.closest("[inert]");
+			if (!lost) {
+				if (!root.contains(active)) inside.current = false;
+				return;
+			}
+			const next =
+				root.querySelector<HTMLElement>(".wisp-presence__input:not([inert] *)") ??
+				root.querySelector<HTMLElement>(".wisp-presence__controls button");
+			next?.focus({ preventScroll: true });
+		};
+		keep();
+		const frame = requestAnimationFrame(keep);
+		return () => cancelAnimationFrame(frame);
+	});
+}
+
 export function WispPresence(props: PresenceProps) {
 	const { ref, snapshot, whisper } = props;
 	const { phase, muted } = snapshot;
@@ -196,6 +251,7 @@ export function WispPresence(props: PresenceProps) {
 	const { line, you, note, offer, said, ask, box } = usePieces(props);
 	const layer = useRef<HTMLDivElement | null>(null);
 	useGlidingReflow(layer);
+	useKeptFocus(layer);
 	// One callback for the life of the layer: a new one each render would detach and
 	// reattach it, and life.ts would start the words' glide over (snapping sides).
 	const attach = useCallback(

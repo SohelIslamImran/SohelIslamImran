@@ -184,7 +184,7 @@ describe("WispSession voices", () => {
 		session.dispose();
 	});
 
-	it("reads the rest another way when the audio clock stops and stays stopped", async () => {
+	it("shows the rest when the audio clock stops and stays stopped, never switching voices", async () => {
 		const { said, synth } = browserVoice();
 		const web = installWebAudio({ speechSynthesis: synth });
 		serve(
@@ -204,10 +204,11 @@ describe("WispSession voices", () => {
 		await until(() => session.diagnostics.recent.length > 0);
 		expect(session.diagnostics.recent).toEqual(["studio"]);
 		expect(said).toEqual([]);
-		// It doesn't come back: after a moment the browser's voice reads it all from the start.
-		await until(() => session.answers === 1, 4000);
-		expect(said).toEqual(["Here's the first thing.", "And the second."]);
-		expect(engines.filter(Boolean)).toEqual(["studio", "browser", "browser"]);
+		// It doesn't come back: after a moment the words are shown, from the start. The studio
+		// voice is this conversation's, so the browser's voice doesn't take over.
+		await until(() => session.answers === 1, 9000);
+		expect(said).toEqual([]);
+		expect(engines.filter(Boolean)).toEqual(["studio", "captions", "captions"]);
 		// Once the clock runs again, Wisp speaks in its studio voice again.
 		web.context.become("running");
 		await session.ask("and a third?", { voice: true });
