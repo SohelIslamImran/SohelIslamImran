@@ -2,10 +2,10 @@
 
 > The full stop at the end of the headline is alive.
 
-Wisp is the portfolio's companion: a tiny, intelligent, living light that
+Wisp is the portfolio's companion: a tiny, intelligent, living drop that
 inhabits the page. It is not a chatbot in a box. There is no launcher, panel,
-ring or menu. It is the drop of glass that was the headline's full stop, and
-everything it does, it does with its body.
+ring or menu. It is the drop of living water that was the headline's full
+stop, and everything it does, it does with its body.
 
 This folder is the reference for how Wisp should look, behave and be built.
 The short rules for agents are in the root `AGENTS.md`; architecture details
@@ -21,9 +21,14 @@ live in the source docblocks (start at `src/components/wisp/session.ts` and
 
 ## Character
 
-- **Tiny and alive.** A drop of glass with a face: two eyes, a mouth, a
-  heartbeat in its glow. It breathes, blinks and looks around. It is curious
-  and playful, and it never sits still the way a widget does.
+- **Tiny and alive.** A drop of water with a face: two eyes, a mouth, a
+  tongue, a heartbeat glowing inside. An aurora drifts in it and light
+  pools under it like a caustic; it sloshes when it moves, ripples run round
+  its rim when it lands, and a few fireflies keep it company. It breathes,
+  blinks and looks around, and now and then does something of its own
+  accord: a stretch, a hum, a blep, a wink, a sneeze, a chase after a
+  firefly (which it may gulp). It is curious and playful, and it never sits
+  still the way a widget does.
 - **Witty, deadpan and warm.** Short sentences and real words (`lib/wisp/persona.ts`):
   "I'm a full stop. I don't write scripts, I end them." No exclamation marks,
   no "anything else?", no sales talk. With recruiters it gets to the point.
@@ -38,7 +43,8 @@ live in the source docblocks (start at `src/components/wisp/session.ts` and
 
 1. **Asleep.** The page renders with the headline's full stop, a plain
    glyph. While Wisp's code loads, that full stop breathes
-   (`html[data-wisp-stirring]`).
+   (`html[data-wisp-stirring]`). Wisp takes the glyph's place only once the
+   headline has finished rising in, so the handover can't be seen.
 2. **Waking.** A gloss sweeps across the ink dot, it swells into glass, opens
    its eyes and hops out of the line. It grows only as it takes off, so it
    never covers the last letter. While it is out, the glyph is hidden
@@ -55,14 +61,20 @@ live in the source docblocks (start at `src/components/wisp/session.ts` and
    replace the composed ones.
 4. **Living.** It perches where full stops go: the end of a heading, the top
    edge of a card. It rides the page as it scrolls and hops ahead when the
-   visitor scrolls on. With nowhere to sit it hovers in a margin; on a phone
+   visitor scrolls on. On a fast fling or a new page it rides the window
+   instead, held in view while the page races past, and hops to a perch once
+   the page settles. With nowhere to sit it hovers in a margin; on a phone
    it peeks in from the window's edge. While the visitor reads it keeps
-   still: blinking and breathing, and an idle act at most every forty seconds.
+   still, blinking and breathing. Otherwise it does a small act every few
+   seconds, never the same twice running: a glance, a smile at the visitor,
+   a stretch, a hum, a hop, a blep, a wink, a wiggle, a spin, a shake, a
+   firefly chase, a yawn (more of them late at night), now and then a sneeze
+   or a hiccup. Left alone long enough it dozes.
 5. **Talking.** The first tap asks, in words, for the microphone, then
    introduces itself aloud in a line made for this visitor ("Hi, I'm Wisp.
-   Ask me anything about Kuno."). With the browser's own ears it keeps the
-   stock hello, beside the note on whose service hears them. From then on
-   it is hands-free, like a phone call: Wisp
+   Ask me anything about Kuno."). With the browser's own ears, a note on
+   whose service hears them shows beside that hello. From then on it is
+   hands-free, like a phone call: Wisp
    listens, answers and listens again. The visitor can talk over it, and it
    pauses and keeps its place.
 6. **Goodbye.** Held down, Wisp curls back into its full stop.
@@ -75,6 +87,9 @@ explains what Wisp is doing.
 | What is happening  | What the body does                                                                                             |
 | ------------------ | -------------------------------------------------------------------------------------------------------------- |
 | Asleep             | It is the headline's `.`: same size, baseline and ink, measured from the font                                  |
+| Idle               | Breathing, blinking, glancing about, and a small act now and then (see [A visit](#a-visit)); fireflies drift   |
+| Moving             | The water sloshes against the way it accelerates; landing, it squashes and a ripple runs round its rim         |
+| Fast scroll        | It rides the window, held in view while the page races past, then hops to a perch                              |
 | Microphone open    | Light gathers inside its rim and the halo widens, swelling with the visitor's voice                            |
 | Listening, hearing | It tilts its head toward the visitor (`listen`), eyes a little wider; its heartbeat quickens while they speak  |
 | Thinking           | Two drops bud beside it (`…`), its head tips and one eye narrows (`think`)                                     |
@@ -85,8 +100,11 @@ explains what Wisp is doing.
 | Muted              | It keeps talking with its face; its words show as captions                                                     |
 | Hiding             | It is a full stop in the page's text; every seven seconds the dot swells, its light blooms and two sparks rise |
 
-Poses are the body's springs (`cock`, `quiz` and `stand` in `lib/wisp/creature.ts`).
-There is deliberately no tail or flame: every signal lives in the drop itself.
+Poses are the body's springs (`cock`, `quiz` and `stand` in `lib/wisp/creature.ts`);
+acts (`CreatureAct`: wiggle, blep, wink, yawn, sneeze, hiccup, gulp, …) play
+on top of them for a second or two, and the fireflies are a small flock of
+springs (`lib/wisp/fireflies.ts`). There is deliberately no tail or flame:
+every signal lives in the drop itself.
 
 ## Sounds
 
@@ -158,12 +176,16 @@ Every change to Wisp keeps these:
    media or the dock (`stage.ts` checks clearance). The one exception is a
    phone's peek: half of Wisp shows at the window's edge, and where a card
    runs to that edge it can overlap the card's rounded border (never its
-   words).
+   words). Its words cover as little as they can, the headline and controls
+   least of all, and keep their spot while a caption lasts
+   (`lib/wisp/spatial.ts`).
 3. **Quiet while the visitor reads.** Idle acts are rationed (`Attention` in
    `life.ts`). Offers are silent, rare and capped per visit.
 4. **Cheap to draw.** One `requestAnimationFrame` loop writes transforms and
-   shader uniforms; nothing goes through React per frame. Effects use
-   transforms and opacity only.
+   shader uniforms; nothing goes through React per frame. Each frame reads
+   the viewport once, before it writes anything, so the page is never laid
+   out twice. The shader is built off the main thread where the browser can
+   (`KHR_parallel_shader_compile`). Effects use transforms and opacity only.
 5. **Reduced motion.** No hops, flicker or bounce: Wisp appears where it
    goes, and the spotlight simply appears.
 6. **Real words only.** The voice speaks real words, not babble or robot

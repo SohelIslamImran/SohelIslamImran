@@ -21,7 +21,11 @@ What the Wisp tests cover:
 
 | Area                                                               | Tests                                                                                      |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| Body: poses, ears, waking, uniforms, every face has a pose         | `lib/wisp/creature.test.ts`                                                                |
+| Body: poses, ears, waking, uniforms, every face has a pose; acts   | `lib/wisp/creature.test.ts`                                                                |
+| Fireflies: placing, scattering, gulping, keeping up with a scroll  | `lib/wisp/fireflies.test.ts`                                                               |
+| Caption timing and the bubble's spot (headline, slides, holding)   | `lib/wisp/caption-timing.test.ts`, `spatial.test.ts`                                       |
+| The welcome: every context, no repeats, length, voice              | `lib/wisp/welcome.test.ts`, `welcome-context.test.ts`                                      |
+| Sounds: recipes, the gate, every kind on the CMS sound board       | `components/wisp/sounds.test.ts`, `sound-gate.test.ts`, `cms/sections/wisp-sounds.test.ts` |
 | Where to sit, footprint, attention, hops and throws                | `perch.test.ts`, `spatial.test.ts`, `locomotion.test.ts`, `motion.test.ts`, `play.test.ts` |
 | Colours per theme and phase                                        | `palette.test.ts`                                                                          |
 | Voice detection, barge-in, echo while muted                        | `vad.test.ts`                                                                              |
@@ -51,6 +55,7 @@ __wisp.act("listening", 0.6); // ears open, a voice at 60%
 __wisp.act("thinking"); // the thinking drops
 __wisp.act(); // back to the real session
 __wisp.pose("ask", 2); // ? for two seconds; also "bang", "hush", "listen", "think"
+__wisp.perform("sneeze"); // an act: "wave", "blep", "wink", "hum", "spin", "shake", "gulp", …
 __wisp.relocate();
 __wisp.goHome();
 __wisp.wake();
@@ -75,8 +80,16 @@ Check light and dark at a desktop size (1280×800) and on a phone
 - **Perches:** Wisp sits at heading ends and card edges, never on text or
   controls. On a phone it peeks from the right edge and the call to action
   stays clear.
+- **Handover:** Wisp takes the full stop's place only after the headline
+  has risen in; the frames before and after look the same.
 - **Every phase:** listening (light inside the rim, a head tilt), thinking
   (`…`), speaking (the mouth), `?` and `!`.
+- **Acts:** each act reads at a glance (`__wisp.perform`), the tongue and
+  wink included, on light and dark.
+- **Riding:** fling the page with the wheel or jump to the bottom: Wisp stays
+  in view the whole way, then perches. A new page does the same.
+- **Captions:** on a phone (390 and 360 px wide) the welcome keeps off the
+  headline, and a caption doesn't hop while it is up.
 - **Actions:** the email's dot pops out after a few seconds. Scroll stops at
   sections. Hiding tucks Wisp into a full stop on screen (never in the stack
   trace's tour), exactly on the glyph; the dot twinkles every 7 s, and a tap
@@ -131,6 +144,43 @@ Check light and dark at a desktop size (1280×800) and on a phone
 - **Perch actions:** on a desktop every target ended clear. On a phone they
   fall back to the edge peek (see below).
 
+## Checked in the reimagining (2026-12-11)
+
+- **Suite:** checks clean (format, lint, types), 875 tests passing, build
+  green, react-doctor clean.
+- **The body, in a lab page** that bundles the real `renderer.ts` and
+  `creature.ts`: every state and act (72 cells) drew without a WebGL error,
+  on light and dark. Fixed from those sheets: the blep's tongue was clipped
+  away, a wink on a happy face didn't show, the yawn read as a scream, the
+  sneeze squashed too flat, and sleepy eyes were blobs (lids now cut from the
+  top).
+- **On the site** (Chromium through Playwright, desktop and phone, light and
+  dark): the welcome beside the headline, twelve acts (wave, blep, wink,
+  hum, sneeze, spin, shake, gulp, yawn, giggle, sparkle, bow), a page
+  change (Wisp rode the window through the scroll reset and perched about
+  1.3 s later), and a 3,520 px wheel fling (in view throughout, at most 2 px
+  of jitter between frames). After a ride Wisp floated half off screen; it
+  now hops to a perch near where it is.
+- **Loading, on a production preview** (cold, three runs each; the phone
+  profile is 390×844 with a 4× slower CPU and Fast 4G):
+
+  |                                                 | Before     | After        |
+  | ----------------------------------------------- | ---------- | ------------ |
+  | Wisp ready, desktop                             | 938 ms     | 616 ms       |
+  | Wisp ready, phone                               | 3,069 ms   | 2,720 ms     |
+  | Shader build blocking the page, desktop / phone | 21 / 12 ms | 0.1 / 0.5 ms |
+  | First paint, hydration, blocking time           |            | unchanged    |
+
+  On the desktop, Wisp now waits to take the full stop until the headline
+  has risen in (about 1.6 s); it used to take it mid-rise. While resting on
+  the phone profile, style recalculation fell from 83 to 35 ms and layout
+  from 20 to 7 ms per three seconds. Frame pacing stayed at 16.7 ms
+  with no slow frames.
+
+- **Captions on a phone:** the welcome used to cover the headline at
+  390 and 360 px. It now sits in the gap above the headline or over the
+  paragraph below it.
+
 ## Known limits
 
 - **Not tried on real devices.** No real iPhone or Android phone was used,
@@ -154,12 +204,13 @@ Check light and dark at a desktop size (1280×800) and on a phone
 - **Card perches are rare in tight grids.** The gap between rows is smaller
   than Wisp, so clearance usually rejects them; it uses them where there is
   room.
-- **Commands ignore some CMS switches.** Visitors' own commands still run
-  when the CMS turns page actions or theme control off; those switches only
-  limit Wisp's replies.
-- **Duplicated demo list.** `server/wisp/knowledge.server.ts` keeps its own
-  copy of which projects have demos (from `routes/work_.$slug.tsx`). Update
-  both together.
+- **Low-end GPUs are untested.** The canvas is small (about 130 CSS px, at
+  most 2× pixel density, 1.5× on low-power devices) and frames held at
+  16.7 ms on the machine used, but the shader was not run on an old phone's
+  GPU.
+- **A phone has little room for words.** Beside Wisp on a narrow phone the
+  bubble can cover the status label or the paragraph's first lines; it
+  keeps off the headline.
 - **Large chunk warning.** The build warns that the main client chunk is
   over 500 kB. Only Wisp's small boot code is in it; the shader, voice and
   life engine load lazily.

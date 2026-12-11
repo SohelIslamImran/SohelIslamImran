@@ -4,17 +4,19 @@ How the pieces fit. The rules for each module are in its docblock; this page
 is the map. Paths are relative to `src/`.
 
 ```
-components/wisp/Wisp.tsx            static, tiny: settings, the stirring full stop, lazy boot after load
+components/wisp/Wisp.tsx            static, tiny: settings at hydration, the stirring full stop, lazy boot after load
 └─ WispCompanion.tsx                 React: canvas, hit button, presence layer; one controller
    └─ controller.ts                  glue: gestures, keys, intro, offers, whispers, commands
       ├─ life.ts  (WispLife)         body and behaviour: one requestAnimationFrame loop
-      │  ├─ lib/wisp/creature.ts     springs, face, poses, ears, waking → shader uniforms
+      │  ├─ lib/wisp/creature.ts     springs, face, poses, acts, waves and slosh → shader uniforms
+      │  ├─ lib/wisp/fireflies.ts    the fireflies: a small flock of springs it watches, chases and gulps
       │  ├─ renderer.ts              WebGL2: one fragment shader over one triangle
       │  ├─ stage.ts                 the live page: home dot, perches, clearance, hiding dots
       │  ├─ lib/wisp/perch.ts        where to sit, and when it may act (Attention)
       │  ├─ lib/wisp/locomotion.ts   hops, glides, throws (pure maths)
       │  ├─ lib/wisp/play.ts         petting, dizziness, tricks (pure rules)
-      │  └─ habitat.ts               its light on the page: lantern, rings, motes, fireflies
+      │  ├─ lib/wisp/spatial.ts      where its words go: the bubble's side and spot
+      │  └─ habitat.ts               its light on the page: lantern, rings, motes
       ├─ session.ts (WispSession)    one conversation: microphone, turns, playback
       │  ├─ audio.ts, voice-chain.ts, speech-player.ts, mouth.ts, sounds.ts
       │  ├─ ears: server │ local-ears.ts (Moonshine or Whistle workers) │ browser-ears.ts
@@ -33,11 +35,18 @@ routes/api/wisp/{config,pass,turn}.ts → server/wisp/*.server.ts
 ## Loading
 
 - `Wisp.tsx` is the only Wisp module imported statically (a repo-policy
-  test keeps it that way). It reads the published settings and, when
-  `appearance.home` is on, marks the root `data-wisp-stirring` so the
-  headline's full stop breathes while the rest loads. The companion is
-  loaded after `load` plus a short settle, so Wisp never competes with first
-  paint or input.
+  test keeps it that way). As soon as the page has hydrated it asks for the
+  published settings (a few hundred bytes, at low priority), so they are
+  back by the time the page has settled. A beat after `load` (120 ms, then
+  an idle moment, at most 800 ms more) it starts Wisp, or at once when the
+  visitor pokes the full stop. Only if the settings say Wisp is on is its
+  code fetched; with `appearance.home` on, the root gets
+  `data-wisp-stirring` so the headline's full stop breathes while it loads.
+- The renderer asks for `KHR_parallel_shader_compile`: the driver builds the
+  shader on its own thread and the first frames poll for it, instead of
+  blocking the page (about 20 ms on a desktop). A shader that fails to build
+  hands over to the CSS body. Wisp takes the full stop's place on the first
+  frame it can draw, and not while the headline is still rising in.
 - `styles/wisp-home.css` is part of the page's own CSS: it styles the
   headline's full stop (`[data-wisp-home]`) from the first paint, and hides
   it while Wisp is out (`html[data-wisp-out]`).
@@ -46,6 +55,10 @@ routes/api/wisp/{config,pass,turn}.ts → server/wisp/*.server.ts
   first tap on capable devices, haptics only on touch devices. The
   welcome's words (`lib/wisp/welcome.ts`) are fetched as Wisp appears,
   during the intro's delay.
+- Measured on a production preview (cold, three runs each): Wisp was ready
+  at about 620 ms on a desktop and 2.7 s on a phone profile (4× slower CPU,
+  Fast 4G), 0.3 s sooner than before; first paint and hydration are
+  unchanged. The client chunk is 190 kB (68 kB gzipped).
 
 ## The welcome
 
@@ -82,35 +95,61 @@ by `lib/wisp/welcome.ts` (never the AI), from what
 - **Flow** (`controller.ts`): `#scheduleIntro` waits `introDelay`, flips,
   then shows the greeting as a thought; on a first visit the how-to follows.
   A tap, a scroll or a word ends it. `session.ts` asks the `hello` hook for
-  the first line its ears open with, except on the browser's own ears,
-  which keep `LISTEN_FIRST` so the presence layer can show whose service
-  hears the visitor. CMS `proactive.intro` turns the welcome off, and
-  `proactive.introLines` replaces the composed greeting with the owner's.
+  the first line its ears open with (`LISTEN_FIRST`, which suggests no
+  command, when there is none) and keeps it as `snapshot.hello`, so the
+  presence layer can put the note on whose service hears the visitor beside
+  that very line when the browser's own ears listen. CMS `proactive.intro`
+  turns the welcome off, and `proactive.introLines` replaces the composed
+  greeting with the owner's.
 
 ## The body and its frame
 
 `WispLife` runs one `requestAnimationFrame` loop. Each frame it:
 
-1. **Decides** (`#think`): perch, hop, float, follow the page, or play,
-   rationed by `Attention`. Reading the DOM is throttled, and clearance
-   checks exit early.
-2. **Expresses** (`#express`): maps the conversation phase and mood to a face
-   and a pose (`FACES` and `POSES` in `lib/wisp/creature.ts`). It also sets
-   the eyes' target, the heart rate, the ears (microphone open, input level)
-   and the thinking drops.
-3. **Steps the body** (`Creature.step`): springs for size, squash and stretch
+1. **Notices a jump** (`#noticeJump`): a scroll of more than 0.6 of the
+   window between two frames (a jump link, a new page's scroll reset)
+   starts a ride.
+2. **Decides** (`#think`): perch, hop, float, follow the page, ride (a scroll
+   faster than 1300 px/s), or play,
+   rationed by `Attention`; between reads, a weighted idle act
+   (`IDLE_ACTS`), never the same twice running. Reading the DOM is
+   throttled, and clearance checks exit early.
+3. **Moves** (`#stepMove`): the current `Move`. Asleep at home it measures
+   the headline's full stop again only after a scroll, or every 0.25 s.
+4. **Expresses** (`#express`): maps the conversation phase and mood to a face
+   and a pose (`FACES` and `POSES` in `lib/wisp/creature.ts`), and sets the
+   eyes' target, joy, brows, the heart rate, the ears (microphone open,
+   input level), each phase's glow, sleep, the fireflies' company and the
+   thinking drops; each syllable splashes the rim.
+5. **Steps the body** (`Creature.step`): springs for size, squash and stretch
    at constant volume, lean, head cock (`cock`), the quizzical eye (`quiz`)
-   and height (`stand`); blinks, breath and heartbeat.
-4. **Draws** (`#draw`): writes three transforms (canvas, hit button,
-   presence layer) and the shader's uniforms. Nothing goes through React.
+   and height (`stand`); the rim's three wave modes and the slosh driven by
+   acceleration; the current act; blinks, breath and heartbeat; the
+   fireflies. Acts can leave cues (a sneeze, a hiccup, a gulp) that
+   `#voiceCues` turns into sounds.
+6. **Draws** (`#draw`): reads the viewport once, then writes three
+   transforms (canvas, hit button, presence layer) and the shader's
+   uniforms. Nothing goes through React.
 
 ### Document space
 
 The `.wisp` layer is absolutely positioned and as tall as the page
 (`overflow: clip`). Wisp's feet are in document pixels, so it rides the page
 as it scrolls with no per-scroll work. The canvas is a square 5.4 radii wide,
-centred on the body; the shader draws everything in it per pixel: glass,
-face, ears light, thinking drops, halo, shadow and the waking gloss.
+centred on the body; the shader draws everything in it per pixel: the
+water's rim (three wave modes and a shiver, a drop's taper, a base that
+flattens on a perch), the aurora and caustic web inside, the beating ember,
+fizz, fireflies behind and in front of the glass, the face (eyes with lids,
+catchlights and sparkles; happy arcs, squints and dizzy spirals; a mouth
+with tongue, teeth and a cat's ω; blush), the ears' rim light, each phase's
+glow, the thinking drops, zzz while it sleeps, the contact shadow and
+caustic, and the waking gloss. Dark pages see smoked glass; light pages
+see the colours of what it absorbs.
+
+While Wisp rides the window (a `ride` move), the layer and the presence
+layer are `position: fixed` (`data-ride`) and life writes viewport pixels in
+the same frame, so it stays in view however fast the page moves; the
+fireflies shift with the scroll so they keep up.
 
 ### Moves
 
@@ -120,6 +159,10 @@ A `Move` is one of:
   `dot`.
 - `fly`: a hop or glide from `lib/wisp/locomotion.ts`. With `grow` set, it
   reaches full size only on take-off.
+- `ride`: held in the window while the page races past (a fling, a jump, a
+  page change), its anchor clear of the dock; once the page has been still
+  for a moment (0.32 s, 0.7 s after a page change) it hops to a perch near
+  where it is.
 - `float`: hovering at a margin anchor, re-picked after a scroll if it would
   cover something.
 - `drag`, `fling`: in the visitor's hands, or thrown.
@@ -159,6 +202,14 @@ the keyboard controls. `life.ts#placeBubble` moves the whole layer with Wisp
 in the same frame (a transform, never transitioned) and writes `data-side`,
 Wisp's centre (`--wisp-anchor-x/y`) and its two glow colours (`--wisp-a/b`).
 
+- **Place** (`lib/wisp/spatial.ts#chooseBubbleSide`): a side of Wisp and a
+  spot along it, covering as little of the page as it can. The headline
+  (`h1`) weighs twice body text and controls nearly as much; touching the
+  headline or the page's chrome at all costs extra. The bubble can slide
+  along a side, and above or below Wisp it can move up to 96 px further away
+  to clear the headline or a control. It keeps its spot while the caption
+  lasts and Wisp stays put, moving only when the spot stops fitting, Wisp
+  goes elsewhere, or the words grow by half (at most once a second).
 - **Look** (`styles/wisp-presence.css`): each piece is a pebble of the same
   glass as Wisp. Elliptical superellipse corners (`corner-shape: squircle`,
   round corners elsewhere), rounder on the side facing Wisp; dense,
@@ -297,6 +348,8 @@ Dev builds only:
   - `state()`: life state, move, spot, pose, face and position.
   - `pose(name, seconds)`, `act(phase, level)`: play a pose, or a phase (with
     a voice level) without a conversation.
+  - `perform(act)`: play an act (`wave`, `blep`, `wink`, `hum`, `sneeze`,
+    `spin`, `shake`, `gulp`, `yawn`, `giggle`, `sparkle`, `bow`, …).
   - `wake()`, `goHome()`, `relocate()`, `celebrate()`.
 - `window.__wispActions([{ kind: "play", game: "hide" }])`: runs actions
   exactly as a reply would.

@@ -13,7 +13,10 @@ Wisp (the voice companion, `src/components/wisp/`, `src/server/wisp/`; the
 standards, architecture, costs and checks are in `docs/wisp/README.md`):
 
 - Design: Wisp is the full stop at the end of the headline, alive: a drop of
-  glass with a face that inhabits the page, not an assistant in a box. No
+  living water with a face that inhabits the page, not an assistant in a box.
+  An aurora drifts inside it, it sloshes and ripples as it moves, a few
+  fireflies keep it company (`lib/wisp/fireflies.ts`), and between reads it
+  does small acts of its own (a blep, a wink, a hum, a sneeze). No
   tail, rings, panels or indicators: its body says what it is doing
   (`lib/wisp/creature.ts`, drawn by `renderer.ts`). Light gathers inside its
   rim while the microphone is open, it tilts its head to listen, two drops
@@ -28,14 +31,21 @@ standards, architecture, costs and checks are in `docs/wisp/README.md`):
   glyph while Wisp is out). Awake it perches at heading ends and on
   `[data-perch]` card edges. It never covers text, controls, media or the
   dock: it hovers in a margin, and on a phone peeks in from the window's edge.
+  On a fast scroll or a new page it rides the window (fixed, in view), then
+  perches. Its words keep off the headline and controls (`lib/wisp/spatial.ts`).
 - No menus or button bars. It is controlled by gestures (tap, double tap to
   mute, hold for goodbye) and spoken commands (`lib/wisp/commands.ts`, matched
   locally, never an AI turn). Keyboard users get the same controls as buttons
   that appear on focus. The only visible UI is the presence layer
   (`WispPresence.tsx`: optional captions, the microphone ask, typing, brief
   whispers), which `life.ts` moves with Wisp in the same frame.
-- Each visit opens with a silent welcome (a first visit adds how to talk to
-  it), and the first tap that opens its ears gets a spoken hello.
+- Each visit opens with a silent welcome composed on the device for that
+  visit (`lib/wisp/welcome.ts`; a first visit adds how to talk to it), and the
+  first tap that opens its ears gets a spoken hello.
+- Loading: `Wisp.tsx` asks for the settings at hydration and starts Wisp a
+  beat after `load`; Wisp's code is never fetched when the CMS has it off.
+  The shader builds off the main thread where it can, and Wisp takes the
+  full stop only once the headline has risen in.
 - Keep effects to transforms and opacity, quiet while the visitor reads, and
   honour reduced motion.
 - Replies and commands act on the site through `director.ts`: open a page,
