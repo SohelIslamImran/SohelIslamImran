@@ -249,6 +249,12 @@ interface View {
 	h: number;
 	sx: number;
 	sy: number;
+	/**
+	 * The part of the window the visitor can see, in window px: the visual
+	 * viewport, which a phone's keyboard or a pinch zoom makes smaller than the
+	 * window while the layout viewport stays the same size.
+	 */
+	seen: { x: number; y: number; w: number; h: number };
 }
 
 interface Perched {
@@ -2801,14 +2807,18 @@ export class WispLife {
 		return false;
 	}
 
-	/** The viewport's size and scroll offsets, read together. */
+	/** The viewport's size, scroll offsets and visible part, read together. */
 	#readView(): View {
-		return {
-			w: document.documentElement.clientWidth,
-			h: window.innerHeight,
-			sx: window.scrollX,
-			sy: window.scrollY,
-		};
+		const w = document.documentElement.clientWidth;
+		const h = window.innerHeight;
+		const visual = window.visualViewport;
+		let seen = { x: 0, y: 0, w, h };
+		if (visual && visual.width > 0 && visual.height > 0) {
+			const x = Math.min(Math.max(visual.offsetLeft, 0), w);
+			const y = Math.min(Math.max(visual.offsetTop, 0), h);
+			seen = { x, y, w: Math.min(visual.width, w - x), h: Math.min(visual.height, h - y) };
+		}
+		return { w, h, sx: window.scrollX, sy: window.scrollY, seen };
 	}
 
 	// ── Captions ────────────────────────────────────────────────────────────
@@ -2871,16 +2881,24 @@ export class WispLife {
 		// Words still arriving (the visitor's, as they speak) grow it: its spot is weighed again.
 		const grew = w * h > this.#bubbleArea * 1.5;
 		const hold = (stayed && !grew) || now - this.#bubbleSideAt < BUBBLE_HOLD_S;
-		const { side, slide, rect } = chooseBubbleSide({
-			viewport: { w: view.w, h: view.h },
-			anchor: pos,
+		// Chosen within what the visitor can see, so a phone's keyboard never
+		// covers the words (or the typing box) and a pinch zoom keeps them in view.
+		const seen = view.seen;
+		const shifted = seen.x !== 0 || seen.y !== 0;
+		const placed = chooseBubbleSide({
+			viewport: { w: seen.w, h: seen.h },
+			anchor: { x: pos.x - seen.x, y: pos.y - seen.y },
 			body: this.#radius * this.#creature.size.value * 1.3,
 			gap: 12,
 			size: { w, h },
-			obstacles: obstacles.list,
+			obstacles: shifted
+				? obstacles.list.map((o) => ({ ...o, x: o.x - seen.x, y: o.y - seen.y }))
+				: obstacles.list,
 			...(this.#bubbleSide && { current: this.#bubbleSide, slide: this.#bubbleSlide }),
 			hold,
 		});
+		const { side, slide } = placed;
+		const rect = { ...placed.rect, x: placed.rect.x + seen.x, y: placed.rect.y + seen.y };
 		if (side !== this.#bubbleSide || slide !== this.#bubbleSlide || !from) {
 			this.#bubbleSideAt = now;
 			this.#bubbleFrom = pos;

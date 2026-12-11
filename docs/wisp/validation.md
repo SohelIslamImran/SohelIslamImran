@@ -180,6 +180,14 @@ Check light and dark at a desktop size (1280×800) and on a phone
 - **Captions on a phone:** the welcome used to cover the headline at
   390 and 360 px. It now sits in the gap above the headline or over the
   paragraph below it.
+- **Captions under a keyboard or a pinch zoom** (`window.visualViewport`
+  swapped for a stand-in, so the same code runs as under a real keyboard):
+  - With a 380 px keyboard on a 360 px phone, the caption used to straddle
+    the keyboard's edge. It now sits beside Wisp in the visible part.
+  - In a zoomed desktop window, it used to run past the right edge. It now
+    sits above Wisp, inside the window.
+  - The tradeoff: on the small phone, the only visible spots touch the
+    headline's last line.
 
 ## Known limits
 
