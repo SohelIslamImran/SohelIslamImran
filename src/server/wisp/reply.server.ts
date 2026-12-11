@@ -45,44 +45,47 @@ export async function* textDeltas(
 	stream: ReadableStream<Uint8Array>,
 	onUsage?: (usage: TokenUsage) => void,
 ): AsyncGenerator<string> {
-	const reader = stream.getReader();
 	const decoder = new TextDecoder();
 	let buffer = "";
-	try {
-		for (let done = false; !done;) {
-			const read = await reader.read();
-			done = read.done;
-			// At the end, a last line without its newline still counts.
-			buffer += done ? `${decoder.decode()}\n` : decoder.decode(read.value, { stream: true });
-			let newline: number;
-			while ((newline = buffer.indexOf("\n")) >= 0) {
-				const line = buffer.slice(0, newline).trim();
-				buffer = buffer.slice(newline + 1);
-				if (!line.startsWith("data:")) continue;
-				const data = line.slice(5).trim();
-				if (data === "[DONE]") return;
-				try {
-					const event = JSON.parse(data) as {
-						response?: string;
-						choices?: { delta?: { content?: string | null } }[];
-						usage?: { prompt_tokens?: number; completion_tokens?: number };
-					};
-					if (event.usage && onUsage) {
-						onUsage({
-							input: Number(event.usage.prompt_tokens) || 0,
-							output: Number(event.usage.completion_tokens) || 0,
-						});
-					}
-					const delta = event.response ?? event.choices?.[0]?.delta?.content ?? "";
-					if (delta) yield delta;
-				} catch {
-					// Partial or keep-alive lines are skipped.
-				}
+	/** The deltas in the buffer's whole lines; true once the end marker is seen. */
+	function* drain(): Generator<string, boolean> {
+		let newline: number;
+		while ((newline = buffer.indexOf("\n")) >= 0) {
+			const line = buffer.slice(0, newline).trim();
+			buffer = buffer.slice(newline + 1);
+			if (!line.startsWith("data:")) continue;
+			const data = line.slice(5).trim();
+			if (data === "[DONE]") return true;
+			let event: {
+				response?: string;
+				choices?: { delta?: { content?: string | null } }[];
+				usage?: { prompt_tokens?: number; completion_tokens?: number };
+			};
+			try {
+				event = JSON.parse(data);
+			} catch {
+				// Partial or keep-alive lines are skipped.
+				continue;
 			}
+			if (event.usage && onUsage) {
+				onUsage({
+					input: Number(event.usage.prompt_tokens) || 0,
+					output: Number(event.usage.completion_tokens) || 0,
+				});
+			}
+			const delta = event.response ?? event.choices?.[0]?.delta?.content ?? "";
+			if (delta) yield delta;
 		}
-	} finally {
-		reader.cancel().catch(() => {});
+		return false;
 	}
+	// Leaving early (the end marker, or the reader stopped) cancels the stream.
+	for await (const value of stream) {
+		buffer += decoder.decode(value, { stream: true });
+		if (yield* drain()) return;
+	}
+	// At the end, a last line without its newline still counts.
+	buffer += `${decoder.decode()}\n`;
+	yield* drain();
 }
 
 /**
