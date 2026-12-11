@@ -51,6 +51,9 @@ export class SpeechTrack {
 	complete = false;
 	/** Seconds of audio received. */
 	duration = 0;
+	/** When its first and latest chunks arrived (ms, `performance.now()`), for measuring its source. */
+	firstPushAt = 0;
+	lastPushAt = 0;
 	/** Dropped by the session (it fell back to another voice): never plays. */
 	cancelled = false;
 	/** Chunks handed to the audio clock (reset by a pause). */
@@ -90,6 +93,8 @@ export class SpeechTrack {
 		if (this.complete || this.cancelled) return;
 		this.chunks.push(buffer);
 		this.duration += buffer.duration;
+		this.lastPushAt = performance.now();
+		this.firstPushAt ||= this.lastPushAt;
 		this.#onChange();
 	}
 

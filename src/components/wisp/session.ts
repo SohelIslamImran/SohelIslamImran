@@ -44,9 +44,9 @@ import type { LocalEars } from "./local-ears";
 import type { LocalVoice, LocalVoiceDiagnostics } from "./local-voice";
 import { voiceRateFor } from "./voice-chain";
 import { TurnClient, type TurnBody, type TurnOutcome } from "./link";
-import type { SpeechTrack } from "./speech-player";
+import type { SpeechTrack, TrackSource } from "./speech-player";
 import { CLOSED_MOUTH, type MouthShape } from "./mouth";
-import { estimateSeconds } from "../../lib/wisp/speech-plan";
+import { blend, estimateSeconds } from "../../lib/wisp/speech-plan";
 import { recordDeeds } from "./visit";
 
 /**
@@ -264,6 +264,8 @@ interface Reply {
 	onEnd?: () => void;
 }
 
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
 /** A reply paused because the visitor may be talking over it. */
 interface Suspended {
 	reply: Reply;
@@ -349,6 +351,14 @@ export class WispSession {
 	 * voice: lines it can no longer say in that voice are shown as words.
 	 */
 	#spokeWith: SentenceMode | null = null;
+	/**
+	 * The studio voice as the player plans for it. Aura streams 40 ms pieces
+	 * at about 1.5× real time (measured through Workers AI), not the 4× once
+	 * assumed: with a creature voice playing at 1.24× that margin is thin, so
+	 * the real speed is measured on every sentence, and network jitter counts
+	 * as a chunk gap.
+	 */
+	#studio: TrackSource = { speed: 1.5, grain: 0.12 };
 	/** A sentence is changing voice: the player's callbacks don't move the reply on meanwhile. */
 	#holdAdvance = false;
 	/** The spoken welcome was heard (in part, at least): the first tap needs no second hello. */
@@ -1928,8 +1938,7 @@ export class WispSession {
 				reply.id,
 				index,
 				estimateSeconds(toSpeechText(sentence.text), local?.charsPerSecond),
-				// The studio voice streams far faster than real time.
-				local ?? { speed: 4 },
+				local ?? this.#studio,
 			);
 			if (local) this.#speakLocal(reply, sentence);
 		}
@@ -2001,6 +2010,11 @@ export class WispSession {
 		const track = sentence.track;
 		if (!track || track.complete) return;
 		clearTimeout(sentence.timer);
+		// How fast the studio voice really arrives, from its first chunk to its last.
+		const streamed = (track.lastPushAt - track.firstPushAt) / 1000;
+		if (sentence.mode === "studio" && track.duration >= 1.5 && streamed > 0.25) {
+			this.#studio.speed = clamp(blend(this.#studio.speed, track.duration / streamed), 0.5, 6);
+		}
 		// Whatever audio did arrive is played; only a sentence with none (even a
 		// stream that ended "ok" with no samples) falls back.
 		if (track.hasAudio) track.finish();
