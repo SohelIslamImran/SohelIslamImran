@@ -9,7 +9,9 @@ import {
 	PASS_HEADER,
 	SPEECH_SAMPLE_RATE,
 	WISP_LIMITS,
+	type WispBrief,
 	type WispEvent,
+	type WispNotesReason,
 	type WispTurnRequest,
 	type WispVoice,
 } from "../../lib/wisp/protocol";
@@ -56,7 +58,14 @@ import { notesAnswer } from "./notes.server";
 import { hasValidPass } from "./pass.server";
 import { buildMessages, type ChatMessage } from "./prompt.server";
 import { isQuotaError, streamReply, type TokenUsage } from "./reply.server";
-import { backupBrains, backupEars, workersChat, type Listener } from "./brains.server";
+import {
+	backupBrains,
+	backupEars,
+	brainReady,
+	primaryBrain,
+	type BrainOptions,
+	type Listener,
+} from "./brains.server";
 
 /**
  * One conversational turn: `POST /api/wisp/turn`.
@@ -69,10 +78,14 @@ import { backupBrains, backupEars, workersChat, type Listener } from "./brains.s
  * a model: the response is its transcript and the browser runs it
  * (`lib/wisp/commands.ts`).
  *
- * When the day's allowance is spent (Wisp's budget or Cloudflare's free
- * allocation), typed turns are answered from Wisp's notes instead
- * (`notes.server.ts`), which costs no AI. Spoken turns can't be: listening is
- * a model too.
+ * Brains, in order: Gemma on Workers AI, then the free backup brains
+ * (`brains.server.ts`), each skipped while it rests after a refusal or stall.
+ * The backups also answer once the visitor has had their share of Workers AI,
+ * up to twice that many turns. When no brain answers (the day is spent, or
+ * every brain is resting or failing), typed turns are answered from Wisp's
+ * notes (`notes.server.ts`), which costs no AI, with Wisp's prompt attached
+ * when the device has a model of its own to answer from (`notes.brief`).
+ * Spoken turns can't be: listening is a model too, so the device listens.
  *
  * Everything that can refuse happens before the response starts, as a JSON
  * error with a status. After that the response streams frames (see protocol):
@@ -115,14 +128,15 @@ function speechFrame(index: number, pcm: Uint8Array): Uint8Array {
 
 function notesEvents(
 	lines: FallbackLine[],
-	reason: "budget" | "visitor_limit",
+	reason: WispNotesReason,
 	voice: boolean,
 	corrected?: string,
+	brief?: WispBrief,
 ): WispEvent[] {
 	const said = lines.slice(0, WISP_LIMITS.sentences);
 	return [
 		...(corrected ? [{ type: "transcript", text: corrected } satisfies WispEvent] : []),
-		{ type: "notes", reason },
+		{ type: "notes", reason, ...(brief && { brief }) },
 		...said.map((line, index): WispEvent => ({
 			type: "say",
 			index,
@@ -133,6 +147,19 @@ function notesEvents(
 		})),
 		{ type: "done", sentences: said.length },
 	];
+}
+
+/** The prompt a brain would have had, for the device's own model (`notes.brief`). */
+export function briefOf(messages: readonly ChatMessage[]): WispBrief {
+	return {
+		system: messages
+			.filter((m) => m.role === "system")
+			.map((m) => m.content)
+			.join("\n\n"),
+		messages: messages.flatMap((m) =>
+			m.role === "system" ? [] : [{ role: m.role, content: m.content }],
+		),
+	};
 }
 
 /** A whole reply known up front (Wisp's notes, a command), in the same frames as a model reply. */
@@ -385,8 +412,20 @@ export async function handleWispTurn(
 	}
 
 	const fetcher = deps.fetch ?? fetch;
-	const backups = devNoAi ? [] : backupBrains(env, settings, fetcher);
+	const brainOptions: BrainOptions = {
+		fetcher,
+		country: (request as { cf?: { country?: unknown } }).cf?.country as string | undefined,
+		health: deps.brainHealth,
+		now: deps.now,
+	};
+	const backups = devNoAi ? [] : backupBrains(env, settings, brainOptions);
 	const spareEars = devNoAi ? undefined : backupEars(env, settings, fetcher, heardPrompt);
+	const primary = primaryBrain(env.AI, brainOptions);
+	/** Workers AI is resting after a stall or an outage a moment ago: the backups answer first. */
+	const primaryResting = !brainReady(primary, brainOptions);
+	/** The device's own model can answer when no brain does: send it the prompt with the notes. */
+	const briefFor = (messages: readonly ChatMessage[] | undefined) =>
+		body.thinks && settings.features.deviceBrain && messages ? briefOf(messages) : undefined;
 	const budget = budgetFor(settings);
 	// A device with its own voice gets words only: no studio audio, no studio allowance.
 	const wantsStudio = body.voice && !body.local;
@@ -404,14 +443,31 @@ export async function handleWispTurn(
 					ok: true,
 					studioChars: wantsStudio && budget.studioNeurons > 0 ? budget.visitorStudioChars : 0,
 				};
-	/** Today's Workers AI allowance is spent: only the free backups (if any) and the notes answer. */
-	const backupOnly = !plan.ok && plan.code === "budget" && (backups.length > 0 || !!spareEars);
+	/**
+	 * This visitor has had their share of Workers AI, but not yet twice as many
+	 * turns: the free backups still answer them (they cost no neurons).
+	 */
+	const overflow =
+		!plan.ok &&
+		plan.code === "visitor_limit" &&
+		!!usage &&
+		withoutCharge(usage.visitor, reserve).turns < budget.visitorTurns * 2;
+	/** Workers AI can't be used for this turn: only the free backups (if any) and the notes answer. */
+	const backupOnly =
+		!plan.ok &&
+		((plan.code === "budget" && (backups.length > 0 || !!spareEars)) ||
+			(overflow && backups.length > 0));
 	if (!plan.ok && !backupOnly) {
 		refund();
 		// Typed questions still get an answer, from the notes, at no AI cost.
 		if (body.text && !body.audio) {
 			const lines = notesAnswer(publication.content, settings, body.text, body.context.path);
-			return eventsResponse(notesEvents(lines, plan.code, body.voice, corrected));
+			const brief = briefFor(
+				body.thinks
+					? buildMessages(knowledge, body.context, body.history, body.text, settings)
+					: undefined,
+			);
+			return eventsResponse(notesEvents(lines, plan.code, body.voice, corrected, brief));
 		}
 		return jsonError(429, plan.code);
 	}
@@ -547,9 +603,10 @@ export async function handleWispTurn(
 			let answered = false;
 
 			// Gemma on Workers AI, then the free backup brains, in order, until one answers.
-			const brains = [...(backupOnly || quotaHit ? [] : [workersChat(ai)]), ...backups];
-			const primaryAt = backupOnly || quotaHit ? -1 : 0;
-			for (const [n, chat] of brains.entries()) {
+			const skipPrimary = backupOnly || quotaHit || primaryResting;
+			const brains = [...(skipPrimary ? [] : [primary]), ...backups];
+			const primaryAt = skipPrimary ? -1 : 0;
+			for (const [n, { run: chat }] of brains.entries()) {
 				const primary = n === primaryAt;
 				// The studio voice is Workers AI too: a backup brain's words use the device voice.
 				if (!primary) studioOpen = false;
@@ -653,10 +710,19 @@ export async function handleWispTurn(
 				}
 			}
 			if (!answered) {
-				if (question && (quotaHit || backupOnly)) {
-					// No brain could answer today: Wisp's notes do, at no AI cost.
+				if (question && !signal.aborted) {
+					// No brain could answer: Wisp's notes do, at no AI cost (or the device's own
+					// model, from the prompt sent with them).
+					const reason: WispNotesReason =
+						quotaHit || backupOnly
+							? !plan.ok && plan.code === "visitor_limit"
+								? "visitor_limit"
+								: "budget"
+							: "unavailable";
 					const lines = notesAnswer(publication.content, settings, question, body.context.path);
-					await Promise.all(notesEvents(lines, "budget", body.voice).map(send));
+					await Promise.all(
+						notesEvents(lines, reason, body.voice, undefined, briefFor(messages)).map(send),
+					);
 				} else if (!signal.aborted) {
 					await send({ type: "error", code: "unavailable" });
 				}

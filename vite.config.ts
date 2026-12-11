@@ -6,6 +6,7 @@ import { redact } from "@tanstack/redact/vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
+import { devUsesAi } from "./scripts/dev-vars.ts";
 
 const renderer = process.env.PORTFOLIO_RENDERER ?? "react-dom";
 if (renderer !== "react-dom" && renderer !== "redact") {
@@ -23,7 +24,7 @@ function releaseId() {
 	}
 }
 
-export default defineConfig(({ command, isPreview }) => ({
+export default defineConfig({
 	define: { "import.meta.env.VITE_RELEASE": JSON.stringify(releaseId()) },
 	build: { manifest: true, rolldownOptions: { output: { comments: false } } },
 	plugins: [
@@ -51,11 +52,11 @@ export default defineConfig(({ command, isPreview }) => ({
 		cloudflare({
 			viteEnvironment: { name: "ssr" },
 			// Workers AI (Wisp) only runs remotely, which needs a Cloudflare login (`cf auth
-			// login`, or CLOUDFLARE_API_TOKEN). CI has none, so its previews run fully local
-			// and Wisp answers from its notes. `vite dev` uses no AI unless WISP_DEV_AI=1
-			// (`guard.server.ts`), so it needs no login either.
-			remoteBindings:
-				!process.env.CI && (command === "build" || !!isPreview || process.env.WISP_DEV_AI === "1"),
+			// login`, or CLOUDFLARE_API_TOKEN). Local runs stay fully local unless WISP_DEV_AI=1
+			// (shell or `.dev.vars`): `vite dev` then answers from Wisp's notes
+			// (`guard.server.ts`) and `vite preview` never spends the day's neurons. CI has no
+			// login, so it is always local.
+			remoteBindings: !process.env.CI && devUsesAi(),
 		}),
 		tailwindcss(),
 	],
@@ -69,4 +70,4 @@ export default defineConfig(({ command, isPreview }) => ({
 	// server's scripts must agree, or Wisp's workers are refused in development.
 	server: { headers: { "Cross-Origin-Embedder-Policy": "credentialless" } },
 	worker: { format: "es" },
-}));
+});

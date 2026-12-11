@@ -1,0 +1,137 @@
+import type { WispBrief } from "../../lib/wisp/protocol";
+
+/**
+ * Wisp's last brain: the model some browsers already carry. In desktop Chrome
+ * that is Gemini Nano, behind the Prompt API (`LanguageModel`). It answers
+ * when no server brain can (the day is spent, or every backup is resting),
+ * from the same prompt the server's brains get (`notes.brief`), so Wisp keeps
+ * talking in its own voice and with what it knows instead of falling back on
+ * its prepared notes. Free, and the conversation never leaves the device.
+ *
+ * Used only when the model is already on the device (`availability()` is
+ * "available"): Wisp never starts its multi-gigabyte download. The prompt's
+ * instructions are prefilled once into a base session; each turn forks it
+ * (`clone()`), so a turn costs only the conversation and the question. A turn
+ * that overflows the context drops the oldest exchanges first.
+ *
+ * Nothing here runs on browsers without the API: `find()` resolves null.
+ */
+
+type Availability = "unavailable" | "downloadable" | "downloading" | "available";
+
+interface PromptMessage {
+	role: "system" | "user" | "assistant";
+	content: string;
+}
+
+interface PromptSession {
+	promptStreaming(
+		input: string | PromptMessage[],
+		options?: { signal?: AbortSignal },
+	): ReadableStream<string>;
+	clone(options?: { signal?: AbortSignal }): Promise<PromptSession>;
+	destroy(): void;
+	contextWindow?: number;
+	contextUsage?: number;
+	measureContextUsage?(input: string | PromptMessage[]): Promise<number>;
+}
+
+interface PromptApi {
+	availability(options?: object): Promise<Availability>;
+	create(options?: object): Promise<PromptSession>;
+}
+
+/** The same options for `availability()` and `create()`, as Chrome asks. */
+const OPTIONS = {
+	expectedInputs: [{ type: "text", languages: ["en"] }],
+	expectedOutputs: [{ type: "text", languages: ["en"] }],
+} as const;
+
+function promptApi(): PromptApi | undefined {
+	if (typeof self === "undefined") return undefined;
+	const api = (self as unknown as { LanguageModel?: PromptApi }).LanguageModel;
+	return api && typeof api.availability === "function" ? api : undefined;
+}
+
+export class DeviceBrain {
+	#api: PromptApi;
+	#base: { system: string; session: Promise<PromptSession> } | undefined;
+
+	private constructor(api: PromptApi) {
+		this.#api = api;
+	}
+
+	/** The device's own model, if it has one ready right now (never downloads one). */
+	static async find(): Promise<DeviceBrain | null> {
+		const api = promptApi();
+		if (!api) return null;
+		try {
+			return (await api.availability(OPTIONS)) === "available" ? new DeviceBrain(api) : null;
+		} catch {
+			return null;
+		}
+	}
+
+	/** Prefills Wisp's instructions once; later turns fork the result. */
+	#session(system: string): Promise<PromptSession> {
+		if (this.#base?.system !== system) {
+			void this.#base?.session.then((old) => old.destroy()).catch(() => {});
+			const session = this.#api.create({
+				...OPTIONS,
+				initialPrompts: [{ role: "system", content: system }],
+			});
+			this.#base = { system, session };
+			// A failed prefill is tried again on the next turn.
+			session.catch(() => {
+				if (this.#base?.session === session) this.#base = undefined;
+			});
+		}
+		return this.#base.session;
+	}
+
+	/** Starts prefilling Wisp's instructions before a turn needs them. */
+	warm(system: string) {
+		this.#session(system).catch(() => {});
+	}
+
+	/**
+	 * Streams the model's answer to `brief` as text deltas, cues and all (the
+	 * caller reads them with `CueStream`). Throws if the model can't answer.
+	 */
+	async *answer(brief: WispBrief, signal: AbortSignal): AsyncGenerator<string> {
+		const base = await this.#session(brief.system);
+		const turn = await base.clone({ signal });
+		try {
+			const messages = await fit(turn, brief.messages);
+			const reader = turn.promptStreaming(messages, { signal }).getReader();
+			try {
+				for (;;) {
+					const { done, value } = await reader.read();
+					if (done || signal.aborted) return;
+					if (value) yield value;
+				}
+			} finally {
+				reader.cancel().catch(() => {});
+			}
+		} finally {
+			turn.destroy();
+		}
+	}
+}
+
+/** Drops the oldest exchanges until the conversation fits beside the instructions. */
+async function fit(
+	session: PromptSession,
+	messages: WispBrief["messages"],
+): Promise<PromptMessage[]> {
+	let kept: PromptMessage[] = [...messages];
+	const room = (session.contextWindow ?? Infinity) - (session.contextUsage ?? 0);
+	if (!Number.isFinite(room) || !session.measureContextUsage) return kept;
+	// Room for the answer too (Wisp's replies are a few sentences).
+	const answer = 400;
+	while (kept.length > 1 && (await session.measureContextUsage(kept)) + answer > room) {
+		kept = kept.slice(kept[1]?.role === "assistant" ? 2 : 1);
+		while (kept.length > 1 && kept[0]?.role === "assistant") kept = kept.slice(1);
+	}
+	return kept;
+}

@@ -1,16 +1,19 @@
 import type * as Fallback from "../../lib/wisp/fallback";
 import {
+	CueStream,
 	isLikelyEcho,
 	isBackchannel,
 	isNoiseTranscript,
 	taggedReply,
 	toSpeechText,
+	type Sentence,
 } from "../../lib/wisp/markup";
 import { allowanceFrom, voiceCommand, type VoiceCommand } from "../../lib/wisp/commands";
 import { LISTEN_AGAIN, LISTEN_FIRST, MOMENTS } from "../../lib/wisp/persona";
 import {
 	WISP_LIMITS,
 	type WispAction,
+	type WispBrief,
 	type WispContext,
 	type WispErrorCode,
 	type WispEvent,
@@ -39,6 +42,7 @@ import {
 import { localVoiceCapable } from "./asset-cache";
 import { DeviceVoice, deviceVoiceSupported } from "./device-voice";
 import type { BrowserEars } from "./browser-ears";
+import type { DeviceBrain } from "./device-brain";
 import type * as Ears from "./ears";
 import type { LocalEars } from "./local-ears";
 import type { LocalVoice, LocalVoiceDiagnostics } from "./local-voice";
@@ -267,6 +271,14 @@ interface Reply {
 	scripted?: boolean;
 	/** Called once when the reply is over, heard to the end or cut off. */
 	onEnd?: () => void;
+	/**
+	 * No server brain answered and the server sent Wisp's prompt: the device's
+	 * own model answers at `done`, and the notes (`notes`) wait in case it can't.
+	 */
+	brief?: WispBrief;
+	notes?: { text: string; mood: WispMood; actions: WispAction[]; voice: WispVoice }[];
+	/** The device's own model is answering. */
+	thinking?: boolean;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -292,6 +304,13 @@ const AUDIO_GRACE_MS = 5_000;
  * that stopped mid-sentence without saying so).
  */
 const STREAM_STALL_MS = 4_000;
+/**
+ * The device's own model gets this long for its first words (the first turn
+ * also reads Wisp's instructions), then this long between pieces, before the
+ * notes answer instead or the reply ends where it got to.
+ */
+const BRAIN_FIRST_MS = 7_000;
+const BRAIN_STALL_MS = 4_000;
 /** How far a download must be (voiceLoad, 0–0.85) for Wisp's own voice to take the conversation. */
 const POCKET_SOON_LOADED = 0.4;
 /**
@@ -382,6 +401,11 @@ export class WispSession {
 	#engines: SpeechEngine[] = [];
 	/** The browser's offline notes: fetched with the first question, used only if a turn fails. */
 	#fallback: Promise<typeof Fallback | null> | undefined;
+	/** The device's own model (desktop Chrome's Gemini Nano) when it is ready, else null. */
+	#brain: DeviceBrain | null = null;
+	#brainLoad: Promise<DeviceBrain | null> | undefined;
+	/** Wisp's instructions from the last brief: the device's model can answer even offline. */
+	#briefSystem: string | undefined;
 	#client = new TurnClient();
 	/** The voice detector and encoder: loaded when Wisp is about to listen (`ears.ts`). */
 	#ears: typeof Ears | undefined;
@@ -625,6 +649,7 @@ export class WispSession {
 	/** The visitor looks about to talk to Wisp: warm up the bot check so the first turn is quick. */
 	prepare() {
 		this.#client.prepare();
+		void this.#loadBrain();
 		if (this.#settings.sounds.enabled) void prefetchSounds();
 		if (this.#settings.features.voiceInput && this.#snapshot.canUseMic) {
 			void this.#loadEars();
@@ -696,6 +721,33 @@ export class WispSession {
 		const { voiceInput } = this.#settings.features;
 		if (!voiceInput || !this.#snapshot.canUseMic || this.#offline === "visitor_limit") return false;
 		return this.#micCanHear() || this.#browserEarsSupported();
+	}
+
+	/**
+	 * The device's own model, only if it is already on the device: Wisp never
+	 * starts its download. Checked once a visit, on interest.
+	 */
+	#loadBrain(): Promise<DeviceBrain | null> {
+		if (
+			!this.#settings.features.deviceBrain ||
+			typeof self === "undefined" ||
+			!("LanguageModel" in self)
+		) {
+			return Promise.resolve(null);
+		}
+		this.#brainLoad ??= import("./device-brain")
+			.then(({ DeviceBrain }) => DeviceBrain.find())
+			.then(
+				(brain) => {
+					if (brain) trace("brain", { device: true });
+					return (this.#brain = brain);
+				},
+				() => {
+					this.#brainLoad = undefined;
+					return null;
+				},
+			);
+		return this.#brainLoad;
 	}
 
 	#loadEars(): Promise<typeof Ears | null> {
@@ -981,6 +1033,7 @@ export class WispSession {
 		this.#hooks.onVisitorWords?.(question);
 		this.#remember({ role: "visitor", text: question });
 		this.#fallback ??= import("../../lib/wisp/fallback").catch(() => null);
+		void this.#loadBrain();
 		// Even on a day without AI, the server answers from Wisp's notes (published content and
 		// the owner's knowledge), which know far more than the browser's offline notes.
 		this.#set({ phase: "thinking", visitorLine: question, mood: "thinking" });
@@ -1805,6 +1858,7 @@ export class WispSession {
 			// is far off. No studio audio made for nobody.
 			local: this.#spokeWith ? this.#spokeWith !== "studio" : this.#pocketSoon(),
 			...(!committed && { speculative: true }),
+			...(this.#brain && { thinks: true }),
 		};
 		const deliver = (run: () => void) => {
 			if (!this.#alive(reply)) return;
@@ -1861,6 +1915,12 @@ export class WispSession {
 
 	#onOutcome(reply: Reply, outcome: TurnOutcome) {
 		if (outcome === "aborted") return;
+		// The device's own model answers this one (or is about to).
+		if (reply.brief && outcome === "ok") {
+			this.#thinkOnDevice(reply);
+			return;
+		}
+		if (reply.thinking) return;
 		if (outcome === "ok") {
 			reply.done = true;
 			// Every studio sentence's audio is in by now; one that never got any falls back.
@@ -1913,6 +1973,11 @@ export class WispSession {
 				return;
 			}
 			case "say":
+				// The device's model answers instead; these wait in case it can't.
+				if (reply.notes) {
+					reply.notes.push(event);
+					return;
+				}
 				this.#addSentence(
 					reply,
 					event.index,
@@ -1935,9 +2000,19 @@ export class WispSession {
 				this.#advance();
 				return;
 			case "notes":
-				this.#goOffline(event.reason);
+				// Only a spent day (the site's or this visitor's) changes what can listen.
+				if (event.reason !== "unavailable") this.#goOffline(event.reason);
+				if (event.brief && this.#brain) {
+					this.#briefSystem = event.brief.system;
+					reply.brief = event.brief;
+					reply.notes = [];
+				}
 				return;
 			case "done":
+				if (reply.brief) {
+					this.#thinkOnDevice(reply);
+					return;
+				}
 				reply.done = true;
 				this.#advance();
 				return;
@@ -2266,13 +2341,112 @@ export class WispSession {
 				this.#say(MOMENTS.offline, { phase: "idle", typing: true, mood: "sad", visitorLine: "" });
 				return;
 			}
-			reply.done = true;
 			const allow = allowanceFrom(this.#settings);
-			notes.fallbackAnswer(question, this.#hooks.context().path, allow).forEach((line, index) => {
+			const lines = notes.fallbackAnswer(question, this.#hooks.context().path, allow);
+			// Wisp's instructions came with an earlier brief: its own model can answer offline too.
+			if (this.#brain && this.#briefSystem) {
+				reply.brief = { system: this.#briefSystem, messages: this.#briefMessages(question) };
+				reply.notes = lines.map((line) => ({ ...line, voice: "device" }));
+				this.#thinkOnDevice(reply);
+				return;
+			}
+			reply.done = true;
+			lines.forEach((line, index) => {
 				this.#addSentence(reply, index, { ...line, mode: this.#modeFor("device") });
 			});
 			this.#advance();
 		});
+	}
+
+	/** The conversation so far as the device's model reads it, ending with `question`. */
+	#briefMessages(question: string): WispBrief["messages"] {
+		const messages = this.#history.slice(-WISP_LIMITS.historyItems).map((item) => ({
+			role: item.role === "visitor" ? ("user" as const) : ("assistant" as const),
+			content: item.text,
+		}));
+		const last = messages.at(-1);
+		if (last?.role !== "user" || last.content !== question) {
+			messages.push({ role: "user", content: question });
+		}
+		while (messages[0]?.role === "assistant") messages.shift();
+		return messages;
+	}
+
+	/**
+	 * No server brain could answer: the device's own model does, from Wisp's
+	 * prompt, sentence by sentence as it writes. Its moods are its own; the
+	 * notes' actions (checked by the server) ride on its first sentence, as the
+	 * model's own cues can't be checked here. If it says nothing in time, the
+	 * notes answer as they would have.
+	 */
+	#thinkOnDevice(reply: Reply) {
+		const brief = reply.brief;
+		const notes = reply.notes ?? [];
+		reply.brief = undefined;
+		reply.notes = undefined;
+		const brain = this.#brain;
+		let index = 0;
+		const finish = () => {
+			reply.thinking = false;
+			reply.done = true;
+			this.#advance();
+		};
+		const fallBack = () => {
+			notes.forEach((line, i) => {
+				this.#addSentence(reply, i, { ...line, mode: this.#modeFor(line.voice) }, line.voice);
+			});
+			finish();
+		};
+		if (!brief || !brain || !this.#alive(reply)) {
+			if (this.#alive(reply)) fallBack();
+			return;
+		}
+		reply.thinking = true;
+		trace("brain", { turn: reply.id, device: true });
+		const voice: WispVoice = notes[0]?.voice ?? (this.#snapshot.voiceOn ? "device" : "none");
+		const actions = notes.flatMap((line) => line.actions);
+		const slow = new AbortController();
+		const signal = AbortSignal.any([reply.abort.signal, slow.signal]);
+		let timer = setTimeout(() => slow.abort(), BRAIN_FIRST_MS);
+		const add = (sentence: Sentence) => {
+			if (index >= WISP_LIMITS.sentences) return;
+			// Small models like to sign their lines.
+			const text = sentence.text.replace(/^\s*wisp\s*:\s*/i, "").trim();
+			if (!text) return;
+			this.#addSentence(
+				reply,
+				index,
+				{
+					text,
+					mood: sentence.mood,
+					actions: index === 0 ? actions : [],
+					mode: this.#modeFor(voice),
+				},
+				voice,
+			);
+			index++;
+			this.#advance();
+		};
+		void (async () => {
+			const cues = new CueStream();
+			try {
+				for await (const delta of brain.answer(brief, signal)) {
+					clearTimeout(timer);
+					timer = setTimeout(() => slow.abort(), BRAIN_STALL_MS);
+					if (!this.#alive(reply)) return;
+					cues.push(delta).sentences.forEach(add);
+					if (index >= WISP_LIMITS.sentences) break;
+				}
+				if (this.#alive(reply) && !slow.signal.aborted) cues.end().sentences.forEach(add);
+			} catch {
+				// Too slow, or the model couldn't answer: the notes do.
+			} finally {
+				clearTimeout(timer);
+			}
+			if (!this.#alive(reply)) return;
+			if (index === 0) fallBack();
+			else finish();
+		})();
 	}
 
 	#onSpeech(reply: Reply, index: number, pcm: Uint8Array) {

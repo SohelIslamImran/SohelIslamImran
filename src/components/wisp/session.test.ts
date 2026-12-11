@@ -511,3 +511,126 @@ describe("WispSession hello", () => {
 		session.dispose();
 	});
 });
+
+describe("WispSession device brain", () => {
+	const brief = {
+		system: "You are Wisp.",
+		messages: [{ role: "user" as const, content: "Who is Sohel?" }],
+	};
+	const open: WispAction = { kind: "navigate", href: "/story" };
+	const notes: WispEvent[] = [
+		{ type: "notes", reason: "unavailable", brief },
+		say(0, "From my notes: he builds things.", { actions: [open] }),
+		{ type: "done", sentences: 1 },
+	];
+
+	/** Chrome's built-in model, already on the device, answering with `deltas` (or failing). */
+	function builtInModel(deltas: string[] | Error) {
+		const prompts: unknown[] = [];
+		const created: unknown[] = [];
+		const session = {
+			contextWindow: 9_000,
+			contextUsage: 1_000,
+			measureContextUsage: async () => 100,
+			destroy() {},
+			clone: async () => session,
+			promptStreaming(input: unknown) {
+				prompts.push(input);
+				if (deltas instanceof Error) throw deltas;
+				return new ReadableStream<string>({
+					start(controller) {
+						for (const delta of deltas) controller.enqueue(delta);
+						controller.close();
+					},
+				});
+			},
+		};
+		vi.stubGlobal("LanguageModel", {
+			availability: async () => "available",
+			create: async (options: unknown) => (created.push(options), session),
+		});
+		return { prompts, created };
+	}
+
+	async function ready(session: WispSession) {
+		session.prepare();
+		// The module loads and the model says it is ready.
+		await new Promise((resolve) => setTimeout(resolve, 30));
+	}
+
+	it("answers with the device's own model when no server brain could, keeping the notes' actions", async () => {
+		const { said, synth } = browserVoice();
+		vi.stubGlobal("window", { speechSynthesis: synth });
+		const model = builtInModel([
+			"{happy} Sohel builds ",
+			"careful software. ",
+			"Wisp: Ask me more!",
+		]);
+		serve(notes);
+		const sent: unknown[] = [];
+		const served = globalThis.fetch;
+		vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+			if (url !== "/api/wisp/pass") sent.push(JSON.parse(String(init?.body)));
+			return served(url, init);
+		});
+		const { session, handed } = startSession();
+		await ready(session);
+		await session.ask("Who is Sohel?", { voice: true });
+		await until(() => session.answers === 1);
+		expect(sent[0]).toMatchObject({ thinks: true });
+		expect(said).toEqual(["Sohel builds careful software.", "Ask me more!"]);
+		expect(handed.flatMap((h) => h.actions)).toEqual([open]);
+		expect(model.created[0]).toMatchObject({
+			initialPrompts: [{ role: "system", content: "You are Wisp." }],
+		});
+		expect(model.prompts[0]).toEqual(brief.messages);
+		session.dispose();
+	});
+
+	it("says the notes when the device's model can't answer", async () => {
+		const { said, synth } = browserVoice();
+		vi.stubGlobal("window", { speechSynthesis: synth });
+		builtInModel(new Error("model crashed"));
+		serve(notes);
+		const { session } = startSession();
+		await ready(session);
+		await session.ask("Who is Sohel?", { voice: true });
+		await until(() => session.answers === 1);
+		expect(said).toEqual(["From my notes: he builds things."]);
+		session.dispose();
+	});
+
+	it("never uses a model that would have to download first, or one the CMS turned off", async () => {
+		const { said, synth } = browserVoice();
+		vi.stubGlobal("window", { speechSynthesis: synth });
+		const model = builtInModel(["Never said."]);
+		vi.stubGlobal("LanguageModel", {
+			availability: async () => "downloadable",
+			create: async () => {
+				throw new Error("would download");
+			},
+		});
+		serve(notes);
+		const { session } = startSession();
+		await ready(session);
+		await session.ask("Who is Sohel?", { voice: true });
+		await until(() => session.answers === 1);
+		expect(said).toEqual(["From my notes: he builds things."]);
+		session.dispose();
+
+		builtInModel(["Never said either."]);
+		const off = startSession(
+			{},
+			{
+				features: { ...DEFAULT_WISP_CLIENT_SETTINGS.features, deviceBrain: false },
+			},
+		);
+		await ready(off.session);
+		said.length = 0;
+		await off.session.ask("Who is Sohel?", { voice: true });
+		await until(() => off.session.answers === 1);
+		expect(said).toEqual(["From my notes: he builds things."]);
+		expect(model.prompts).toHaveLength(0);
+		off.session.dispose();
+	});
+});

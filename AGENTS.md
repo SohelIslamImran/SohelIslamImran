@@ -77,6 +77,12 @@ standards, architecture, costs and checks are in `docs/wisp/README.md`):
 - Architecture lives in docblocks; start at `session.ts`. Cost stays near $0:
   the on-device voice speaks for free, Workers AI runs within a D1 daily
   neuron budget, and free fallbacks (device ears, notes) cover the rest.
+- Brains (`brains.server.ts`, `docs/wisp/brain.md`): Gemma on Workers AI,
+  then free backups (AI Studio and OpenRouter Gemma, Groq gpt-oss; keys as
+  Worker secrets), each with a first-words deadline and a rest after a
+  refusal or stall. Then Chrome's built-in Gemini Nano when already on the
+  device (`device-brain.ts`, from `notes.brief`; never downloads it), then
+  the notes. Wisp never says its brain is off.
 - HTML is served with COEP `credentialless` so the on-device voice gets
   threads: cross-origin subresources load without cookies, and an iframe
   would need its own COEP (CSP has `frame-src 'none'` today).

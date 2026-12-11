@@ -242,13 +242,29 @@ export type WispEvent =
 	 */
 	| { type: "spoken"; index: number; ok: boolean }
 	/**
-	 * This reply comes from Wisp's notes, not the AI: the day's allowance is
-	 * spent. Sent before the reply's sentences; spoken turns stop working until
-	 * tomorrow, typed ones keep getting notes.
+	 * This reply comes from Wisp's notes, not the AI. Sent before the reply's
+	 * sentences. `budget`, `visitor_limit`: the day's allowance (the site's or
+	 * this visitor's) is spent, so the server's ears may stop until tomorrow;
+	 * typed and device-heard turns keep coming here. `unavailable`: no brain
+	 * answered this time (all resting or failing); the next turn tries again.
+	 * `brief`: only when the turn said `thinks`, the prompt the brain would have
+	 * had, so the device's own model can answer instead of the notes.
 	 */
-	| { type: "notes"; reason: "budget" | "visitor_limit" }
+	| { type: "notes"; reason: WispNotesReason; brief?: WispBrief | undefined }
 	| { type: "done"; sentences: number }
 	| { type: "error"; code: WispErrorCode };
+
+export type WispNotesReason = "budget" | "visitor_limit" | "unavailable";
+
+/**
+ * Wisp's prompt for the device's own model (`notes.brief`): its instructions
+ * and what it knows, the recent conversation, then the question with the
+ * page's context. Cue syntax as for any brain (`markup.ts`).
+ */
+export interface WispBrief {
+	system: string;
+	messages: { role: "user" | "assistant"; content: string }[];
+}
 
 /** Parses one JSON event. Unknown shapes are ignored. */
 export function parseWispEvent(text: string): WispEvent | undefined {
@@ -340,6 +356,12 @@ export interface WispTurnRequest {
 	 * never use up the visitor's turns a minute.
 	 */
 	speculative?: boolean | undefined;
+	/**
+	 * The device has a model of its own ready (Chrome's built-in Gemini Nano,
+	 * `device-brain.ts`): when no server brain answers, send Wisp's prompt with
+	 * the notes (`notes.brief`) so it can answer instead.
+	 */
+	thinks?: boolean | undefined;
 }
 
 /** Largest accepted turn request body in bytes. */

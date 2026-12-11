@@ -86,6 +86,7 @@ describe("Wisp settings", () => {
 			deviceEars: true,
 			deviceEarsModel: "whistle",
 			browserEars: true,
+			deviceBrain: true,
 			actions: true,
 			themeControl: true,
 		});

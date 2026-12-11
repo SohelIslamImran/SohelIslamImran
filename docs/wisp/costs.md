@@ -6,15 +6,16 @@ out Wisp gets plainer instead of more expensive.
 
 ## Where the money would go
 
-| Part                                                                | Runs on                                                            | Cost                                                                                          |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Body, life, habitat, sounds                                         | The visitor's browser (WebGL2, Web Audio)                          | $0                                                                                            |
-| On-device voice (Pocket TTS) and device ears (Moonshine or Whistle) | The visitor's device. Files are served as static assets            | $0. Static-asset requests are free and unlimited on Workers, and assets cost nothing to store |
-| Commands ("dark mode", "scroll down")                               | The browser, or the server without a model                         | $0, never an AI turn                                                                          |
-| Conversation turns                                                  | Workers AI: Gemma (chat), Whisper (ears), Aura-2 (studio voice)    | Inside the free allocation of 10,000 neurons a day (both Workers plans)                       |
-| Budget and usage                                                    | D1: two round trips per turn                                       | A few rows per turn                                                                           |
-| Backup brains and ears                                              | Google AI Studio and Groq free tiers, only when their keys are set | $0 (rate-limited)                                                                             |
-| Offline and over-budget answers                                     | Wisp's notes, by word matching on the server or in the browser     | $0                                                                                            |
+| Part                                                                | Runs on                                                                        | Cost                                                                                          |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Body, life, habitat, sounds                                         | The visitor's browser (WebGL2, Web Audio)                                      | $0                                                                                            |
+| On-device voice (Pocket TTS) and device ears (Moonshine or Whistle) | The visitor's device. Files are served as static assets                        | $0. Static-asset requests are free and unlimited on Workers, and assets cost nothing to store |
+| Commands ("dark mode", "scroll down")                               | The browser, or the server without a model                                     | $0, never an AI turn                                                                          |
+| Conversation turns                                                  | Workers AI: Gemma (chat), Whisper (ears), Aura-2 (studio voice)                | Inside the free allocation of 10,000 neurons a day (both Workers plans)                       |
+| Budget and usage                                                    | D1: two round trips per turn                                                   | A few rows per turn                                                                           |
+| Backup brains and ears                                              | Google AI Studio, OpenRouter and Groq free tiers, only when their keys are set | $0 (rate-limited)                                                                             |
+| Device brain                                                        | Chrome's built-in Gemini Nano, only if already on the device                   | $0                                                                                            |
+| Offline and over-budget answers                                     | Wisp's notes, by word matching on the server or in the browser                 | $0                                                                                            |
 
 The CMS cannot raise spending past the free allocation:
 `limits.dailyNeurons` is clamped to 9,500 (default 9,000) in
@@ -52,14 +53,20 @@ their own count.
 
 1. **Studio share spent:** sentences use the on-device voice, then the
    browser's own voice.
-2. **Workers AI spent:** the backup brains answer (Gemma on Google AI Studio,
-   then Groq) and Groq's Whisper listens, if their keys are set and the CMS
-   allows backups.
-3. **Everything spent:** typed and tapped questions are answered from Wisp's
-   notes (`server/wisp/notes.server.ts`). Spoken ones go through the device's
-   own ears first (`components/wisp/local-ears.ts`), then the same notes.
-4. **Server unreachable:** the browser's offline notes (`lib/wisp/fallback.ts`)
-   answer the basics: contact, résumé, story, work and links.
+2. **Workers AI spent, slow or failing:** the backup brains answer (Gemma on
+   Google AI Studio and OpenRouter, then Groq's gpt-oss) and Groq's Whisper
+   listens, if their keys are set and the CMS allows backups. A visitor past
+   their share is answered by the backups too, up to twice their turns. See
+   [brain.md](brain.md).
+3. **No brain answers:** a desktop Chrome that already has Gemini Nano answers
+   from the same prompt (`components/wisp/device-brain.ts`). Otherwise typed
+   and tapped questions get Wisp's notes (`server/wisp/notes.server.ts`).
+   Spoken ones go through the device's own ears first
+   (`components/wisp/local-ears.ts`), then the same path.
+4. **Server unreachable:** the device's model, if it has seen Wisp's
+   instructions this visit, or the browser's offline notes
+   (`lib/wisp/fallback.ts`), which answer the basics: contact, résumé, story,
+   work and links.
 
 ## Research and decisions
 

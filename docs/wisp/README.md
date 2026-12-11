@@ -221,8 +221,8 @@ Everything the owner can tune is in the CMS section "Wisp"
 (`src/lib/wisp/settings.ts`; the editor is `wisp-editor.tsx`). The groups:
 
 - **Features:** voice input, look to talk, captions, device ears and their
-  model, browser ears, backup brains, studio voice, page actions, theme
-  control.
+  model, browser ears, backup brains, the on-device brain, studio voice,
+  page actions, theme control.
 - **Personality:** tone, reply length, guidance, a favourite project, lore.
 - **Knowledge:** extra facts, prepared answers, topics to avoid.
 - **Voice:** the on-device voice and speaker, character, fallback, pitch.

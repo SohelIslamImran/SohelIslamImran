@@ -11,7 +11,7 @@ import {
 } from "../../lib/wisp/protocol";
 import { toPublicPortfolioContent } from "../cms-storage.server";
 import { ActionBudget, MAX_ACTIONS_PER_REPLY, resolveAction } from "./actions.server";
-import { foldSystem } from "./brains.server";
+import { BrainError, foldSystem, guarded, restFor, retryAfterMs } from "./brains.server";
 import {
 	chargeTurn,
 	holdStudio,
@@ -62,6 +62,7 @@ import {
 import { DEFAULT_WISP_SETTINGS, readWispSettings } from "../../lib/wisp/settings";
 import { handleWispConfig } from "./settings.server";
 import { handleWispTurn } from "./turn.server";
+import { BrainHealth } from "./brains.server";
 
 const ORIGIN = "https://sohelislamimran.com";
 // The studio voice is opt-in; the pipeline tests exercise it, so this content switches it on.
@@ -283,6 +284,7 @@ function deps() {
 	return {
 		loadContent,
 		now: () => NOW,
+		brainHealth: new BrainHealth(),
 		waitUntil: (promise: Promise<unknown>) => void pending.push(promise),
 		settle: () => Promise.all(pending),
 	};
@@ -1381,7 +1383,10 @@ describe("POST /api/wisp/turn", () => {
 	});
 
 	const KEYS = { GOOGLE_AI_API_KEY: "studio-test-key", GROQ_API_KEY: "groq-test-key" };
-	const [STUDIO, GROQ] = WISP_BACKUP_BRAINS;
+	const brainNamed = (name: string) => WISP_BACKUP_BRAINS.find((brain) => brain.name === name)!;
+	const STUDIO = brainNamed("ai-studio");
+	const GROQ = brainNamed("groq");
+	const OPENROUTER = brainNamed("openrouter");
 
 	/** The backup services, answering per URL; every call is kept for inspection. */
 	function fakeBackups(answer: Partial<Record<string, () => Response>>) {
@@ -1494,7 +1499,8 @@ describe("POST /api/wisp/turn", () => {
 		const { events } = await readTurn(
 			await handleWispTurn(turnRequest(textTurn()), env, { ...deps(), fetch: refused.fetch }),
 		);
-		expect(refused.calls).toHaveLength(2);
+		// Each backup with a key, once: AI Studio, then Groq's two models.
+		expect(refused.calls.map((call) => call.body)).toHaveLength(3);
 		expect(events[0]).toEqual({ type: "notes", reason: "budget" });
 		expect(events.at(-1)?.type).toBe("done");
 
@@ -1505,6 +1511,170 @@ describe("POST /api/wisp/turn", () => {
 		});
 		expect((await readTurn(quiet)).events[0]).toEqual({ type: "notes", reason: "budget" });
 		expect(off.calls).toHaveLength(0);
+	});
+
+	it("rests a backup that refused, for as long as it asked, then tries it again", async () => {
+		const env = wispEnv(fakeAi(), KEYS);
+		spendDay(env);
+		let now = NOW;
+		const d = { ...deps(), now: () => now };
+		const first = fakeBackups({
+			[STUDIO.url]: () =>
+				new Response("slow down", { status: 429, headers: { "Retry-After": "120" } }),
+			[GROQ.url]: streams(),
+		});
+		await readTurn(
+			await handleWispTurn(turnRequest(textTurn()), env, { ...d, fetch: first.fetch }),
+		);
+		expect(first.calls.map((c) => c.url)).toEqual([STUDIO.url, GROQ.url]);
+
+		// A minute on, AI Studio is still resting: Groq answers straight away.
+		now += 60_000;
+		const second = fakeBackups({ [STUDIO.url]: streams(), [GROQ.url]: streams() });
+		const { events } = await readTurn(
+			await handleWispTurn(turnRequest(textTurn()), env, { ...d, fetch: second.fetch }),
+		);
+		expect(second.calls.map((c) => c.url)).toEqual([GROQ.url]);
+		expect(events.filter((e) => e.type === "say")).toHaveLength(2);
+
+		// Past its two minutes, it is asked first again.
+		now += 61_000;
+		const third = fakeBackups({ [STUDIO.url]: streams() });
+		await readTurn(
+			await handleWispTurn(turnRequest(textTurn()), env, { ...d, fetch: third.fetch }),
+		);
+		expect(third.calls.map((c) => c.url)).toEqual([STUDIO.url]);
+	});
+
+	it("asks OpenRouter's free Gemma, its instructions folded into the first message", async () => {
+		const env = wispEnv(fakeAi(), { OPENROUTER_API_KEY: "openrouter-test-key" });
+		spendDay(env);
+		const backups = fakeBackups({ [OPENROUTER.url]: streams() });
+		const { events } = await readTurn(
+			await handleWispTurn(turnRequest(textTurn()), env, { ...deps(), fetch: backups.fetch }),
+		);
+		expect(events.filter((e) => e.type === "say")).toHaveLength(2);
+		const [call] = backups.calls as { auth: string; body: Record<string, unknown> }[];
+		expect(call!.auth).toBe("Bearer openrouter-test-key");
+		expect(call!.body.model).toBe("google/gemma-4-26b-a4b-it:free");
+		const messages = call!.body.messages as { role: string }[];
+		expect(messages.some((m) => m.role === "system")).toBe(false);
+	});
+
+	it("never sends visitors in the EEA, Switzerland or the UK to AI Studio's free tier", async () => {
+		const env = wispEnv(fakeAi(), KEYS);
+		spendDay(env);
+		const from = (country: string) => {
+			const request = turnRequest(textTurn());
+			Object.defineProperty(request, "cf", { value: { country } });
+			return request;
+		};
+		for (const country of ["DE", "GB", "CH", "NO"]) {
+			const backups = fakeBackups({ [GROQ.url]: streams() });
+			await readTurn(await handleWispTurn(from(country), env, { ...deps(), fetch: backups.fetch }));
+			expect(backups.calls.map((c) => c.url)).toEqual([GROQ.url]);
+		}
+		const elsewhere = fakeBackups({ [STUDIO.url]: streams() });
+		await readTurn(await handleWispTurn(from("BD"), env, { ...deps(), fetch: elsewhere.fetch }));
+		expect(elsewhere.calls.map((c) => c.url)).toEqual([STUDIO.url]);
+	});
+
+	it("lets the free backups answer a visitor past their share, up to twice as many turns", async () => {
+		const env = wispEnv(fakeAi(), KEYS);
+		const db = fakeDb(env);
+		const d = deps();
+		// The visitor's digest is only known to the Worker: find their row after one turn.
+		await readTurn(await handleWispTurn(turnRequest(textTurn()), env, d));
+		await d.settle();
+		const row = [...db.rows.values()].find((r) => r.scope !== "all")!;
+		row.turns = WISP_BUDGET.visitorTurns;
+		const backups = fakeBackups({ [STUDIO.url]: streams() });
+		const { events } = await readTurn(
+			await handleWispTurn(turnRequest(textTurn()), env, { ...deps(), fetch: backups.fetch }),
+		);
+		expect(events.filter((e) => e.type === "say")).toHaveLength(2);
+		expect(backups.calls.map((c) => c.url)).toEqual([STUDIO.url]);
+
+		row.turns = WISP_BUDGET.visitorTurns * 2;
+		const spent = fakeBackups({ [STUDIO.url]: streams() });
+		const after = await readTurn(
+			await handleWispTurn(turnRequest(textTurn()), env, { ...deps(), fetch: spent.fetch }),
+		);
+		expect(after.events[0]).toEqual({ type: "notes", reason: "visitor_limit" });
+		expect(spent.calls).toHaveLength(0);
+	});
+
+	it("sends Wisp's prompt with the notes only to a device whose own model can answer", async () => {
+		const env = wispEnv(fakeAi());
+		spendDay(env);
+		const history = [
+			{ role: "visitor" as const, text: "Hi!" },
+			{ role: "wisp" as const, text: "Hello there." },
+		];
+		const thinking = await readTurn(
+			await handleWispTurn(turnRequest({ ...textTurn(), history, thinks: true }), env, deps()),
+		);
+		const notes = thinking.events[0] as Extract<WispEvent, { type: "notes" }>;
+		expect(notes.reason).toBe("budget");
+		expect(notes.brief?.system).toContain("You are Wisp");
+		expect(notes.brief?.messages.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
+		expect(notes.brief?.messages.at(-1)?.content).toContain("Who is Sohel?");
+		// The notes still come, in case the device's model can't answer.
+		expect(thinking.events.filter((e) => e.type === "say").length).toBeGreaterThan(0);
+
+		const plain = await readTurn(await handleWispTurn(turnRequest(textTurn()), env, deps()));
+		expect(plain.events[0]).toEqual({ type: "notes", reason: "budget" });
+		const off = await readTurn(
+			await handleWispTurn(
+				turnRequest({ ...textTurn(), thinks: true }),
+				env,
+				withSettings({ features: { deviceBrain: false } }),
+			),
+		);
+		expect(off.events[0]).toEqual({ type: "notes", reason: "budget" });
+	});
+
+	it("gives up on a brain that is slow to start or stalls, and rests it", async () => {
+		const health = new BrainHealth();
+		const patience = { firstMs: 20, stallMs: 20 };
+		const silent = {
+			name: "silent",
+			pool: "silent",
+			run: async () => new ReadableStream<Uint8Array>({ pull: () => new Promise(() => {}) }),
+		};
+		const run = guarded(silent, health, () => NOW, patience);
+		const stream = await run([], { maxTokens: 10, temperature: 0 });
+		await expect(stream.getReader().read()).rejects.toThrow("silent stalled");
+		expect(health.ready("silent", NOW)).toBe(false);
+		expect(health.ready("silent", NOW + 31_000)).toBe(true);
+
+		const hung = { name: "hung", pool: "hung", run: () => new Promise<never>(() => {}) };
+		await expect(
+			guarded(hung, health, () => NOW, patience)([], { maxTokens: 10, temperature: 0 }),
+		).rejects.toThrow("hung stalled");
+
+		// The visitor leaving is not the brain's fault.
+		const leave = new AbortController();
+		const left = guarded({ ...silent, pool: "left" }, health, () => NOW, patience);
+		const pending = (await left([], { maxTokens: 10, temperature: 0 }, leave.signal))
+			.getReader()
+			.read();
+		leave.abort();
+		await pending.catch(() => {});
+		expect(health.ready("left", NOW)).toBe(true);
+	});
+
+	it("rests a brain for as long as its refusal says", () => {
+		expect(retryAfterMs("30")).toBe(30_000);
+		expect(retryAfterMs(new Date(NOW + 90_000).toUTCString(), NOW)).toBe(90_000);
+		expect(retryAfterMs(null)).toBeUndefined();
+		expect(restFor(new BrainError("x", 429, 2_000))).toBe(15_000);
+		expect(restFor(new BrainError("x", 429, 120_000))).toBe(120_000);
+		expect(restFor(new BrainError("x", 429, 86_400_000))).toBe(3_600_000);
+		expect(restFor(new BrainError("x", 429))).toBe(60_000);
+		expect(restFor(new BrainError("x", 401))).toBe(3_600_000);
+		expect(restFor(new BrainError("x", 503))).toBe(30_000);
+		expect(restFor(new Error("network"))).toBe(30_000);
 	});
 
 	it("keeps each visitor's share on spent days, so backups can't be drained by one visitor", () => {
@@ -1518,7 +1688,10 @@ describe("POST /api/wisp/turn", () => {
 		const response = await handleWispTurn(turnRequest(textTurn()), wispEnv(ai), deps());
 		const bytes = new TextDecoder().decode(await response.clone().arrayBuffer());
 		expect(bytes).not.toContain("secret upstream detail");
-		expect((await readTurn(response)).events).toEqual([{ type: "error", code: "unavailable" }]);
+		// No brain answered this time: the notes do, and the next turn tries the brains again.
+		const { events } = await readTurn(response);
+		expect(events[0]).toEqual({ type: "notes", reason: "unavailable" });
+		expect(events.at(-1)?.type).toBe("done");
 	});
 
 	it("needs a pass in production, and refuses cross-site, rate-limited, oversized, and malformed turns", async () => {

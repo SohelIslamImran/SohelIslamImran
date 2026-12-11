@@ -283,9 +283,12 @@ pass (bot check, while the body arrives) → rate limit (speculative turns on th
 - **Commands** (`lib/wisp/commands.ts`) never reach a model. A typed one is
   answered with its transcript, free; a spoken one costs only the listening,
   and the turn is refunded.
-- **Brains** (`brains.server.ts`): Gemma on Workers AI, then free backups
-  (Gemma on Google AI Studio, then Groq) when their keys are set and the CMS
-  allows them, then Wisp's notes (`notes.server.ts`), which need no AI.
+- **Brains** (`brains.server.ts`, [brain.md](brain.md)): Gemma on Workers AI,
+  then free backups (Gemma on Google AI Studio and OpenRouter, then Groq's
+  gpt-oss) when their keys are set and the CMS allows them. Each is held to
+  a first-words deadline and rests after a refusal or stall. Then the
+  device's own model (Chrome's Gemini Nano, from `notes.brief`), then Wisp's
+  notes (`notes.server.ts`), which need no AI.
 - **Knowledge and prompt** (`knowledge.server.ts`, `prompt.server.ts`) come
   from the published portfolio and the CMS. The case-study demos Wisp can
   point at come from `components/work/case-moments.ts`, the list the

@@ -12,34 +12,111 @@ export const WISP_MODELS = {
 } as const;
 
 /**
- * Free backup brains, used in this order only once Workers AI is spent (and
- * the CMS allows it). Both speak the OpenAI chat format. A brain whose key
- * (a Worker secret) is missing is skipped.
+ * Free backup brains, tried in this order once Workers AI is spent, is slow
+ * or fails, or the visitor has had their share of it (the CMS can turn them
+ * off). All speak the OpenAI chat format. A brain whose key (a Worker secret)
+ * is missing is skipped, and one that refused or stalled rests a while
+ * (`brains.server.ts`). Benchmarked on Wisp's real prompts (docs/wisp/brain.md).
  *
- * - Gemma on Google AI Studio: the same model as `chat`, on Google's free tier.
- * - Groq: gpt-oss-120b on its free tier. A reasoning model, so it gets room to
- *   think before it answers, and its reasoning is not streamed.
+ * - Gemma on Google AI Studio: the same model as `chat`, on Google's free
+ *   tier. Its terms allow only paid use for visitors in the EEA, Switzerland
+ *   and the UK, so it is skipped for them (`paidOnlyNear`).
+ * - Gemma on OpenRouter's free models: the same model again; 50 free requests
+ *   a day (1,000 once the account has bought $10 of credit). Its two models
+ *   share that allowance (`pool`), so a refusal rests both.
+ * - Groq: gpt-oss-120b, then gpt-oss-20b, each with its own free allowance
+ *   (about 200K tokens a day, roughly 60 of Wisp's turns). Reasoning models,
+ *   so they get room to think before they answer, and their reasoning is not
+ *   streamed.
  */
 export const WISP_BACKUP_BRAINS = [
 	{
 		name: "ai-studio",
+		pool: "ai-studio",
 		key: "GOOGLE_AI_API_KEY",
 		url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
 		model: "gemma-4-26b-a4b-it",
 		noSystemRole: true,
+		paidOnlyNear: true,
+		tokenFactor: 1,
+		extra: {},
+	},
+	{
+		name: "openrouter",
+		pool: "openrouter",
+		key: "OPENROUTER_API_KEY",
+		url: "https://openrouter.ai/api/v1/chat/completions",
+		model: "google/gemma-4-26b-a4b-it:free",
+		noSystemRole: true,
+		paidOnlyNear: false,
 		tokenFactor: 1,
 		extra: {},
 	},
 	{
 		name: "groq",
+		pool: "groq-120b",
 		key: "GROQ_API_KEY",
 		url: "https://api.groq.com/openai/v1/chat/completions",
 		model: "openai/gpt-oss-120b",
 		noSystemRole: false,
+		paidOnlyNear: false,
 		tokenFactor: 4,
 		extra: { reasoning_effort: "low", include_reasoning: false },
 	},
+	{
+		name: "groq-small",
+		pool: "groq-20b",
+		key: "GROQ_API_KEY",
+		url: "https://api.groq.com/openai/v1/chat/completions",
+		model: "openai/gpt-oss-20b",
+		noSystemRole: false,
+		paidOnlyNear: false,
+		tokenFactor: 4,
+		extra: { reasoning_effort: "low", include_reasoning: false },
+	},
+	{
+		name: "openrouter-large",
+		pool: "openrouter",
+		key: "OPENROUTER_API_KEY",
+		url: "https://openrouter.ai/api/v1/chat/completions",
+		model: "google/gemma-4-31b-it:free",
+		noSystemRole: true,
+		paidOnlyNear: false,
+		tokenFactor: 1,
+		extra: {},
+	},
 ] as const;
+
+/**
+ * Where Google AI Studio's terms allow only its paid service: the European
+ * Economic Area, Switzerland and the United Kingdom (ISO country codes, as
+ * Cloudflare's `request.cf.country` gives them).
+ */
+export const PAID_ONLY_COUNTRIES: ReadonlySet<string> = new Set(
+	(
+		"AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE " +
+		"IS LI NO CH GB"
+	).split(" "),
+);
+
+/**
+ * How long a brain waits for its first words, and then between pieces,
+ * before Wisp gives up on it and asks the next. Gemma on Workers AI starts in
+ * under 1.5 s; a reasoning backup thinks first.
+ */
+export const WISP_BRAIN_PATIENCE = { firstMs: 8_000, stallMs: 10_000 } as const;
+
+/** How long a brain rests after it refuses or stalls (`brains.server.ts`). */
+export const WISP_BRAIN_REST = {
+	/** Rate limited without a Retry-After. */
+	limitedMs: 60_000,
+	minMs: 15_000,
+	maxMs: 60 * 60_000,
+	/** A bad or revoked key. */
+	refusedMs: 60 * 60_000,
+	/** An outage or a stall. */
+	failedMs: 30_000,
+} as const;
 
 /**
  * Groq's free Whisper: the backup ears once Workers AI is spent. The full

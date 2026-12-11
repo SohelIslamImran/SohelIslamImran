@@ -56,6 +56,8 @@ export interface TurnBody {
 	heard?: boolean;
 	/** Sent on a pause, before the visitor has finished: rate limited on its own count. */
 	speculative?: boolean;
+	/** The device's own model is ready: send Wisp's prompt with any notes (`notes.brief`). */
+	thinks?: boolean;
 }
 
 export interface TurnHandlers {

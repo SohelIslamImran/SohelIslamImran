@@ -150,9 +150,13 @@ const TOPICS: Rule[] = [
 	},
 ];
 
+/**
+ * The notes have nothing on it. Said only when no brain answered either, so it
+ * stays honest without blaming a missing brain, and offers what Wisp can do.
+ */
 const DEFAULT: FallbackLine[] = [
-	line("That one needs my thinking, and it's asleep.", "shy"),
-	line("His work, his story, or his email, though: those I can show you.", "neutral"),
+	line("Hmm, that one's past what I know by heart right now.", "curious"),
+	line("Ask me about his work, his story, or how to reach him, and I'll show you.", "happy"),
 ];
 
 /**

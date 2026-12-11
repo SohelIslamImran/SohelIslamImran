@@ -79,6 +79,7 @@ export const wispTurnRequest = z
 		local: z.boolean().optional(),
 		heard: z.boolean().optional(),
 		speculative: z.boolean().optional(),
+		thinks: z.boolean().optional(),
 	})
 	.refine((body) => (body.text === undefined) !== (body.audio === undefined), {
 		message: "Send text or audio",

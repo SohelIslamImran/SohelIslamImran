@@ -134,10 +134,18 @@ export interface WispSettings {
 		 */
 		browserEars: boolean;
 		/**
-		 * Once Cloudflare's free allowance is spent, answer with free backup
-		 * brains (Gemma on Google AI Studio, then Groq) when their keys are set.
+		 * When Workers AI is spent, slow or failing, answer with free backup
+		 * brains (Gemma on Google AI Studio and OpenRouter, then Groq) when
+		 * their keys are set.
 		 */
 		backupBrains: boolean;
+		/**
+		 * When no server brain can answer, let a browser with its own built-in
+		 * model (Chrome's Gemini Nano, already on the device) answer from Wisp's
+		 * prompt instead of its notes. Free, and the words stay on the device;
+		 * never downloads a model.
+		 */
+		deviceBrain: boolean;
 		/**
 		 * Aura-2 studio voice (real words). Costs most of the daily AI allowance
 		 * (~500 neurons a reply), so it is off by default. Off: the on-device and
@@ -262,6 +270,7 @@ export interface WispClientSettings {
 		| "deviceEars"
 		| "deviceEarsModel"
 		| "browserEars"
+		| "deviceBrain"
 		| "actions"
 		| "themeControl"
 	>;
@@ -322,6 +331,7 @@ export const DEFAULT_WISP_SETTINGS: WispSettings = {
 		deviceEarsModel: "whistle",
 		browserEars: true,
 		backupBrains: true,
+		deviceBrain: true,
 		studioVoice: false,
 		actions: true,
 		themeControl: true,
@@ -596,6 +606,12 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 				"wisp.features.backupBrains",
 				issues,
 			),
+			deviceBrain: bool(
+				features.deviceBrain,
+				d.features.deviceBrain,
+				"wisp.features.deviceBrain",
+				issues,
+			),
 			actions: bool(features.actions, d.features.actions, "wisp.features.actions", issues),
 			themeControl: bool(
 				features.themeControl,
@@ -772,6 +788,7 @@ export function clientWispSettings(settings: WispSettings): WispClientSettings {
 			deviceEars: settings.features.deviceEars,
 			deviceEarsModel: settings.features.deviceEarsModel,
 			browserEars: settings.features.browserEars,
+			deviceBrain: settings.features.deviceBrain,
 			actions: settings.features.actions,
 			themeControl: settings.features.themeControl,
 		},

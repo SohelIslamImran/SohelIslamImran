@@ -164,7 +164,13 @@ function FreeFallbacksGroup() {
 					path="wisp.features.backupBrains"
 					optional={false}
 					label="Backup brains"
-					description="Once the day's Workers AI allowance is spent, free Gemma on Google AI Studio, then Groq, answer instead (each needs its key as a Worker secret). Off, or without keys: Wisp answers from its prepared notes."
+					description="When the day's Workers AI allowance is spent, or it is slow or failing, free Gemma on Google AI Studio and OpenRouter, then Groq, answer instead (each needs its key as a Worker secret: GOOGLE_AI_API_KEY, OPENROUTER_API_KEY, GROQ_API_KEY). Off, or without keys: the next fallback answers."
+				/>
+				<SwitchField
+					path="wisp.features.deviceBrain"
+					optional={false}
+					label="On-device brain"
+					description="When no server brain can answer, browsers with a built-in model already on the device (desktop Chrome's Gemini Nano) answer from Wisp's knowledge instead of its prepared notes. Free, the conversation stays on the device, and nothing is downloaded for it."
 				/>
 			</div>
 		</EditorGroup>

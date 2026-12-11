@@ -1,6 +1,19 @@
 import { bindings, defineConfig, triggers } from "cf/config";
+import { readDevVars } from "./scripts/dev-vars.ts";
 
-export default defineConfig({
+/**
+ * `vite dev` (mode "development") takes its text values from `.dev.vars`:
+ * loopback origins, ENVIRONMENT="development", WISP_DEV_AI and the optional
+ * backup-brain keys (scripts/dev-vars.ts). Builds and deploys never do.
+ */
+function local(mode: string | undefined) {
+	if (mode !== "development") return {};
+	return Object.fromEntries(
+		Object.entries(readDevVars()).map(([name, value]) => [name, bindings.text(value)]),
+	);
+}
+
+export default defineConfig(({ mode }) => ({
 	worker: {
 		name: "portfolio",
 		// Enables nodejs_compat and nodejs_compat_v2 by default (>= 2026-08-04).
@@ -32,9 +45,9 @@ export default defineConfig({
 			CF_D1_DATABASE_ID: bindings.text("999eab4e-2274-49f5-9bdb-a9acc5075b40"),
 			// Wisp's bot check is a self-hosted proof of work (src/server/wisp/pass.server.ts):
 			// its signing key lives in D1 (`wisp_secret`), created on first use, so there is
-			// nothing to configure. Optional backup brains: secrets GOOGLE_AI_API_KEY and
-			// GROQ_API_KEY. Local `vite dev` uses real AI only with WISP_DEV_AI="1", and that
-			// spends the production account's daily neurons.
+			// nothing to configure. Optional backup brains: secrets GROQ_API_KEY,
+			// OPENROUTER_API_KEY and GOOGLE_AI_API_KEY. Local `vite dev` uses real AI only
+			// with WISP_DEV_AI="1", and that spends the production account's daily neurons.
 			// Exposes the running version (id, tag, created time) to the CMS overview.
 			CF_VERSION_METADATA: bindings.versionMetadata(),
 			ANALYTICS_LIMITER: bindings.rateLimit({
@@ -64,6 +77,7 @@ export default defineConfig({
 			MEDIA: bindings.r2({
 				name: "portfolio-media-production",
 			}),
+			...local(mode),
 		},
 	},
-});
+}));
