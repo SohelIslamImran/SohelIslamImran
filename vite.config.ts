@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import { reactCompiler } from "./scripts/ci/react-compiler";
+import { reactCompiler } from "./scripts/ci/react-compiler.ts";
 import { redact } from "@tanstack/redact/vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";

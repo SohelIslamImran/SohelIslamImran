@@ -1991,7 +1991,7 @@ export class WispSession {
 	}
 
 	/** A sentence's studio or on-device audio is complete (or never came). */
-	#audioComplete(sentence: SentenceState, ok: boolean) {
+	#audioComplete(sentence: SentenceState, _ok: boolean) {
 		const track = sentence.track;
 		if (!track || track.complete) return;
 		clearTimeout(sentence.timer);
