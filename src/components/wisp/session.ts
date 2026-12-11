@@ -233,6 +233,11 @@ interface SentenceState {
 	waited?: boolean;
 	/** Wisp's own voice made nothing for it: another voice (or words) only. */
 	noLocal?: boolean;
+	/**
+	 * Its audio stopped part-way (the voice failed or went quiet mid-sentence):
+	 * what arrived is played and the whole sentence is shown, so no words are lost.
+	 */
+	cut?: boolean;
 }
 
 interface Reply {
@@ -281,6 +286,12 @@ const DEAF_AFTER_SPEECH_MS = 280; // the room's echo of Wisp's last word
 const LISTEN_TIMEOUT_MS = 40_000;
 /** A sentence whose audio hasn't started this long after its turn falls back to another voice. */
 const AUDIO_GRACE_MS = 5_000;
+/**
+ * Once a sentence's audio has begun, the longest wait for its next piece
+ * before the sentence is taken as cut short (a stream or the device voice
+ * that stopped mid-sentence without saying so).
+ */
+const STREAM_STALL_MS = 4_000;
 /** How far a download must be (voiceLoad, 0–0.85) for Wisp's own voice to take the conversation. */
 const POCKET_SOON_LOADED = 0.4;
 /**
@@ -891,6 +902,8 @@ export class WispSession {
 		trace("suspend", { turn: reply.id, hidden });
 		this.#discardSuspended();
 		this.#audio?.player.pause();
+		// Lowered under the visitor's voice: back to full for whatever plays next.
+		this.#audio?.duck(false);
 		this.#device?.stop();
 		clearTimeout(reply.pace);
 		reply.pace = undefined;
@@ -912,6 +925,11 @@ export class WispSession {
 		};
 		if (!hidden) this.#hooks.onYield?.(false);
 		return true;
+	}
+
+	/** What Wisp had said of the reply it paused for the visitor, as far as it got. */
+	#pausedWords(): string {
+		return this.#suspended?.reply.said.join(" ") ?? "";
 	}
 
 	/** It was nothing: carry on from the start of the sentence Wisp was in. */
@@ -1663,7 +1681,8 @@ export class WispSession {
 		trace("heard", { text });
 		if (!this.#listening) return;
 		const lastWisp = [...this.#history].reverse().find((item) => item.role === "wisp")?.text ?? "";
-		if (isNoiseTranscript(text) || isLikelyEcho(text, lastWisp)) {
+		const heardBefore = [lastWisp, this.#pausedWords()].filter(Boolean).join(" ");
+		if (isNoiseTranscript(text) || isLikelyEcho(text, heardBefore)) {
 			// Breath, a cough, or Wisp's own echo: carry on (or keep listening quietly).
 			if (this.#resumeSuspended()) return;
 			this.#set({ phase: "listening", visitorLine: "" });
@@ -1767,9 +1786,18 @@ export class WispSession {
 		if (input.audio && frames) this.#mirror(frames);
 		// A typed question is already the last history item: don't send it twice.
 		const history = input.text ? this.#history.slice(0, -1) : this.#history;
+		// Words over a paused reply: what Wisp had said of it is the latest thing it said,
+		// so its own echo is known for one (and the ears hear with it as context).
+		const paused = input.audio ? this.#pausedWords() : "";
+		const sent = paused
+			? [
+					...history,
+					{ role: "wisp" as const, text: `${paused.slice(0, WISP_LIMITS.historyChars - 1)}…` },
+				]
+			: history;
 		const body: TurnBody = {
 			...input,
-			history: history.slice(-WISP_LIMITS.historyItems),
+			history: sent.slice(-WISP_LIMITS.historyItems),
 			context: this.#hooks.context(),
 			voice: this.#snapshot.voiceOn && (!!this.#audio || !!this.#device),
 			// The conversation's voice decides: studio audio only for a studio
@@ -1899,7 +1927,7 @@ export class WispSession {
 				return;
 			case "spoken": {
 				const sentence = reply.sentences.get(event.index);
-				if (sentence?.mode === "studio") this.#audioComplete(sentence);
+				if (sentence?.mode === "studio") this.#audioComplete(sentence, event.ok);
 				return;
 			}
 			case "act":
@@ -2005,11 +2033,16 @@ export class WispSession {
 		);
 	}
 
-	/** A sentence's studio or on-device audio is complete (or never came). */
-	#audioComplete(sentence: SentenceState) {
+	/**
+	 * A sentence's studio or on-device audio is over: all of it (`whole`), cut
+	 * short, or never came.
+	 */
+	#audioComplete(sentence: SentenceState, whole = true) {
 		const track = sentence.track;
 		if (!track || track.complete) return;
 		clearTimeout(sentence.timer);
+		sentence.timer = undefined;
+		if (!whole && track.hasAudio) this.#cutShort(sentence);
 		// How fast the studio voice really arrives, from its first chunk to its last.
 		const streamed = (track.lastPushAt - track.firstPushAt) / 1000;
 		if (sentence.mode === "studio" && track.duration >= 1.5 && streamed > 0.25) {
@@ -2019,6 +2052,41 @@ export class WispSession {
 		// stream that ended "ok" with no samples) falls back.
 		if (track.hasAudio) track.finish();
 		else this.#degrade(sentence);
+	}
+
+	/**
+	 * Part of a sentence's audio came and then no more: the words are shown in
+	 * full (on screen now if it is already playing) beside what is heard.
+	 */
+	#cutShort(sentence: SentenceState) {
+		if (sentence.cut) return;
+		sentence.cut = true;
+		trace("cut", { index: sentence.index, had: sentence.track?.duration ?? 0 });
+		console.info("Wisp voice · audio stopped mid-sentence: its words are shown");
+		if (
+			sentence.shown &&
+			sentence.status === "playing" &&
+			this.#snapshot.caption === sentence.text
+		) {
+			this.#set({ engine: "captions" });
+		}
+	}
+
+	/** Audio for a sentence arrived: it has a while for the next piece before it is taken as cut short. */
+	#armStreamWatch(sentence: SentenceState) {
+		clearTimeout(sentence.timer);
+		sentence.timer = setTimeout(() => {
+			sentence.timer = undefined;
+			const track = sentence.track;
+			if (!track || track.complete) return;
+			// A hidden tab is throttled, not stuck: look again once it is back.
+			if (document.hidden) {
+				this.#armStreamWatch(sentence);
+				return;
+			}
+			if (sentence.mode === "local") this.#local?.stop();
+			this.#audioComplete(sentence, false);
+		}, STREAM_STALL_MS);
 	}
 
 	/** Studio or on-device audio failed for a sentence: read it with the free voice (or show it). */
@@ -2211,8 +2279,7 @@ export class WispSession {
 		const sentence = reply.sentences.get(index);
 		const track = sentence?.track;
 		if (!sentence || sentence.mode !== "studio" || !track || !this.#audio) return;
-		clearTimeout(sentence.timer);
-		sentence.timer = undefined;
+		this.#armStreamWatch(sentence);
 		this.#audio.pushPcm(track, pcm);
 	}
 
@@ -2236,8 +2303,7 @@ export class WispSession {
 				toSpeechText(sentence.text),
 				(samples, sampleRate) => {
 					if (!current()) return;
-					clearTimeout(sentence.timer);
-					sentence.timer = undefined;
+					this.#armStreamWatch(sentence);
 					audio.pushSamples(track, samples, sampleRate);
 				},
 				() => {
@@ -2245,9 +2311,9 @@ export class WispSession {
 					if (current()) this.#armGrace(sentence);
 				},
 			)
-			.then(({ behind }) => {
+			.then(({ complete, behind }) => {
 				if (behind) reply.slowLocal = true;
-				if (current()) this.#audioComplete(sentence);
+				if (current()) this.#audioComplete(sentence, complete);
 			});
 	}
 
@@ -2388,7 +2454,11 @@ export class WispSession {
 		this.#engines.push(engine);
 		if (this.#engines.length > 12) this.#engines.shift();
 		trace("engine", { turn: reply.id, index: sentence.index, engine });
-		this.#say(sentence.text, { phase: "speaking", mood: sentence.mood, engine });
+		this.#say(sentence.text, {
+			phase: "speaking",
+			mood: sentence.mood,
+			engine: sentence.cut ? "captions" : engine,
+		});
 		this.#hooks.onLine?.(sentence.text, sentence.mood);
 		this.#runTrailing(reply, sentence.index - 1);
 		if (sentence.actions.length) this.#hooks.onActions(sentence.actions);

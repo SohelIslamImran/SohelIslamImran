@@ -236,7 +236,10 @@ export type WispEvent =
 	  }
 	/** Actions to run once sentence `after` has started (or at once with no sentences). */
 	| { type: "act"; after: number; actions: WispAction[] }
-	/** Studio audio for this sentence is complete; `ok: false` means none came, so use the device voice. */
+	/**
+	 * Studio audio for this sentence is over. `ok: false`: the stream failed
+	 * (before any audio, so use the device voice; or part-way, so show the words).
+	 */
 	| { type: "spoken"; index: number; ok: boolean }
 	/**
 	 * This reply comes from Wisp's notes, not the AI: the day's allowance is

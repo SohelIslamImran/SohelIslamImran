@@ -103,6 +103,8 @@ interface FakeAiOptions {
 	transcript?: string;
 	chatError?: Error;
 	speechError?: Error;
+	/** The speech stream fails after its first chunk. */
+	speechBreaks?: boolean;
 	usage?: { prompt_tokens: number; completion_tokens: number };
 }
 
@@ -120,6 +122,10 @@ function fakeAi(options: FakeAiOptions = {}) {
 			return new ReadableStream<Uint8Array>({
 				start(controller) {
 					controller.enqueue(pcm.subarray(0, 1001));
+					if (options.speechBreaks) {
+						controller.error(new Error("stream reset"));
+						return;
+					}
 					controller.enqueue(pcm.subarray(1001));
 					controller.close();
 				},
@@ -368,6 +374,16 @@ describe("knowledge", () => {
 		expect(long).toEndWith("and the last question?\nVisitor:");
 		expect(long).toContain("Wisp: word ");
 		expect(long.length).toBeLessThan(230);
+		// Only the words that were heard: no action cues or moods.
+		expect(listeningPrompt("Wisp", "{happy} Here it is. [[scroll:down]] Want more?")).toBe(
+			"Wisp.\nWisp: Here it is. Want more?\nVisitor:",
+		);
+		// A long list of names gives way to what Wisp said, within what Whisper reads.
+		const names = Array.from({ length: 80 }, (_, i) => `Name${i}`).join(", ");
+		const both = listeningPrompt(names, "word ".repeat(60));
+		expect(both.length).toBeLessThanOrEqual(540);
+		expect(both).toStartWith("Name0, Name1");
+		expect(both).toMatch(/Name\d+\.\nWisp: word/);
 	});
 
 	it("finds the details a question needs by plain word matching", () => {
@@ -1152,6 +1168,14 @@ describe("POST /api/wisp/turn", () => {
 			"device",
 		]);
 		expect(ai.run.mock.calls.some(([model]) => model === WISP_MODELS.speech)).toBe(false);
+	});
+
+	it("reports studio audio that broke off part-way as not whole", async () => {
+		const ai = fakeAi({ speechBreaks: true });
+		const { events } = await readTurn(
+			await handleWispTurn(turnRequest(textTurn(true)), wispEnv(ai), deps()),
+		);
+		expect(events.filter((e) => e.type === "spoken").map((e) => e.ok)).toEqual([false, false]);
 	});
 
 	it("reports failed studio audio so the browser can read that sentence itself", async () => {

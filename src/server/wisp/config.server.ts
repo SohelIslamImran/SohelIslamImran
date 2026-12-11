@@ -1,3 +1,4 @@
+import { stripCues } from "../../lib/wisp/markup";
 import type { WispSettings } from "../../lib/wisp/settings";
 import type { WispKnowledge } from "./knowledge.server";
 
@@ -152,7 +153,7 @@ export const WISP_PROOF_BITS = 18;
 export const WISP_MISHEARINGS: Readonly<Record<string, readonly string[]>> = {
 	Wisp: ["Wisconsin", "whisp", "risk"],
 	// Said with a Bangla lilt, Sohel often comes back as "Shohel" or loses its l ("Saho").
-	Sohel: ["Soho", "Sahel", "So hell", "Saho", "Shohel", "Sohail", "Suhail"],
+	Sohel: ["Soho", "Sahel", "So hell", "Saho", "Saul", "Sorrow", "Shohel", "Sohail", "Suhail"],
 	Kuno: ["Qno", "Kono", "Cuno"],
 	ghosttime: ["ghost time"],
 	TailSync: ["tail sync"],
@@ -177,8 +178,14 @@ export function vocabularyFor(knowledge: Pick<WispKnowledge, "vocabulary">): str
 	return out;
 }
 
-/** Wisp's last words kept in the listening prompt (Whisper reads ~224 tokens of it in all). */
-const CONTEXT_CHARS = 200;
+/** Wisp's last words kept in the listening prompt. */
+const CONTEXT_CHARS = 160;
+
+/**
+ * The whole listening prompt. Whisper reads at most 224 tokens of it (and
+ * Groq refuses more); names tokenize at about three characters each.
+ */
+const PROMPT_CHARS = 540;
 
 /**
  * What Whisper reads before the visitor's audio: the names to expect, then
@@ -188,10 +195,14 @@ const CONTEXT_CHARS = 200;
  * of. A transcript that only repeats the prompt is caught as an echo.
  */
 export function listeningPrompt(vocabulary: string, lastWisp: string): string {
-	let said = lastWisp.replace(/\s+/g, " ").trim();
-	if (!said) return vocabulary;
+	// What was heard, not its action cues ("[[scroll:down]]") or moods.
+	let said = stripCues(lastWisp);
 	if (said.length > CONTEXT_CHARS) said = said.slice(-CONTEXT_CHARS).replace(/^\S*\s+/, "");
-	return `${vocabulary}.\nWisp: ${said}\nVisitor:`;
+	const room = PROMPT_CHARS - (said ? said.length + 18 : 0);
+	let names = vocabulary;
+	if (names.length > room) names = names.slice(0, Math.max(0, names.lastIndexOf(",", room)));
+	if (!said) return names;
+	return `${names || "Wisp"}.\nWisp: ${said}\nVisitor:`;
 }
 
 /**

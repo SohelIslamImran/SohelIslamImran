@@ -156,8 +156,12 @@ function passedSpeedTest(version: string): boolean {
 	}
 }
 
-/** The speed this device measured last time, so the first sentence is planned well. */
-const SPEED_KEY = "wisp.localVoice.speed";
+/**
+ * The speed audio arrived at on this device last time (wall clock), so the
+ * first sentence is planned well. A new key: the old one held the model's own,
+ * more optimistic, speed.
+ */
+const SPEED_KEY = "wisp.localVoice.arrival";
 
 function readSpeed(): number | undefined {
 	try {
@@ -214,9 +218,24 @@ function whenVisible(signal: AbortSignal): Promise<void> {
 	});
 }
 
-/** Audio seconds that arrived per wall-clock second since `began`. */
-function wallSpeed(seconds: number, began: number): number {
-	const elapsed = (performance.now() - began) / 1000;
+/** Times the page has been hidden or shown: a timing that spans one measured a throttled tab. */
+let visibilityChanges = 0;
+if (typeof document !== "undefined") {
+	document.addEventListener("visibilitychange", () => visibilityChanges++);
+}
+
+/** When a timing began, to tell later whether it is worth anything. */
+function startTiming() {
+	return { at: performance.now(), flips: visibilityChanges, hidden: document.hidden };
+}
+
+/**
+ * Audio seconds that arrived per wall-clock second since `began`, or 0 if
+ * the page was hidden at any point (background tabs are throttled).
+ */
+function wallSpeed(seconds: number, began: ReturnType<typeof startTiming>): number {
+	if (began.hidden || document.hidden || began.flips !== visibilityChanges) return 0;
+	const elapsed = (performance.now() - began.at) / 1000;
 	return elapsed > 0 ? seconds / elapsed : 0;
 }
 
@@ -402,7 +421,7 @@ export class LocalVoice {
 		} else {
 			await engine.generate(SPEED_TEST, { voice: this.#voiceRef, ...CHUNKING });
 			let samples = 0;
-			const began = performance.now();
+			const began = startTiming();
 			const { rtfx } = await engine.generate(SPEED_TEST, {
 				voice: this.#voiceRef,
 				...CHUNKING,
@@ -417,7 +436,8 @@ export class LocalVoice {
 			const seconds = samples / engine.sampleRate;
 			// The verdict is on the model's own speed; playback is planned on what
 			// really arrives (start-up, messages, and yields included: ~10% less).
-			this.speed = Math.min(rtfx, wallSpeed(seconds, began));
+			const arrived = wallSpeed(seconds, began);
+			this.speed = arrived > 0 ? Math.min(rtfx, arrived) : rtfx * 0.9;
 			if (seconds > 0) this.charsPerSecond = SPEED_TEST.length / seconds;
 			rememberFast(manifest.version, this.speed);
 			forgetStrikes();
@@ -440,23 +460,24 @@ export class LocalVoice {
 	/**
 	 * Speaks one sentence, streaming chunks as they are made. Calls run one
 	 * after another; `stop()` drops everything queued. Resolves with whether
-	 * any audio came out and how fast it was made.
+	 * any audio came out, whether the whole sentence was made, and whether it
+	 * fell behind real time.
 	 */
 	speak(
 		text: string,
 		onChunk: (samples: Float32Array, sampleRate: number) => void,
 		onStart?: () => void,
-	): Promise<{ ok: boolean; behind: boolean }> {
+	): Promise<{ ok: boolean; complete: boolean; behind: boolean }> {
 		const generation = this.#generation;
 		const run = async () => {
 			const engine = this.#engine;
 			if (!engine || !this.ready || generation !== this.#generation) {
-				return { ok: false, behind: false };
+				return { ok: false, complete: false, behind: false };
 			}
 			onStart?.();
 			let produced = false;
 			let samples = 0;
-			const began = performance.now();
+			const began = startTiming();
 			try {
 				const { rtfx } = await engine.generate(text, {
 					voice: this.#voiceRef,
@@ -468,16 +489,19 @@ export class LocalVoice {
 						onChunk(audio, engine.sampleRate);
 					},
 				});
-				if (text.length >= 24 && samples > 0 && generation === this.#generation) {
-					this.speed = blend(this.speed, wallSpeed(samples / engine.sampleRate, began));
+				const arrived = wallSpeed(samples / engine.sampleRate, began);
+				if (text.length >= 24 && arrived > 0 && generation === this.#generation) {
+					this.speed = blend(this.speed, arrived);
 					this.charsPerSecond = blend(
 						this.charsPerSecond,
 						text.length / (samples / engine.sampleRate),
 					);
 				}
-				return { ok: produced, behind: this.#judge(text, rtfx) };
+				// Stopped part-way (`stop()`) is not a whole sentence either.
+				const complete = generation === this.#generation;
+				return { ok: produced, complete, behind: this.#judge(text, rtfx) };
 			} catch {
-				return { ok: produced, behind: false };
+				return { ok: produced, complete: false, behind: false };
 			}
 		};
 		const result = this.#queue.then(run, run);

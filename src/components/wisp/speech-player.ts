@@ -33,6 +33,14 @@ import { easedRate, leadSeconds } from "../../lib/wisp/speech-plan";
 const REBUFFER_S = 0.3;
 /** Delay between scheduling a chunk and its playback, so the first samples are never late. */
 const SCHEDULE_AHEAD_S = 0.05;
+/**
+ * A chunk due sooner than this can't be scheduled in time (a render quantum
+ * or two): it starts `SCHEDULE_AHEAD_S` from now instead. Anything later
+ * keeps its place, so a chunk that arrives just in time never opens a gap.
+ */
+const TOO_LATE_S = 0.006;
+/** Arrival measured over less than this is noise. */
+const ARRIVAL_WINDOW_S = 0.3;
 
 export interface TrackSource {
 	/** Audio seconds made per wall-clock second (before playback rate), as last measured. */
@@ -82,6 +90,16 @@ export class SpeechTrack {
 
 	get hasAudio(): boolean {
 		return this.chunks.length > 0;
+	}
+
+	/**
+	 * Audio seconds that arrived per second while this sentence was being
+	 * made (after its first chunk), once there is enough to tell.
+	 */
+	get arrivalSpeed(): number | undefined {
+		const elapsed = (this.lastPushAt - this.firstPushAt) / 1000;
+		if (elapsed < ARRIVAL_WINDOW_S) return undefined;
+		return (this.duration - (this.chunks[0]?.duration ?? 0)) / elapsed;
 	}
 
 	/** Every chunk is in and on the audio clock. */
@@ -301,11 +319,12 @@ export class SpeechPlayer {
 		const waiting = this.#unscheduled(track);
 		const { speed, grain = 0 } = track.source;
 		if (track.started) {
-			// After running dry, enough to reach the next chunk too, so one stall isn't followed by another.
-			return (
-				!this.#rebuffering ||
-				waiting >= Math.max(REBUFFER_S, leadSeconds(0, speed, track.rate, grain))
-			);
+			if (!this.#rebuffering) return true;
+			// After running dry, enough in hand to play the rest without another stall, at
+			// the speed this sentence is really arriving (the device may have slowed).
+			const now = Math.min(speed, track.arrivalSpeed ?? speed);
+			const rest = waiting + Math.max(0, track.estimate - track.duration);
+			return waiting >= Math.max(REBUFFER_S, leadSeconds(rest, now, track.rate, grain));
 		}
 		const total = Math.max(track.estimate, track.duration);
 		return waiting >= leadSeconds(total, speed, easedRate(this.#rate, speed), grain);
@@ -333,8 +352,9 @@ export class SpeechPlayer {
 		for (const track of [...this.#queue]) {
 			if (track.ended) continue;
 			if (track.drained) {
-				// Playing out, or empty: an empty one (no audio ever came) ends now.
-				if (!track.chunks.length) this.#end(track);
+				// Playing out, or over: one with nothing left sounding (no audio ever came, or
+				// it all played before the track was finished) ends now.
+				if (![...this.#live].some((entry) => entry.track === track)) this.#end(track);
 				continue;
 			}
 			// The track being scheduled.
@@ -360,7 +380,7 @@ export class SpeechPlayer {
 	#schedule(track: SpeechTrack) {
 		const ctx = this.#ctx;
 		const now = ctx.currentTime;
-		if (this.#nextTime < now + SCHEDULE_AHEAD_S) this.#nextTime = now + SCHEDULE_AHEAD_S;
+		if (this.#nextTime < now + TOO_LATE_S) this.#nextTime = now + SCHEDULE_AHEAD_S;
 		if (!track.started) {
 			track.started = true;
 			track.firstAt = this.#nextTime;

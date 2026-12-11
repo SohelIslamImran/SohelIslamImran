@@ -21,6 +21,10 @@ const EARLY_CONFIG = "__wispConfig";
 const STIRRING = "data-wisp-stirring";
 /** One breath of the dot's halo, as `wisp-home.css` animates it. */
 const INHALE_MS = 1600;
+/** Set once the app has hydrated and Wisp's start-up runs. */
+const STARTED = "__wispStarted";
+/** The head script's stirring stops by itself if the app hasn't started by then (it failed to load). */
+const STIR_LIMIT_MS = 12_000;
 
 const HIDDEN: WispClientSettings = { ...DEFAULT_WISP_CLIENT_SETTINGS, enabled: false };
 
@@ -38,16 +42,18 @@ export const wispConfigScript = `try{window.${EARLY_CONFIG}=fetch("/api/wisp/con
  * soon as they say Wisp sleeps here, the full stop starts gathering itself
  * (`STIRRING`), often from the first paint: Wisp is alive from the moment the
  * page shows, long before its code arrives. The companion checks the
- * settings properly and stops the stirring if they were read wrong.
+ * settings properly and stops the stirring if they were read wrong; if the
+ * app never starts (its scripts failed), the stirring stops by itself.
  */
 export const wispBootScript =
 	'try{localStorage.getItem("wisp:hidden")==="1"&&document.documentElement.setAttribute("data-wisp-away","")}catch{}' +
 	`try{var w=window,q=w.${EARLY_CONFIG};q&&(w.${EARLY_CONFIG}=q` +
 	".then(function(r){return r.ok?r.json().then(function(b){return{ok:!0,body:b}}):{ok:!1}})" +
 	".then(function(c){var b=c.body,h=document.documentElement,p=location.pathname;" +
-	'if(c.ok&&b&&b.enabled!==!1&&!(b.appearance&&b.appearance.home===!1)&&!h.hasAttribute("data-wisp-away")' +
+	'if(c.ok&&b&&b.enabled===!0&&!(b.appearance&&b.appearance.home===!1)&&!h.hasAttribute("data-wisp-away")' +
 	'&&!(b.hiddenOn||[]).some(function(x){x=String(x).replace(/\\/+$/,"")||"/";return x==="/"?p==="/":p===x||p.indexOf(x+"/")===0}))' +
-	`h.setAttribute("${STIRRING}","");return c}))}catch{}`;
+	`{h.setAttribute("${STIRRING}","");setTimeout(function(){w.${STARTED}||h.removeAttribute("${STIRRING}")},${STIR_LIMIT_MS})}` +
+	"return c}))}catch{}";
 
 /** Wisp is optional: if it ever throws, it quietly leaves instead of taking the page down. */
 class WispBoundary extends Component<
@@ -179,6 +185,14 @@ const boot = (() => {
 			sleeping: settings.enabled && here && !away && settings.appearance.home !== false,
 		};
 	};
+	const load = async (settings: WispClientSettings) => {
+		const loaded = await fetchCode();
+		if (!loaded) {
+			stir(false);
+			return update({ settings });
+		}
+		update({ settings, Companion: loaded.default });
+	};
 	const wake = () => {
 		if (woken) return;
 		woken = true;
@@ -188,13 +202,10 @@ const boot = (() => {
 			const { on, sleeping } = wanted(settings);
 			// Wisp sleeps in the headline's full stop (CMS `appearance.home`): it stirs while it loads.
 			if (sleeping) stir(true);
-			if (!settings.enabled) return update({ settings });
-			const loaded = await fetchCode();
-			if (!loaded) {
-				if (on) stir(false);
-				return update({ settings });
-			}
-			update({ settings, Companion: loaded.default });
+			// Off, or kept away from this page: its code comes only if the visitor
+			// moves on to a page it may visit (`arrive`).
+			if (!on) return update({ settings });
+			await load(settings);
 		});
 	};
 	// A poke on the sleeping full stop: no more waiting for an idle moment.
@@ -204,6 +215,7 @@ const boot = (() => {
 	const start = () => {
 		if (started) return;
 		started = true;
+		(window as unknown as Record<string, unknown>)[STARTED] = true;
 		document.addEventListener("pointerdown", onPoke, { passive: true });
 		// The code is fetched as soon as the settings say Wisp is on here, and the
 		// full stop starts gathering itself; Wisp renders once the page settles.
@@ -223,7 +235,7 @@ const boot = (() => {
 			window.addEventListener("load", afterLoad, { once: true });
 			// A slow page (big images on a phone) can take seconds more to load
 			// after it is on screen and running: Wisp doesn't wait for all of it.
-			window.setTimeout(whenIdle, HYDRATED_MS);
+			window.setTimeout(wake, HYDRATED_MS);
 		}
 	};
 	return {
@@ -238,6 +250,11 @@ const boot = (() => {
 		awake: () => stir(false),
 		/** Failed, or kept away from this page: the full stop is just a full stop. */
 		rest: () => stir(false),
+		/** On a page Wisp may visit, after starting on one it stays away from: its code comes now. */
+		arrive: () => {
+			const { settings, Companion } = state;
+			if (woken && settings?.enabled && !Companion) void load(settings);
+		},
 	};
 })();
 
@@ -260,7 +277,8 @@ export function Wisp() {
 	// Off to a page Wisp stays away from while its code was still loading: stop stirring.
 	useEffect(() => {
 		if (settings && away) boot.rest();
-	}, [settings, away]);
+		else if (settings && !Companion) boot.arrive();
+	}, [settings, away, Companion]);
 	if (!settings || away || !Companion) return null;
 	return (
 		<WispBoundary onError={boot.rest}>

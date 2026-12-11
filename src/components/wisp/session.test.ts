@@ -307,6 +307,30 @@ describe("WispSession empty audio", () => {
 	});
 });
 
+describe("WispSession audio cut short", () => {
+	it("shows the words of a sentence whose studio audio broke off part-way", async () => {
+		const { synth } = browserVoice();
+		const web = installWebAudio({ speechSynthesis: synth });
+		serve([say(0, "One and a half.", { voice: "studio" }), { type: "done", sentences: 1 }], {
+			open: true,
+			speech: [0],
+			after: [{ type: "spoken", index: 0, ok: false }],
+		});
+		const { session } = startSession();
+		const engines: (string | null)[] = [];
+		session.subscribe(() => {
+			const { caption, engine } = session.getSnapshot();
+			if (caption === "One and a half.") engines.push(engine);
+		});
+		await session.ask("count", { voice: true });
+		const clock = setInterval(() => web.context.advance(0.1), 10);
+		await until(() => engines.includes("captions"), 3000).finally(() => clearInterval(clock));
+		// What came is still heard: the sentence is never read again by another voice.
+		expect(engines).not.toContain("device");
+		session.dispose();
+	});
+});
+
 describe("WispSession empty first sentence", () => {
 	it("shows an empty first sentence before the one queued after it plays", async () => {
 		const { synth } = browserVoice();

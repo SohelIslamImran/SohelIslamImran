@@ -134,6 +134,66 @@ describe("SpeechPlayer", () => {
 		expect(stream({ speed: 1.1, grain: 0.24 }, 0.16, 0.24)).toBe(0);
 	});
 
+	it("ends a sentence whose audio all played before it was finished", () => {
+		const { ctx, player, events } = setup();
+		const first = player.track(1, 0, 0.5, { speed: 4 });
+		const second = player.track(1, 1, 0.5, { speed: 4 });
+		player.play(first);
+		player.play(second);
+		first.push(chunk(0.5));
+		ctx.advance(1);
+		// Its producer says "done" only after the last sound: it still ends, and the next plays.
+		first.finish();
+		expect(events.filter((e) => e.startsWith("end"))).toEqual(["end 0"]);
+		second.push(chunk(0.5));
+		second.finish();
+		ctx.advance(1);
+		expect(events.filter((e) => e.startsWith("end"))).toEqual(["end 0", "end 1"]);
+		expect(player.speaking).toBe(false);
+	});
+
+	it("plays a chunk that arrives just in time without a gap", () => {
+		const { ctx, player } = setup();
+		const track = player.track(1, 0, 1, { speed: 4 });
+		player.play(track);
+		track.push(chunk(0.5));
+		const [first] = ctx.sources;
+		// 10 ms before the first chunk runs out, the next arrives.
+		ctx.advance(first!.endsAt - 0.01);
+		track.push(chunk(0.5));
+		expect(ctx.sources[1]!.startAt).toBeCloseTo(first!.endsAt, 6);
+		expect(player.stalls).toBe(0);
+	});
+
+	it("after a stall, waits for enough to finish at the speed audio really arrives", () => {
+		const { ctx, player } = setup();
+		player.rate = 1.24;
+		// Planned at 2.3x, but the device slows to 0.8x: one stall, then no more.
+		const source = { speed: 2.3, grain: 0.24 };
+		const total = 6;
+		const track = player.track(1, 0, total, source);
+		player.play(track);
+		let made = 0;
+		let clock = 0;
+		const realNow = performance.now;
+		performance.now = () => clock * 1000;
+		try {
+			for (let size = 0.16; made < total; size = 0.24) {
+				const piece = Math.min(size, total - made);
+				const wait = piece / (made < 0.5 ? 2.3 : 0.8);
+				clock += wait;
+				ctx.advance(wait);
+				made += piece;
+				track.push(chunk(piece));
+			}
+			track.finish();
+			ctx.advance(20);
+		} finally {
+			performance.now = realNow;
+		}
+		expect(player.stalls).toBeLessThanOrEqual(1);
+	});
+
 	it("chains queued sentences on the audio clock without a gap", async () => {
 		const { ctx, player } = setup();
 		const first = player.track(1, 0, 1, { speed: 4 });

@@ -598,6 +598,8 @@ export async function handleWispTurn(
 						audio.catch(() => {});
 						speech = speech.then(async () => {
 							const done = await release;
+							// Whole: the stream reached its end. A stream that failed part-way
+							// says so, and the browser shows that sentence's words.
 							let ok = false;
 							try {
 								const stream = await audio;
@@ -607,6 +609,7 @@ export async function handleWispTurn(
 								let carry: Uint8Array | undefined;
 								for (;;) {
 									const { done: end, value } = await reader.read();
+									if (end) ok = true;
 									if (end || signal.aborted) break;
 									let chunk = first ? stripWavHeader(value) : value;
 									first = false;
@@ -628,7 +631,6 @@ export async function handleWispTurn(
 										frames.push(write(speechFrame(i, chunk.subarray(at, at + SPEECH_CHUNK))));
 									}
 									await Promise.all(frames);
-									ok = true;
 								}
 							} catch (error) {
 								if (isQuotaError(error)) quotaHit = true;
