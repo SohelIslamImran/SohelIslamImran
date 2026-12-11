@@ -61,7 +61,7 @@ export default defineConfig(({ command, isPreview }) => {
 				// (shell or `.dev.vars`): `vite dev` then answers from Wisp's notes
 				// (`guard.server.ts`) and `vite preview` never spends the day's neurons. CI has no
 				// login, so it is always local.
-				remoteBindings: !process.env.CI && devUsesAi(),
+				remoteBindings: !process.env.CI && command === "serve" && !isPreview && devUsesAi(),
 			}),
 			tailwindcss(),
 		],

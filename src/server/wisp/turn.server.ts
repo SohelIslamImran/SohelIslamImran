@@ -506,7 +506,7 @@ export async function handleWispTurn(
 	}
 	if (backupOnly && body.audio && !spareEars) {
 		refund();
-		return jsonError(429, "budget");
+		return jsonError(429, plan.ok ? "budget" : plan.code);
 	}
 
 	// Typed: the prompt is built once, now, priced, and handed to the brain. Spoken: after listening.
@@ -577,6 +577,7 @@ export async function handleWispTurn(
 
 	const run = async () => {
 		let tokens: TokenUsage | undefined;
+		/** Characters Workers AI said (a backup's words cost it nothing). */
 		let replyChars = 0;
 		/** Studio-voice characters actually sent to Workers AI. */
 		let studioChars = 0;
@@ -670,7 +671,7 @@ export async function handleWispTurn(
 						if (index >= Math.min(generation.sentences, WISP_LIMITS.sentences)) break;
 						const i = index++;
 						said = index;
-						replyChars += piece.text.length;
+						if (primary) replyChars += piece.text.length;
 						const spoken = toSpeechText(piece.text);
 						// One voice per reply: once the studio share runs out, the rest uses the device voice.
 						if (studioOpen && spoken.length > studioLeft) studioOpen = false;

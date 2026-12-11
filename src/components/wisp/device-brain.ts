@@ -33,7 +33,10 @@ interface PromptSession {
 	destroy(): void;
 	contextWindow?: number;
 	contextUsage?: number;
-	measureContextUsage?(input: string | PromptMessage[]): Promise<number>;
+	measureContextUsage?(
+		input: string | PromptMessage[],
+		options?: { signal?: AbortSignal },
+	): Promise<number>;
 }
 
 interface PromptApi {
@@ -154,7 +157,7 @@ export class DeviceBrain {
 		}
 		const turn = await until(base.clone({ signal }), signal);
 		try {
-			const messages = await fit(turn, brief.messages);
+			const messages = await fit(turn, brief.messages, signal);
 			const reader = turn.promptStreaming(messages, { signal }).getReader();
 			try {
 				for (;;) {
@@ -183,13 +186,14 @@ export class DeviceBrain {
 async function fit(
 	session: PromptSession,
 	messages: WispBrief["messages"],
+	signal: AbortSignal,
 ): Promise<PromptMessage[]> {
 	let kept: PromptMessage[] = [...messages];
 	const room = (session.contextWindow ?? Infinity) - (session.contextUsage ?? 0);
 	if (!Number.isFinite(room) || !session.measureContextUsage) return kept;
 	// Room for the answer too (Wisp's replies are a few sentences).
 	const answer = 400;
-	while (kept.length > 1 && (await session.measureContextUsage(kept)) + answer > room) {
+	while (kept.length > 1 && (await session.measureContextUsage(kept, { signal })) + answer > room) {
 		kept = kept.slice(kept[1]?.role === "assistant" ? 2 : 1);
 		while (kept.length > 1 && kept[0]?.role === "assistant") kept = kept.slice(1);
 	}

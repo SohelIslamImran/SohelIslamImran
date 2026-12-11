@@ -199,6 +199,7 @@ export class DeviceVoice {
 			this.#finish = finish;
 			this.#cancel = () => {
 				clearTimeout(watchdog);
+				clearTimeout(deadline);
 				resolve(false);
 			};
 			speechSynthesis.speak(utterance);

@@ -64,7 +64,8 @@ export class BrainError extends Error {
 }
 
 /** Retry-After as milliseconds: seconds or an HTTP date. */
-export function retryAfterMs(value: string | null, now = Date.now()): number | undefined {
+export function retryAfterMs(raw: string | null, now = Date.now()): number | undefined {
+	const value = raw?.trim();
 	if (!value) return undefined;
 	const seconds = Number(value);
 	if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
@@ -209,9 +210,12 @@ export function guarded(
 		};
 		arm(patience.firstMs);
 		let source: ReadableStream<Uint8Array>;
+		const started = brain.run(messages, generation, upstream.signal);
 		try {
-			source = await Promise.race([brain.run(messages, generation, upstream.signal), expired]);
+			source = await Promise.race([started, expired]);
 		} catch (error) {
+			// A stream that turns up after Wisp gave up is closed, freeing its connection.
+			started.then((late) => late.cancel().catch(() => {})).catch(() => {});
 			throw fail(error);
 		}
 		const reader = source.getReader();

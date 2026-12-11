@@ -1691,6 +1691,25 @@ describe("POST /api/wisp/turn", () => {
 			guarded(hung, health, () => NOW, patience)([], { maxTokens: 10, temperature: 0 }),
 		).rejects.toThrow("hung stalled");
 
+		// A stream that turns up after Wisp gave up is closed, not left holding a connection.
+		let cancelled = false;
+		const late = {
+			name: "late",
+			pool: "late",
+			run: () =>
+				new Promise<ReadableStream<Uint8Array>>((resolve) =>
+					setTimeout(
+						() => resolve(new ReadableStream({ cancel: () => void (cancelled = true) })),
+						40,
+					),
+				),
+		};
+		await expect(
+			guarded(late, health, () => NOW, patience)([], { maxTokens: 10, temperature: 0 }),
+		).rejects.toThrow("late stalled");
+		await new Promise((resolve) => setTimeout(resolve, 60));
+		expect(cancelled).toBe(true);
+
 		// The visitor leaving is not the brain's fault.
 		const leave = new AbortController();
 		const left = guarded({ ...silent, pool: "left" }, health, () => NOW, patience);
@@ -1841,6 +1860,7 @@ describe("POST /api/wisp/turn", () => {
 		expect(retryAfterMs("30")).toBe(30_000);
 		expect(retryAfterMs(new Date(NOW + 90_000).toUTCString(), NOW)).toBe(90_000);
 		expect(retryAfterMs(null)).toBeUndefined();
+		expect(retryAfterMs("   ")).toBeUndefined();
 		expect(restFor(new BrainError("x", 429, 2_000))).toBe(15_000);
 		expect(restFor(new BrainError("x", 429, 120_000))).toBe(120_000);
 		expect(restFor(new BrainError("x", 429, 86_400_000))).toBe(3_600_000);
