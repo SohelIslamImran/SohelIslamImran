@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { Creature, FACES, POSES } from "./creature";
+import { ACT_SECONDS, Creature, FACES, POSES, type CreatureAct } from "./creature";
 import type { Rgb } from "./palette";
 
 const colors = {
@@ -148,5 +148,130 @@ describe("Creature", () => {
 			expect(value).toBeLessThanOrEqual(1);
 		}
 		for (const value of [...u.body, u.tilt, ...u.look]) expect(Number.isFinite(value)).toBe(true);
+	});
+
+	it("rings like water when something strikes it, and settles again", () => {
+		const c = new Creature(24);
+		c.splash(-Math.PI / 2, 1);
+		run(c, 0.12);
+		const ringing = c.render(0, 0, 84, colors);
+		const amplitude = (u: typeof ringing) => Math.hypot(...u.waveC, ...u.waveS);
+		expect(amplitude(ringing)).toBeGreaterThan(0.02);
+		expect(amplitude(ringing)).toBeLessThanOrEqual(0.17 * Math.sqrt(6));
+		run(c, 4);
+		expect(amplitude(c.render(0, 0, 84, colors))).toBeLessThan(0.02);
+	});
+
+	it("feels a sudden stop: the light inside swings on, then settles", () => {
+		const c = new Creature(24);
+		for (let t = 0; t < 0.5; t += 1 / 60) {
+			c.vx = 900;
+			c.step(1 / 60, steady);
+		}
+		c.vx = 0;
+		run(c, 0.15);
+		const [x] = c.render(0, 0, 84, colors).slosh;
+		expect(Math.abs(x)).toBeGreaterThan(0.01);
+		run(c, 5);
+		expect(Math.abs(c.render(0, 0, 84, colors).slosh[0])).toBeLessThan(0.005);
+	});
+
+	it("performs each act and then lets go of it", () => {
+		for (const name of Object.keys(ACT_SECONDS) as CreatureAct[]) {
+			const c = new Creature(24);
+			c.swarm.place(0, -24, 24);
+			run(c, 1.5);
+			c.act(name, 1);
+			if (name === "gulp" && !c.acting) continue;
+			expect(c.acting).toBe(name);
+			for (let t = 0; t < ACT_SECONDS[name] + 0.2; t += 1 / 60) {
+				c.step(1 / 60, steady);
+				const u = c.render(0, 0, 84, colors);
+				for (const value of [u.tilt, u.spin, u.tongue, u.yawn, u.squint, u.dizzy, ...u.body]) {
+					expect(Number.isFinite(value)).toBe(true);
+				}
+			}
+			expect(c.acting).toBeUndefined();
+		}
+	});
+
+	it("pokes its tongue out for a blep, and puts it back", () => {
+		const c = new Creature(24);
+		c.act("blep");
+		run(c, 0.6);
+		expect(c.render(0, 0, 84, colors).tongue).toBeGreaterThan(0.8);
+		run(c, 1.6);
+		expect(c.render(0, 0, 84, colors).tongue).toBeLessThan(0.05);
+	});
+
+	it("winks with one eye while the other stays open", () => {
+		const c = new Creature(24);
+		c.act("wink", -1);
+		run(c, 0.25);
+		const [left, right] = c.render(0, 0, 84, colors).wink;
+		expect(left).toBeGreaterThan(0.8);
+		expect(right).toBeLessThan(0.05);
+	});
+
+	it("turns all the way round for a twirl, and its face comes home", () => {
+		const c = new Creature(24);
+		c.act("spin", 1);
+		let furthest = 0;
+		for (let t = 0; t < 2.5; t += 1 / 60) {
+			c.step(1 / 60, steady);
+			furthest = Math.max(furthest, Math.abs(c.render(0, 0, 84, colors).spin));
+		}
+		expect(furthest).toBeGreaterThan(2.5);
+		expect(Math.abs(c.render(0, 0, 84, colors).spin)).toBeLessThan(0.05);
+	});
+
+	it("cues the sneeze's choo once, when it comes", () => {
+		const c = new Creature(24);
+		c.act("sneeze");
+		run(c, 0.4);
+		expect(c.drainCues()).toEqual([]);
+		run(c, 0.4);
+		expect(c.drainCues()).toEqual(["sneeze"]);
+		run(c, 1);
+		expect(c.drainCues()).toEqual([]);
+	});
+
+	it("keeps its body still under reduced motion: only the face acts", () => {
+		const c = new Creature(24);
+		for (let t = 0; t < 0.5; t += 1 / 60) c.step(1 / 60, steady, true);
+		c.act("spin");
+		c.act("sneeze");
+		let squash = 0;
+		let spin = 0;
+		for (let t = 0; t < 1.6; t += 1 / 60) {
+			c.step(1 / 60, steady, true);
+			squash = Math.max(squash, Math.abs(c.squash.value - 1));
+			spin = Math.max(spin, Math.abs(c.render(0, 0, 84, colors).spin));
+		}
+		expect(spin).toBeLessThan(1e-6);
+		expect(squash).toBeLessThan(1e-6);
+	});
+
+	it("swallows a firefly it catches, and fizzes with it", () => {
+		const c = new Creature(24);
+		c.x = 100;
+		c.y = 100;
+		c.swarm.place(100, 76, 24);
+		run(c, 1.5);
+		expect(c.act("gulp")).toBe(true);
+		const cues: string[] = [];
+		for (let t = 0; t < 2; t += 1 / 60) {
+			c.step(1 / 60, steady);
+			cues.push(...c.drainCues());
+		}
+		expect(cues).toContain("gulp");
+	});
+
+	it("keeps its fireflies away when the CMS switched them off", () => {
+		const c = new Creature(24);
+		c.company = 0;
+		run(c, 2);
+		const u = c.render(0, 0, 84, colors);
+		for (let i = 0; i < u.flyZ.length; i++) expect(u.flies[i * 4 + 3]).toBeLessThan(0.01);
 	});
 });

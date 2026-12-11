@@ -30,6 +30,15 @@
 .wisp[data-start="home"] {
 	transition: none;
 }
+/* Riding the window (the page racing past, or a new page coming in): for a
+   moment Wisp and its words are fixed to the viewport, so the page slides
+   under them instead of carrying them off. life.ts writes viewport
+   coordinates in the same frame the attribute changes. */
+.wisp[data-ride] {
+	position: fixed;
+	/* The window, not the page (life.ts keeps the page's height inline). */
+	height: 100% !important;
+}
 
 .wisp__canvas {
 	position: absolute;

@@ -71,6 +71,10 @@
 	pointer-events: none;
 	will-change: transform;
 }
+/* Riding the window with Wisp (life.ts, see wisp.css). */
+.wisp-presence[data-ride] {
+	position: fixed;
+}
 html[data-theme-resolved="dark"] .wisp-presence {
 	--bubble-tint: 18%;
 	--bubble-soft: color-mix(in oklab, var(--theme-ink) 76%, var(--theme-surface-solid));

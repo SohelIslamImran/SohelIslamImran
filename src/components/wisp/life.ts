@@ -1,4 +1,4 @@
-import { Creature, FACES, type CreatureFace } from "../../lib/wisp/creature";
+import { Creature, FACES, type CreatureFace, type PhaseWeights } from "../../lib/wisp/creature";
 import {
 	flightAt,
 	planFlight,
@@ -58,7 +58,10 @@ import {
  * perches where full stops go (the end of a heading, the edge of a card),
  * rides the page as it scrolls, and hops ahead when the visitor scrolls on;
  * with nowhere to sit it hovers in the margin, or on a phone peeks in from
- * the window's edge.
+ * the window's edge. When the page races past (a fast scroll) or changes
+ * under it (a new page), it lets go and rides the window instead: it stays
+ * with the visitor, leaning into the stream and drifting to the margin, and
+ * hops onto a perch near where it is once the page is still again.
  *
  * It is only ever that drop of glass with a face, and its body says what it
  * is doing, truthfully (`lib/wisp/creature.ts`): while the microphone is
@@ -70,8 +73,11 @@ import {
  * light falls on the page (`habitat.ts`).
  *
  * It keeps still while the visitor reads (`Attention`): it earns an idle act
- * every forty seconds at most, and blinking and breathing are all it does
- * otherwise. It plays when played with: it follows the pointer with its
+ * every forty seconds at most, and blinking, breathing, the ripple of its
+ * surface and its fireflies are all it does otherwise. Its idle acts come
+ * from a repertoire (a glance, a stretch, humming, a blep, a wink, a twirl,
+ * chasing a firefly and swallowing it, a sneeze, hiccups, a yawn when it's
+ * late), never the same one twice running. It plays when played with: it follows the pointer with its
  * eyes, leans into a resting cursor, giggles when stroked, gets dizzy when
  * circled, can be picked up and set down somewhere (or thrown, and it
  * bounces off the window's edges), and says goodbye by curling back into its
@@ -122,7 +128,8 @@ export interface LifeHooks {
 /**
  * Small acts Wisp can be asked for (the welcome, the director): a greeting
  * wiggle, a hop, turning round, its tongue out, a yawn, a stretch, a giggle,
- * a nod, a shy dip, a sparkle, a curious peek at the visitor, a little bow.
+ * a nod, a shy dip, a sparkle, a curious peek at the visitor, a little bow,
+ * a wink, a hum, a sneeze, shaking itself off, catching a firefly.
  */
 export type LifeAct =
 	| "wave"
@@ -136,7 +143,12 @@ export type LifeAct =
 	| "shy"
 	| "sparkle"
 	| "peek"
-	| "bow";
+	| "bow"
+	| "wink"
+	| "hum"
+	| "sneeze"
+	| "shake"
+	| "gulp";
 
 /** Look and temperament from the CMS (`wisp.appearance`, `wisp.motion`). */
 export type LifeOptions = Pick<WispClientSettings, "appearance" | "motion">;
@@ -163,6 +175,43 @@ const WELCOME_AFTER_S = 30;
 const DOZE_AFTER_S = 75;
 /** After the caption bubble changes side, it stays there at least this long while it fits. */
 const BUBBLE_HOLD_S = 1;
+/** Scrolling faster than this (px/s), Wisp lets go of its perch and rides the window. */
+const RIDE_SPEED = 1300;
+/** A ride ends this long after the page is still again (s); a new page gets longer to settle. */
+const RIDE_SETTLE_S = 0.32;
+const PAGE_SETTLE_S = 0.7;
+/** Things it does by itself (`#idleAct`), and how often each comes up. */
+const IDLE_ACTS = {
+	glance: 4,
+	visitor: 3,
+	flick: 1.5,
+	firefly: 2.2,
+	stretch: 1.2,
+	hum: 1.1,
+	hop: 1.4,
+	blep: 1,
+	wink: 0.7,
+	wiggle: 0.8,
+	spin: 0.55,
+	shake: 0.55,
+	gulp: 0.6,
+	yawn: 0.45,
+	sneeze: 0.22,
+	hiccup: 0.22,
+	move: 2,
+} as const;
+type IdleAct = keyof typeof IDLE_ACTS;
+/** Idle acts that need the CMS's "playful" switch. */
+const PLAYFUL_IDLE: ReadonlySet<IdleAct> = new Set([
+	"hop",
+	"blep",
+	"wink",
+	"wiggle",
+	"spin",
+	"gulp",
+	"sneeze",
+	"hiccup",
+]);
 /** Things worth a look when the pointer rests on them: the email, the projects. */
 const INTEREST_SELECTOR =
 	'a[href^="mailto:"], [data-wisp-target="contact-email"], [data-wisp-target^="project:"]';
@@ -170,6 +219,16 @@ const EXCITING_SELECTOR = 'a[href^="mailto:"], [data-wisp-target="contact-email"
 const SECTION_SELECTOR = "main section[id], main [data-wisp-section]";
 const OBSTACLE_SELECTOR =
 	"h1,h2,h3,h4,p,li,blockquote,pre,figure,img,video,canvas,table,button,a,input,textarea,select,label,[role=button],nav,header";
+/** Each phase's own glow round the body (`uPhase`): listening, hearing, thinking, speaking. */
+const PHASE_GLOW: Readonly<Record<WispPhase, PhaseWeights>> = {
+	closed: [0, 0, 0, 0],
+	idle: [0, 0, 0, 0],
+	waking: [0.6, 0, 0, 0],
+	listening: [1, 0, 0, 0],
+	hearing: [0.7, 1, 0, 0],
+	thinking: [0, 0, 1, 0],
+	speaking: [0, 0, 0, 1],
+};
 /** Faces without a palette of their own borrow one. */
 const FACE_PALETTE: Partial<Record<Face, PaletteKey>> = {
 	neutral: "rest",
@@ -205,6 +264,24 @@ type Move =
 	  }
 	| { kind: "drag"; grab: Point }
 	| { kind: "fling"; fling: Fling }
+	| {
+			/**
+			 * Riding the window (viewport px): the page races past under it, or a
+			 * new page is coming in, so it keeps its place in view instead of
+			 * being carried off with its perch.
+			 */
+			kind: "ride";
+			anchor: Point;
+			x: Dyn;
+			y: Dyn;
+			since: number;
+			/** The page's scroll last frame: its company moves with the window, not the page. */
+			scrollX: number;
+			scrollY: number;
+			/** How long the page must be still before it perches again (s), and since when it is. */
+			settle: number;
+			quiet: number;
+	  }
 	| {
 			kind: "float";
 			/** Viewport px at the feet. */
@@ -271,6 +348,14 @@ export class WispLife {
 	#raf = 0;
 	#last = 0;
 	#cleanup: (() => void)[] = [];
+	/** Timeouts that die with Wisp (`#later`). */
+	#timers = new Set<number>();
+	/** Where its feet were last drawn (viewport px): what the visitor saw. */
+	#drawn: Point | undefined;
+	/** The page's scroll last frame, to notice a jump (a new page, an anchor). */
+	#scrollSeen: number | undefined;
+	/** Drawn in viewport space (riding the window) rather than on the page. */
+	#fixed = false;
 
 	// Colour.
 	#dark = 0;
@@ -311,6 +396,9 @@ export class WispLife {
 	#transient: { face: Face; until: number } | undefined;
 	#drowsy = 0;
 	#nextIdleAt = 0;
+	#lastIdle: IdleAct | undefined;
+	/** A firefly it is watching go round (an index into its swarm), until when. */
+	#watching: { index: number; until: number } | undefined;
 	#glanceUntil = 0;
 	#lastSectionGlance = Number.NEGATIVE_INFINITY;
 	#lastOfferCheck = 0;
@@ -417,6 +505,7 @@ export class WispLife {
 					this.#creature.setPose(name, seconds),
 				relocate: () => this.#relocate({}),
 				celebrate: () => this.celebrate(),
+				perform: (act: LifeAct) => this.perform(act),
 				act: (phase?: WispPhase, level?: number) => {
 					fake.phase = phase;
 					fake.level = level;
@@ -464,56 +553,78 @@ export class WispLife {
 		if (this.#state !== "awake" || this.#move.kind !== "rest" || this.#hiding) return false;
 		this.#rouse();
 		const c = this.#creature;
+		const side = this.#side();
 		switch (act) {
 			case "wave":
 				this.#feel("happy", 1.6);
-				this.#hooks.onReact?.("wave");
-				if (!this.#reduced) c.tilt.kick(2.4);
+				this.#react("wave");
+				c.act("wiggle", side);
 				return true;
 			case "hop":
 				this.#feel("happy", 1.2);
-				this.#hooks.onReact?.("hop");
+				this.#react("hop", 0.6);
 				if (!this.#reduced) this.#hopInPlace(36);
 				return true;
 			case "spin":
 				this.twirl();
 				return true;
 			case "blep":
-				this.#feel("laugh", 1.2);
-				this.#hooks.onReact?.("blep");
+				this.#feel("happy", 1.6);
+				c.act("blep", side);
+				this.#react("blep");
 				return true;
 			case "yawn":
-				this.#feel("sleepy", 1.6);
-				this.#hooks.onReact?.("yawn");
-				if (!this.#reduced) c.squash.target = 1;
+				this.#feel("sleepy", 2.4);
+				c.act("yawn", side);
+				this.#react("yawn");
 				return true;
 			case "stretch":
-				this.#feel("sleepy", 0.8);
-				if (!this.#reduced) c.squash.kick(4);
+				c.act("stretch");
 				return true;
 			case "giggle":
 				this.react("laugh", 1.6);
-				this.#hooks.onReact?.("pet");
+				c.act("giggle");
+				this.#react("pet");
 				return true;
 			case "nod":
 				this.nod();
 				return true;
 			case "shy":
 				this.#feel("shy", 1.8);
+				c.act("shy", side);
 				return true;
 			case "sparkle":
-				this.glint();
+				c.act("sparkle");
 				if (this.#options.motion.celebrations) this.#habitat?.sparkle(6);
 				return true;
 			case "peek":
 				c.lookAt(null);
 				this.#feel("curious", 1.6);
-				this.#hooks.onReact?.("peek");
+				this.#react("peek");
 				return true;
 			case "bow":
 				this.#feel("proud", 1.6);
-				if (!this.#reduced) c.squash.kick(3);
+				c.act("bow");
 				return true;
+			case "wink":
+				c.lookAt(null);
+				this.#feel("happy", 0.9);
+				c.act("wink", side);
+				return true;
+			case "hum":
+				c.act("hum");
+				this.#react("hum");
+				return true;
+			case "sneeze":
+				// The "choo" is voiced when it comes (`#voiceCues`).
+				c.act("sneeze", side);
+				return true;
+			case "shake":
+				c.act("shake");
+				this.#react("shake");
+				return true;
+			case "gulp":
+				return this.#chaseFirefly(true);
 		}
 	}
 
@@ -522,9 +633,69 @@ export class WispLife {
 		this.#rouse();
 		this.#feel("laugh", 2);
 		this.glint();
-		this.#hooks.onReact?.("trick");
+		this.#react("trick");
 		if (this.#reduced) return;
-		this.#hopInPlace(54, () => this.#creature.setPose("happy", 0.8));
+		const c = this.#creature;
+		// Up, and round it goes at the top of the hop.
+		this.#hopInPlace(54, () => {
+			c.act("spin", this.#side());
+			c.setPose("happy", 0.8);
+		});
+	}
+
+	/** Which way to turn for an act: towards the visitor's pointer, or either way. */
+	#side(): number {
+		const pointer = this.#pointer;
+		if (pointer && this.#now() - pointer.at < 4) return pointer.x < this.position.x ? -1 : 1;
+		return random() < 0.5 ? -1 : 1;
+	}
+
+	/** Voices a reaction, from where Wisp is across the window, as hard as it happened. */
+	#react(reaction: LifeReaction, strength?: number) {
+		const width = document.documentElement.clientWidth || 1;
+		const pan = clamp((this.position.x / width) * 2 - 1, -1, 1);
+		this.#hooks.onReact?.(
+			reaction,
+			strength === undefined ? { pan } : { pan, strength: clamp(strength, 0, 1) },
+		);
+	}
+
+	/** Sounds the body cued this frame: a sneeze's "choo", a hiccup, a swallow. */
+	#voiceCues() {
+		for (const cue of this.#creature.drainCues()) this.#react(cue);
+	}
+
+	/** A timeout that dies with Wisp. */
+	#later(fn: () => void, ms: number): number {
+		const id = window.setTimeout(() => {
+			this.#timers.delete(id);
+			if (!this.#disposed) fn();
+		}, ms);
+		this.#timers.add(id);
+		return id;
+	}
+
+	/**
+	 * Watch one of its fireflies go round for a moment; or (`eat`) catch one
+	 * and swallow it. False when there are none about.
+	 */
+	#chaseFirefly(eat: boolean): boolean {
+		const c = this.#creature;
+		if (!this.#options.appearance.fireflies) return false;
+		if (eat) {
+			if (!c.act("gulp")) return false;
+			this.#feel("curious", 0.8);
+			return true;
+		}
+		const lit = c.swarm
+			.views(this.#radius)
+			.map((fly, index) => ({ ...fly, index }))
+			.filter((fly) => fly.light > 0.3);
+		const fly = lit[Math.floor(random() * lit.length)];
+		if (!fly) return false;
+		this.#watching = { index: fly.index, until: this.#now() + 1.8 + random() * 1.2 };
+		this.#feel("curious", 1.2);
+		return true;
 	}
 
 	/**
@@ -571,6 +742,7 @@ export class WispLife {
 		this.#bubbleObserver?.disconnect();
 		this.#bubbleObserver = undefined;
 		this.#bubble = element ?? undefined;
+		element?.toggleAttribute("data-ride", this.#fixed);
 		this.#bubbleSize = { w: element?.offsetWidth ?? 0, h: element?.offsetHeight ?? 0 };
 		if (element && typeof ResizeObserver !== "undefined") {
 			this.#bubbleObserver = new ResizeObserver(([entry]) => {
@@ -662,7 +834,7 @@ export class WispLife {
 		this.#leaveDot();
 		this.#rouse();
 		this.react("happy", 2.2);
-		this.#hooks.onReact?.("greet");
+		this.#react("greet");
 		if (this.#reduced) return;
 		this.#hopInPlace(40);
 	}
@@ -721,7 +893,7 @@ export class WispLife {
 		this.#leaveDot();
 		this.#rouse();
 		this.react("laugh", 2);
-		this.#hooks.onReact?.("celebrate");
+		this.#react("celebrate");
 		if (this.#options.motion.celebrations) {
 			this.#habitat?.flash(0.7);
 			this.#habitat?.sparkle(14);
@@ -872,7 +1044,7 @@ export class WispLife {
 		const dots = hidingDots(this.#radius, this.position);
 		const dot = dots[Math.floor(random() * dots.length)];
 		if (!dot) return false;
-		this.#hooks.onReact?.("trick");
+		this.#react("trick");
 		this.#setHiding(true);
 		await this.becomeDot(dot, 45, true);
 		return this.#state === "tucked";
@@ -891,7 +1063,7 @@ export class WispLife {
 		this.#lastActivity = this.#now();
 		if (found) {
 			this.#feel("laugh", 2.2);
-			this.#hooks.onReact?.("caught");
+			this.#react("caught");
 			this.#hooks.onFound?.();
 			if (this.#options.motion.celebrations) {
 				this.#habitat?.flash(0.6);
@@ -939,7 +1111,7 @@ export class WispLife {
 			c.size.kick(c.size.target * (20 + 2 * strength));
 			this.#habitat?.sparkle(2);
 		}
-		if (tuck.hints % 2 === 0) this.#hooks.onReact?.("peek");
+		if (tuck.hints % 2 === 0) this.#react("peek");
 	}
 
 	/** Keep the rest it is tucked in on `dot`, at the dot's size. */
@@ -970,6 +1142,21 @@ export class WispLife {
 		}
 	}
 
+	/**
+	 * A new page is coming in under Wisp (client-side navigation): it keeps its
+	 * place in the window while the page changes, and perches on the new page
+	 * once it settles.
+	 */
+	pageChanged() {
+		if (this.#state === "tucked" && !this.#tuck?.hide) this.#untuck(false);
+		if (this.#state !== "awake" || this.#reduced || this.#hiding) return;
+		const move = this.#move;
+		if (move.kind === "drag" || move.kind === "fling" || move.kind === "orbit") return;
+		const seen = this.#drawn;
+		if (!seen || seen.y < 0 || seen.y > window.innerHeight + this.#radius * 2) return;
+		this.#ride(PAGE_SETTLE_S, seen);
+	}
+
 	/** Re-scan sections after client-side navigation, and check Wisp's perch is still there. */
 	observeSections() {
 		if (this.#state === "tucked") this.#untuck(false);
@@ -989,6 +1176,8 @@ export class WispLife {
 		this.#disposed = true;
 		clearTimeout(this.#longPress);
 		clearTimeout(this.#wakeTimer);
+		for (const id of this.#timers) clearTimeout(id);
+		this.#timers.clear();
 		if (this.#move.kind === "orbit") this.#move.resolve();
 		if (this.#move.kind === "fly") this.#move.then?.();
 		cancelAnimationFrame(this.#raf);
@@ -1021,7 +1210,7 @@ export class WispLife {
 			this.#glyphPending = true;
 			this.#el.root.dataset.start = "home";
 			// If nothing (an intro, a tap, a scroll) wakes it first, it wakes on its own.
-			this.#wakeTimer = window.setTimeout(() => {
+			this.#wakeTimer = this.#later(() => {
 				if (this.#state === "asleep") this.#wakeUp();
 			}, 7000);
 			return;
@@ -1071,7 +1260,7 @@ export class WispLife {
 		if (this.#state === "awake" || this.#state === "waking") return 0;
 		const c = this.#creature;
 		this.#state = "waking";
-		this.#hooks.onReact?.("wake");
+		this.#react("wake");
 		const home = this.#home;
 		const atHome = this.#move.kind === "rest" && this.#move.spot === "home";
 		if (this.#reduced) {
@@ -1106,8 +1295,7 @@ export class WispLife {
 		c.size.target = (home.radius / this.#radius) * 1.3;
 		c.glow.target = 0.3;
 		const hopOut = 650;
-		this.#wakeTimer = window.setTimeout(() => {
-			if (this.#disposed) return;
+		this.#wakeTimer = this.#later(() => {
 			c.wake.target = 1;
 			c.glow.target = 0.4;
 			c.squash.kick(-4);
@@ -1152,7 +1340,7 @@ export class WispLife {
 			c.size.target = atHome && home ? home.radius / this.#radius : 0.22;
 			this.#state = "asleep";
 			if (atHome) this.#showHomeGlyph(false);
-			window.setTimeout(() => then?.(), atHome ? 650 : 450);
+			this.#later(() => then?.(), atHome ? 650 : 450);
 		};
 		if (!home || !this.#homeInView(home) || this.#reduced) {
 			if (home && this.#reduced) this.#placeAtHome(home);
@@ -1248,6 +1436,75 @@ export class WispLife {
 	}
 
 	/** The current move is replaced before it finished: let whoever waits on it carry on. */
+	/**
+	 * Let go of the perch and ride the window (see `Move`): it keeps its place
+	 * in view (`at`, viewport px at the feet; where it was last drawn by
+	 * default), drifting out to the margin, and perches again once the page has
+	 * been still for `settle` seconds.
+	 */
+	#ride(settle: number, at = this.#drawn) {
+		const c = this.#creature;
+		const now = this.#now();
+		const move = this.#move;
+		if (move.kind === "ride") {
+			move.settle = Math.max(move.settle, settle);
+			move.quiet = now;
+			return;
+		}
+		if (!at) return;
+		this.#settle();
+		const R = this.#radius;
+		const b = stageBounds();
+		const margin = floatSpot(R, this.#el.root, false);
+		// Clear of the window's edges and the dock: a third of the way down at the highest.
+		const height = b.bottom - b.top;
+		const anchor = {
+			x: margin.x,
+			y: clamp(
+				at.y,
+				b.top + Math.max(R * 2.6, height * 0.3),
+				b.bottom - Math.max(R, height * 0.18),
+			),
+		};
+		this.#move = {
+			kind: "ride",
+			anchor,
+			x: new Dyn(1.5, 0.72, 0.4, at.x),
+			y: new Dyn(1.5, 0.72, 0.4, at.y),
+			since: now,
+			scrollX: window.scrollX,
+			scrollY: window.scrollY,
+			settle,
+			quiet: now,
+		};
+		c.perched = 0;
+		// Lifting off its perch: a push from below, and the light inside swings.
+		if (!this.#reduced) {
+			c.squash.kick(4);
+			c.splash(-Math.PI / 2, 0.4);
+		}
+		// It was being carried out of view: it darts back.
+		const far = Math.hypot(anchor.x - at.x, anchor.y - at.y);
+		if (far > R * 3) this.#react("catchup", far / 900);
+	}
+
+	/** The page is still again: hop onto a perch near here, or hover in the margin. */
+	#endRide() {
+		const here = this.position;
+		this.#relocate({ near: { x: here.x, y: here.y }, talk: this.#hooks.phase() !== "closed" });
+	}
+
+	/** Whether the page is racing past fast enough to let go of the perch and ride the window. */
+	#shouldRide(now: number): boolean {
+		if (this.#reduced || this.#hiding || !this.#attention.scrolling(now)) return false;
+		if (Math.abs(this.#attention.scrollVelocity) < RIDE_SPEED) return false;
+		const move = this.#move;
+		if (move.kind === "rest")
+			return move.spot !== "home" && move.spot !== "dot" && this.#inView(0.2);
+		if (move.kind === "fly") return !move.grow && this.#inView(0.2);
+		return move.kind === "float";
+	}
+
 	#settle() {
 		const move = this.#move;
 		if (move.kind === "orbit") move.resolve();
@@ -1276,7 +1533,8 @@ export class WispLife {
 		return (flight.windup + flight.duration) * 1000;
 	}
 
-	#land(at: Point, spot: PerchSpot["kind"], element?: Element) {
+	/** Sets down at `at`; `impact` (px/s) is how fast it came down: the drop splashes with it. */
+	#land(at: Point, spot: PerchSpot["kind"], element?: Element, impact = 0) {
 		const c = this.#creature;
 		const wasMoving = this.#move.kind !== "rest";
 		c.x = at.x;
@@ -1285,7 +1543,11 @@ export class WispLife {
 		this.#move = { kind: "rest", x: at.x, y: at.y, spot, element, checkedAt: this.#now() };
 		c.perched = spot === "float" ? 0 : 1;
 		c.tilt.target = 0;
-		if (!this.#reduced && wasMoving) c.squash.kick(-5.5);
+		if (!this.#reduced && wasMoving) {
+			const hit = clamp(0.35 + impact / 900, 0.35, 1.25);
+			c.squash.kick(-4.5 * Math.min(hit, 1.1) - 1);
+			c.splash(-Math.PI / 2, hit);
+		}
 		if (spot !== "home") {
 			this.#recent.unshift({ ...at });
 			this.#recent.length = Math.min(this.#recent.length, 4);
@@ -1302,7 +1564,7 @@ export class WispLife {
 		const element = move.element;
 		const spot = move.spot;
 		this.#move = { kind: "fly", flight, t: -flight.windup, launched: false, spot, element };
-		if (onTop) window.setTimeout(onTop, (flight.windup + flight.duration * 0.4) * 1000);
+		if (onTop) this.#later(onTop, (flight.windup + flight.duration * 0.4) * 1000);
 	}
 
 	#stepMove(now: number, dt: number) {
@@ -1321,8 +1583,17 @@ export class WispLife {
 					m.launched = true;
 					c.squash.target = 1;
 					c.squash.kick(5);
+					c.splash(-Math.PI / 2, 0.45);
 					c.perched = 0;
 					if (m.grow) c.size.target = 1;
+					// A long way to go: off it sets, with a whoosh.
+					if (m.flight.kind === "glide") {
+						const far = Math.hypot(
+							m.flight.to.x - m.flight.from.x,
+							m.flight.to.y - m.flight.from.y,
+						);
+						this.#react("fly", far / 1800);
+					}
 				}
 				const u = clamp(m.t / m.flight.duration, 0, 1);
 				const p = flightAt(m.flight, u);
@@ -1335,8 +1606,12 @@ export class WispLife {
 				if (u >= 1) {
 					c.squash.target = 1;
 					const then = m.then;
-					this.#land(m.flight.to, m.spot, m.element);
-					if (m.flight.kind === "glide" || m.flight.apex > 60) this.#hooks.onReact?.("land");
+					const glide = m.flight.kind === "glide";
+					// A glide eases in to land; a hop comes down hard.
+					const impact = glide ? 450 : Math.abs(c.vy);
+					this.#land(m.flight.to, m.spot, m.element, impact);
+					if (glide) this.#react("splash", impact / 1500);
+					else if (m.flight.apex > 60) this.#react("land", impact / 2000);
 					then?.();
 				}
 				return;
@@ -1367,14 +1642,46 @@ export class WispLife {
 				c.vy = m.fling.vy;
 				c.tilt.target = clamp(c.vx / 1800, -0.6, 0.6);
 				if (bounced) {
+					const speed = Math.hypot(c.vx, c.vy);
 					c.squash.kick(-7);
 					c.wide.kick(8);
-					this.#hooks.onReact?.("land");
+					// The side it hit rings: the wall it struck is opposite its flight.
+					c.splash(Math.atan2(c.vy, -c.vx), clamp(speed / 1400, 0.3, 1.2));
+					this.#react("land", speed / 2000);
 				}
 				if (done) {
 					this.#feel("laugh", 1.4);
 					this.#relocate({ near: { x: c.x - window.scrollX, y: c.y - window.scrollY } });
 				}
+				return;
+			}
+			case "ride": {
+				const sx = window.scrollX;
+				const sy = window.scrollY;
+				// Its fireflies ride the window with it, not the page.
+				if (sx !== m.scrollX || sy !== m.scrollY) {
+					c.swarm.shift(sx - m.scrollX, sy - m.scrollY);
+					m.scrollX = sx;
+					m.scrollY = sy;
+				}
+				const R = this.#radius;
+				const v = this.#attention.scrollVelocity;
+				const b = stageBounds();
+				// The page streams past under it: it is dragged a little way along, leaning into it.
+				const drag = clamp(-v * 0.03, -R * 2, R * 2);
+				const bob = Math.sin(c.time * 2.1) * 3;
+				const wasX = m.x.y;
+				const wasY = m.y.y;
+				const x = m.x.step(dt, m.anchor.x);
+				const y = m.y.step(dt, clamp(m.anchor.y + drag + bob, b.top + R * 2.6, b.bottom - R));
+				c.x = x + sx;
+				c.y = y + sy;
+				c.vx = (x - wasX) / dt;
+				c.vy = (y - wasY) / dt;
+				c.tilt.target = clamp(-v / 6000 + c.vx / 2500, -0.3, 0.3);
+				c.squash.target = 1 + clamp(Math.abs(v) / 24000, 0, 0.08);
+				if (this.#attention.scrolling(now)) m.quiet = now;
+				else if (now - m.quiet > m.settle && now - m.since > m.settle) this.#endRide();
 				return;
 			}
 			case "float": {
@@ -1464,20 +1771,27 @@ export class WispLife {
 		const pointer = this.#pointer && now - this.#pointer.at < 3 ? this.#pointer : null;
 		const here = this.position;
 
-		// Gaze: the pointer when it is near and moving; the visitor otherwise.
+		// Gaze: the pointer when it is near and moving; a firefly it is watching; the visitor otherwise.
 		if (move.kind !== "drag" && move.kind !== "orbit" && phase !== "thinking") {
 			const near =
 				pointer && Math.hypot(pointer.x - here.x, pointer.y - here.y) < this.#radius * 11;
+			const watching = this.#watching && now < this.#watching.until ? this.#watching : undefined;
+			const fly = watching && c.swarm.views(this.#radius)[watching.index];
 			if (near && pointer)
 				c.lookAt({ x: pointer.x + window.scrollX, y: pointer.y + window.scrollY });
+			else if (fly && !talking && fly.light > 0.1) c.lookAt({ x: fly.x, y: fly.y });
 			else if (now > this.#glanceUntil) c.lookAt(null);
 		}
 		if (phase === "thinking" && now > this.#glanceUntil) {
 			c.look = [this.#creature.dropSide * 0.55, 0.55];
 		}
 
-		// Keep up with the visitor as they scroll on.
+		// Keep up with the visitor as they scroll on: racing past, it rides the window.
 		const scrolling = this.#attention.scrolling(now);
+		if (this.#shouldRide(now)) {
+			this.#ride(RIDE_SETTLE_S);
+			return;
+		}
 		const bounds = stageBounds();
 		if (move.kind === "rest" && move.spot !== "home") {
 			const y = move.y - window.scrollY;
@@ -1525,7 +1839,9 @@ export class WispLife {
 		if (talking) return;
 		this.#checkInterest(now);
 		const idle = now - this.#lastActivity;
-		this.#dozing = idle > DOZE_AFTER_S * (1 - this.#drowsy * 0.6);
+		const dozing = idle > DOZE_AFTER_S * (1 - this.#drowsy * 0.6);
+		if (dozing && !this.#dozing) this.#react("doze");
+		this.#dozing = dozing;
 		if (this.#dozing) return;
 		const reading = this.#attention.reading(now);
 		if (reading) {
@@ -1547,12 +1863,29 @@ export class WispLife {
 		this.#idleAct(now);
 	}
 
-	/** One small thing to do while nobody needs anything. */
+	/**
+	 * One small thing to do while nobody needs anything: picked by weight
+	 * (`IDLE_ACTS`), never the same twice running. Yawns come up more as it
+	 * gets late or nobody has played for a while.
+	 */
 	#idleAct(now: number) {
 		const c = this.#creature;
-		const acts = ["glance", "visitor", "flick", "stretch", "hop", "move"] as const;
-		const playful = this.#options.motion.playful;
-		const act = acts[Math.floor(random() * (playful ? acts.length : 3))]!;
+		const { playful, roam } = this.#options.motion;
+		const company = this.#options.appearance.fireflies;
+		const late = this.#drowsy > 0.2 || now - this.#lastActivity > 30;
+		const choices = (Object.entries(IDLE_ACTS) as [IdleAct, number][]).map(
+			([name, weight]): [IdleAct, number] => {
+				if (name === this.#lastIdle) return [name, 0];
+				if (!playful && PLAYFUL_IDLE.has(name)) return [name, 0];
+				if (!company && (name === "firefly" || name === "gulp")) return [name, 0];
+				if (!roam && name === "move") return [name, 0];
+				return [name, name === "yawn" && late ? weight + 2.5 : weight];
+			},
+		);
+		let pick = random() * choices.reduce((sum, [, weight]) => sum + weight, 0);
+		const act = choices.find(([, weight]) => (pick -= weight) <= 0)?.[0] ?? "glance";
+		this.#lastIdle = act;
+		const side = this.#side();
 		switch (act) {
 			case "glance": {
 				const els = [...document.querySelectorAll("main h2, main h3, main [data-perch]")].filter(
@@ -1575,19 +1908,65 @@ export class WispLife {
 			case "flick":
 				c.setPose(random() < 0.5 ? "happy" : "ask", 0.8);
 				return;
+			case "firefly":
+				this.#chaseFirefly(false);
+				return;
+			case "gulp":
+				this.#chaseFirefly(true);
+				return;
 			case "stretch":
-				c.squash.target = 1.16;
-				this.#feel("sleepy", 0.55);
-				window.setTimeout(() => {
-					c.squash.target = 1;
-					c.squash.kick(-3);
-				}, 520);
+				c.act("stretch");
+				return;
+			case "hum":
+				c.act("hum");
+				this.#react("hum");
 				return;
 			case "hop":
+				// Quietly: only a hop the visitor asked for makes a sound (or a buzz).
 				this.#hopInPlace(22);
 				return;
+			case "blep":
+				c.act("blep", side);
+				this.#react("blep");
+				return;
+			case "wink":
+				c.lookAt(null);
+				c.act("wink", side);
+				return;
+			case "wiggle":
+				c.act("wiggle", side);
+				return;
+			case "spin":
+				c.act("spin", side);
+				this.#react("spin");
+				return;
+			case "shake":
+				c.act("shake");
+				this.#react("shake");
+				return;
+			case "yawn":
+				this.#feel("sleepy", 2.4);
+				c.act("yawn", side);
+				this.#react("yawn");
+				return;
+			case "sneeze":
+				c.act("sneeze", side);
+				return;
+			case "hiccup": {
+				// Two or three, a moment apart.
+				const count = 2 + Math.floor(random() * 2);
+				for (let i = 0; i < count; i++) {
+					this.#later(
+						() => {
+							if (this.#state === "awake" && !this.#creature.acting) this.#creature.act("hiccup");
+						},
+						i * (650 + random() * 450),
+					);
+				}
+				return;
+			}
 			case "move":
-				if (this.#options.motion.roam) this.#relocate({});
+				this.#relocate({});
 				return;
 		}
 	}
@@ -1604,7 +1983,7 @@ export class WispLife {
 		const exciting = interest.el.matches(EXCITING_SELECTOR);
 		this.#feel(exciting ? "excited" : "curious", exciting ? 1.8 : 2.2);
 		this.glint();
-		this.#hooks.onReact?.(exciting ? "excited" : "linger");
+		this.#react(exciting ? "excited" : "linger");
 		if (this.#reduced) return;
 		this.#creature.lookAt({
 			x: r.left + r.width / 2 + window.scrollX,
@@ -1622,7 +2001,7 @@ export class WispLife {
 		if (this.#dozing) {
 			this.#dozing = false;
 			this.#creature.blink(true);
-			this.#hooks.onReact?.("wake");
+			this.#react("wake");
 		} else if (away > WELCOME_AFTER_S) this.#welcome();
 	}
 
@@ -1633,7 +2012,7 @@ export class WispLife {
 		this.#lastWelcome = now;
 		this.#feel("happy", 2);
 		this.glint();
-		this.#hooks.onReact?.("welcome");
+		this.#react("welcome");
 		if (!this.#reduced) this.#hopInPlace(36);
 	}
 
@@ -1678,7 +2057,7 @@ export class WispLife {
 			) {
 				this.#creature.squash.kick(-1.4);
 				this.glint();
-				this.#hooks.onReact?.("hover");
+				this.#react("hover");
 			}
 		};
 		const leave = () => {
@@ -1849,7 +2228,7 @@ export class WispLife {
 		// Something rushing at Wisp startles it (a free-moving mouse only: a finger arrives in one jump).
 		if (distance < this.#radius * 4 && approachSpeed > 2400 && !this.#hovering && !this.#reduced) {
 			this.react("surprised", 0.7);
-			this.#hooks.onReact?.("startle");
+			this.#react("startle");
 			this.#creature.tilt.kick(Math.sign(dx) * 4);
 		}
 		// Circles drawn round Wisp make it dizzy (and it thinks that's hilarious).
@@ -1862,7 +2241,7 @@ export class WispLife {
 			this.#feel("laugh", 1.6);
 			this.#creature.setPose("ask", 1.2);
 			this.#creature.tilt.kick(9);
-			this.#hooks.onReact?.("dizzy");
+			this.#react("dizzy");
 		}
 	}
 
@@ -1885,13 +2264,13 @@ export class WispLife {
 		this.#attention.engage(now);
 		if (purring) {
 			this.react("happy", 2.4);
-			this.#hooks.onReact?.("purr");
+			this.#react("purr");
 			const at = this.position;
 			this.#habitat?.ring(at.x, at.y, 0.55);
 			this.#habitat?.flash(0.45);
 		} else {
 			this.react("laugh", 1.8);
-			this.#hooks.onReact?.("pet");
+			this.#react("pet");
 		}
 	}
 
@@ -1944,7 +2323,7 @@ export class WispLife {
 		c.wide.kick(10);
 		c.lookAt(null);
 		this.#feel("surprised", 0.5);
-		this.#hooks.onReact?.("grab");
+		this.#react("grab");
 		try {
 			this.#el.button.setPointerCapture(e.pointerId);
 		} catch {
@@ -1964,7 +2343,7 @@ export class WispLife {
 		if (Math.hypot(vx, vy) > 380) {
 			this.#move = { kind: "fling", fling: startFling(c.x, c.y, vx, vy) };
 			this.#feel("laugh", 1.2);
-			this.#hooks.onReact?.("throw");
+			this.#react("throw");
 			return;
 		}
 		const at = { x: c.x - window.scrollX, y: c.y - window.scrollY };
@@ -1972,7 +2351,7 @@ export class WispLife {
 		if (pointer && this.#hooks.onDrop?.(pointer)) {
 			this.#feel("curious", 2.2);
 			this.glint();
-			this.#hooks.onReact?.("sniff");
+			this.#react("sniff");
 		}
 		// Set down: sit right there if it fits, else the nearest perch.
 		const box = footprint(at.x, at.y, this.#radius);
@@ -2004,11 +2383,11 @@ export class WispLife {
 			// The visitor flipped the lights.
 			this.#feel(dark ? "surprised" : "happy", 1.4);
 			this.glint();
-			this.#hooks.onReact?.("theme");
+			this.#react("theme");
 			if (dark) {
 				this.#habitat?.flash(1.2);
 				const at = this.position;
-				window.setTimeout(() => this.#habitat?.ring(at.x, at.y, 1.2), 450);
+				this.#later(() => this.#habitat?.ring(at.x, at.y, 1.2), 450);
 			} else this.#creature.blink(true);
 		}
 		this.#dark = dark;
@@ -2090,14 +2469,39 @@ export class WispLife {
 		}
 		this.#attention.step(dt, now);
 		if (phase !== this.#phaseWas) this.#enterPhase(phase, this.#phaseWas);
+		this.#noticeJump();
 		this.#stepTuck(now);
 		this.#think(now, phase);
 		this.#stepMove(now, dt);
 		this.#express(now, dt, phase);
 		this.#creature.step(dt, random, this.#reduced);
+		this.#voiceCues();
 		this.#draw(now, dt, phase);
 		this.#raf = requestAnimationFrame(this.#frame);
 	};
+
+	/**
+	 * The page jumped under Wisp between frames (a new page scrolled to its
+	 * top, an anchor, a restored position): it stays where the visitor saw it
+	 * and perches on the new view once it settles, instead of vanishing with
+	 * its perch.
+	 */
+	#noticeJump() {
+		const y = window.scrollY;
+		const was = this.#scrollSeen;
+		this.#scrollSeen = y;
+		if (was === undefined || Math.abs(y - was) < window.innerHeight * 0.6) return;
+		if (this.#state !== "awake" || this.#reduced || this.#hiding) return;
+		const move = this.#move;
+		const free =
+			(move.kind === "rest" && move.spot !== "home" && move.spot !== "dot") ||
+			move.kind === "float" ||
+			(move.kind === "fly" && !move.grow) ||
+			move.kind === "ride";
+		const seen = this.#drawn;
+		if (!free || !seen || seen.y < 0 || seen.y > window.innerHeight + this.#radius * 2) return;
+		this.#ride(PAGE_SETTLE_S, seen);
+	}
 
 	/** Each phase opens with its own small action, as a person's posture changes when they start to listen. */
 	#enterPhase(phase: WispPhase, from: WispPhase) {
@@ -2153,9 +2557,20 @@ export class WispLife {
 		const micOn = this.#el.root.dataset.mic === "on";
 		const listening = phase === "listening" || phase === "hearing";
 
+		const speaking = phase === "speaking";
 		c.smile.target = traits.smile * (1 - Math.min(1, c.mouth[0] * 1.5));
 		c.wide.target = traits.wide + (this.#anticipating ? 0.25 : 0) + (listening ? 0.1 : 0);
 		c.blush.target = traits.blush + (this.#hovering ? 0.35 : 0) + (listening ? 0.12 : 0);
+		// Talking, happy eyes stay half open, and the mouth is busy with the words.
+		c.joy.target = traits.joy * (speaking ? 0.5 : 1);
+		c.brow.target = traits.brow + (phase === "thinking" ? 0.2 : 0);
+		c.star.target = traits.star + (this.#anticipating ? 0.3 : 0);
+		c.cat.target = speaking ? 0 : traits.cat;
+		c.oh.target = speaking ? 0 : traits.oh;
+		c.company = this.#options.appearance.fireflies ? 1 : 0;
+		c.phaseTarget = PHASE_GLOW[phase];
+		const sleep = asleep ? 1 : this.#dozing ? 0.6 : 0;
+		c.sleep = approach(c.sleep, sleep, sleep > c.sleep ? 0.8 : 3, dt);
 		if (!asleep && this.#state !== "waking") {
 			c.glow.target =
 				traits.glow +
@@ -2189,12 +2604,16 @@ export class WispLife {
 		const open = this.#reduced ? shape.open * 0.6 : shape.open;
 		c.mouthTarget = [
 			open,
-			clamp(shape.width + shape.hiss * 0.2, 0, 1),
+			clamp(shape.width + shape.hiss * 0.15, 0, 1),
 			clamp((0.5 - shape.width) * 2, 0, 1) * (1 - shape.hiss),
 		];
-		// A new syllable: the body gives a small bounce.
-		if (!this.#reduced && open - this.#mouthWas > 0.22 && open > 0.35)
+		c.hissTarget = shape.hiss;
+		c.voice = approach(c.voice, speaking ? out : 0, speaking && out > c.voice ? 30 : 8, dt);
+		// A new syllable: the body gives a small bounce, and its surface quivers.
+		if (!this.#reduced && open - this.#mouthWas > 0.22 && open > 0.35) {
 			c.squash.kick(0.9 + 0.6 * open);
+			c.splash(-Math.PI / 2, 0.1 + 0.18 * open);
+		}
 		this.#mouthWas = open;
 		if (listening && !this.#reduced) {
 			c.tilt.target += (0.06 + 0.08 * c.level) * Math.sin(c.time * 0.9);
@@ -2225,7 +2644,17 @@ export class WispLife {
 		const R = this.#radius * c.size.value;
 		const ox = c.x;
 		const oy = c.y - R;
-		canvas.style.transform = `translate3d(${(ox - half).toFixed(2)}px, ${(oy - half).toFixed(2)}px, 0)`;
+		// Riding the window, its layer is fixed to the viewport: everything is placed in viewport px.
+		const fixed = this.#move.kind === "ride";
+		if (fixed !== this.#fixed) {
+			this.#fixed = fixed;
+			root.toggleAttribute("data-ride", fixed);
+			this.#bubble?.toggleAttribute("data-ride", fixed);
+		}
+		const fx = fixed ? window.scrollX : 0;
+		const fy = fixed ? window.scrollY : 0;
+		this.#drawn = { x: c.x - window.scrollX, y: c.y - window.scrollY };
+		canvas.style.transform = `translate3d(${(ox - half - fx).toFixed(2)}px, ${(oy - half - fy).toFixed(2)}px, 0)`;
 		const hit = Math.max(44, R * 2 + 10);
 		const cy = c.y - R;
 		button.style.width = button.style.height = `${hit.toFixed(0)}px`;
@@ -2234,7 +2663,7 @@ export class WispLife {
 		if (through !== (button.style.pointerEvents === "none")) {
 			button.style.pointerEvents = through ? "none" : "";
 		}
-		button.style.transform = `translate3d(${(c.x - hit / 2).toFixed(1)}px, ${(cy - hit / 2).toFixed(1)}px, 0)`;
+		button.style.transform = `translate3d(${(c.x - hit / 2 - fx).toFixed(1)}px, ${(cy - hit / 2 - fy).toFixed(1)}px, 0)`;
 		root.dataset.phase = phase;
 		root.dataset.state = this.#state;
 		// Hiding, the words stay where they were: captions beside the dot would give it away.
@@ -2283,12 +2712,12 @@ export class WispLife {
 		// CSS body: a disc with eyes, moved and scaled like the real one.
 		const size = R * 2;
 		fallback.style.width = fallback.style.height = `${size.toFixed(1)}px`;
-		fallback.style.transform = `translate3d(${(c.x - R).toFixed(1)}px, ${(cy - R).toFixed(1)}px, 0) rotate(${c.tilt.value.toFixed(3)}rad)`;
+		fallback.style.transform = `translate3d(${(c.x - R - fx).toFixed(1)}px, ${(cy - R - fy).toFixed(1)}px, 0) rotate(${c.tilt.value.toFixed(3)}rad)`;
 		root.style.setProperty(
 			"--wisp-a",
 			`rgb(${this.#glowA.map((v) => Math.round(v * 255)).join(" ")})`,
 		);
-		root.style.setProperty("--wisp-open", (1 - uniforms.blink).toFixed(2));
+		root.style.setProperty("--wisp-open", (1 - Math.max(uniforms.blink, uniforms.lid)).toFixed(2));
 		root.style.setProperty("--wisp-wake", uniforms.wake.toFixed(2));
 		root.style.setProperty("--wisp-mouth", uniforms.mouth[0].toFixed(2));
 		this.#tookPlace();
@@ -2361,8 +2790,9 @@ export class WispLife {
 		});
 		if (side !== this.#bubbleSide) this.#bubbleSideAt = now;
 		this.#bubbleSide = side;
-		const x = rect.x + window.scrollX;
-		const y = rect.y + window.scrollY;
+		// On the page with Wisp; in the window while it rides the window.
+		const x = rect.x + (this.#fixed ? 0 : window.scrollX);
+		const y = rect.y + (this.#fixed ? 0 : window.scrollY);
 		bubble.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
 		if (bubble.dataset.side !== side) bubble.dataset.side = side;
 		// For the bubble's own styling: where Wisp is, from the bubble's top left

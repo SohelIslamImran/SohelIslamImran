@@ -259,7 +259,10 @@ export class WispController {
 
 	/** A new page: drop stale thoughts, then rescan sections and tell Wisp where the visitor is. */
 	setPath(path: string) {
+		const moved = this.#path !== path;
 		this.#path = path;
+		// Wisp keeps its place in the window while the new page comes in under it.
+		if (moved) this.#life?.pageChanged();
 		if (this.#thought && !this.#thought.intro) this.#setThought(null);
 		window.clearTimeout(this.#pageTimer);
 		this.#pageTimer = window.setTimeout(() => {
