@@ -1189,7 +1189,6 @@ export class WispSession {
 		const { ok } = await local.speak(spoken, (samples, rate) => {
 			if (this.#announcing === track) audio.pushSamples(track, samples, rate);
 		});
-		if (ok || track.hasAudio) this.#welcomeHeard = true;
 		if (this.#announcing !== track) return ok;
 		if (ok || track.hasAudio) track.finish();
 		else this.#endAnnounce();
@@ -1296,6 +1295,8 @@ export class WispSession {
 		const player = audio.player;
 		player.onTrackStart = (track) => {
 			trace("track-start", { turn: track.turn, index: track.index, have: track.duration });
+			// The welcome is heard once it really starts sounding, not when its audio arrives.
+			if (track === this.#announcing) this.#welcomeHeard = true;
 			const sentence = this.#sentenceFor(track);
 			if (!sentence || sentence.status === "done") return;
 			sentence.status = "playing";
@@ -1751,9 +1752,10 @@ export class WispSession {
 			history: history.slice(-WISP_LIMITS.historyItems),
 			context: this.#hooks.context(),
 			voice: this.#snapshot.voiceOn && (!!this.#audio || !!this.#device),
-			// Wisp's own voice speaks (or will, soon), or this conversation already
-			// has another voice: words only, no studio audio made for nobody.
-			local: this.#pocketSoon() || (!!this.#spokeWith && this.#spokeWith !== "studio"),
+			// The conversation's voice decides: studio audio only for a studio
+			// conversation, and before any voice is heard only while Wisp's own
+			// is far off. No studio audio made for nobody.
+			local: this.#spokeWith ? this.#spokeWith !== "studio" : this.#pocketSoon(),
 			...(!committed && { speculative: true }),
 		};
 		const deliver = (run: () => void) => {
@@ -1967,8 +1969,10 @@ export class WispSession {
 	 * only way the words are heard.
 	 */
 	#canUseDeviceVoice(rescue = this.#clockStopped): boolean {
-		if (!rescue && this.#spokeWith && this.#spokeWith !== "device") return false;
-		if (!rescue && this.#pocketPossible()) return false;
+		const spoke = this.#spokeWith;
+		if (!rescue && spoke && spoke !== "device") return false;
+		// A conversation the browser's voice has been reading keeps it.
+		if (!rescue && spoke !== "device" && this.#pocketPossible()) return false;
 		return !!this.#device && this.#snapshot.voiceOn && this.#settings.voice.fallback === "browser";
 	}
 
@@ -2016,6 +2020,15 @@ export class WispSession {
 	 */
 	#rehome(sentence: SentenceState) {
 		if (sentence.track) this.#audio?.player.cancel(sentence.track);
+		// The sentences queued after it wait for it, rather than play first.
+		const reply = this.#reply;
+		const player = this.#audio?.player;
+		if (reply && player && sentence.status !== "done") {
+			for (const later of reply.sentences.values()) {
+				if (later.index <= sentence.index || later.status !== "queued" || !later.track) continue;
+				if (player.park(later.track)) later.status = "waiting";
+			}
+		}
 		clearTimeout(sentence.timer);
 		sentence.timer = undefined;
 		sentence.track = undefined;

@@ -234,6 +234,37 @@ describe("WispSession one voice", () => {
 	});
 });
 
+describe("WispSession order", () => {
+	it("keeps a sentence whose audio never came in its place, before the ones after it", async () => {
+		const { synth } = browserVoice();
+		const web = installWebAudio({ speechSynthesis: synth });
+		serve(
+			[
+				say(0, "One.", { voice: "studio" }),
+				say(1, "Two.", { voice: "studio" }),
+				say(2, "Three.", { voice: "studio" }),
+				{ type: "done", sentences: 3 },
+			],
+			{ speech: [0, 2] },
+		);
+		const { session } = startSession();
+		const shown: string[] = [];
+		session.subscribe(() => {
+			const { caption } = session.getSnapshot();
+			if (caption && shown.at(-1) !== caption) shown.push(caption);
+		});
+		await session.ask("count to three", { voice: true });
+		const clock = setInterval(() => web.context.advance(0.1), 10);
+		await until(() => session.answers === 1, 3000).finally(() => clearInterval(clock));
+		expect(shown.filter((line) => /^(One|Two|Three)\.$/.test(line))).toEqual([
+			"One.",
+			"Two.",
+			"Three.",
+		]);
+		session.dispose();
+	});
+});
+
 describe("WispSession hello and the conversation's voice", () => {
 	it("lets the first real answer choose the voice, not the hello the browser read", async () => {
 		const { said, synth } = browserVoice();

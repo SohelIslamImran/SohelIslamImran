@@ -100,6 +100,9 @@ export class SpeechTrack {
 interface Scheduled {
 	source: AudioBufferSourceNode;
 	track: SpeechTrack;
+	/** When it starts and ends on the audio clock (s). */
+	at: number;
+	end: number;
 }
 
 export class SpeechPlayer {
@@ -109,6 +112,8 @@ export class SpeechPlayer {
 	#queue: SpeechTrack[] = [];
 	#rebuffering = false;
 	#nextTime = 0;
+	/** Each started track's pending `onTrackStart` (so a parked one can take it back). */
+	#startTimers = new Map<SpeechTrack, ReturnType<typeof setTimeout>>();
 	#live = new Set<Scheduled>();
 	#timers = new Set<ReturnType<typeof setTimeout>>();
 	#paused = false;
@@ -152,6 +157,34 @@ export class SpeechPlayer {
 	/** Whether this track is queued or playing. */
 	has(track: SpeechTrack): boolean {
 		return this.#queue.includes(track);
+	}
+
+	/**
+	 * Takes a queued track that hasn't started back out of the queue, keeping
+	 * its audio, so it can be queued again later (a sentence before it is being
+	 * read another way). False if it has started, or isn't queued.
+	 */
+	park(track: SpeechTrack): boolean {
+		const at = this.#queue.indexOf(track);
+		if (at < 0) return false;
+		const mine = [...this.#live].filter((entry) => entry.track === track);
+		// Already sounding: too late.
+		if (mine.some((entry) => entry.at <= this.#ctx.currentTime)) return false;
+		for (const entry of mine) this.#kill(entry);
+		const timer = this.#startTimers.get(track);
+		if (timer !== undefined) {
+			clearTimeout(timer);
+			this.#timers.delete(timer);
+			this.#startTimers.delete(track);
+		}
+		track.scheduled = 0;
+		track.started = false;
+		this.#queue.splice(at, 1);
+		// What follows is scheduled from the end of what still plays.
+		let next = 0;
+		for (const entry of this.#live) next = Math.max(next, entry.end);
+		this.#nextTime = next;
+		return true;
 	}
 
 	/** Drops one track (it fell back to another voice). Stops it if it was sounding. */
@@ -219,6 +252,7 @@ export class SpeechPlayer {
 	#silence() {
 		for (const timer of this.#timers) clearTimeout(timer);
 		this.#timers.clear();
+		this.#startTimers.clear();
 		for (const entry of [...this.#live]) this.#kill(entry);
 	}
 
@@ -303,11 +337,13 @@ export class SpeechPlayer {
 			const timer = setTimeout(
 				() => {
 					timers.delete(timer);
+					this.#startTimers.delete(track);
 					if (!track.cancelled) this.onTrackStart?.(track);
 				},
 				Math.max(0, (this.#nextTime - now) * 1000),
 			);
 			timers.add(timer);
+			this.#startTimers.set(track, timer);
 		}
 		while (track.scheduled < track.chunks.length) {
 			const buffer = track.chunks[track.scheduled++]!;
@@ -316,8 +352,9 @@ export class SpeechPlayer {
 			source.playbackRate.value = track.rate;
 			source.connect(this.#output);
 			source.start(this.#nextTime);
+			const at = this.#nextTime;
 			this.#nextTime += buffer.duration / track.rate;
-			const entry: Scheduled = { source, track };
+			const entry: Scheduled = { source, track, at, end: this.#nextTime };
 			this.#live.add(entry);
 			source.onended = () => {
 				entry.source.disconnect();

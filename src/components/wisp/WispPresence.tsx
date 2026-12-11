@@ -72,11 +72,10 @@ function announced(text: string, id: number): string {
 }
 
 /** Which words show beside Wisp right now. */
-function wordsFor(snapshot: WispSnapshot, captionsOn: boolean) {
-	const { phase, consent, muted, caption, visitorLine, heardBy, hello, engine } = snapshot;
-	// Muted, or a line no voice is reading, the words are the only way it
-	// arrives: they show either way.
-	const unspoken = phase === "speaking" && engine === "captions";
+function wordsFor(snapshot: WispSnapshot, captionsOn: boolean, unspoken: boolean) {
+	const { phase, consent, muted, caption, visitorLine, heardBy, hello } = snapshot;
+	// Muted, or a line no voice read, the words are the only way it arrives:
+	// they show either way.
 	const captions = captionsOn || muted || unspoken;
 	const visitor = captions && !!visitorLine && (phase === "hearing" || phase === "thinking");
 	const listening = phase === "listening" || phase === "hearing";
@@ -95,8 +94,9 @@ function wordsFor(snapshot: WispSnapshot, captionsOn: boolean) {
 function usePieces(props: PresenceProps) {
 	const { snapshot, thought, whisper } = props;
 	const { phase } = snapshot;
-	const show = wordsFor(snapshot, props.captions);
-	const lineShown = useCaptionHold(snapshot, show.line);
+	const unspoken = useUnspoken(snapshot);
+	const show = wordsFor(snapshot, props.captions, unspoken);
+	const lineShown = useCaptionHold(snapshot, show.line, unspoken);
 	const line = useLinger(
 		lineShown ? { id: snapshot.captionId, text: snapshot.caption } : null,
 		(value) => value.id,
@@ -221,10 +221,13 @@ export function WispPresence(props: PresenceProps) {
  * its reading time (longer when the words are the only channel) and goes.
  * A new line shows at once.
  */
-function useCaptionHold(snapshot: WispSnapshot, wanted: boolean): boolean {
-	const { captionId, caption, phase, consent, muted, voiceOn, engine } = snapshot;
-	const live = captionIsLive({ phase, consent });
-	// Which voice said this line: `engine` clears between lines, the hold comes after.
+/**
+ * Whether the line on show was given in words only (no voice read it). Which
+ * voice said a line is remembered for that line: `engine` clears once the
+ * speaking ends, and the line's reading hold comes after.
+ */
+function useUnspoken(snapshot: WispSnapshot): boolean {
+	const { captionId, engine } = snapshot;
 	const [spoken, setSpoken] = useState<{ id: number; engine: SpeechEngine | null }>({
 		id: captionId,
 		engine,
@@ -232,7 +235,12 @@ function useCaptionHold(snapshot: WispSnapshot, wanted: boolean): boolean {
 	if (engine && (spoken.id !== captionId || spoken.engine !== engine)) {
 		setSpoken({ id: captionId, engine });
 	}
-	const silent = spoken.id === captionId && spoken.engine === "captions";
+	return spoken.id === captionId && spoken.engine === "captions";
+}
+
+function useCaptionHold(snapshot: WispSnapshot, wanted: boolean, silent: boolean): boolean {
+	const { captionId, caption, phase, consent, muted, voiceOn } = snapshot;
+	const live = captionIsLive({ phase, consent });
 	const hold = captionHoldMs(caption, { quiet: muted || !voiceOn || silent });
 	const [faded, setFaded] = useState(-1);
 

@@ -3124,7 +3124,8 @@ export class WispLife {
 		from?: Point;
 	} {
 		let obstacles = this.#bubbleObstacles;
-		// Only what was near Wisp was measured: gone far from there, measure again.
+		// Only what was near Wisp was measured: gone far from there, measure again
+		// (at most as often as while scrolling: a flight shouldn't lay the page out each frame).
 		const here = this.position;
 		const moved = obstacles?.from
 			? Math.hypot(here.x - obstacles.from.x, here.y - obstacles.from.y)
@@ -3132,7 +3133,7 @@ export class WispLife {
 		if (
 			!obstacles ||
 			now - obstacles.at > (obstacles.scrolled ? 0.12 : 0.6) ||
-			moved > 60 + this.#radius
+			(moved > 60 + this.#radius && now - obstacles.at > 0.12)
 		) {
 			obstacles = this.#bubbleObstacles = {
 				at: now,
@@ -3225,7 +3226,13 @@ export class WispLife {
 		const dt = clamp(now - glide.at, 0, 0.05);
 		glide.at = now;
 		if (side !== glide.side) {
-			this.#bubbleHop = { at: now, moved: false };
+			const hop = this.#bubbleHop;
+			// Already sinking in: it wells up on the latest side when it is gone.
+			// Welling up: it sinks in again from as far as it has come.
+			if (!hop || hop.moved) {
+				const shown = this.#bubbleOpacity;
+				this.#bubbleHop = { at: now - (1 - shown) * BUBBLE_HOP_OUT_S, moved: false };
+			}
 		}
 		glide.side = side;
 		const hop = this.#bubbleHop;
@@ -3422,6 +3429,8 @@ export class WispLife {
 		seenFade.at = now;
 		seenFade.k += ((away ? 0 : 1) - seenFade.k) * (1 - Math.exp(-fadeDt * 14));
 		if (this.#reduced) seenFade.k = away ? 0 : 1;
+		// Something the visitor is using (the typing box, a focused control) stays seen.
+		if (bubble.contains(document.activeElement)) seenFade.k = 1;
 		const m = 6;
 		const at = {
 			x: clamp(pos.x + offset.x, seen.x + m, seen.x + seen.w - w - m),
