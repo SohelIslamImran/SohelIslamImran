@@ -15,7 +15,12 @@ export default defineConfig(({ mode }) => ({
 		entrypoint: "./src/server-entry.ts",
 		workersDev: false,
 		previewUrls: false,
-		domains: ["sohelislamimran.com", "www.sohelislamimran.com", "cms.sohelislamimran.com"],
+		domains: [
+			"sohelislamimran.com",
+			"www.sohelislamimran.com",
+			"cms.sohelislamimran.com",
+			"apps.sohelislamimran.com",
+		],
 		observability: {
 			enabled: true,
 			headSamplingRate: 1,

@@ -126,3 +126,37 @@ describe("public document caching", () => {
 		},
 	);
 });
+
+describe("personal apps host", () => {
+	const origin = "https://apps.sohelislamimran.com";
+	const get = (path: string, method = "GET") =>
+		worker.fetch(new Request(origin + path, { method }), env);
+	it("serves the catalog without the portfolio shell", async () => {
+		const response = await get("/");
+		expect(response.status).toBe(200);
+		expect(response.headers.get("Permissions-Policy")).toContain("microphone=()");
+		expect(response.headers.get("Content-Security-Policy")).toContain("frame-ancestors 'none'");
+		const html = await response.text();
+		for (const name of ["Remac", "Rizq", "GPhotos", "SDM"]) expect(html).toContain(name);
+		expect(html).toContain('href="/remac"');
+	});
+	it("serves a canonical demo, setup guide and discoverable sitemap", async () => {
+		const response = await get("/remac");
+		expect(response.headers.get("Content-Type")).toContain("text/html");
+		const body = await response.text();
+		expect(body).toContain('id="demo"');
+		expect(body).toContain('id="setup"');
+		expect(body).toContain(`rel="canonical" href="${origin}/remac"`);
+		expect(await (await get("/sitemap.xml")).text()).toContain(origin + "/remac");
+		expect(await (await get("/robots.txt")).text()).toContain(origin + "/sitemap.xml");
+		expect((await get("/remac/?a=1")).headers.get("location")).toBe(origin + "/remac?a=1");
+		expect(await (await get("/remac", "HEAD")).text()).toBe("");
+	});
+	it("isolates the portfolio, CMS and API from apps", async () => {
+		for (const path of ["/api/analytics", "/cms", "/resume/edit", "/missing"])
+			expect((await get(path)).status).toBe(404);
+		expect((await get("/", "POST")).status).toBe(405);
+		const response = await worker.fetch(new Request("https://sohelislamimran.com/remac"), env);
+		expect(await response.text()).toBe("/remac");
+	});
+});

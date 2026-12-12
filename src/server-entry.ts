@@ -1,5 +1,6 @@
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
 import { isCmsHostname, toPublicCmsPath } from "./lib/cms-host";
+import { appSite, appSiteHost } from "./server/apps/catalog.server";
 import { maintainAnalytics } from "./server/analytics.server";
 import { pruneUsage } from "./server/wisp/budget.server";
 
@@ -34,6 +35,7 @@ export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const incoming = new URL(request.url);
 		const host = incoming.hostname.toLowerCase();
+		if (host === appSiteHost) return withSecurityHeaders(appSite(incoming, request.method));
 		const appOrigin = env.APP_ORIGIN || `https://${PUBLIC_HOST}`;
 		const cmsOrigin = env.CMS_ORIGIN || `https://${CMS_HOST}`;
 		const publicHost = hostnameFromOrigin(appOrigin, PUBLIC_HOST);
