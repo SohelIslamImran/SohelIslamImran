@@ -1,6 +1,6 @@
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
 import { isCmsHostname, toPublicCmsPath } from "./lib/cms-host";
-import { appSite, appSiteHost } from "./server/apps/catalog.server";
+import { appsOrigin, appsPath, isAppsHost } from "./lib/apps-host";
 import { maintainAnalytics } from "./server/analytics.server";
 import { pruneUsage } from "./server/wisp/budget.server";
 
@@ -35,7 +35,32 @@ export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const incoming = new URL(request.url);
 		const host = incoming.hostname.toLowerCase();
-		if (host === appSiteHost) return withSecurityHeaders(appSite(incoming, request.method));
+		if (isAppsHost(host)) {
+			if (!["HEAD", "GET"].includes(request.method))
+				return withSecurityHeaders(
+					new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } }),
+				);
+			if (incoming.pathname === "/remac/")
+				return withSecurityHeaders(
+					Response.redirect(new URL("/remac" + incoming.search, appsOrigin), 308),
+				);
+			if (
+				appsPath(incoming.pathname) ||
+				/^\/(?:api|cms|_serverFn|__tsr|resume|draft-media)(?:\/|$)/u.test(incoming.pathname)
+			)
+				return withSecurityHeaders(new Response(null, { status: 404 }));
+			const page = await startFetch(
+				request.method === "HEAD" ? new Request(request, { method: "GET" }) : request,
+			);
+			const response = withSecurityHeaders(page, { request });
+			response.headers.set("Permissions-Policy", securityHeaders["Permissions-Policy"]);
+			if (request.method === "HEAD") return new Response(null, response);
+			return response;
+		}
+		if (appsPath(incoming.pathname))
+			return withSecurityHeaders(
+				Response.redirect(appsOrigin + (incoming.pathname.slice(5) || "/") + incoming.search, 308),
+			);
 		const appOrigin = env.APP_ORIGIN || `https://${PUBLIC_HOST}`;
 		const cmsOrigin = env.CMS_ORIGIN || `https://${CMS_HOST}`;
 		const publicHost = hostnameFromOrigin(appOrigin, PUBLIC_HOST);
