@@ -18,7 +18,7 @@ export const features = [
 	],
 	[
 		"Make room for work",
-		"Switch displays and saved Macs, launch a favorite app or arrange the front window. An experimental portrait display fits tall screens.",
+		"Pick a single window or an entire display. Turn on Observe only to watch without sending accidental clicks or keystrokes.",
 	],
 	[
 		"Drop a file on your Mac",
@@ -30,7 +30,7 @@ export const features = [
 	],
 	[
 		"Check the connection",
-		"See received frames, bitrate and a minute of network round trips. Pick Saver, Balanced or Sharp as the connection changes.",
+		"See received frames, bitrate and a minute of network round trips. Choose Motion for smoother scrolling, Retina for detail or Saver for slower networks.",
 	],
 ];
 export const steps = [
@@ -66,7 +66,7 @@ export const questions = [
 	],
 	[
 		"What about audio?",
-		"Play Mac audio on your phone, with optional muting on compatible Mac outputs. Switch to controls only to pause both audio and video.",
+		"Listen in mono or stereo on your phone, with optional muting on compatible Mac outputs. Switch to controls only to pause both audio and video.",
 	],
 ];
 export const recordings = [

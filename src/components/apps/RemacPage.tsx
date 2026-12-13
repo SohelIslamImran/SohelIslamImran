@@ -16,8 +16,8 @@ function WatchDemo() {
 					Next slide.
 				</h2>
 				<p>
-					Advance your presentation, pause a song or check a snapshot of the screen. Keep Remac open
-					on your unlocked iPhone.
+					Advance your presentation, pause a song or check a snapshot of the screen. Connect through
+					your iPhone or pair your Watch for direct control over Wi-Fi.
 				</p>
 			</div>
 			<div className="watch">
