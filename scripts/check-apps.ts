@@ -117,6 +117,21 @@ try {
 		await press("Spaces");
 		await press("Terminal");
 		assert.equal(await page.locator('[data-scene="Terminal"]').count(), 2);
+		const gallery = page.locator(".gesture-gallery img");
+		assert.match((await gallery.getAttribute("src")) ?? "", /pad\.jpg$/u);
+		await press("Play animation");
+		for (const [label, file] of [
+			["Drag", "drag"],
+			["Zoom", "zoom"],
+			["Keys", "modes"],
+			["Point", "pad"],
+		] as const) {
+			await press(label);
+			await gallery.evaluate(async (image: HTMLImageElement) => image.decode());
+			assert((await gallery.getAttribute("src"))?.endsWith(file + ".gif"));
+		}
+		await press("Stop animation");
+		assert.match((await gallery.getAttribute("src")) ?? "", /pad\.jpg$/u);
 		await press("Next slide");
 		assert.match(await page.getByLabel("Slide", { exact: true }).innerText(), /02/);
 		assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

@@ -1,3 +1,4 @@
+import { GestureGallery } from "./GestureGallery";
 import { useState } from "react";
 import { AppIcon, Arrow, Masthead } from "./Shell";
 import { RemoteDemo } from "./RemoteDemo";
@@ -53,10 +54,12 @@ function WatchDemo() {
 }
 export function RemacPage({
 	features,
+	recordings,
 	steps,
 	questions,
 }: {
 	features: typeof content.features;
+	recordings: typeof content.recordings;
 	steps: typeof content.steps;
 	questions: typeof content.questions;
 }) {
@@ -77,7 +80,7 @@ export function RemacPage({
 						</h1>
 						<p>
 							See your desktop, move the pointer and type from your iPhone or iPad. Connect directly
-							over Wi-Fi or your own VPN.
+							over Wi-Fi or sign in to Tailscale inside Remac.
 						</p>
 						<a className="action" href="#setup">
 							How to connect <Arrow direction="forward" />
@@ -88,15 +91,7 @@ export function RemacPage({
 				</div>
 			</section>
 			<section id="features" className="controls">
-				<div className="real">
-					<img
-						alt="Remac’s practice desktop and trackpad on iPhone"
-						width="440"
-						height="956"
-						loading="lazy"
-						src="/shelf/remote.png"
-					/>
-				</div>
+				<GestureGallery clips={recordings} />
 				<div>
 					<p className="eyebrow">The controls</p>
 					<h2>

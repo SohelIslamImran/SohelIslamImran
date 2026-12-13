@@ -598,6 +598,53 @@
 		margin: auto;
 		padding: 125px 5%;
 	}
+	.gesture-gallery {
+		display: grid;
+		justify-items: center;
+		gap: 18px;
+		margin: 0;
+		min-width: 0;
+	}
+	.gesture-gallery figcaption {
+		font-size: 15px;
+		color: #53576e;
+		text-align: center;
+		max-width: 34ch;
+		min-height: 4.65em;
+		text-wrap: balance;
+	}
+	.clip-switch {
+		display: flex;
+		position: relative;
+		background: white;
+		border: 1px solid #15163015;
+		border-radius: 50px;
+		box-shadow: 0 6px 24px #10163312;
+		padding: 4px;
+		margin-top: 20px;
+	}
+	.clip-switch button {
+		display: grid;
+		place-items: center;
+		padding: 0 clamp(8px, 1vw, 14px);
+		border: none;
+		border-radius: 40px;
+		min-height: 40px;
+		font-size: 14px;
+		font-weight: 600;
+		color: var(--ink);
+		background: transparent;
+	}
+	.clip-switch button:hover {
+		background: #f4f4fa;
+	}
+	.clip-switch [aria-pressed="true"] {
+		color: white;
+		background: var(--ink);
+	}
+	.clip-switch button:last-child {
+		color: #bd370f;
+	}
 	.real {
 		display: grid;
 		place-items: center;
@@ -614,7 +661,7 @@
 	.real img {
 		width: min(75%, 270px);
 		height: auto;
-		transform: rotate(-7deg);
+		transform: rotate(-4deg);
 		border: 6px solid #101015;
 		border-radius: 15%/7%;
 		box-shadow:

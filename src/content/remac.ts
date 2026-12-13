@@ -44,7 +44,7 @@ export const steps = [
 	],
 	[
 		"Take it with you",
-		"Add a second address for Tailscale or your own VPN. Leave the Mac awake and signed in. Remac remembers the last working route.",
+		"Turn on built-in Tailscale on both devices and sign in with the same account. Scan the updated code to save Wi-Fi and remote access together.",
 	],
 ];
 export const questions = [
@@ -62,10 +62,32 @@ export const questions = [
 	],
 	[
 		"Can I use it away from home?",
-		"Yes, when the devices can reach each other over a private network such as Tailscale. Keep the Mac connected and awake. Waking its display is different from starting a sleeping computer.",
+		"Yes. Remac can use its own Tailscale connection without a separate VPN app. You can also enter an address from an existing VPN. Keep the Mac connected and awake. Waking its display is different from starting a sleeping computer.",
 	],
 	[
 		"What about audio?",
 		"Play Mac audio on your phone, with optional muting on compatible Mac outputs. Switch to controls only to pause both audio and video.",
 	],
 ];
+export const recordings = [
+	{
+		id: "pad",
+		label: "Point",
+		description: "Slide one finger to move the pointer. Tap to click or scroll with two fingers.",
+	},
+	{
+		id: "drag",
+		label: "Drag",
+		description: "Hold to grab the window. Move it with one finger and tap to let go.",
+	},
+	{
+		id: "modes",
+		label: "Keys",
+		description: "Switch to the keyboard for shortcuts, then keep the trackpad alongside it.",
+	},
+	{
+		id: "zoom",
+		label: "Zoom",
+		description: "Pinch on the desktop to zoom in. Slide to pan and pinch back to fit.",
+	},
+] as const;
