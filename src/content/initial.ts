@@ -6,7 +6,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 	site: {
 		title: "Sohel Islam Imran — Lead Full Stack Engineer",
 		description:
-			"I'm Sohel, a lead full-stack engineer. I build B2B platforms and mobile apps people can trust: secure by design, with each customer's data kept apart, enterprise sign-in, and releases you can roll back.",
+			"I'm Sohel, a lead full-stack engineer. I build B2B platforms and mobile apps end to end, from interface to release, with the API, data, and infrastructure in between, and security at every layer.",
 		url: "https://sohelislamimran.com",
 		locale: "en",
 		theme: "systems-atlas",
@@ -23,9 +23,9 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 	},
 	hero: {
 		eyebrow: "Lead Full Stack Engineer",
-		title: "I build products people can trust, secure by design and built to last.",
+		title: "I build products end to end, secure at every layer.",
 		intro:
-			"I'm Sohel. I take products from the first screen to production with security built in: each customer's data kept apart, permissions checked on the server, private details kept out of logs, and releases that can be rolled back.",
+			"I'm Sohel. I work on every layer of a product, from interface to release: web and mobile frontends, APIs and backend services, data, infrastructure, and the security that runs through all of them.",
 		actions: [
 			{ label: "See what I've shipped", href: "/work" },
 			{ label: "Email me", href: "mailto:sohelislamimran@gmail.com", external: true },
@@ -683,7 +683,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 		href: "/resume",
 		updatedAt: "2026-12-16",
 		summary:
-			"Lead full-stack engineer, remote since 2021. I build B2B and mobile products with security built in: SSO, permissions, data isolation, tests, and reversible releases.",
+			"Lead full-stack engineer, remote since 2021. I build B2B and mobile products end to end: interface, API, data, security, infrastructure, and release.",
 	},
 	story: {
 		eyebrow: "My story",

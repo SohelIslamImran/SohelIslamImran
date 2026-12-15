@@ -2,7 +2,7 @@
   <img src="./public/images/sohel-linkedin-400.webp" width="128" height="128" alt="Sohel Islam Imran" />
   <h1>Sohel Islam Imran</h1>
   <p><strong>Lead Full Stack Engineer</strong> at Kuno</p>
-  <p>I build B2B platforms and mobile apps people can trust, secure by design and built to last.</p>
+  <p>I build B2B platforms and mobile apps end to end, from interface to release, secure at every layer.</p>
   <p>
     <a href="https://sohelislamimran.com">Website</a> ·
     <a href="https://www.linkedin.com/in/sohelislamimran/">LinkedIn</a> ·
