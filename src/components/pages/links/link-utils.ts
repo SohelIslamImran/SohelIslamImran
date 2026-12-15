@@ -25,7 +25,12 @@ export function copyValue(link: ProfileLinkContent, siteUrl?: string): string {
 	const href = link.href.trim();
 	const kind = classifyDestination(href);
 	if (kind === "mailto" || kind === "tel") {
-		return decodeURIComponent(href.replace(/^[a-z]+:/iu, "").split("?")[0] ?? "");
+		const address = href.replace(/^[a-z]+:/iu, "").split("?")[0] ?? "";
+		try {
+			return decodeURIComponent(address);
+		} catch {
+			return address;
+		}
 	}
 	if (kind === "internal" || kind === "hash") {
 		const base = siteUrl?.trim().replace(/\/$/u, "");

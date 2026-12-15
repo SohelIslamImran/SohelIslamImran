@@ -28,25 +28,24 @@ function branchOf(text: string): Branch {
 	return "shared";
 }
 
-function clean(part: string) {
-	return part
-		.trim()
-		.replace(/^(?:and|an?|the)\s+/i, "")
-		.replace(/[.;]+$/, "")
-		.trim();
-}
-
-function parseHighlight(text: string): { service: string; steps: string[] } {
-	const [head = "", tail] = text.split(/:\s*/, 2);
-	const on = /\bon\s+(.+)$/i.exec(head)?.[1] ?? "";
-	const list = tail ?? on;
-	const steps = list
-		.split(/,\s*|\s+and\s+/)
-		.map(clean)
-		.filter(Boolean);
-	return { service: tail ? clean(on) : "", steps };
-}
-
+const updateSteps = {
+	android: {
+		service: "Google Play",
+		steps: [
+			"Check availability and priority",
+			"Offer a flexible or immediate update",
+			"Track the download",
+		],
+	},
+	ios: {
+		service: "App Store",
+		steps: [
+			"Look up the regional release",
+			"Compare installed and published versions",
+			"Open the store to update",
+		],
+	},
+};
 export function updateFlowModel(project: ProjectContent): UpdateFlowModel | null {
 	const tags = nonEmpty(project.tags);
 	const highlights = nonEmpty(project.highlights).map((text) => ({ text, branch: branchOf(text) }));
@@ -61,12 +60,12 @@ export function updateFlowModel(project: ProjectContent): UpdateFlowModel | null
 		detail: has("Expo") ? "called from an Expo app" : "called from the app",
 		language: typescriptApi || has("TypeScript") ? "TypeScript" : "",
 	};
-	const build = (id: "android" | "ios", text: string) => ({
+	const build = (id: "android" | "ios") => ({
 		id,
 		language:
 			id === "android" ? (has("Kotlin") ? "Kotlin" : "Native") : has("Swift") ? "Swift" : "Native",
 		platform: id === "android" ? "Android" : "iOS",
-		...parseHighlight(text),
+		...updateSteps[id],
 	});
 	return {
 		root,
@@ -75,7 +74,7 @@ export function updateFlowModel(project: ProjectContent): UpdateFlowModel | null
 				? " Underneath, Kotlin handles Android and Swift handles iOS."
 				: ""
 		}`,
-		branches: [build("android", android.text), build("ios", ios.text)],
+		branches: [build("android"), build("ios")],
 		highlights,
 	};
 }

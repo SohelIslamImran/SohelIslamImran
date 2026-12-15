@@ -24,6 +24,27 @@ function createLegacyV2Fixture() {
 }
 
 describe("portfolio content validation", () => {
+	it("keeps optional evidence links and rejects unsafe sources in every metric list", () => {
+		const draft = structuredClone(INITIAL_PORTFOLIO_CONTENT);
+		const snapshot = parseStoredContent(serializePortfolioContent(draft));
+		expect(snapshot.hero.metrics).toEqual(draft.hero.metrics);
+		expect(snapshot.projects[1].metrics).toEqual(draft.projects[1].metrics);
+		draft.hero.metrics[0].href = "javascript:alert(1)";
+		draft.about.facts[0].href = "//example.org";
+		draft.projects[1].metrics![0].href = "data:text/plain,untrusted";
+		const result = validatePortfolioContent(draft);
+		expect(result.ok).toBe(false);
+		if (!result.ok) {
+			expect(result.issues.map((issue) => issue.path)).toEqual(
+				expect.arrayContaining([
+					"hero.metrics[0].href",
+					"about.facts[0].href",
+					"projects[1].metrics[0].href",
+				]),
+			);
+		}
+	});
+
 	it("accepts the published seed and round-trips it through storage JSON", () => {
 		const result = validatePortfolioContent(INITIAL_PORTFOLIO_CONTENT);
 

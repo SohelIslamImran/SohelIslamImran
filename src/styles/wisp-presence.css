@@ -245,6 +245,9 @@ html[data-theme-resolved="dark"] .wisp-presence {
 	height: 0;
 	pointer-events: none;
 }
+.wisp-presence__trail:not([data-on]) {
+	display: none;
+}
 .wisp-presence__trail i {
 	position: absolute;
 	top: 0;

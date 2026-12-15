@@ -1,21 +1,59 @@
 <!doctype html>
 <html lang="en">
 	<head>
-		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, initial-scale=1">
-		<meta name="robots" content="noindex">
-		<meta name="color-scheme" content="light dark">
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<meta name="color-scheme" content="light dark" />
 		<title>Offline | Sohel Islam Imran</title>
 		<style>
-			body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; }
-			main { max-width: 36rem; margin: 12vh auto; padding: 0 1.5rem; }
-			h1 { line-height: 1.1; }
+			body {
+				margin: 0;
+				background: light-dark(#fbfbfd, #0a0a0c);
+				color: light-dark(#101419, #fbfbfd);
+				font:
+					1.125rem/1.5 system-ui,
+					sans-serif;
+				--ink: light-dark(#0066d6, #75b5ff);
+			}
+			main {
+				max-width: 39rem;
+				margin: 18svh auto;
+				padding: 0 1.5rem 2rem;
+			}
+			h1 {
+				font-size: clamp(2.75rem, 9vw, 5rem);
+				margin: 0;
+				letter-spacing: -0.06em;
+				line-height: 1;
+			}
+			h1::after {
+				content: ".";
+				color: var(--ink);
+			}
+			p {
+				max-width: 36ch;
+			}
+			a {
+				display: inline-block;
+				background: var(--ink);
+				color: light-dark(white, #101419);
+				font-weight: 550;
+				text-decoration: none;
+				border-radius: 2rem;
+				padding: 0.8rem 1.25rem;
+				margin-top: 1rem;
+			}
+			a:focus-visible {
+				outline: 3px solid var(--ink);
+				outline-offset: 5px;
+			}
 		</style>
 	</head>
 	<body>
 		<main>
 			<h1>You’re offline</h1>
-			<p>Reconnect to open the portfolio.</p>
+			<p>Reconnect and refresh this page to pick up where you left off.</p>
 			<a href="/">Retry on the home page</a>
 		</main>
 	</body>

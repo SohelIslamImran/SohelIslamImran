@@ -175,16 +175,23 @@ const boot = (() => {
 			if (sleeping) stir(true);
 			if (on) void fetchCode();
 		});
+		let deferred = 0;
+		const idleWake = () => {
+			if (woken) return;
+			if (!document.querySelector("[data-slot=command-palette]")) return wake();
+			window.clearTimeout(deferred);
+			deferred = window.setTimeout(idleWake, IDLE_TIMEOUT_MS);
+		};
 		const whenIdle = () => {
 			if (typeof window.requestIdleCallback === "function") {
-				window.requestIdleCallback(wake, { timeout: IDLE_TIMEOUT_MS });
-			} else window.setTimeout(wake, 200);
+				window.requestIdleCallback(idleWake, { timeout: IDLE_TIMEOUT_MS });
+			} else window.setTimeout(idleWake, 200);
 		};
 		const afterLoad = () => window.setTimeout(whenIdle, SETTLE_MS);
 		if (document.readyState === "complete") afterLoad();
 		else {
 			window.addEventListener("load", afterLoad, { once: true });
-			window.setTimeout(wake, HYDRATED_MS);
+			window.setTimeout(idleWake, HYDRATED_MS);
 		}
 	};
 	return {

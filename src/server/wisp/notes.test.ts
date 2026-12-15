@@ -29,6 +29,16 @@ describe("Wisp's notes (answers without AI)", () => {
 		expect(answer("tell me about tilleli", "/work/tilleli")[0]?.actions).toEqual([]);
 	});
 
+	it("uses the current case study and quotes matching evidence unless another is named", () => {
+		const path = "/work/kuno";
+		expect(answer("Tell me about this project", path)[0]?.actions).toEqual([]);
+		expect(text("How does account linking work in this app?", path)).toContain(
+			"company sign-in and account linking",
+		);
+		expect(text("Tell me about Tilleli", path)).toMatch(/^Tilleli: /);
+		expect(text("Tell me about this project", "/work/gone")).not.toContain("Kuno:");
+	});
+
 	it("introduces him from the published identity", () => {
 		const lines = answer("Who is Sohel?");
 		expect(lines[0]?.text).toBe("Sohel is a Lead Full Stack Engineer.");

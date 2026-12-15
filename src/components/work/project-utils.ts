@@ -150,7 +150,7 @@ export function nonEmpty(values: readonly string[] | undefined): string[] {
 
 export function projectMetrics(project: ProjectContent) {
 	return (project.metrics ?? [])
-		.map((metric) => ({ value: metric.value.trim(), label: metric.label.trim() }))
+		.map((metric) => ({ ...metric, value: metric.value.trim(), label: metric.label.trim() }))
 		.filter((metric) => metric.value && metric.label);
 }
 

@@ -218,6 +218,7 @@ export function externalProfileUrls(content: PortfolioContent) {
 export function personJsonLd(content: PortfolioContent) {
 	const role = content.identity.role.trim();
 	const employer = content.experience.find((item) => item.current)?.company.trim();
+	const description = content.resume.summary?.trim() || content.hero.intro.trim();
 	const knowsAbout = [
 		...new Set(content.capabilities.flatMap((item) => item.tools.map((tool) => tool.trim()))),
 	].filter(Boolean);
@@ -226,6 +227,7 @@ export function personJsonLd(content: PortfolioContent) {
 		"@type": "Person",
 		"@id": PERSON_ID,
 		name: displayName(content),
+		...(description ? { description } : undefined),
 		url: absolute("/"),
 		image: absolute(mediaHref(content.identity.avatar) ?? FALLBACK_PORTRAIT),
 		...(role ? { jobTitle: role } : undefined),

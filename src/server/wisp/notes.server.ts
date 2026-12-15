@@ -100,16 +100,24 @@ function projectAnswer(
 	question: string,
 	path: string,
 ): FallbackLine[] | undefined {
-	for (const project of linkableProjects(content.projects)) {
+	const projects = linkableProjects(content.projects);
+	const namedProject = projects.find((project) => {
 		const slug = projectSlug(project);
 		const title = clean(project.title);
 		const titleWords = significantWords(title);
-		const named =
+		return (
 			mentions(question, title) ||
 			mentions(question, slug.replace(/-/g, " ")) ||
 			mentions(question, slug) ||
-			(titleWords.length === 1 && titleWords[0]!.length >= 5 && mentions(question, titleWords[0]!));
-		if (!named) continue;
+			(titleWords.length === 1 && titleWords[0]!.length >= 5 && mentions(question, titleWords[0]!))
+		);
+	});
+	const local = /\bthis (?:project|one|app|tool|case study|product)\b/i.test(question);
+	const project =
+		namedProject ?? (local && projects.find((item) => path === `/work/${projectSlug(item)}`));
+	if (project) {
+		const slug = projectSlug(project);
+		const title = clean(project.title);
 		const href = `/work/${slug}`;
 		const summary = brief(project.summary || project.description);
 		const role = clean(project.role);
@@ -120,7 +128,16 @@ function projectAnswer(
 				path === href ? [] : [{ kind: "navigate", href }],
 			),
 		];
-		if (role) lines.push(line(`His part: ${role}.`, "neutral"));
+		const words = new Set(significantWords(question));
+		const match = project.highlights
+			.map((highlight) => ({
+				highlight,
+				count: overlap(words, significantWords(highlight)).shared,
+			}))
+			.filter(({ count }) => count > 0)
+			.sort((a, b) => b.count - a.count)[0];
+		if (match) lines.push(line(`Sohel writes, “${brief(match.highlight)}”`, "curious"));
+		else if (role) lines.push(line(`His part: ${role}.`, "neutral"));
 		return lines;
 	}
 	return undefined;
