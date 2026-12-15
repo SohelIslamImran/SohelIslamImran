@@ -13,6 +13,10 @@ last_verified: 2026-09-03
 | [`expo-in-app-updates`](project-details/expo-in-app-updates.md) | Oct 2024 to present | Creator and maintainer                                               | Clear public native-module ownership and adoption                               | High                     |
 | [Current portfolio rebuild](project-details/portfolio.md)       | Aug 2026 to present | Creator and maintainer                                               | Full-document SSR, owner-only CMS, D1 content, and Cloudflare deployment        | High                     |
 
+## Native Apple apps
+
+See [native-apps.md](project-details/native-apps.md) for SDM, GPhotos, and Rizq: Swift and SwiftUI apps from 2026 that show native depth, reliability, and privacy-first design.
+
 ## Secondary public work
 
 See [other-public-work.md](project-details/other-public-work.md) for `ghosttime`, `expo-import-cost`, TailSync, Android Mac Display, Gerez, Electro Shop, and E-Ticket.

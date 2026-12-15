@@ -96,7 +96,7 @@ export function SelectedWork({
 				index="01"
 				eyebrow="Work"
 				title="Work I've shipped."
-				description="Products I've worked on for years, and open-source tools other developers install."
+				description="Products I've stayed with for years, and open-source tools other teams build on."
 				actions={
 					visible.length > 0 ? (
 						<Link

@@ -6,7 +6,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 	site: {
 		title: "Sohel Islam Imran — Lead Full Stack Engineer",
 		description:
-			"I'm Sohel, a lead full-stack engineer. I build B2B products across web and mobile interfaces, APIs, databases and migrations, single sign-on, and permissions.",
+			"I'm Sohel, a lead full-stack engineer. I build B2B platforms and mobile apps people can trust: secure by design, with each customer's data kept apart, enterprise sign-in, and releases you can roll back.",
 		url: "https://sohelislamimran.com",
 		locale: "en",
 		theme: "systems-atlas",
@@ -23,11 +23,11 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 	},
 	hero: {
 		eyebrow: "Lead Full Stack Engineer",
-		title: "I build every layer of a product, from interface to release.",
+		title: "I build products people can trust, secure by design and built to last.",
 		intro:
-			"I'm Sohel. Hand me a feature and I'll take it from sketch to production: web and mobile interfaces, APIs, databases and migrations, single sign-on, permissions, and cloud deployments.",
+			"I'm Sohel. I take products from the first screen to production with security built in: each customer's data kept apart, permissions checked on the server, private details kept out of logs, and releases that can be rolled back.",
 		actions: [
-			{ label: "See my work", href: "/work" },
+			{ label: "See what I've shipped", href: "/work" },
 			{ label: "Email me", href: "mailto:sohelislamimran@gmail.com", external: true },
 		],
 		metrics: [
@@ -53,9 +53,13 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 		title: "Self-taught, and still curious about the layer below.",
 		paragraphs: [
 			"I wrote my first code in late 2020, on my family's first computer. Six months later I was working in a production mobile app. Since then I've kept going one layer deeper, from app screens at Tilleli to the APIs, databases, permissions, and releases behind Kuno.",
-			"Most of my attention goes to where the layers meet. If the interface hides an action, the API should refuse it too. A schema change should ship as a migration that's safe to run. A release should be easy to roll back. The next engineer should be able to see why something works. I hold my own work to that, and I help my teammates do the same.",
+			"Most of my attention goes to where the layers meet, because that's where products break and data leaks. If the interface hides an action, the API should refuse it too. A schema change should ship as a migration that's safe to run. A release should be easy to roll back. The next engineer should be able to see why something works. I hold my own work to that, and I help my teammates do the same.",
+			"I've worked remotely since 2021, first with a startup team in New Jersey, now with a product team in Paris. Along the way I learned to write things down, keep changes small enough to review, and work with AI coding agents without skipping the review that makes them safe.",
 		],
-		facts: [{ value: "2020", label: "first line of code" }],
+		facts: [
+			{ value: "2020", label: "first line of code" },
+			{ value: "2026", label: "lead engineer" },
+		],
 	},
 	experience: [
 		{
@@ -64,24 +68,15 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			role: "Lead Full Stack Engineer",
 			period: "Mar 2026 — present",
 			location: "Remote",
-			summary: "I lead full-stack work and help shape architecture, security, and releases.",
+			summary:
+				"I lead full-stack work and help shape the platform's architecture, security, and releases.",
 			highlights: [
-				"Build learner, company, and admin workflows from interface to database.",
-				"Enforce permissions in API and database so each company's data stays separate; authenticate service-to-service calls.",
+				"Ship learner, company, and admin features end to end, interface to database.",
+				"Enforce permissions in the API and database so each company's data stays its own; authenticate calls between services.",
 				"Help make releases reversible: deployment identity, CI checks, rollback safeguards.",
-				"Expand automated tests across units, API contracts, routes, and user flows.",
+				"Speed up feedback with tests across units, API contracts, routes, and user flows.",
 			],
-			technologies: [
-				"TypeScript",
-				"React",
-				"TanStack",
-				"Elysia",
-				"Bun",
-				"PostgreSQL",
-				"AWS",
-				"Terraform",
-				"Playwright",
-			],
+			technologies: ["TypeScript", "React", "PostgreSQL", "AWS", "Terraform", "Playwright"],
 			current: true,
 		},
 		{
@@ -89,13 +84,13 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			company: "Kuno",
 			role: "Full Stack Engineer",
 			period: "Jan 2025 — Mar 2026",
-			summary: "I moved from the mobile app to the whole product.",
+			summary: "I moved from the mobile app to the whole B2B product, in English and French.",
 			highlights: [
 				"Built onboarding, learning pathways, competency tracking, and peer matching.",
-				"Added single sign-on, account linking, and per-company roles on a shared platform.",
-				"Localized the apps, generated documents, and error messages in English and French.",
+				"Added enterprise single sign-on, account linking, and per-company roles.",
+				"Integrated AI services, keeping private details out of error reports.",
 			],
-			technologies: ["TypeScript", "Elysia", "Bun", "Drizzle", "PostgreSQL", "Redis"],
+			technologies: ["TypeScript", "React", "PostgreSQL", "Redis", "SSO / OIDC"],
 		},
 		{
 			id: "kuno-mobile",
@@ -105,31 +100,30 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			summary: "I built features for Kuno's iOS and Android app, in step with its services.",
 			highlights: [
 				"Kept sessions consistent between iOS and Android.",
-				"Shipped over-the-air updates and app store releases.",
+				"Shipped app store releases, and over-the-air fixes that couldn't wait for store review.",
 			],
-			technologies: ["React Native", "Expo", "EAS", "TypeScript"],
+			technologies: ["React Native", "Expo", "TypeScript"],
 		},
 		{
 			id: "tilleli",
 			company: "Tilleli",
 			role: "React Native Developer",
 			period: "2021 — Jan 2024",
-			summary: "I joined as an intern and became responsible for the events app and its releases.",
+			summary: "I joined as an intern and became responsible for the mobile app and its releases.",
 			highlights: [
-				"Built sign-in, ticketing, subscriptions, search, maps, and chat on a serverless backend.",
+				"Built sign-in, tickets, subscriptions, search, maps, and chat for iOS and Android.",
 				"Ran the build, beta, and release pipeline for both app stores.",
 			],
-			technologies: ["React Native", "Expo", "EAS", "Firebase", "TypeScript", "Stripe", "Algolia"],
+			technologies: ["React Native", "Expo", "Firebase", "Stripe", "TypeScript"],
 		},
 		{
 			id: "bugfixers",
 			company: "Bugfixers",
 			role: "Frontend Developer",
 			period: "Jul 2021 — Sep 2021",
-			summary:
-				"I built Future Track Learning's web app and analytics dashboard from Figma designs.",
+			summary: "I built Future Track Learning's web app and admin dashboard from Figma designs.",
 			highlights: [],
-			technologies: ["React", "JavaScript", "Sass", "Bootstrap"],
+			technologies: ["React", "JavaScript", "REST APIs"],
 		},
 	],
 	projects: [
@@ -140,18 +134,18 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			summary:
 				"A B2B platform where people build workplace skills through guided peer conversations.",
 			description:
-				"Kuno helps companies, education providers, and communities run professional development through diagnostics, learning pathways, peer matching, and guided conversations. Each organization runs its own program on one shared platform, so an admin must never see another company's records. I joined on the mobile app in late 2023 and now lead full-stack work on the product, its sign-in and permissions, and its releases.",
+				"Kuno helps companies, education providers, and communities run professional development through diagnostics, learning pathways, peer matching, and guided conversations. Every organization runs its own program on one shared platform, so an admin must never see another company's records. I joined on the mobile app in late 2023 and now lead full-stack work on the product, its sign-in and permissions, and the way it ships.",
 			year: "2023 — present",
 			role: "Mobile, then full-stack, now lead engineer",
 			status: "Current role",
-			tags: ["TypeScript", "React", "TanStack", "Bun", "Elysia", "PostgreSQL", "AWS"],
+			tags: ["B2B SaaS", "Multi-tenant", "TypeScript", "React", "PostgreSQL", "AWS"],
 			category: "product",
 			highlights: [
 				"Connected onboarding, learning pathways, matching, and company workflows across the UI, API, and database.",
 				"Strengthened role-based access, trust between services, and privacy-aware data handling.",
-				"Implemented company sign-in and account linking, and added English and French support across the apps.",
+				"Implemented enterprise sign-in and account linking, and added English and French across the apps.",
 				"Helped integrate AI services into assessment and content workflows, keeping private details out of error reports.",
-				"Contributed to Terraform deployment identity, release coordination, rollback safeguards, and Playwright tests.",
+				"Contributed to Terraform deployment identity, rollback safeguards, and Playwright tests, so a bad release can be undone.",
 			],
 			href: "https://www.kuno-ai.com/",
 			featured: true,
@@ -163,7 +157,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			summary:
 				"An open-source module: one API for Expo apps to prompt for updates on Android and iOS.",
 			description:
-				"Android has a built-in update flow through Google Play Core. iOS has none, so an app has to check its App Store version and send people to the store. I designed one small TypeScript API over both, and I maintain the Kotlin and Swift modules, events, examples, and release tooling.",
+				"People rarely update apps on their own, so old versions and old bugs linger. Android has a built-in update flow through Google Play Core. iOS has none, so an app has to check its App Store version and send people to the store. I designed one small TypeScript API over both, so an app team can prompt for updates on both platforms without writing native code. I maintain the Kotlin and Swift modules, events, examples, and release tooling.",
 			year: "2024 — present",
 			role: "Creator and maintainer",
 			status: "Active · v0.12.0",
@@ -197,7 +191,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			summary:
 				"A social app for finding nearby events, buying tickets, and meeting other attendees.",
 			description:
-				"Discovery, tickets, payments, maps, and chat all had to work in one React Native and Expo app, on both iOS and Android. I joined as an intern in 2021 and stayed nearly three years, by the end responsible for the mobile app and its store releases.",
+				"A small startup needed discovery, tickets, payments, maps, and chat on both iOS and Android, from one small team. We built one cross-platform app on a serverless backend. I joined as an intern in 2021 and stayed nearly three years, by the end responsible for the mobile app and its store releases, working remotely with the team in New Jersey.",
 			year: "2021 — Jan 2024",
 			role: "React Native Developer",
 			status: "Shipped to production",
@@ -214,14 +208,13 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			id: "portfolio",
 			title: "sohelislamimran.com",
 			slug: "portfolio",
-			summary:
-				"This site: server-rendered at the edge, with a voice companion and an owner-only editor for drafts.",
+			summary: "This site: server-rendered pages, owner-only publishing, and a voice companion.",
 			description:
-				"I rebuilt this site with TanStack Start and server rendering on Cloudflare Workers. Visitors only ever read the published version, and drafts stay behind an owner-only editor.",
+				"I rebuilt this site the way I'd build a client's product. Pages render on the server close to each visitor. Every edit is a revision, visitors only ever read the published version, and drafts stay behind an owner-only editor with its own access checks.",
 			year: "2026",
 			role: "Creator and maintainer",
 			status: "Live",
-			tags: ["TanStack Start", "Cloudflare Workers", "D1", "React 19"],
+			tags: ["React", "TypeScript", "Cloudflare Workers", "D1"],
 			category: "open-source",
 			highlights: [
 				"Implemented typed content, D1 migrations, and draft and publish revisions.",
@@ -231,6 +224,69 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			],
 			href: "https://sohelislamimran.com",
 			repository: "https://github.com/SohelIslamImran/SohelIslamImran",
+		},
+		{
+			id: "rizq",
+			title: "Rizq",
+			slug: "rizq",
+			summary:
+				"A private, offline-first personal finance app for iPhone, with zakat worked out from your real accounts.",
+			description:
+				"Finance apps tend to either track spending or plan wealth, and Muslim households end up with a separate zakat calculator that knows nothing about their actual money. Rizq puts expenses, budgets, bills, goals, net worth, forecasts, and zakat-aware giving in one calm app. It has no backend: data stays on the device, encrypted, unless its owner chooses to back it up.",
+			year: "2026",
+			role: "Creator",
+			status: "In development",
+			tags: ["Swift", "SwiftUI", "iOS", "Privacy"],
+			category: "product",
+			highlights: [
+				"Built a transparent zakat ledger from the user's own accounts and holdings, with gold or silver nisab, lunar-year tracking, and a choice of scholarly methods, presented as guidance rather than a ruling.",
+				"Encrypted the data on the device with AES-GCM, kept the key in the Keychain, and added a Face ID lock, a privacy screen, and a hide-amounts mode.",
+				"Stored every amount in integer minor units with currency-aware decimals, so totals never drift.",
+				"Added cash-flow forecasting, an affordability check, and an explainable health score, with widgets, Siri shortcuts, and on-device receipt scanning.",
+			],
+		},
+		{
+			id: "sdm",
+			title: "SDM",
+			slug: "sdm",
+			summary:
+				"A native download manager for iPhone, iPad, and Mac that keeps going when the network, the app, or the phone doesn't.",
+			description:
+				"Copy a link to a file, a video page, or a podcast, and SDM works out what it is, offers the versions it found, and downloads it over as many connections as the server allows. The hard part is staying reliable on a phone: iOS can suspend an app at any moment, networks drop, and links expire. SDM saves progress in crash-safe journals, hands unfinished work to the system downloader when iOS takes its time back, and resumes from the last saved byte.",
+			year: "2026",
+			role: "Creator and maintainer",
+			status: "Released · v1.0.11",
+			tags: ["Swift", "SwiftUI", "iOS", "macOS", "Networking"],
+			category: "open-source",
+			highlights: [
+				"Wrote a transfer engine that splits a file across up to 32 connections, adapts to what the server tolerates, and resumes after a pause, crash, reboot, or network change.",
+				"Kept downloads going in the background on iOS by handing the remaining byte ranges to the system downloader and merging them when the app wakes.",
+				"Turned HLS and DASH streams into MP4 without re-encoding, with a stream remuxer written for the app.",
+				"Kept private downloads in an authenticated vault and saved credentials in the Keychain; the local API listens only on this device and requires a token.",
+				"Proved the failure handling with transfer tests against a fault-injecting local server.",
+			],
+			repository: "https://github.com/SohelIslamImran/sdm",
+		},
+		{
+			id: "gphotos",
+			title: "GPhotos",
+			slug: "gphotos",
+			summary:
+				"A 6 MB native Mac app, with an iPhone companion, that backs up photos and videos to Google Photos in original quality.",
+			description:
+				"A backup tool is trusted with irreplaceable files, so it has to be careful before it is clever. GPhotos is a small native app that watches your folders, uploads straight from your device to Google with no server in between, and shows your Mac's photos and your Google library in one timeline. It uses Google Photos' unofficial mobile interface and isn't affiliated with Google.",
+			year: "2026",
+			role: "Creator and maintainer",
+			status: "Released · v1.1.1",
+			tags: ["Swift", "SwiftUI", "macOS", "iOS"],
+			category: "open-source",
+			highlights: [
+				"Deletes nothing until Google Photos confirms the upload for the account in use, and re-checks file contents before removing a local copy.",
+				"Kept search, people, and memories on the device, and the sign-in credential in the Keychain.",
+				"Kept the grid fast at 100,000 items by placing cells with arithmetic instead of measuring them, and loading thumbnails only for what's on screen.",
+				"Resumed uploads after network drops with retries and backoff, and paired renamed Live Photos by Apple's content identifier.",
+			],
+			repository: "https://github.com/SohelIslamImran/GPhotos",
 		},
 		{
 			id: "ghosttime",
@@ -315,47 +371,54 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 	capabilities: [
 		{
 			id: "product",
-			title: "Full-stack product features",
+			title: "Features that ship whole",
 			description:
-				"I build the interfaces people use, on the web and on mobile, and the typed API behind them, and ship them as one change.",
-			tools: ["TypeScript", "React", "TanStack Router/Query", "Tailwind CSS", "Bun", "Elysia"],
+				"I build the screen, the API, and the data change behind a feature, and ship them together. Nobody waits on a handoff, and the feature works the first time a customer uses it.",
+			tools: ["TypeScript", "React", "REST APIs", "Tailwind CSS"],
 		},
 		{
 			id: "data",
-			title: "Databases and migrations",
+			title: "Data that survives change",
 			description:
-				"I design database schemas, write versioned migrations and queries, and add caching and background jobs where a feature needs them.",
-			tools: ["PostgreSQL", "SQL", "Drizzle", "Schema migrations", "Redis", "Background jobs"],
+				"I design schemas around how the business works, ship every change as a reviewed migration, and add caching and background jobs where a feature needs speed.",
+			tools: ["PostgreSQL", "SQL", "Schema migrations", "Redis", "Background jobs"],
 		},
 		{
 			id: "access",
-			title: "Sign-in, permissions, and security",
+			title: "Security built in, not bolted on",
 			description:
-				"I build sign-in and single sign-on, enforce who can do what, and keep each organization's data separate.",
+				"Companies won't trust a product with their people's data until it earns it. I design the protections in from the start: single sign-on and roles for each company, permissions checked on the server, one customer's data kept apart from another's, verified calls between services, secrets kept out of code, and data encrypted on the device.",
 			tools: [
-				"Better Auth",
 				"OIDC / SSO",
-				"Role-based access (RBAC)",
+				"RBAC",
 				"Account linking",
-				"Data isolation",
+				"Encryption at rest",
+				"Multi-tenant isolation",
 				"Webhook verification",
-				"Service authentication",
+				"Service auth",
 				"Secret scanning",
 			],
 		},
 		{
-			id: "mobile",
-			title: "Mobile apps, down to native code",
+			id: "ai",
+			title: "AI features that respect privacy",
 			description:
-				"When a product needs an app, I build for iOS and Android, write native code when platform APIs call for it, and ship to both app stores.",
-			tools: ["React Native", "Expo", "EAS", "Kotlin", "Swift", "Android Play Core", "Firebase"],
+				"I integrate AI services into real product workflows, such as assessments and generated content, and keep customers' private details out of logs and error reports. I build products around models; I don't train them.",
+			tools: ["AI integration", "PII minimization"],
+		},
+		{
+			id: "mobile",
+			title: "Mobile apps on both stores",
+			description:
+				"When a product needs a phone app, I build for iOS and Android from one codebase, write native code where the platforms differ, and own the path through both app stores.",
+			tools: ["React Native", "Expo", "Kotlin", "Swift", "Firebase", "App store releases"],
 		},
 		{
 			id: "delivery",
-			title: "Releases with a way back",
+			title: "Releases you can undo",
 			description:
-				"I help take each change from code review to production: automated tests in CI, infrastructure defined as code, and a way to roll back a bad release.",
-			tools: ["Terraform", "AWS", "GitHub Actions", "Docker", "Playwright", "Bun Test", "EAS"],
+				"Teams move faster when shipping is routine. I help set up automated checks, infrastructure defined as code, and a rollback path, so a change goes from review to production calmly and a bad release can be taken back.",
+			tools: ["AWS", "Terraform", "Docker", "GitHub Actions", "CI/CD", "Playwright"],
 		},
 	],
 	testimonials: [
@@ -397,7 +460,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 	contact: {
 		title: "What are you building?",
 		intro:
-			"Tell me about it and where it's stuck. I enjoy full-stack product work, developer tools, and software that needs care long after launch. If you're hiring, tell me what the team will own.",
+			"Tell me what you're building and where it's stuck. I'm most useful where a product has to be trusted: B2B platforms that hold customer data, mobile apps that ship to both stores, and software that needs care long after launch. If you're hiring, tell me what the team will own.",
 		email: "sohelislamimran@gmail.com",
 		links: [
 			{ label: "GitHub", href: "https://github.com/SohelIslamImran", external: true },
@@ -618,9 +681,9 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 	resume: {
 		label: "Résumé",
 		href: "/resume",
-		updatedAt: "2026-12-15",
+		updatedAt: "2026-12-16",
 		summary:
-			"I build B2B products from interface to database, and what keeps them safe to run: single sign-on, permissions, schema migrations, tests, and reversible releases.",
+			"Lead full-stack engineer, remote since 2021. I build B2B and mobile products with security built in: SSO, permissions, data isolation, tests, and reversible releases.",
 	},
 	story: {
 		eyebrow: "My story",
@@ -686,8 +749,8 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 				eyebrow: "Now · Current practice",
 				title: "Keeping the work useful after launch.",
 				paragraphs: [
-					"I care about software that stays understandable and dependable after it ships. Outside Kuno I maintain expo-in-app-updates and ghosttime, because they keep me close to the people who use them.",
-					"I live in Dhaka and work remotely. The thread through all of it is the habit I started with: change the inputs, watch what breaks, and find out why.",
+					"I care about software that stays understandable and dependable after it ships, and about the teammates who inherit it. Outside Kuno I maintain expo-in-app-updates and ghosttime, because they keep me close to the people who use them.",
+					"I live in Dhaka and have worked remotely since 2021, first with a team in New Jersey, now with one in Paris. The thread through all of it is the habit I started with: change the inputs, watch what breaks, and find out why.",
 				],
 				artifact: "Useful software is software someone keeps caring for.",
 			},

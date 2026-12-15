@@ -116,8 +116,8 @@ function DepthGauge({ role, layers }: { role?: ExperienceContent; layers: Career
 
 export function CareerTimeline({
 	experience,
-	title = "From frontend to full stack.",
-	description = "Open a role to see what I built and the tools I used.",
+	title = "From intern to lead.",
+	description = "Five years, two long-running products. Open a role to see what I was responsible for.",
 	className,
 }: CareerTimelineProps) {
 	const titleId = useId();

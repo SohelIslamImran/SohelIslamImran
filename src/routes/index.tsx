@@ -18,7 +18,7 @@ export const Route = createFileRoute("/")({
 		const role = loaderData.identity.role.trim() || "Full-stack engineer";
 		const description =
 			loaderData.site.description.trim() ||
-			"Full-stack product engineering, from interface to release.";
+			"Full-stack product engineering, secure by design and built to last.";
 		return pageHead(loaderData, {
 			title: `${name} — ${role}`,
 			description,
@@ -43,8 +43,11 @@ function Home() {
 		...content.hero,
 		eyebrow: content.hero.eyebrow.trim() || identity.role,
 		title:
-			content.hero.title.trim() || "I build every layer of a product, from interface to release.",
-		intro: content.hero.intro.trim() || "I work on interfaces, services, data, and releases.",
+			content.hero.title.trim() ||
+			"I build products people can trust, secure by design and built to last.",
+		intro:
+			content.hero.intro.trim() ||
+			"I carry product problems from the first screen to a safe production release.",
 	};
 	const aboutParagraphs = content.about.paragraphs
 		.map((paragraph) => paragraph.trim())

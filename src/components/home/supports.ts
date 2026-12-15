@@ -17,8 +17,12 @@ const PLAIN: Readonly<Record<string, { label: string; without: string }>> = {
 		without: "An update quietly breaks last year’s records.",
 	},
 	access: {
-		label: "Permissions",
+		label: "Security",
 		without: "One customer can read another customer’s data.",
+	},
+	ai: {
+		label: "Privacy",
+		without: "A customer’s private details end up in an error report.",
 	},
 	mobile: {
 		label: "Phone app",

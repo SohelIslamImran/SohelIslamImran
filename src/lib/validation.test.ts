@@ -347,12 +347,12 @@ describe("portfolio content validation", () => {
 		expect([...categories].sort()).toEqual(["experiment", "open-source", "product"]);
 	});
 
-	it("keeps the published-code category stable for the Expo package and this site", () => {
+	it("keeps the published-code category stable for public source", () => {
 		const openSource = INITIAL_PORTFOLIO_CONTENT.projects
 			.filter((project) => project.category === "open-source")
 			.map((project) => project.id);
 
-		expect(openSource).toEqual(["expo-in-app-updates", "portfolio"]);
+		expect(openSource).toEqual(["expo-in-app-updates", "portfolio", "sdm", "gphotos"]);
 	});
 
 	it("features professional work and the Expo package, not practice repositories", () => {

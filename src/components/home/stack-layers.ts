@@ -10,39 +10,41 @@ export const STACK_LAYERS: readonly StackLayer[] = [
 		id: "interface",
 		name: "Interface",
 		sentence:
-			"I build the interfaces people use, on the web and on mobile, and connect each one to the API behind it.",
-		tools: ["React", "TanStack Router", "TanStack Query", "Tailwind CSS"],
+			"The part customers judge you by. I build web and mobile interfaces that stay quick and match what the server will allow.",
+		tools: ["React", "React Native", "TypeScript"],
 	},
 	{
 		id: "api",
 		name: "API",
-		sentence: "I build typed APIs that validate each request and check who is allowed to make it.",
-		tools: ["TypeScript", "Bun", "Elysia"],
+		sentence:
+			"Every request is validated and checked against who is asking, so the rules hold whichever screen sends it.",
+		tools: ["Typed APIs", "Webhooks", "Background jobs"],
 	},
 	{
 		id: "access",
 		name: "Access",
 		sentence:
-			"I build sign-in, single sign-on, and permissions so each person sees only their own data.",
-		tools: ["Better Auth", "OIDC", "SSO", "RBAC"],
+			"Single sign-on and roles for each company, so every customer sees only its own data.",
+		tools: ["SSO", "OIDC", "RBAC"],
 	},
 	{
 		id: "data",
 		name: "Data",
-		sentence: "I design the database schema and write the migrations and queries a feature needs.",
-		tools: ["PostgreSQL", "Drizzle ORM", "SQL", "Redis"],
+		sentence:
+			"Schemas shaped around the business, changed through migrations that are safe to run on live data.",
+		tools: ["PostgreSQL", "SQL", "Redis"],
 	},
 	{
 		id: "infrastructure",
 		name: "Infrastructure",
-		sentence: "I help define where services run and what each deployment is allowed to touch.",
+		sentence:
+			"Infrastructure defined as code, with each deployment allowed to touch only what it needs.",
 		tools: ["AWS", "Terraform", "Docker"],
 	},
 	{
 		id: "release",
 		name: "Release",
-		sentence:
-			"I run automated checks before each release and help make sure a bad one can be rolled back.",
-		tools: ["GitHub Actions", "Playwright", "Bun Test"],
+		sentence: "Automated checks before every release, and a tested way back if one goes wrong.",
+		tools: ["CI/CD", "GitHub Actions", "Playwright"],
 	},
 ];

@@ -525,8 +525,11 @@
 		color: #1f2937 !important;
 		font: inherit !important;
 	}
+	[data-page="resume"] [data-slot="resume-skill"]:not(:last-child) > button::after {
+		content: ",";
+	}
 	[data-page="resume"] [data-slot="resume-skill"]:not(:last-child)::after {
-		content: ", ";
+		content: " ";
 	}
 	[data-page="resume"] [data-slot="resume-reference"] figure {
 		gap: 1mm !important;

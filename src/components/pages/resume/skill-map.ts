@@ -48,7 +48,9 @@ const LAYERS: readonly {
 ];
 
 const LAYER_HINTS: Partial<Record<SkillLayerId, readonly string[]>> = {
-	release: ["Bun Test", "GitHub Actions", "Playwright", "EAS"],
+	api: ["AI integration"],
+	access: ["PII minimization"],
+	release: ["Bun Test", "GitHub Actions", "Playwright", "EAS", "App store releases"],
 };
 
 export const SKILL_LAYERS: readonly { id: SkillLayerId; label: string; meaning: string }[] = [

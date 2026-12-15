@@ -32,7 +32,9 @@ describe("skill map", () => {
 		expect(skill("PostgreSQL")?.layer).toBe("data");
 		expect(skill("Terraform")?.layer).toBe("infrastructure");
 		expect(skill("Playwright")?.layer).toBe("release");
-		expect(skill("Data isolation")?.layer).toBe("access");
+		expect(skill("Multi-tenant isolation")?.layer).toBe("access");
+		expect(skill("AI integration")?.layer).toBe("api");
+		expect(skill("App store releases")?.layer).toBe("release");
 	});
 
 	it("never lets a shorter name light a longer one", () => {
@@ -45,7 +47,7 @@ describe("skill map", () => {
 	});
 
 	it("links skills only to roles and projects that name them", () => {
-		expect(usedIn("TanStack Router/Query")).toContain("role-kuno-lead");
+		expect(usedIn("PostgreSQL")).toContain("role-kuno-lead");
 		expect(usedIn("Firebase")).toEqual(expect.arrayContaining(["role-tilleli", "project-tilleli"]));
 		expect(usedIn("Kotlin")).toContain("project-expo-in-app-updates");
 		expect(usedIn("Kotlin").some((id) => id.startsWith("role-"))).toBe(false);
@@ -53,10 +55,10 @@ describe("skill map", () => {
 	});
 
 	it("marks matched words", () => {
-		const parts = markSkill("Ran EAS builds", skill("EAS"), index.known);
+		const parts = markSkill("Ran Expo builds", skill("Expo"), index.known);
 		expect(parts).toEqual([
 			{ text: "Ran ", marked: false },
-			{ text: "EAS", marked: true },
+			{ text: "Expo", marked: true },
 			{ text: " builds", marked: false },
 		]);
 	});

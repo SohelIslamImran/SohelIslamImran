@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { INITIAL_PORTFOLIO_CONTENT as content } from "../../../content/initial";
-import { splitResumeProjects } from "./projects";
+import { RESUME_PROJECT_LIMIT, splitResumeProjects } from "./projects";
 
 describe("splitResumeProjects", () => {
 	const { products, selected } = splitResumeProjects(content.experience, content.projects);
@@ -15,5 +15,11 @@ describe("splitResumeProjects", () => {
 
 	it("lists featured work first and leaves experiments out", () => {
 		expect(selected.map((project) => project.id)).toEqual(["expo-in-app-updates", "portfolio"]);
+	});
+
+	it("keeps the one-page résumé to a few projects however many are published", () => {
+		const own = content.projects.filter((project) => project.category !== "experiment");
+		expect(own.length).toBeGreaterThan(RESUME_PROJECT_LIMIT + 2);
+		expect(selected).toHaveLength(RESUME_PROJECT_LIMIT);
 	});
 });

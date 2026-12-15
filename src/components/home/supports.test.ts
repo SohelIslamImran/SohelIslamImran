@@ -8,7 +8,8 @@ describe("supportsFor", () => {
 		expect(supports.map((support) => support.label)).toEqual([
 			"Save",
 			"Saved data",
-			"Permissions",
+			"Security",
+			"Privacy",
 			"Phone app",
 			"Release",
 		]);

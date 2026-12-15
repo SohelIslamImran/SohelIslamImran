@@ -13,7 +13,7 @@ export const Route = createFileRoute("/work")({
 		const c = loaderData ?? EMPTY_PORTFOLIO_CONTENT;
 		const name = c.identity.name.trim() || "Sohel Islam Imran";
 		const description =
-			"Products I've worked on, open-source tools I maintain, and smaller experiments.";
+			"Products I've carried from idea to production, open-source tools other teams build on, and smaller experiments.";
 		return pageHead(c, {
 			title: `${name} — Work`,
 			crumb: "Work",
