@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { apps } from "../../content/apps";
 import { modes, slides, spaces, type Mode } from "../../content/remac";
 import { AppIcon } from "./Shell";
+import { prefersReducedMotion } from "./useReducedMotion";
 
 const example = "Send the next draft to Maya.";
 type ScreenState = { mode: Mode; clicks: number; note: string; slide: number; space: number };
@@ -102,7 +103,7 @@ export function RemoteDemo() {
 	}
 	function click() {
 		set((s) => ({ ...s, clicks: s.clicks + 1 }));
-		if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+		if (!prefersReducedMotion())
 			stage.current
 				?.querySelectorAll(".pointer")
 				.forEach((el) =>
@@ -111,7 +112,7 @@ export function RemoteDemo() {
 	}
 	useEffect(() => {
 		if (!playing) return;
-		const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const reduced = prefersReducedMotion();
 		const start = performance.now();
 		let frame = 0;
 		let previous = "";
@@ -284,7 +285,8 @@ export function RemoteDemo() {
 						placeholder="Type a sample note…"
 						onChange={(e) => {
 							play(false);
-							set({ ...scene, note: e.target.value });
+							const note = e.target.value;
+							set((s) => ({ ...s, note }));
 						}}
 					/>
 				) : mode === "slides" ? (
@@ -307,7 +309,7 @@ export function RemoteDemo() {
 							aria-pressed={scene.space === index}
 							onClick={() => {
 								play(false);
-								set({ ...scene, space: index });
+								set((s) => ({ ...s, space: index }));
 							}}
 						>
 							{name}

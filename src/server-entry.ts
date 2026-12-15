@@ -1,6 +1,6 @@
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
 import { isCmsHostname, toPublicCmsPath } from "./lib/cms-host";
-import { appsOrigin, appsPath, isAppsHost } from "./lib/apps-host";
+import { appsOrigin, appsPath, isAppsHost, toPublicAppsPath } from "./lib/apps-host";
 import { maintainAnalytics } from "./server/analytics.server";
 import { pruneUsage } from "./server/wisp/budget.server";
 
@@ -40,9 +40,12 @@ export default {
 				return withSecurityHeaders(
 					new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } }),
 				);
-			if (incoming.pathname === "/remac/")
+			if (/.\/$/u.test(incoming.pathname))
 				return withSecurityHeaders(
-					Response.redirect(new URL("/remac" + incoming.search, appsOrigin), 308),
+					Response.redirect(
+						appsOrigin + incoming.pathname.replace(/\/+$/u, "") + incoming.search,
+						308,
+					),
 				);
 			if (
 				appsPath(incoming.pathname) ||
@@ -59,7 +62,7 @@ export default {
 		}
 		if (appsPath(incoming.pathname))
 			return withSecurityHeaders(
-				Response.redirect(appsOrigin + (incoming.pathname.slice(5) || "/") + incoming.search, 308),
+				Response.redirect(appsOrigin + toPublicAppsPath(incoming.pathname) + incoming.search, 308),
 			);
 		const appOrigin = env.APP_ORIGIN || `https://${PUBLIC_HOST}`;
 		const cmsOrigin = env.CMS_ORIGIN || `https://${CMS_HOST}`;

@@ -1,3 +1,4 @@
+import { apps } from "../content/apps";
 import { appsOrigin, isAppsHost } from "../lib/apps-host";
 import { createFileRoute } from "@tanstack/react-router";
 import { ORIGIN } from "../lib/seo";
@@ -8,7 +9,7 @@ export const Route = createFileRoute("/sitemap.xml")({
 		handlers: {
 			GET: async ({ request }) => {
 				if (isAppsHost(new URL(request.url).hostname)) {
-					const paths = ["/", "/remac"];
+					const paths = ["/", ...apps.map((app) => "/" + app.id)];
 					return new Response(
 						'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
 							paths.map((path) => "<url><loc>" + appsOrigin + path + "</loc></url>").join("") +

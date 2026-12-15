@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { AppId } from "../../content/apps";
+import { apps, contact, type AppId } from "../../content/apps";
 
 const portfolio = "https://sohelislamimran.com";
 export function Arrow({ direction = "out" }: { direction?: "back" | "forward" | "out" }) {
@@ -29,10 +29,22 @@ export function AppIcon({ id }: { id: AppId }) {
 		<img className={"icon " + id} width="128" height="128" src={"/shelf/" + id + ".png"} alt="" />
 	);
 }
-export function Masthead({ detail = false }: { detail?: boolean }) {
+export function Wordmark({ id, name }: { id: AppId; name: string }) {
+	return (
+		<div className="wordmark">
+			<AppIcon id={id} />
+			{name}
+		</div>
+	);
+}
+export function Masthead({
+	sections,
+}: {
+	sections?: readonly (readonly [id: string, label: string])[];
+}) {
 	return (
 		<header>
-			{detail ? (
+			{sections ? (
 				<Link className="author" to="/apps">
 					<Arrow direction="back" />
 					All apps
@@ -44,12 +56,12 @@ export function Masthead({ detail = false }: { detail?: boolean }) {
 				</a>
 			)}
 			<nav aria-label="Main">
-				{detail ? (
-					<>
-						<a href="#demo">Demo</a>
-						<a href="#features">Features</a>
-						<a href="#setup">Setup</a>
-					</>
+				{sections ? (
+					sections.map(([id, label]) => (
+						<a key={id} href={"#" + id}>
+							{label}
+						</a>
+					))
 				) : (
 					<a href="#experiments">Experiments</a>
 				)}
@@ -60,13 +72,47 @@ export function Masthead({ detail = false }: { detail?: boolean }) {
 		</header>
 	);
 }
+export function Questions({
+	items,
+}: {
+	items: readonly (readonly [question: string, answer: string])[];
+}) {
+	return (
+		<>
+			<h2 id="faq">Questions</h2>
+			{items.map(([title, answer]) => (
+				<details key={title}>
+					<summary>{title}</summary>
+					<p>{answer}</p>
+				</details>
+			))}
+		</>
+	);
+}
+export function MoreApps({ current }: { current: AppId }) {
+	return (
+		<nav className="more-apps" aria-label="More apps">
+			<h2>More apps</h2>
+			{apps
+				.filter((app) => app.id !== current)
+				.map((app) => (
+					<Link key={app.id} to={app.link}>
+						<AppIcon id={app.id} />
+						<strong>{app.name}</strong>
+						<span>{app.line}</span>
+						<Arrow direction="forward" />
+					</Link>
+				))}
+		</nav>
+	);
+}
 export function AppsFooter() {
 	return (
 		<footer>
 			<a href={portfolio}>
 				Sohel Islam Imran <Arrow />
 			</a>
-			<a href="mailto:sohelislamimran@gmail.com">
+			<a href={contact}>
 				Get in touch <Arrow />
 			</a>
 		</footer>

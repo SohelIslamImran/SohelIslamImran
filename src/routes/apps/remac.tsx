@@ -4,12 +4,7 @@ import { RemacPage } from "../../components/apps/RemacPage";
 import { features, steps, questions, recordings } from "../../content/remac";
 export const Route = createFileRoute("/apps/remac")({
 	loader: () => ({ features, steps, questions, recordings }),
-	head: () =>
-		appsHead(
-			"/remac",
-			"Remac — Mac remote for iPhone and iPad",
-			"Move the pointer, type and present from your iPhone or iPad. Try four interactive demos of Remac.",
-		),
+	head: () => appsHead("remac"),
 	component: RemacRoute,
 });
 function RemacRoute() {

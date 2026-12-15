@@ -747,6 +747,59 @@
 	details a {
 		text-decoration: underline;
 	}
+	.more-apps {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 18px;
+		width: 100%;
+		padding: 90px max(5%, calc((100% - 1250px) / 2)) 100px;
+		color: var(--ink);
+		background: #f8f9fe;
+	}
+	.more-apps h2 {
+		grid-column: 1 / -1;
+		font-size: clamp(28px, 3vw, 40px);
+		margin-bottom: 18px;
+	}
+	.more-apps a {
+		display: grid;
+		grid-template-columns: 56px 1fr auto;
+		align-items: center;
+		column-gap: 16px;
+		padding: 20px;
+		border-radius: 24px;
+		background: white;
+		box-shadow:
+			0 1px 0 #dce0ee,
+			0 18px 40px -28px #1e205566;
+		transition:
+			translate 0.25s,
+			box-shadow 0.25s;
+	}
+	.more-apps a:hover {
+		translate: 0 -3px;
+		box-shadow:
+			0 1px 0 #dce0ee,
+			0 24px 48px -24px #1e205588;
+	}
+	.more-apps .icon {
+		width: 56px;
+		grid-row: span 2;
+	}
+	.more-apps strong {
+		font-size: 1.1rem;
+		letter-spacing: -0.035em;
+	}
+	.more-apps span {
+		grid-column: 2;
+		font-size: 15px;
+		color: #53576e;
+		letter-spacing: -0.015em;
+	}
+	.more-apps svg {
+		grid-area: 1 / 3 / 3 / 4;
+		color: #8a8fa8;
+	}
 	@media (max-width: 950px) {
 		.hero {
 			display: flex;
@@ -874,6 +927,10 @@
 		}
 		.real img {
 			width: 54%;
+		}
+		.more-apps {
+			grid-template-columns: 1fr;
+			padding-block: 64px 70px;
 		}
 		.setup ol {
 			grid-template-columns: 1fr;

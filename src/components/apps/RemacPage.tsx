@@ -1,6 +1,6 @@
 import { GestureGallery } from "./GestureGallery";
 import { useState } from "react";
-import { AppIcon, Arrow, Masthead } from "./Shell";
+import { AppIcon, Arrow, Masthead, MoreApps, Questions, Wordmark } from "./Shell";
 import { RemoteDemo } from "./RemoteDemo";
 import type * as content from "../../content/remac";
 
@@ -66,13 +66,16 @@ export function RemacPage({
 	return (
 		<main>
 			<section className="showcase">
-				<Masthead detail />
+				<Masthead
+					sections={[
+						["demo", "Demo"],
+						["features", "Features"],
+						["setup", "Setup"],
+					]}
+				/>
 				<div className="hero">
 					<div className="copy">
-						<div className="wordmark">
-							<AppIcon id="remac" />
-							Remac
-						</div>
+						<Wordmark id="remac" name="Remac" />
 						<h1>
 							Your Mac,
 							<br />
@@ -120,14 +123,9 @@ export function RemacPage({
 						</li>
 					))}
 				</ol>
-				<h2 id="faq">Questions</h2>
-				{questions.map(([title, answer]) => (
-					<details key={title}>
-						<summary>{title}</summary>
-						<p>{answer}</p>
-					</details>
-				))}
+				<Questions items={questions} />
 			</section>
+			<MoreApps current="remac" />
 		</main>
 	);
 }

@@ -1,6 +1,7 @@
 import { Miniflare } from "miniflare";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { apps } from "../src/content/apps";
 import { appsOrigin } from "../src/lib/apps-host";
 const base = ".cloudflare/output/v1/workers/default";
 const modules: Record<string, { type: "esm"; contents: string }> = {};
@@ -21,20 +22,18 @@ const worker = new Miniflare({
 const browser = await chromium.launch();
 try {
 	const server = await worker.getWorker();
-	for (const path of ["/", "/remac"]) {
+	for (const path of ["/", ...apps.map((app) => "/" + app.id)]) {
 		const response = await server.fetch(appsOrigin + path);
 		assert.equal(response.status, 200);
 		const html = await response.text();
 		assert(html.includes('rel="canonical" href="' + appsOrigin + path + '"'));
 		assert(!html.includes('data-slot="app-frame"'));
-		assert(html.includes(path === "/" ? 'href="/remac"' : 'id="setup"'));
+		assert(html.includes(path === "/" ? 'href="/remac"' : 'id="faq"'));
+		if (path !== "/") assert(html.includes('class="more-apps"'));
 	}
 	assert.equal((await server.fetch(appsOrigin + "/missing")).status, 404);
-	assert(
-		(await (await server.fetch(appsOrigin + "/sitemap.xml")).text()).includes(
-			appsOrigin + "/remac",
-		),
-	);
+	const sitemap = await (await server.fetch(appsOrigin + "/sitemap.xml")).text();
+	for (const app of apps) assert(sitemap.includes(appsOrigin + "/" + app.id));
 	assert(
 		(await (await server.fetch(appsOrigin + "/robots.txt")).text()).includes(
 			appsOrigin + "/sitemap.xml",
@@ -135,6 +134,30 @@ try {
 		await press("Next slide");
 		assert.match(await page.getByLabel("Slide", { exact: true }).innerText(), /02/);
 		assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+		await page.locator('.more-apps a[href="/sdm"]').click();
+		await page.waitForURL("**/sdm");
+		await press("Disk image");
+		await page.locator(".relay-versions button").first().click();
+		await page.getByRole("button", { name: "Leave the app", exact: true }).click();
+		await page.getByText("You left. SDM keeps going.").waitFor();
+		await page.getByText("It finished while you were away.").waitFor({ timeout: 12000 });
+		await press("Open SDM");
+		await page.getByText("Verified · saved to Library").waitFor();
+		await page.goto(appsOrigin + "/gphotos", { waitUntil: "networkidle" });
+		await page.getByRole("button", { name: "Merge into one timeline", exact: true }).click();
+		assert.equal(await page.locator(".merge-stage[data-merged] .tile[data-hidden]").count(), 5);
+		await press("Export a photo");
+		await press("Save a temporary file");
+		await page.getByText("1 backed up · 1 skipped").waitFor({ timeout: 6000 });
+		await page.goto(appsOrigin + "/rizq", { waitUntil: "networkidle" });
+		await press("Coffee 4.50");
+		assert.equal(await page.locator(".moon-readout b").innerText(), "415.50");
+		await page.locator(".moon-day input").fill("30");
+		assert.equal(await page.locator(".moon-readout b").innerText(), "345.50");
+		await press("Remove Coffee");
+		assert.equal(await page.locator(".moon-readout b").innerText(), "350.00");
+		assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+		await page.goto(appsOrigin + "/remac", { waitUntil: "networkidle" });
 		await page.reload({ waitUntil: "networkidle" });
 		await page.getByText("All apps", { exact: true }).click();
 		await page.waitForURL(appsOrigin + "/");

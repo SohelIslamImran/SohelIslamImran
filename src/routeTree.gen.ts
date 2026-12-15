@@ -20,7 +20,10 @@ import { Route as StoryRouteImport } from './routes/story'
 import { Route as WorkRouteImport } from './routes/work'
 import { Route as ApiCollectRouteImport } from './routes/api/collect'
 import { Route as AppsIndexRouteImport } from './routes/apps/index'
+import { Route as AppsGphotosRouteImport } from './routes/apps/gphotos'
 import { Route as AppsRemacRouteImport } from './routes/apps/remac'
+import { Route as AppsRizqRouteImport } from './routes/apps/rizq'
+import { Route as AppsSdmRouteImport } from './routes/apps/sdm'
 import { Route as CmsIndexRouteImport } from './routes/cms/index'
 import { Route as CmsActivityRouteImport } from './routes/cms/activity'
 import { Route as CmsAnalyticsRouteImport } from './routes/cms/analytics'
@@ -103,9 +106,24 @@ const AppsIndexRoute = AppsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppsRoute,
 } as any)
+const AppsGphotosRoute = AppsGphotosRouteImport.update({
+  id: '/gphotos',
+  path: '/gphotos',
+  getParentRoute: () => AppsRoute,
+} as any)
 const AppsRemacRoute = AppsRemacRouteImport.update({
   id: '/remac',
   path: '/remac',
+  getParentRoute: () => AppsRoute,
+} as any)
+const AppsRizqRoute = AppsRizqRouteImport.update({
+  id: '/rizq',
+  path: '/rizq',
+  getParentRoute: () => AppsRoute,
+} as any)
+const AppsSdmRoute = AppsSdmRouteImport.update({
+  id: '/sdm',
+  path: '/sdm',
   getParentRoute: () => AppsRoute,
 } as any)
 const CmsIndexRoute = CmsIndexRouteImport.update({
@@ -202,7 +220,10 @@ export interface FileRoutesByFullPath {
   '/story': typeof StoryRoute
   '/work': typeof WorkRoute
   '/api/collect': typeof ApiCollectRoute
+  '/apps/gphotos': typeof AppsGphotosRoute
   '/apps/remac': typeof AppsRemacRoute
+  '/apps/rizq': typeof AppsRizqRoute
+  '/apps/sdm': typeof AppsSdmRoute
   '/cms/activity': typeof CmsActivityRoute
   '/cms/analytics': typeof CmsAnalyticsRoute
   '/cms/history': typeof CmsHistoryRoute
@@ -232,7 +253,10 @@ export interface FileRoutesByTo {
   '/story': typeof StoryRoute
   '/work': typeof WorkRoute
   '/api/collect': typeof ApiCollectRoute
+  '/apps/gphotos': typeof AppsGphotosRoute
   '/apps/remac': typeof AppsRemacRoute
+  '/apps/rizq': typeof AppsRizqRoute
+  '/apps/sdm': typeof AppsSdmRoute
   '/cms/activity': typeof CmsActivityRoute
   '/cms/analytics': typeof CmsAnalyticsRoute
   '/cms/history': typeof CmsHistoryRoute
@@ -265,7 +289,10 @@ export interface FileRoutesById {
   '/story': typeof StoryRoute
   '/work': typeof WorkRoute
   '/api/collect': typeof ApiCollectRoute
+  '/apps/gphotos': typeof AppsGphotosRoute
   '/apps/remac': typeof AppsRemacRoute
+  '/apps/rizq': typeof AppsRizqRoute
+  '/apps/sdm': typeof AppsSdmRoute
   '/cms/activity': typeof CmsActivityRoute
   '/cms/analytics': typeof CmsAnalyticsRoute
   '/cms/history': typeof CmsHistoryRoute
@@ -299,7 +326,10 @@ export interface FileRouteTypes {
     | '/story'
     | '/work'
     | '/api/collect'
+    | '/apps/gphotos'
     | '/apps/remac'
+    | '/apps/rizq'
+    | '/apps/sdm'
     | '/cms/activity'
     | '/cms/analytics'
     | '/cms/history'
@@ -329,7 +359,10 @@ export interface FileRouteTypes {
     | '/story'
     | '/work'
     | '/api/collect'
+    | '/apps/gphotos'
     | '/apps/remac'
+    | '/apps/rizq'
+    | '/apps/sdm'
     | '/cms/activity'
     | '/cms/analytics'
     | '/cms/history'
@@ -361,7 +394,10 @@ export interface FileRouteTypes {
     | '/story'
     | '/work'
     | '/api/collect'
+    | '/apps/gphotos'
     | '/apps/remac'
+    | '/apps/rizq'
+    | '/apps/sdm'
     | '/cms/activity'
     | '/cms/analytics'
     | '/cms/history'
@@ -495,11 +531,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppsIndexRouteImport
       parentRoute: typeof AppsRoute
     }
+    '/apps/gphotos': {
+      id: '/apps/gphotos'
+      path: '/gphotos'
+      fullPath: '/apps/gphotos'
+      preLoaderRoute: typeof AppsGphotosRouteImport
+      parentRoute: typeof AppsRoute
+    }
     '/apps/remac': {
       id: '/apps/remac'
       path: '/remac'
       fullPath: '/apps/remac'
       preLoaderRoute: typeof AppsRemacRouteImport
+      parentRoute: typeof AppsRoute
+    }
+    '/apps/rizq': {
+      id: '/apps/rizq'
+      path: '/rizq'
+      fullPath: '/apps/rizq'
+      preLoaderRoute: typeof AppsRizqRouteImport
+      parentRoute: typeof AppsRoute
+    }
+    '/apps/sdm': {
+      id: '/apps/sdm'
+      path: '/sdm'
+      fullPath: '/apps/sdm'
+      preLoaderRoute: typeof AppsSdmRouteImport
       parentRoute: typeof AppsRoute
     }
     '/cms/': {
@@ -618,12 +675,18 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppsRouteChildren {
+  AppsGphotosRoute: typeof AppsGphotosRoute
   AppsRemacRoute: typeof AppsRemacRoute
+  AppsRizqRoute: typeof AppsRizqRoute
+  AppsSdmRoute: typeof AppsSdmRoute
   AppsIndexRoute: typeof AppsIndexRoute
 }
 
 const AppsRouteChildren: AppsRouteChildren = {
+  AppsGphotosRoute: AppsGphotosRoute,
   AppsRemacRoute: AppsRemacRoute,
+  AppsRizqRoute: AppsRizqRoute,
+  AppsSdmRoute: AppsSdmRoute,
   AppsIndexRoute: AppsIndexRoute,
 }
 

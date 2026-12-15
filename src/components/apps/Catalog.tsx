@@ -60,16 +60,9 @@ export function Catalog({
 							</div>
 							<h2>{app.line}</h2>
 							<p>{app.about}</p>
-							{app.id === "remac" ? (
-								<Link className="action" to={app.link}>
-									{app.action} <Arrow direction="forward" />
-								</Link>
-							) : (
-								<a className="action" href={app.link}>
-									{app.action}
-									<Arrow />
-								</a>
-							)}
+							<Link className="action" to={app.link}>
+								{app.action} <Arrow direction="forward" />
+							</Link>
 						</article>
 					))}
 				</div>

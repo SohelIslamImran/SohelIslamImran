@@ -5,8 +5,8 @@ export const modes = [
 	{ id: "spaces", title: "Spaces", hint: "Pick a desktop to bring a different app into focus." },
 ] as const;
 export type Mode = (typeof modes)[number]["id"];
-export const spaces = ["Notes", "Terminal", "Photos"];
-export const slides = ["A change of scene", "The last light", "After dark"];
+export const spaces = ["Notes", "Terminal", "Photos"] as const;
+export const slides = ["A change of scene", "The last light", "After dark"] as const;
 export const features = [
 	[
 		"Point with precision",
@@ -32,7 +32,7 @@ export const features = [
 		"Check the connection",
 		"See received frames, bitrate and a minute of network round trips. Choose Motion for smoother scrolling, Retina for detail or Saver for slower networks.",
 	],
-];
+] as const;
 export const steps = [
 	[
 		"Start on your Mac",
@@ -46,7 +46,7 @@ export const steps = [
 		"Take it with you",
 		"Turn on built-in Tailscale on both devices and sign in with the same account. Scan the updated code to save Wi-Fi and remote access together.",
 	],
-];
+] as const;
 export const questions = [
 	[
 		"Can I download Remac?",
@@ -68,7 +68,7 @@ export const questions = [
 		"What about audio?",
 		"Listen in mono or stereo on your phone, with optional muting on compatible Mac outputs. Switch to controls only to pause both audio and video.",
 	],
-];
+] as const;
 export const recordings = [
 	{
 		id: "pad",

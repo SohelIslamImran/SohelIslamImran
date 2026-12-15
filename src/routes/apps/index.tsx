@@ -5,12 +5,7 @@ import { apps, experiments } from "../../content/apps";
 
 export const Route = createFileRoute("/apps/")({
 	loader: () => ({ apps, experiments }),
-	head: () =>
-		appsHead(
-			"/",
-			"Apps by Sohel Islam Imran",
-			"Explore personal apps for iPhone, iPad and Mac by Sohel Islam Imran.",
-		),
+	head: () => appsHead(),
 	component: AppsHome,
 });
 function AppsHome() {

@@ -2,10 +2,12 @@ import { describe, expect, it } from "bun:test";
 import { siteRewrite, appsOrigin } from "./apps-host";
 describe("apps route tree", () => {
 	it("round trips public paths, queries and fragments", () => {
-		for (const path of ["/", "/remac?from=catalog#setup"]) {
+		for (const path of ["/", "/remac?from=catalog#setup", "/gphotos#demo"]) {
 			const url = new URL(path, appsOrigin);
 			const internal = siteRewrite.input({ url });
-			expect(internal?.pathname).toBe(path === "/" ? "/apps" : "/apps/remac");
+			expect(internal?.pathname).toBe(
+				"/apps" + (path === "/" ? "" : new URL(path, appsOrigin).pathname),
+			);
 			expect(siteRewrite.output({ url: internal! })?.href).toBe(url.href);
 		}
 	});

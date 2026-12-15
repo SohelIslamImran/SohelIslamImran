@@ -1,19 +1,11 @@
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import type { recordings } from "../../content/remac";
-
-const motion = "(prefers-reduced-motion: reduce)";
-function observeMotion(change: () => void) {
-	const query = window.matchMedia(motion);
-	query.addEventListener("change", change);
-	return () => query.removeEventListener("change", change);
-}
-const reduceMotion = () => window.matchMedia(motion).matches;
-const still = () => true;
+import { useReducedMotion } from "./useReducedMotion";
 
 export function GestureGallery({ clips }: { clips: typeof recordings }) {
 	const [selected, setSelected] = useState(0);
 	const clip = clips[selected] ?? clips[0];
-	const reduced = useSyncExternalStore(observeMotion, reduceMotion, still);
+	const reduced = useReducedMotion();
 	const [override, setOverride] = useState<boolean>();
 	const playing = override ?? !reduced;
 	return (

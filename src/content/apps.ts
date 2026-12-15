@@ -1,3 +1,5 @@
+export const contact = "mailto:sohelislamimran@gmail.com";
+
 export const apps = [
 	{
 		id: "remac",
@@ -8,6 +10,10 @@ export const apps = [
 			"See the desktop, move the pointer, type and switch apps from anywhere on your private network.",
 		link: "/apps/remac",
 		action: "Explore Remac",
+		theme: "#fffaf7",
+		title: "Remac — Mac remote for iPhone and iPad",
+		description:
+			"Move the pointer, type and present from your iPhone or iPad. Try four interactive demos of Remac.",
 	},
 	{
 		id: "sdm",
@@ -16,8 +22,12 @@ export const apps = [
 		line: "Keep a download going after you leave.",
 		about:
 			"Give SDM a link, pick the version you want, then follow the download or return when it’s finished. Group saved files in collections.",
-		link: "mailto:sohelislamimran@gmail.com?subject=SDM",
-		action: "Ask about SDM",
+		link: "/apps/sdm",
+		action: "Explore SDM",
+		theme: "#03181b",
+		title: "SDM — a download manager for iPhone, iPad and Mac",
+		description:
+			"Copy a link and walk away. Watch SDM split a download across parallel connections and keep going after you leave.",
 	},
 	{
 		id: "gphotos",
@@ -26,8 +36,12 @@ export const apps = [
 		line: "One timeline for your photos.",
 		about:
 			"Browse local and backed-up photos together. Choose folders to watch on Mac and send new photos and videos to Google Photos.",
-		link: "https://github.com/SohelIslamImran/GPhotos",
-		action: "View on GitHub",
+		link: "/apps/gphotos",
+		action: "Explore GPhotos",
+		theme: "#eef5ff",
+		title: "GPhotos — one library for your Mac and Google Photos",
+		description:
+			"Merge the photos on your Mac with Google Photos in one timeline, and back up watched folders at original quality.",
 	},
 	{
 		id: "rizq",
@@ -36,12 +50,19 @@ export const apps = [
 		line: "A quieter way to plan spending.",
 		about:
 			"Log a purchase, check what’s left in a budget and see upcoming bills. Your entries stay on your device.",
-		link: "mailto:sohelislamimran@gmail.com?subject=Rizq",
-		action: "Ask about Rizq",
+		link: "/apps/rizq",
+		action: "Explore Rizq",
+		theme: "#07382d",
+		title: "Rizq — a quieter way to plan spending",
+		description:
+			"Log a purchase in a tap and watch the month’s budget wane like the moon. Your entries stay on your device.",
 	},
 ] as const;
 
-export type AppId = (typeof apps)[number]["id"];
+export type App = (typeof apps)[number];
+export type AppId = App["id"];
+export const appById = (id: AppId) => apps.find((app) => app.id === id)!;
+
 export const experiments = [
 	{
 		name: "TailSync",
