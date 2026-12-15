@@ -1,13 +1,8 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import type { photos as library } from "../../content/gphotos";
-import { arrange, columns, rows } from "./timeline";
+import { arrange, columns, photoStyle, rows } from "./timeline";
 
 type Photos = typeof library;
-
-export function photoStyle(photos: Photos, index: number) {
-	const [sky, glow, ground, sun] = photos[index % photos.length]!;
-	return { "--sky": sky, "--glow": glow, "--ground": ground, "--sun": sun + "%" } as CSSProperties;
-}
 
 const badges = { mac: "Only on this Mac", cloud: "Only in Google Photos", both: "Backed up" };
 

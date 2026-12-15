@@ -2,7 +2,8 @@ import "@/styles/apps/gphotos.css";
 import type { CSSProperties } from "react";
 import type * as content from "../../content/gphotos";
 import { AppIcon, Arrow, Masthead, MoreApps, Questions, Wordmark } from "./Shell";
-import { FolderBackup, PhotoMerge, photoStyle } from "./GPhotosDemos";
+import { FolderBackup, PhotoMerge } from "./GPhotosDemos";
+import { photoStyle } from "./timeline";
 
 const orbit = 12;
 

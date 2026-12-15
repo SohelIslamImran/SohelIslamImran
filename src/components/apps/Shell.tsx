@@ -89,6 +89,25 @@ export function Questions({
 		</>
 	);
 }
+export function Availability({
+	name,
+	questions,
+}: {
+	name: string;
+	questions: readonly (readonly [question: string, answer: string])[];
+}) {
+	return (
+		<section className="setup">
+			<p className="eyebrow">Availability</p>
+			<h2>Want to try it?</h2>
+			<p>{name} isn’t public yet. Ask and I’ll tell you where the build is.</p>
+			<a className="action" href={contact + "?subject=" + name}>
+				Ask about {name} <Arrow />
+			</a>
+			<Questions items={questions} />
+		</section>
+	);
+}
 export function MoreApps({ current }: { current: AppId }) {
 	return (
 		<nav className="more-apps" aria-label="More apps">

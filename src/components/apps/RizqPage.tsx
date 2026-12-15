@@ -1,7 +1,6 @@
 import "@/styles/apps/rizq.css";
 import type * as content from "../../content/rizq";
-import { contact } from "../../content/apps";
-import { Arrow, Masthead, MoreApps, Questions, Wordmark } from "./Shell";
+import { Arrow, Availability, Masthead, MoreApps, Wordmark } from "./Shell";
 import { RizqMoon } from "./RizqMoon";
 
 export function RizqPage({ budget, days, purchases, bills, features, questions }: typeof content) {
@@ -48,15 +47,7 @@ export function RizqPage({ budget, days, purchases, bills, features, questions }
 					))}
 				</ol>
 			</section>
-			<section className="setup">
-				<p className="eyebrow">Availability</p>
-				<h2>Want to try it?</h2>
-				<p>Rizq isn’t public yet. Ask and I’ll tell you where the build is.</p>
-				<a className="action" href={contact + "?subject=Rizq"}>
-					Ask about Rizq <Arrow />
-				</a>
-				<Questions items={questions} />
-			</section>
+			<Availability name="Rizq" questions={questions} />
 			<MoreApps current="rizq" />
 		</main>
 	);

@@ -1,7 +1,6 @@
 import "@/styles/apps/sdm.css";
 import type * as content from "../../content/sdm";
-import { contact } from "../../content/apps";
-import { Arrow, Masthead, MoreApps, Questions, Wordmark } from "./Shell";
+import { Arrow, Availability, Masthead, MoreApps, Wordmark } from "./Shell";
 import { SdmRelay } from "./SdmRelay";
 
 export function SdmPage({
@@ -91,15 +90,7 @@ export function SdmPage({
 					))}
 				</dl>
 			</section>
-			<section className="setup">
-				<p className="eyebrow">Availability</p>
-				<h2>Want to try it?</h2>
-				<p>SDM isn’t public yet. Ask and I’ll tell you where the build is.</p>
-				<a className="action" href={contact + "?subject=SDM"}>
-					Ask about SDM <Arrow />
-				</a>
-				<Questions items={questions} />
-			</section>
+			<Availability name="SDM" questions={questions} />
 			<MoreApps current="sdm" />
 		</main>
 	);

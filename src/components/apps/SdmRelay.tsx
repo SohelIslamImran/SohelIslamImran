@@ -43,16 +43,98 @@ function Streams({ count, running }: { count: number; running: boolean }) {
 	);
 }
 
-export function SdmRelay({ links }: { links: readonly SampleLink[] }) {
-	const [linkIndex, setLinkIndex] = useState<number>();
-	const [version, setVersion] = useState(0);
+function Home({ done, onReturn }: { done: boolean; onReturn: () => void }) {
+	return (
+		<div className="relay-home">
+			<div className="relay-apps" aria-hidden="true">
+				{Array.from({ length: 12 }, (_, i) => (
+					<i key={i} />
+				))}
+			</div>
+			<p>{done ? "It finished while you were away." : "You left. SDM keeps going."}</p>
+			<button type="button" onClick={onReturn}>
+				Open SDM
+			</button>
+		</div>
+	);
+}
+
+function Transfer({
+	link,
+	size,
+	lanes,
+	phase,
+	onToggle,
+	onAgain,
+	onLeave,
+}: {
+	link: SampleLink;
+	size: number;
+	lanes: readonly Lane[];
+	phase: Phase;
+	onToggle: () => void;
+	onAgain: () => void;
+	onLeave: () => void;
+}) {
+	const share = progress(lanes);
+	const rate = throughput(lanes) * size;
+	const left = rate ? ((1 - share) * size) / rate : 0;
+	const done = phase === "done";
+	return (
+		<>
+			<div className="relay-bar" aria-hidden="true">
+				{lanes.map((lane) => (
+					<i
+						key={lane.id}
+						data-active={active(lane) || undefined}
+						style={{
+							left: lane.start * 100 + "%",
+							width: (lane.head - lane.start) * 100 + "%",
+						}}
+					/>
+				))}
+			</div>
+			<div className="relay-stats">
+				<span>
+					<b>{Math.floor(share * 100)}%</b> of {format(size)}
+				</span>
+				<span>
+					{done
+						? "Verified · saved to Library"
+						: `${lanes.filter(active).length} ${link.peers} · ${rate.toFixed(1)} MB/s · ${left.toFixed(1)} s`}
+				</span>
+			</div>
+			<div className="relay-actions">
+				<button type="button" onClick={done ? onAgain : onToggle}>
+					{done ? "Download again" : phase === "running" ? "Pause" : "Resume"}
+				</button>
+				{!done && (
+					<button type="button" className="leave" onClick={onLeave}>
+						Leave the app
+					</button>
+				)}
+			</div>
+		</>
+	);
+}
+
+function Found({ link, onPick }: { link: SampleLink; onPick: (index: number) => void }) {
+	return (
+		<div className="relay-versions" role="group" aria-label="Choose a version">
+			{link.versions.map((item, index) => (
+				<button key={item.label} type="button" onClick={() => onPick(index)}>
+					<b>{item.label}</b>
+					<span>{format(item.size)}</span>
+				</button>
+			))}
+		</div>
+	);
+}
+
+function useTransfer() {
 	const [phase, setPhase] = useState<Phase>("idle");
 	const [lanes, setLanes] = useState<Lane[]>([]);
-	const [away, setAway] = useState(false);
 	const current = useRef<Lane[]>([]);
-	const link = linkIndex === undefined ? undefined : links[linkIndex];
-	const size = link?.versions[version]?.size ?? 0;
-	const share = progress(lanes);
 
 	useEffect(() => {
 		if (phase !== "reading") return;
@@ -73,25 +155,91 @@ export function SdmRelay({ links }: { links: readonly SampleLink[] }) {
 		return () => cancelAnimationFrame(frame);
 	}, [phase]);
 
+	return {
+		phase,
+		lanes,
+		setPhase,
+		read() {
+			setLanes([]);
+			setPhase("reading");
+		},
+		start(count: number) {
+			current.current = openLanes(count, seconds);
+			setLanes(current.current);
+			setPhase("running");
+		},
+	};
+}
+
+function Body({
+	link,
+	version,
+	transfer,
+	onPick,
+	onLeave,
+}: {
+	link: SampleLink;
+	version: number;
+	transfer: ReturnType<typeof useTransfer>;
+	onPick: (index: number) => void;
+	onLeave: () => void;
+}) {
+	const { phase, lanes } = transfer;
+	return (
+		<div className="relay-body">
+			<div className="relay-url">
+				<code>{link.url}</code>
+			</div>
+			<div className="relay-item">
+				<div className="relay-lens">
+					<Streams count={Math.min(link.lanes, 8)} running={phase === "running"} />
+					<Art link={link} done={phase === "done"} />
+				</div>
+				<div>
+					<strong>{phase === "reading" ? "Reading the link…" : link.title}</strong>
+					<span>{phase === "reading" ? "Looking for versions" : link.kind}</span>
+				</div>
+			</div>
+			{phase === "found" ? (
+				<Found
+					link={link}
+					onPick={(index) => {
+						onPick(index);
+						transfer.start(link.lanes);
+					}}
+				/>
+			) : phase === "reading" ? (
+				<div className="relay-scan" aria-hidden="true" />
+			) : (
+				<Transfer
+					link={link}
+					size={link.versions[version]?.size ?? 0}
+					lanes={lanes}
+					phase={phase}
+					onToggle={() => transfer.setPhase(phase === "running" ? "paused" : "running")}
+					onAgain={() => transfer.setPhase("found")}
+					onLeave={onLeave}
+				/>
+			)}
+		</div>
+	);
+}
+
+export function SdmRelay({ links }: { links: readonly SampleLink[] }) {
+	const [linkIndex, setLinkIndex] = useState<number>();
+	const [version, setVersion] = useState(0);
+	const [away, setAway] = useState(false);
+	const transfer = useTransfer();
+	const { phase, lanes } = transfer;
+	const link = linkIndex === undefined ? undefined : links[linkIndex];
+	const share = progress(lanes);
+
 	function copy(index: number) {
 		setLinkIndex(index);
 		setVersion(0);
-		setLanes([]);
 		setAway(false);
-		setPhase("reading");
+		transfer.read();
 	}
-	function start(index: number) {
-		if (!link) return;
-		setVersion(index);
-		current.current = openLanes(link.lanes, seconds);
-		setLanes(current.current);
-		setPhase("running");
-	}
-
-	const connections = lanes.filter(active).length;
-	const rate = throughput(lanes) * size;
-	const left = rate ? ((1 - share) * size) / rate : 0;
-	const downloading = phase === "running" || phase === "paused";
 
 	return (
 		<div id="demo" className="relay">
@@ -123,98 +271,20 @@ export function SdmRelay({ links }: { links: readonly SampleLink[] }) {
 					)}
 				</div>
 				{away ? (
-					<div className="relay-home">
-						<div className="relay-apps" aria-hidden="true">
-							{Array.from({ length: 12 }, (_, i) => (
-								<i key={i} />
-							))}
-						</div>
-						<p>
-							{phase === "done" ? "It finished while you were away." : "You left. SDM keeps going."}
-						</p>
-						<button type="button" onClick={() => setAway(false)}>
-							Open SDM
-						</button>
-					</div>
+					<Home done={phase === "done"} onReturn={() => setAway(false)} />
 				) : !link ? (
 					<div className="relay-empty">
 						<Streams count={3} running={false} />
 						<p>Choose a sample link above. Nothing leaves this page.</p>
 					</div>
 				) : (
-					<div className="relay-body">
-						<div className="relay-url">
-							<code>{link.url}</code>
-						</div>
-						<div className="relay-item">
-							<div className="relay-lens">
-								<Streams count={Math.min(link.lanes, 8)} running={phase === "running"} />
-								<Art link={link} done={phase === "done"} />
-							</div>
-							<div>
-								<strong>{phase === "reading" ? "Reading the link…" : link.title}</strong>
-								<span>{phase === "reading" ? "Looking for versions" : link.kind}</span>
-							</div>
-						</div>
-						{phase === "found" ? (
-							<div className="relay-versions" role="group" aria-label="Choose a version">
-								{link.versions.map((item, index) => (
-									<button key={item.label} type="button" onClick={() => start(index)}>
-										<b>{item.label}</b>
-										<span>{format(item.size)}</span>
-									</button>
-								))}
-							</div>
-						) : phase === "reading" ? (
-							<div className="relay-scan" aria-hidden="true" />
-						) : (
-							<>
-								<div className="relay-bar" aria-hidden="true">
-									{lanes.map((lane) => (
-										<i
-											key={lane.id}
-											data-active={active(lane) || undefined}
-											style={{
-												left: lane.start * 100 + "%",
-												width: (lane.head - lane.start) * 100 + "%",
-											}}
-										/>
-									))}
-								</div>
-								<div className="relay-stats">
-									<span>
-										<b>{Math.floor(share * 100)}%</b> of {format(size)}
-									</span>
-									{phase === "done" ? (
-										<span>Verified · saved to Library</span>
-									) : (
-										<span>
-											{connections} {link.peers} · {rate.toFixed(1)} MB/s · {left.toFixed(1)} s
-										</span>
-									)}
-								</div>
-								<div className="relay-actions">
-									{phase === "done" ? (
-										<button type="button" onClick={() => setPhase("found")}>
-											Download again
-										</button>
-									) : (
-										<button
-											type="button"
-											onClick={() => setPhase(phase === "running" ? "paused" : "running")}
-										>
-											{phase === "running" ? "Pause" : "Resume"}
-										</button>
-									)}
-									{downloading && (
-										<button type="button" className="leave" onClick={() => setAway(true)}>
-											Leave the app
-										</button>
-									)}
-								</div>
-							</>
-						)}
-					</div>
+					<Body
+						link={link}
+						version={version}
+						transfer={transfer}
+						onPick={setVersion}
+						onLeave={() => setAway(true)}
+					/>
 				)}
 			</div>
 			<output className="sr">{announcements[phase]}</output>
