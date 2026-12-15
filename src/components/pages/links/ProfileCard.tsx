@@ -62,6 +62,44 @@ function ShareButton({
 	);
 }
 
+function SaveContactButton({
+	name,
+	role,
+	email,
+	url,
+}: {
+	name: string;
+	role: string;
+	email: string;
+	url?: string;
+}) {
+	return (
+		<button
+			type="button"
+			className={cn(buttonVariants({ variant: "ghost" }), "mt-2 w-full")}
+			onClick={async () => {
+				const { contactCard } = await import("./contact-card");
+				const link = document.createElement("a");
+				link.href = URL.createObjectURL(
+					new Blob([contactCard(name, role, email, url)], { type: "text/vcard" }),
+				);
+				link.download = `${name}.vcf`;
+				link.click();
+				window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+			}}
+		>
+			<svg
+				aria-hidden="true"
+				viewBox="0 0 16 16"
+				className="size-4 fill-none stroke-current stroke-[1.5] [stroke-linecap:round] [stroke-linejoin:round]"
+			>
+				<path d="M8 2v8m-3-3 3 3 3-3M2 10v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" />
+			</svg>
+			Save contact <span className="sr-only">as a vCard</span>
+		</button>
+	);
+}
+
 export function ProfileCard({
 	content,
 	onCopied,
@@ -142,6 +180,7 @@ export function ProfileCard({
 					) : null}
 					<ShareButton url={pageUrl} title={`${name} — Links`} onCopied={onCopied} />
 				</div>
+				<SaveContactButton name={name} role={role} email={email} url={siteUrl} />
 			</div>
 		</section>
 	);

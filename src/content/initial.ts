@@ -32,9 +32,21 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 		],
 		metrics: [
 			{ value: "5 years", label: "shipping production software" },
-			{ value: "79,185", label: "npm downloads of expo-in-app-updates · Oct 19–25, 2026" },
-			{ value: "302", label: "GitHub stars on expo-in-app-updates · Oct 27, 2026" },
-			{ value: "280k", label: "people reached by my Stack Overflow answers · Sep 3, 2026" },
+			{
+				value: "79,185",
+				label: "npm downloads of expo-in-app-updates · Oct 19–25, 2026",
+				href: "https://api.npmjs.org/downloads/point/2026-10-19:2026-10-25/expo-in-app-updates",
+			},
+			{
+				value: "302",
+				label: "GitHub stars on expo-in-app-updates · Oct 27, 2026",
+				href: "https://github.com/SohelIslamImran/expo-in-app-updates/stargazers",
+			},
+			{
+				value: "280k",
+				label: "people reached by my Stack Overflow answers · Sep 3, 2026",
+				href: "https://stackoverflow.com/users/17672428/sohel-islam-imran",
+			},
 		],
 	},
 	about: {
@@ -55,7 +67,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			summary: "I lead full-stack work and help shape architecture, security, and releases.",
 			highlights: [
 				"Build learner, company, and admin workflows from interface to database.",
-				"Enforce permissions in API and database; authenticate service-to-service calls.",
+				"Enforce permissions in API and database so each company's data stays separate; authenticate service-to-service calls.",
 				"Help make releases reversible: deployment identity, CI checks, rollback safeguards.",
 				"Expand automated tests across units, API contracts, routes, and user flows.",
 			],
@@ -128,7 +140,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			summary:
 				"A B2B platform where people build workplace skills through guided peer conversations.",
 			description:
-				"Kuno helps companies, education providers, and communities run professional development through diagnostics, learning pathways, peer matching, and guided conversations. I joined on the mobile app in late 2023 and now lead full-stack work on the product, its sign-in and permissions, and its releases.",
+				"Kuno helps companies, education providers, and communities run professional development through diagnostics, learning pathways, peer matching, and guided conversations. Each organization runs its own program on one shared platform, so an admin must never see another company's records. I joined on the mobile app in late 2023 and now lead full-stack work on the product, its sign-in and permissions, and its releases.",
 			year: "2023 — present",
 			role: "Mobile, then full-stack, now lead engineer",
 			status: "Current role",
@@ -138,6 +150,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 				"Connected onboarding, learning pathways, matching, and company workflows across the UI, API, and database.",
 				"Strengthened role-based access, trust between services, and privacy-aware data handling.",
 				"Implemented company sign-in and account linking, and added English and French support across the apps.",
+				"Helped integrate AI services into assessment and content workflows, keeping private details out of error reports.",
 				"Contributed to Terraform deployment identity, release coordination, rollback safeguards, and Playwright tests.",
 			],
 			href: "https://www.kuno-ai.com/",
@@ -157,12 +170,20 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			tags: ["Expo", "React Native", "Kotlin", "Swift", "Android Play Core"],
 			category: "open-source",
 			metrics: [
-				{ value: "302", label: "GitHub stars · Oct 27, 2026" },
-				{ value: "79,185", label: "npm downloads · Oct 19–25, 2026" },
+				{
+					value: "302",
+					label: "GitHub stars · Oct 27, 2026",
+					href: "https://github.com/SohelIslamImran/expo-in-app-updates/stargazers",
+				},
+				{
+					value: "79,185",
+					label: "npm downloads · Oct 19–25, 2026",
+					href: "https://api.npmjs.org/downloads/point/2026-10-19:2026-10-25/expo-in-app-updates",
+				},
 			],
 			highlights: [
-				"Built the Android side on Google Play Core: availability, staleness, priority, and download events.",
-				"Built the iOS side on iTunes Search API lookups and an App Store redirect.",
+				"Built the Android side on Google Play Core: availability, staleness, priority, and download events, so an app can choose a flexible or an immediate update.",
+				"Built the iOS side on iTunes Search API lookups for a chosen country, and a redirect to the right App Store page.",
 				"Keep it working with new Expo SDKs and the New Architecture, with examples to copy.",
 			],
 			href: "https://www.npmjs.com/package/expo-in-app-updates",
@@ -193,7 +214,8 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			id: "portfolio",
 			title: "sohelislamimran.com",
 			slug: "portfolio",
-			summary: "This site: server-rendered at the edge, with an owner-only editor for drafts.",
+			summary:
+				"This site: server-rendered at the edge, with a voice companion and an owner-only editor for drafts.",
 			description:
 				"I rebuilt this site with TanStack Start and server rendering on Cloudflare Workers. Visitors only ever read the published version, and drafts stay behind an owner-only editor.",
 			year: "2026",
@@ -204,6 +226,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			highlights: [
 				"Implemented typed content, D1 migrations, and draft and publish revisions.",
 				"Protected the editor with Cloudflare Access token checks, an owner allowlist, origin checks, and CSRF tokens.",
+				"Built Wisp, a voice companion that answers from the published content, runs navigation commands on the device, and stays inside a fixed spending cap.",
 				"Added reduced-motion support, a print-ready résumé, RSS, and a sitemap.",
 			],
 			href: "https://sohelislamimran.com",
@@ -221,7 +244,13 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			status: "Maintained",
 			tags: ["TypeScript", "CLI", "npm"],
 			category: "experiment",
-			metrics: [{ value: "87", label: "GitHub stars · Oct 27, 2026" }],
+			metrics: [
+				{
+					value: "87",
+					label: "GitHub stars · Oct 27, 2026",
+					href: "https://github.com/SohelIslamImran/ghosttime/stargazers",
+				},
+			],
 			highlights: [
 				"Built an efficient frame renderer for the terminal animation.",
 				"Paused the animation when the terminal loses focus, and resumed it when focus returns.",
@@ -368,7 +397,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 	contact: {
 		title: "What are you building?",
 		intro:
-			"Tell me about it and where it's stuck. I enjoy full-stack product work, developer tools, and software that needs care long after launch.",
+			"Tell me about it and where it's stuck. I enjoy full-stack product work, developer tools, and software that needs care long after launch. If you're hiring, tell me what the team will own.",
 		email: "sohelislamimran@gmail.com",
 		links: [
 			{ label: "GitHub", href: "https://github.com/SohelIslamImran", external: true },
@@ -589,7 +618,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 	resume: {
 		label: "Résumé",
 		href: "/resume",
-		updatedAt: "2026-11-29",
+		updatedAt: "2026-12-15",
 		summary:
 			"I build B2B products from interface to database, and what keeps them safe to run: single sign-on, permissions, schema migrations, tests, and reversible releases.",
 	},

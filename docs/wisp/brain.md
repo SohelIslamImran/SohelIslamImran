@@ -6,6 +6,14 @@ of December 2026), the benchmark, and the chain that came out of it. The code
 is `src/server/wisp/brains.server.ts` (server) and
 `src/components/wisp/device-brain.ts` (browser).
 
+## Notes without a brain
+
+When no brain answers, Wisp's notes (`server/wisp/notes.server.ts`) answer
+from the published content. On a case study, “this project” (or “this app”,
+“this one”) means the project on the page; naming another project wins. If
+a highlight shares words with the question, the notes quote it as Sohel's
+own words, so his account stays distinct from Wisp's voice.
+
 ## The chain
 
 Each turn asks these in order, until one answers:

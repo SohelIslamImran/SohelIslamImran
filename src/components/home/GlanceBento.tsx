@@ -159,7 +159,16 @@ function MetricTile({ metric, className }: { metric: MetricContent; className?: 
 				</p>
 				{text ? (
 					<p className="mt-2.5 mb-0 max-w-[30ch] text-[13.5px] leading-[1.45] text-muted-foreground">
-						{text}
+						{metric.href ? (
+							<a
+								className="text-inherit underline decoration-current/40 underline-offset-4 hover:text-primary-text"
+								href={metric.href}
+							>
+								{text}
+							</a>
+						) : (
+							text
+						)}
 					</p>
 				) : null}
 			</div>
@@ -228,7 +237,10 @@ function OpenSourceTile({
 									<CountUp value={metric.value.trim() || "—"} />
 								</dd>
 								<dt className="mt-2 text-[13px] leading-[1.4] text-muted-foreground">
-									<DatedLabel label={withoutProjectName(metric.label.trim(), project)} />
+									<DatedLabel
+										label={withoutProjectName(metric.label.trim(), project)}
+										href={metric.href}
+									/>
 								</dt>
 							</div>
 						))}

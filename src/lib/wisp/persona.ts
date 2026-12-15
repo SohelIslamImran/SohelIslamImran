@@ -33,7 +33,7 @@ export const MOMENTS = {
 	captionsOff: "Captions off. I'll just talk.",
 	micDenied: "I can't hear you without the microphone. You can type to me here, though.",
 	noMic: "My ears don't work in this browser. Type to me here instead.",
-	offline: "I can't reach my thinking right now. Try me again in a moment?",
+	offline: "I missed that. Try me again in a moment?",
 	rateLimited: "That's a lot of questions. Give me a few seconds.",
 	budget: "My ears are asleep until tomorrow. My notes aren't: type a question.",
 	visitorLimit:

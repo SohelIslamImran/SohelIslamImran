@@ -6,7 +6,7 @@ import { EMPTY_PORTFOLIO_CONTENT, type ProjectContent } from "../types/content";
 import { ProjectExternalLinks, ProjectStatus } from "../components/ProjectCard";
 import { ArrowRightIcon } from "../components/chrome/icons";
 import { CountUp, Reveal, useHydrated } from "../components/motion";
-import { PageShell, TagList } from "../components/ui/portfolio";
+import { DatedLabel, PageShell, TagList } from "../components/ui/portfolio";
 import { LayerStrip } from "../components/work/LayerStrip";
 import { ProjectPoster } from "../components/work/ProjectPoster";
 import { ProjectPreviewLink } from "../components/work/ProjectPreviewLink";
@@ -188,7 +188,9 @@ function ProjectDetail({
 							key={metric.label}
 							className="flex min-w-0 flex-col gap-2 rounded-inner border border-line bg-ink/2.5 p-5"
 						>
-							<dt className="order-2 text-caption text-muted-foreground">{metric.label}</dt>
+							<dt className="order-2 text-caption text-muted-foreground">
+								<DatedLabel label={metric.label} href={metric.href} />
+							</dt>
 							<dd className="order-1 m-0 text-[clamp(2rem,4vw,2.75rem)] leading-none font-[620] tracking-[-0.04em] text-foreground">
 								<CountUp value={metric.value} />
 							</dd>

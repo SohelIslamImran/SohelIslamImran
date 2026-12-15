@@ -47,6 +47,7 @@ describe("pageHead", () => {
 		expect(types).toEqual(["Person", "WebSite", "WebPage", "BreadcrumbList"]);
 		const person = nodes[0]!;
 		expect(person["@id"]).toBe(PERSON_ID);
+		expect(person.description).toBe(INITIAL_PORTFOLIO_CONTENT.resume.summary);
 		expect(person.sameAs).not.toContain("https://sohelislamimran.com/");
 		const crumbs = nodes[3]!.itemListElement as Array<{ name: string }>;
 		expect(crumbs.map((crumb) => crumb.name)).toEqual(["Sohel Islam Imran", "Work"]);

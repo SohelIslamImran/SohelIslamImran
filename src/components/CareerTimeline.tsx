@@ -283,11 +283,18 @@ export function CareerTimeline({
 																	</span>
 																	<span className="flex shrink-0 items-center gap-3">
 																		<CoreSample layers={layers} />
-																		<MonoLabel className="tabular-nums whitespace-nowrap md:min-w-[23ch] md:text-right">
-																			<time dateTime={dateTimeFromPeriod(role.period)}>
-																				{role.period}
-																			</time>
-																		</MonoLabel>
+																		{group.roles.length > 1 ? (
+																			<MonoLabel className="tabular-nums whitespace-nowrap md:min-w-[23ch] md:text-right">
+																				<time dateTime={dateTimeFromPeriod(role.period)}>
+																					{role.period}
+																				</time>
+																			</MonoLabel>
+																		) : (
+																			<span
+																				aria-hidden="true"
+																				className="hidden md:block md:min-w-[23ch]"
+																			/>
+																		)}
 																	</span>
 																</span>
 																<span className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-[rotate,background-color] duration-300 ease-trace group-open/role:rotate-180 group-open/role:bg-ink/6">

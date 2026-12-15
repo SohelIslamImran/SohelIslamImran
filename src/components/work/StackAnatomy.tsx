@@ -64,7 +64,7 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 
 	return (
 		<div data-slot="stack-anatomy" className="grid min-w-0 gap-8 md:gap-10">
-			<div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start gap-2 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
+			<div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] max-[370px]:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] items-start gap-2 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
 				<div
 					ref={stackRef}
 					aria-hidden="true"

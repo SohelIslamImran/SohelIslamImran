@@ -1,5 +1,5 @@
 const offlinePage = "/offline";
-const cacheName = "portfolio-offline-v2";
+const cacheName = "portfolio-offline-v3";
 const publicPage = /^\/(?:(?:work(?:\/[^/]+)?|story|resume|links|field-notes)\/?)?$/u;
 
 self.addEventListener("install", (event) => {

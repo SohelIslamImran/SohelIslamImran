@@ -750,6 +750,7 @@ export class WispSession {
 		const question = text.trim().slice(0, WISP_LIMITS.textChars);
 		if (!question) return;
 		this.interrupt();
+		if (this.#command(question)) return;
 		if (options.voice) this.#enableSound();
 		this.#hooks.onVisitorWords?.(question);
 		this.#remember({ role: "visitor", text: question });

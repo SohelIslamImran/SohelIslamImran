@@ -30,6 +30,7 @@ export interface LinkContent {
 }
 
 export interface MetricContent {
+	href?: string;
 	label: string;
 	value: string;
 }

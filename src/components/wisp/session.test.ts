@@ -131,6 +131,19 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
+it("runs a typed command on the device, before any pass or model turn", async () => {
+	vi.stubGlobal("window", {});
+	const fetch = vi.fn();
+	vi.stubGlobal("fetch", fetch);
+	const onCommand = vi.fn();
+	const { session } = startSession({ onCommand });
+	session.showTyping();
+	await session.ask("dark mode");
+	expect(onCommand).toHaveBeenCalledWith({ action: { kind: "theme", mode: "dark" } });
+	expect(fetch).not.toHaveBeenCalled();
+	session.dispose();
+});
+
 describe("WispSession goodbyes", () => {
 	it("hands out a cue after the last sentence only once the answer is over", async () => {
 		const { said, synth } = browserVoice();

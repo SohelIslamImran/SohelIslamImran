@@ -30,7 +30,8 @@ function choose(name: DevDataset) {
 
 export default function DevDataToggle() {
 	const active = useSyncExternalStore(subscribe, current, () => null);
-	if (!active) return null;
+	if (!active || (active === "demo" && !new URL(window.location.href).searchParams.has("data")))
+		return null;
 	return (
 		<div
 			role="radiogroup"
@@ -38,7 +39,7 @@ export default function DevDataToggle() {
 			style={{
 				position: "fixed",
 				left: "50%",
-				top: 8,
+				bottom: "calc(var(--dock-space-bottom) + 8px)",
 				transform: "translateX(-50%)",
 				zIndex: 2147483647,
 				display: "flex",

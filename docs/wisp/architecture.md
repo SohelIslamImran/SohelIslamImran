@@ -37,8 +37,10 @@ routes/api/wisp/{config,pass,turn}.ts → server/wisp/*.server.ts
   test keeps it that way). As soon as the page has hydrated it asks for the
   published settings (a few hundred bytes, at low priority), so they are
   back by the time the page has settled. A beat after `load` (120 ms, then
-  an idle moment, at most 800 ms more) it starts Wisp, or at once when the
-  visitor pokes the full stop. Only if the settings say Wisp is on is its
+  an idle moment, at most 300 ms more) it starts Wisp, or at once when the
+  visitor pokes the full stop. While the search palette is open the idle
+  start waits, checking again every 300 ms, so building Wisp never competes
+  with typing. Only if the settings say Wisp is on is its
   code fetched; with `appearance.home` on, the root gets
   `data-wisp-stirring` so the headline's full stop breathes while it loads.
 - The renderer asks for `KHR_parallel_shader_compile`: the driver builds the
@@ -279,9 +281,10 @@ pass (bot check, while the body arrives) → rate limit (speculative turns on th
   → Whisper (if audio) → brain (streamed) → studio speech per sentence (if on)
 ```
 
-- **Commands** (`lib/wisp/commands.ts`) never reach a model. A typed one is
-  answered with its transcript, free; a spoken one costs only the listening,
-  and the turn is refunded.
+- **Commands** (`lib/wisp/commands.ts`) never reach a model. A typed one runs
+  on the device before any pass or request; a direct API caller still gets
+  its transcript back. A spoken one costs only the listening, and the turn
+  is refunded.
 - **Brains** (`brains.server.ts`, [brain.md](brain.md)): Gemma on Workers AI,
   then free backups (Gemma on Google AI Studio and OpenRouter, then Groq's
   gpt-oss) when their keys are set and the CMS allows them. Each is held to

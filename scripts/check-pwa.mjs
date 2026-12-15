@@ -12,6 +12,7 @@ try {
 	});
 	await page.evaluate(async () => {
 		await caches.open("portfolio-offline-v1");
+		await caches.open("portfolio-offline-v2");
 		await caches.open("unrelated-cache");
 	});
 
@@ -119,7 +120,7 @@ try {
 		expect(paths.filter((path) => !path.startsWith("/wisp-voice/"))).toEqual([]);
 	}
 	expect(Object.fromEntries(storedPaths.filter(([name]) => !name.startsWith("wisp-")))).toEqual({
-		"portfolio-offline-v2": ["/offline"],
+		"portfolio-offline-v3": ["/offline"],
 		"unrelated-cache": [],
 	});
 	const privatePage = await context.newPage();

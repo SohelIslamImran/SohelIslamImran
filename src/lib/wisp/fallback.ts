@@ -128,10 +128,7 @@ const TOPICS: Rule[] = [
 	{
 		test: /\b(hi|hello|hey|yo|howdy)\b/i,
 		answer: () => [
-			line(
-				"Hello. My thinking's asleep, but I can still take you to his work, his story, or his email.",
-				"happy",
-			),
+			line("Hello. I’m Wisp. Ask me about his work, his story or how to reach him.", "happy"),
 		],
 	},
 ];

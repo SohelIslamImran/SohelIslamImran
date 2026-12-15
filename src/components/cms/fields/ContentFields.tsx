@@ -170,6 +170,9 @@ export function MetricRow({ path, labelDescription }: { path: string; labelDescr
 				required
 			/>
 			<TextField path={`${path}.value`} label="Value" maxLength={240} />
+			<div className="sm:col-span-2">
+				<HrefField path={`${path}.href`} label="Source link" optional />
+			</div>
 		</div>
 	);
 }

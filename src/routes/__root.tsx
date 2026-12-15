@@ -446,7 +446,16 @@ function StatusPage({
 				data-page="status"
 				className="shell grid min-h-[calc(100svh-var(--dock-space-top)-var(--dock-space-bottom))] content-center items-center gap-x-[clamp(32px,6vw,96px)] gap-y-6 py-[clamp(40px,8vw,112px)] md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]"
 			>
-				<div className="order-2 min-w-0 overflow-x-clip">
+				<div className="min-w-0">
+					<p className="mono-label m-0 mb-5 text-primary-text">{eyebrow}</p>
+					<h1 id={titleId} className="m-0 max-w-[14ch] text-display text-balance">
+						{title}
+					</h1>
+					<p className="mt-6 mb-0 max-w-[46ch] text-lead text-muted-foreground">{body}</p>
+					<div className="mt-9 flex w-full min-w-0 flex-wrap gap-3">{children}</div>
+					{aside}
+				</div>
+				<div className="min-w-0 overflow-x-clip">
 					<TraceStack
 						layers={layers}
 						lostAt={lostAt}
@@ -476,20 +485,11 @@ function StatusPage({
 									{line.mark}
 								</span>
 								<span className="w-[9ch] shrink-0 text-muted-foreground">{line.layer}</span>
-								<span className="min-w-0 truncate text-ink-soft">{line.text}</span>
+								<span className="min-w-0 wrap-anywhere text-ink-soft">{line.text}</span>
 							</p>
 						))}
 						{prompt}
 					</div>
-				</div>
-				<div className="order-1 min-w-0">
-					<p className="mono-label m-0 mb-5 text-primary-text">{eyebrow}</p>
-					<h1 id={titleId} className="m-0 max-w-[14ch] text-display text-balance">
-						{title}
-					</h1>
-					<p className="mt-6 mb-0 max-w-[46ch] text-lead text-muted-foreground">{body}</p>
-					<div className="mt-9 flex w-full min-w-0 flex-wrap gap-3">{children}</div>
-					{aside}
 				</div>
 			</main>
 		</>
@@ -519,6 +519,7 @@ function NotFoundPage() {
 		pathname,
 		(content?.projects ?? []).map((project) => ({ slug: project.slug, title: project.title })),
 	);
+	const suggestions = destinations.filter(({ path }) => path !== "/" && path !== "/work");
 	const listId = useId();
 	const router = useRouter();
 	const rerouteTimer = useRef<number | undefined>(undefined);
@@ -554,13 +555,13 @@ function NotFoundPage() {
 			]}
 			prompt={<NotFoundPrompt destinations={destinations} onReroute={reroute} />}
 			aside={
-				destinations.length ? (
+				suggestions.length ? (
 					<nav aria-labelledby={listId} className="mt-10 max-w-[440px]">
 						<p id={listId} className="mono-label m-0 mb-2 text-muted-foreground">
 							Reroute to
 						</p>
 						<ul className="m-0 grid list-none gap-1 p-0">
-							{destinations.map((destination) => (
+							{suggestions.map((destination) => (
 								<li key={destination.path}>
 									<a
 										href={destination.path}
@@ -582,7 +583,7 @@ function NotFoundPage() {
 										onPointerLeave={() => setTarget(null)}
 										onFocus={() => setTarget(destination.path)}
 										onBlur={() => setTarget(null)}
-										className="group/route pressable -mx-3 flex min-h-11 items-center justify-between gap-4 rounded-full px-3 text-[15px] text-ink-soft no-underline hover:bg-ink/5 hover:text-foreground focus-visible:text-foreground"
+										className="group/route pressable -mx-3 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 wrap-anywhere rounded-xl px-3 text-[15px] text-ink-soft no-underline hover:bg-ink/5 hover:text-foreground focus-visible:text-foreground"
 									>
 										<span className="font-medium">{destination.label}</span>
 										<span className="flex items-center gap-2 font-mono text-[12px] text-muted-foreground">

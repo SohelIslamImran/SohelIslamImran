@@ -291,7 +291,9 @@ function readMetric(value: unknown, path: string, issues: ValidationIssue[]): Me
 		return { label: "", value: "" };
 	}
 
+	const href = readHref(object, "href", `${path}.href`, issues, false);
 	return {
+		...(href ? { href } : undefined),
 		label: readRequiredString(object, "label", `${path}.label`, issues, {
 			maxLength: 120,
 		}),

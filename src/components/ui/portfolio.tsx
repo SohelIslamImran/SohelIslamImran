@@ -105,7 +105,16 @@ export function MonoLabel({
 	);
 }
 
-export function DatedLabel({ label }: { label: string }) {
+export function DatedLabel({ label, href }: { label: string; href?: string }) {
+	if (href)
+		return (
+			<a
+				className="text-inherit underline decoration-current/40 underline-offset-4 hover:text-primary-text"
+				href={href}
+			>
+				<DatedLabel label={label} />
+			</a>
+		);
 	const match = label.match(/^(.*?)\s*·\s*([^·]*\d{4})\s*$/u);
 	if (!match) return <>{label}</>;
 	return (
