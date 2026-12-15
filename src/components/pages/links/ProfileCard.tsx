@@ -62,6 +62,18 @@ function ShareButton({
 	);
 }
 
+async function saveContact(name: string, role: string, email: string, url?: string) {
+	const { contactCard } = await import("./contact-card");
+	const href = URL.createObjectURL(
+		new Blob([contactCard(name, role, email, url)], { type: "text/vcard" }),
+	);
+	const link = document.createElement("a");
+	link.href = href;
+	link.download = `${name}.vcf`;
+	link.click();
+	window.setTimeout(() => URL.revokeObjectURL(href), 1000);
+}
+
 function SaveContactButton({
 	name,
 	role,
@@ -77,16 +89,7 @@ function SaveContactButton({
 		<button
 			type="button"
 			className={cn(buttonVariants({ variant: "ghost" }), "mt-2 w-full")}
-			onClick={async () => {
-				const { contactCard } = await import("./contact-card");
-				const link = document.createElement("a");
-				link.href = URL.createObjectURL(
-					new Blob([contactCard(name, role, email, url)], { type: "text/vcard" }),
-				);
-				link.download = `${name}.vcf`;
-				link.click();
-				window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-			}}
+			onClick={() => void saveContact(name, role, email, url)}
 		>
 			<svg
 				aria-hidden="true"

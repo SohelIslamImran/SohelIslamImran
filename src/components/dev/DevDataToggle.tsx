@@ -13,11 +13,14 @@ function subscribe() {
 	return () => {};
 }
 
-function current(): DevDataset {
+function current(): DevDataset | null {
 	const fromUrl = new URL(window.location.href).searchParams.get("data");
 	const fromCookie = /(?:^|;\s*)dev-data=([a-z]+)/u.exec(document.cookie)?.[1];
 	const value = fromUrl ?? fromCookie ?? "demo";
-	return (DEV_DATASETS as readonly string[]).includes(value) ? (value as DevDataset) : "demo";
+	const dataset = (DEV_DATASETS as readonly string[]).includes(value)
+		? (value as DevDataset)
+		: "demo";
+	return dataset === "demo" && fromUrl === null ? null : dataset;
 }
 
 function choose(name: DevDataset) {
@@ -30,8 +33,7 @@ function choose(name: DevDataset) {
 
 export default function DevDataToggle() {
 	const active = useSyncExternalStore(subscribe, current, () => null);
-	if (!active || (active === "demo" && !new URL(window.location.href).searchParams.has("data")))
-		return null;
+	if (!active) return null;
 	return (
 		<div
 			role="radiogroup"
