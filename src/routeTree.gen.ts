@@ -8,6 +8,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppsRouteImport } from './routes/apps'
 import { Route as CmsRouteImport } from './routes/cms'
 import { Route as FieldNotesRouteImport } from './routes/field-notes'
 import { Route as LinksRouteImport } from './routes/links'
@@ -18,6 +19,8 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StoryRouteImport } from './routes/story'
 import { Route as WorkRouteImport } from './routes/work'
 import { Route as ApiCollectRouteImport } from './routes/api/collect'
+import { Route as AppsIndexRouteImport } from './routes/apps/index'
+import { Route as AppsRemacRouteImport } from './routes/apps/remac'
 import { Route as CmsIndexRouteImport } from './routes/cms/index'
 import { Route as CmsActivityRouteImport } from './routes/cms/activity'
 import { Route as CmsAnalyticsRouteImport } from './routes/cms/analytics'
@@ -38,6 +41,11 @@ import { Route as CmsContentSectionRouteImport } from './routes/cms/content.$sec
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppsRoute = AppsRouteImport.update({
+  id: '/apps',
+  path: '/apps',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CmsRoute = CmsRouteImport.update({
@@ -89,6 +97,16 @@ const ApiCollectRoute = ApiCollectRouteImport.update({
   id: '/api/collect',
   path: '/api/collect',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppsIndexRoute = AppsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppsRoute,
+} as any)
+const AppsRemacRoute = AppsRemacRouteImport.update({
+  id: '/remac',
+  path: '/remac',
+  getParentRoute: () => AppsRoute,
 } as any)
 const CmsIndexRoute = CmsIndexRouteImport.update({
   id: '/',
@@ -173,6 +191,7 @@ const CmsContentSectionRoute = CmsContentSectionRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/apps': typeof AppsRouteWithChildren
   '/cms': typeof CmsRouteWithChildren
   '/field-notes': typeof FieldNotesRoute
   '/links': typeof LinksRouteWithChildren
@@ -183,6 +202,7 @@ export interface FileRoutesByFullPath {
   '/story': typeof StoryRoute
   '/work': typeof WorkRoute
   '/api/collect': typeof ApiCollectRoute
+  '/apps/remac': typeof AppsRemacRoute
   '/cms/activity': typeof CmsActivityRoute
   '/cms/analytics': typeof CmsAnalyticsRoute
   '/cms/history': typeof CmsHistoryRoute
@@ -194,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/media/$assetId': typeof MediaAssetIdRoute
   '/resume/edit': typeof ResumeEditRoute
   '/work/$slug': typeof WorkSlugRoute
+  '/apps/': typeof AppsIndexRoute
   '/cms/': typeof CmsIndexRoute
   '/api/wisp/config': typeof ApiWispConfigRoute
   '/api/wisp/pass': typeof ApiWispPassRoute
@@ -211,6 +232,7 @@ export interface FileRoutesByTo {
   '/story': typeof StoryRoute
   '/work': typeof WorkRoute
   '/api/collect': typeof ApiCollectRoute
+  '/apps/remac': typeof AppsRemacRoute
   '/cms/activity': typeof CmsActivityRoute
   '/cms/analytics': typeof CmsAnalyticsRoute
   '/cms/history': typeof CmsHistoryRoute
@@ -222,6 +244,7 @@ export interface FileRoutesByTo {
   '/media/$assetId': typeof MediaAssetIdRoute
   '/resume/edit': typeof ResumeEditRoute
   '/work/$slug': typeof WorkSlugRoute
+  '/apps': typeof AppsIndexRoute
   '/cms': typeof CmsIndexRoute
   '/api/wisp/config': typeof ApiWispConfigRoute
   '/api/wisp/pass': typeof ApiWispPassRoute
@@ -231,6 +254,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/apps': typeof AppsRouteWithChildren
   '/cms': typeof CmsRouteWithChildren
   '/field-notes': typeof FieldNotesRoute
   '/links': typeof LinksRouteWithChildren
@@ -241,6 +265,7 @@ export interface FileRoutesById {
   '/story': typeof StoryRoute
   '/work': typeof WorkRoute
   '/api/collect': typeof ApiCollectRoute
+  '/apps/remac': typeof AppsRemacRoute
   '/cms/activity': typeof CmsActivityRoute
   '/cms/analytics': typeof CmsAnalyticsRoute
   '/cms/history': typeof CmsHistoryRoute
@@ -252,6 +277,7 @@ export interface FileRoutesById {
   '/media/$assetId': typeof MediaAssetIdRoute
   '/resume/edit': typeof ResumeEditRoute
   '/work_/$slug': typeof WorkSlugRoute
+  '/apps/': typeof AppsIndexRoute
   '/cms/': typeof CmsIndexRoute
   '/api/wisp/config': typeof ApiWispConfigRoute
   '/api/wisp/pass': typeof ApiWispPassRoute
@@ -262,6 +288,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/apps'
     | '/cms'
     | '/field-notes'
     | '/links'
@@ -272,6 +299,7 @@ export interface FileRouteTypes {
     | '/story'
     | '/work'
     | '/api/collect'
+    | '/apps/remac'
     | '/cms/activity'
     | '/cms/analytics'
     | '/cms/history'
@@ -283,6 +311,7 @@ export interface FileRouteTypes {
     | '/media/$assetId'
     | '/resume/edit'
     | '/work/$slug'
+    | '/apps/'
     | '/cms/'
     | '/api/wisp/config'
     | '/api/wisp/pass'
@@ -300,6 +329,7 @@ export interface FileRouteTypes {
     | '/story'
     | '/work'
     | '/api/collect'
+    | '/apps/remac'
     | '/cms/activity'
     | '/cms/analytics'
     | '/cms/history'
@@ -311,6 +341,7 @@ export interface FileRouteTypes {
     | '/media/$assetId'
     | '/resume/edit'
     | '/work/$slug'
+    | '/apps'
     | '/cms'
     | '/api/wisp/config'
     | '/api/wisp/pass'
@@ -319,6 +350,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/apps'
     | '/cms'
     | '/field-notes'
     | '/links'
@@ -329,6 +361,7 @@ export interface FileRouteTypes {
     | '/story'
     | '/work'
     | '/api/collect'
+    | '/apps/remac'
     | '/cms/activity'
     | '/cms/analytics'
     | '/cms/history'
@@ -340,6 +373,7 @@ export interface FileRouteTypes {
     | '/media/$assetId'
     | '/resume/edit'
     | '/work_/$slug'
+    | '/apps/'
     | '/cms/'
     | '/api/wisp/config'
     | '/api/wisp/pass'
@@ -349,6 +383,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppsRoute: typeof AppsRouteWithChildren
   CmsRoute: typeof CmsRouteWithChildren
   FieldNotesRoute: typeof FieldNotesRoute
   LinksRoute: typeof LinksRouteWithChildren
@@ -374,6 +409,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/apps': {
+      id: '/apps'
+      path: '/apps'
+      fullPath: '/apps'
+      preLoaderRoute: typeof AppsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cms': {
@@ -445,6 +487,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/collect'
       preLoaderRoute: typeof ApiCollectRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/apps/': {
+      id: '/apps/'
+      path: '/'
+      fullPath: '/apps/'
+      preLoaderRoute: typeof AppsIndexRouteImport
+      parentRoute: typeof AppsRoute
+    }
+    '/apps/remac': {
+      id: '/apps/remac'
+      path: '/remac'
+      fullPath: '/apps/remac'
+      preLoaderRoute: typeof AppsRemacRouteImport
+      parentRoute: typeof AppsRoute
     }
     '/cms/': {
       id: '/cms/'
@@ -561,6 +617,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppsRouteChildren {
+  AppsRemacRoute: typeof AppsRemacRoute
+  AppsIndexRoute: typeof AppsIndexRoute
+}
+
+const AppsRouteChildren: AppsRouteChildren = {
+  AppsRemacRoute: AppsRemacRoute,
+  AppsIndexRoute: AppsIndexRoute,
+}
+
+const AppsRouteWithChildren = AppsRoute._addFileChildren(AppsRouteChildren)
+
 interface CmsRouteChildren {
   CmsActivityRoute: typeof CmsActivityRoute
   CmsAnalyticsRoute: typeof CmsAnalyticsRoute
@@ -608,6 +676,7 @@ const ResumeRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppsRoute: AppsRouteWithChildren,
   CmsRoute: CmsRouteWithChildren,
   FieldNotesRoute: FieldNotesRoute,
   LinksRoute: LinksRouteWithChildren,

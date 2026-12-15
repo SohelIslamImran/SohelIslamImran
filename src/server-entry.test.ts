@@ -126,3 +126,26 @@ describe("public document caching", () => {
 		},
 	);
 });
+
+describe("personal apps host", () => {
+	const origin = "https://apps.sohelislamimran.com";
+	const get = (path: string, method = "GET") =>
+		worker.fetch(new Request(origin + path, { method }), env);
+	it("uses TanStack Start on both pages and keeps the public URL", async () => {
+		for (const path of ["/", "/remac", "/robots.txt", "/sitemap.xml"]) {
+			const response = await get(path);
+			expect(await response.text()).toBe(path);
+			expect(response.headers.get("Permissions-Policy")).toContain("microphone=()");
+			expect(response.headers.get("Content-Security-Policy")).toContain("frame-ancestors 'none'");
+		}
+		expect((await get("/remac/?a=1")).headers.get("location")).toBe(origin + "/remac?a=1");
+		expect(await (await get("/remac", "HEAD")).text()).toBe("");
+	});
+	it("isolates the portfolio, CMS and API from apps", async () => {
+		for (const path of ["/api/analytics", "/cms", "/resume/edit", "/apps/remac", "/_serverFn/test"])
+			expect((await get(path)).status).toBe(404);
+		expect((await get("/", "POST")).status).toBe(405);
+		const response = await worker.fetch(new Request("https://sohelislamimran.com/remac"), env);
+		expect(await response.text()).toBe("/remac");
+	});
+});
