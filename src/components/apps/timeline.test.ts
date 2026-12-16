@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { arrange, monthMarks, pad, perMonth } from "./timeline";
+import { arrange, monthMarks, pad } from "./timeline";
 
 const onMac = [0, 1, 2, 3, 4];
 const inCloud = [3, 4, 5, 6];
@@ -51,12 +51,11 @@ describe("photo timeline", () => {
 
 	it("marks the first photo of each month in the merged timeline", () => {
 		const photos = [...Array(14).keys()];
-		const marks = monthMarks(photos.length, 2, 3);
-		expect(marks).toHaveLength(3);
+		const marks = monthMarks([5, 2, 7], 2, 3);
 		const { tiles } = arrange(photos, [], true, 2, 3);
-		marks.forEach((mark, month) => {
-			const first = tiles.find((tile) => tile.photo === month * perMonth)!;
-			expect([mark.x, mark.y]).toEqual([first.x, first.y]);
+		[0, 5, 7].forEach((photo, month) => {
+			const first = tiles.find((tile) => tile.photo === photo)!;
+			expect([marks[month]!.x, marks[month]!.y]).toEqual([first.x, first.y]);
 		});
 	});
 });

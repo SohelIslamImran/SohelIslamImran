@@ -14,7 +14,7 @@ export function PhotoMerge({
 	inCloud,
 }: {
 	photos: Photos;
-	months: readonly string[];
+	months: readonly (readonly [month: string, photos: number])[];
 	onMac: readonly number[];
 	inCloud: readonly number[];
 }) {
@@ -22,8 +22,9 @@ export function PhotoMerge({
 	const wide = arrange(onMac, inCloud, merged);
 	const narrow = arrange(onMac, inCloud, merged, 2, 3);
 	const total = new Set([...onMac, ...inCloud]).size;
-	const wideMarks = monthMarks(total);
-	const narrowMarks = monthMarks(total, 2, 3);
+	const counts = months.map(([, photos]) => photos);
+	const wideMarks = monthMarks(counts);
+	const narrowMarks = monthMarks(counts, 2, 3);
 	return (
 		<div id="demo" className="merge">
 			<div className="merge-labels" aria-hidden="true" data-merged={merged || undefined}>
@@ -70,7 +71,7 @@ export function PhotoMerge({
 						<i />
 					</div>
 				))}
-				{months.map((month, index) => (
+				{months.map(([month], index) => (
 					<span
 						key={month}
 						className="month"

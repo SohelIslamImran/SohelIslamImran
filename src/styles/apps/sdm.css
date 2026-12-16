@@ -38,7 +38,7 @@
 		inset: auto 0 0;
 		height: 280px;
 		z-index: -1;
-		background: linear-gradient(transparent, var(--deep) 70%);
+		background: linear-gradient(transparent, var(--deep) 55%);
 		pointer-events: none;
 	}
 	.sdm-hero {
@@ -59,7 +59,7 @@
 			linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 64px 64px;
 		transform: perspective(500px) rotateX(64deg);
 		transform-origin: top;
-		mask-image: linear-gradient(transparent, black 25%, black 40%, transparent 62%);
+		mask-image: linear-gradient(transparent, black 14%, black 24%, transparent 44%);
 		animation: sdm-floor 3.2s linear infinite;
 	}
 	@keyframes sdm-floor {

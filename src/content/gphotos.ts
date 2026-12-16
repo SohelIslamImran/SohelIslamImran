@@ -21,7 +21,11 @@ export const photos = [
 	["#6aa9ff", "#d6e8ff", "#24508f", 38],
 	["#d88cff", "#f5e3ff", "#5a2a7a", 58],
 ] as const;
-export const months = ["April", "May", "June"];
+export const months = [
+	["April", 7],
+	["May", 4],
+	["June", 7],
+] as const;
 export const onMac = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 export const inCloud = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 

@@ -74,7 +74,6 @@ export function photoStyle(photos: readonly Palette[], index: number) {
 	return { background: scenes[index % scenes.length]!(palette).join(", ") } as CSSProperties;
 }
 
-export const perMonth = 6;
 const span = (side: number, row: number, merged: boolean) =>
 	merged ? row + 2 * pad : Math.max(row, side * 2) + 3 * pad;
 const slot = (order: number, width: number, row: number) => ({
@@ -82,10 +81,14 @@ const slot = (order: number, width: number, row: number) => ({
 	y: pad + Math.floor(order / row),
 });
 
-export function monthMarks(count: number, side = 3, row = side * 2) {
-	return Array.from({ length: Math.ceil(count / perMonth) }, (_, month) =>
-		slot(month * perMonth, span(side, row, true), row),
-	);
+export function monthMarks(counts: readonly number[], side = 3, row = side * 2) {
+	const width = span(side, row, true);
+	let start = 0;
+	return counts.map((count) => {
+		const mark = slot(start, width, row);
+		start += count;
+		return mark;
+	});
 }
 
 export function arrange(
