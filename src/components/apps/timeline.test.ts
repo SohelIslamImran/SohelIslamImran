@@ -38,8 +38,8 @@ describe("photo timeline", () => {
 		const split = arrange(onMac, inCloud, false, 2);
 		expect(split.width).toBe(4 + 3 * pad);
 		expect(split.height).toBe(3 + 2 * pad);
-		const one = arrange(onMac, inCloud, true, 2);
-		expect(one.height).toBe(2 + 2 * pad);
+		const one = arrange(onMac, inCloud, true, 2, 3);
+		expect(one.height).toBe(3 + 2 * pad);
 		expect(
 			one.tiles.every((tile) => tile.x >= 0 && tile.x + 1 <= one.width && tile.y + 1 <= one.height),
 		).toBe(true);

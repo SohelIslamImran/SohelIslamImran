@@ -19,7 +19,7 @@ export const apps = [
 		id: "sdm",
 		name: "SDM",
 		devices: "iPhone, iPad & Mac",
-		line: "Keep a download going after you leave.",
+		line: "Downloads that outlast the app.",
 		about:
 			"Give SDM a link, pick the version you want, then follow the download or return when it’s finished. Group saved files in collections.",
 		link: "/apps/sdm",

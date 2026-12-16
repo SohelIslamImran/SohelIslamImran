@@ -610,7 +610,7 @@
 	}
 	.art-activity {
 		width: fit-content;
-		padding: 0 10px 0 7px;
+		padding: 0 12px 0 8px;
 		gap: 10px;
 		border-radius: 999px;
 		background: #0b0d12;
@@ -619,7 +619,7 @@
 	}
 	.art-activity .icon {
 		width: 34px;
-		border-radius: 9px;
+		border-radius: 50%;
 	}
 	.art-activity i {
 		width: 26px;
@@ -657,7 +657,7 @@
 	.gp-features dl div:last-child {
 		display: grid;
 		grid-template-columns: 1fr auto;
-		column-gap: 40px;
+		column-gap: 64px;
 		row-gap: 6px;
 		align-content: center;
 		align-items: center;
@@ -665,6 +665,10 @@
 	.gp-features dl div:first-child dt,
 	.gp-features dl div:last-child dt {
 		display: contents;
+	}
+	.gp-features dl div:first-child dd,
+	.gp-features dl div:last-child dd {
+		max-width: 60ch;
 	}
 	.gp-features dl div:first-child .feature-art,
 	.gp-features dl div:last-child .feature-art {

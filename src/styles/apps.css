@@ -661,9 +661,15 @@
 		background: var(--ink);
 	}
 	.clip-switch button:last-child {
-		color: #bd370f;
-		margin-left: 4px;
-		box-shadow: -5px 0 0 -4px #15163026;
+		width: 40px;
+		flex: none;
+		padding: 0;
+		margin-left: 6px;
+		border-radius: 50%;
+		background: #f1f1f8;
+	}
+	.clip-switch button:last-child:hover {
+		background: #e6e6f2;
 	}
 	.real {
 		display: grid;
@@ -752,10 +758,13 @@
 		margin-bottom: 28px;
 	}
 	.availability #faq {
-		font-size: clamp(28px, 3vw, 36px);
+		margin-bottom: 6px;
+		font-size: 1.1rem;
+		letter-spacing: -0.02em;
+		color: var(--soft-ink);
 	}
 	.availability > div + div {
-		padding-top: 36px;
+		padding-top: 6px;
 	}
 	details {
 		border-top: 1px solid var(--rule);
@@ -906,13 +915,24 @@
 		height: 10px;
 		border-radius: 6px;
 		background:
+			linear-gradient(90deg, #ffffff00, #ffffffa0, #ffffff00) -60% 0 / 30% 100% no-repeat,
 			linear-gradient(90deg, #1c8f88, #6ff3dc) 0 0 / calc(35% + var(--i) * 9%) 100% no-repeat,
 			#ffffff12;
 		box-shadow: 0 0 18px -6px #6ff3dc;
 		transition: background-size 0.9s cubic-bezier(0.3, 0, 0.2, 1) calc(var(--i) * 40ms);
+		animation: world-shimmer 2.8s ease-in-out calc(var(--i) * 0.18s) infinite;
+	}
+	@keyframes world-shimmer {
+		to {
+			background-position:
+				calc((0.35 + var(--i) * 0.09 - 0.15) / 0.7 * 100%) 0,
+				0 0,
+				0 0;
+		}
 	}
 	.world:hover .world-lanes i {
 		background-size:
+			30% 100%,
 			100% 100%,
 			auto;
 	}
@@ -1140,13 +1160,11 @@
 			margin-bottom: 22px;
 		}
 		.facts {
-			gap: 4px 14px;
+			row-gap: 4px;
 			font-size: 13px;
 		}
-		.facts li:before,
 		.facts li + li:before {
-			content: "·";
-			margin: 0 6px 0 0;
+			margin: 0 8px;
 		}
 		.demo {
 			width: 100%;

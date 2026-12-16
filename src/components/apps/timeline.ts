@@ -79,8 +79,8 @@ export function arrange(
 	inCloud: readonly number[],
 	merged: boolean,
 	side = 3,
+	row = side * 2,
 ) {
-	const row = side * 2;
 	const width = row + 3 * pad;
 	const mac = new Set(onMac);
 	const cloud = new Set(inCloud);

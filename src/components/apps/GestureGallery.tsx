@@ -32,11 +32,11 @@ export function GestureGallery({ clips }: { clips: typeof recordings }) {
 				))}
 				<button
 					type="button"
-					aria-label={playing ? "Stop animation" : "Play animation"}
+					aria-label={playing ? "Pause animation" : "Play animation"}
 					onClick={() => setOverride(!playing)}
 				>
 					<svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
-						<path d={playing ? "M4 4h12v12H4z" : "M5 2l13 8-13 8z"} />
+						<path d={playing ? "M5 4h3.5v12H5zm6.5 0H15v12h-3.5z" : "M6 3.5l11 6.5-11 6.5z"} />
 					</svg>
 				</button>
 			</div>

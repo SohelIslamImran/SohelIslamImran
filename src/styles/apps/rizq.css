@@ -76,11 +76,11 @@
 		width: min(100%, 470px);
 		display: grid;
 		justify-items: center;
-		gap: 16px;
+		gap: 12px;
 		scroll-margin-top: 30px;
 	}
 	.moon-sky {
-		width: min(100%, 360px, 46svh);
+		width: min(100%, 340px, 42svh);
 		margin-bottom: -6px;
 		height: auto;
 		overflow: visible;
@@ -193,8 +193,8 @@
 		border-radius: 999px;
 	}
 	.moon-log button {
-		min-height: 42px;
-		padding: 0 15px;
+		min-height: 38px;
+		padding: 0 14px;
 		font-size: 14px;
 		font-weight: 560;
 		transition:
@@ -299,7 +299,17 @@
 	}
 	.rz-month circle {
 		fill: #04241d;
-		stroke: #f6efdf1f;
+		stroke: #f6efdf40;
+	}
+	.rz-month li[aria-current] svg {
+		scale: 1.18;
+		filter: drop-shadow(0 0 10px #f6efdf66);
+	}
+	.rz-month li[aria-current] span {
+		padding: 1px 7px;
+		border-radius: 999px;
+		background: var(--cream);
+		color: var(--night);
 	}
 	.rz-month path {
 		fill: var(--cream);
@@ -317,7 +327,10 @@
 		top: 100%;
 		margin-top: 2px;
 		font-size: 11px;
-		white-space: nowrap;
+		width: max-content;
+		max-width: 64px;
+		text-align: center;
+		line-height: 1.15;
 		color: var(--gold);
 	}
 	.rz-features {

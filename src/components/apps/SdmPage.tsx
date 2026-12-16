@@ -86,10 +86,7 @@ export function SdmPage({
 					{features.map(([title, text], index) => (
 						<div key={title} style={{ "--done": (index + 1) / features.length } as CSSProperties}>
 							<dt>
-								<span className="feature-lane" aria-hidden="true">
-									<i />
-									{Math.round(((index + 1) / features.length) * 100)}%
-								</span>
+								<span className="feature-lane" aria-hidden="true" />
 								{title}
 							</dt>
 							<dd>{text}</dd>

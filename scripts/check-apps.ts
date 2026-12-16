@@ -129,7 +129,7 @@ try {
 			await gallery.evaluate(async (image: HTMLImageElement) => image.decode());
 			assert((await gallery.getAttribute("src"))?.endsWith(file + ".gif"));
 		}
-		await press("Stop animation");
+		await press("Pause animation");
 		assert.match((await gallery.getAttribute("src")) ?? "", /pad\.jpg$/u);
 		await press("Next slide");
 		assert.match(await page.getByLabel("Slide", { exact: true }).innerText(), /02/);

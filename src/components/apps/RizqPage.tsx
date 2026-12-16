@@ -1,10 +1,12 @@
 import "@/styles/apps/rizq.css";
+import { useState } from "react";
 import type * as content from "../../content/rizq";
 import { Arrow, Availability, Facts, Masthead, MoreApps, Wordmark } from "./Shell";
 import { monthPhases, moonPath } from "./moon";
 import { RizqMoon } from "./RizqMoon";
 
 export function RizqPage({ budget, days, purchases, bills, features, questions }: typeof content) {
+	const [day, setDay] = useState(4);
 	return (
 		<main className="rizq">
 			<section className="rz-hero">
@@ -31,9 +33,16 @@ export function RizqPage({ budget, days, purchases, bills, features, questions }
 						<a className="action" href="#demo">
 							Try the moon <Arrow direction="forward" />
 						</a>
-						<Facts items={["Personal build", "iPhone and web", "Entries stay on your device"]} />
+						<Facts items={["Personal build", "iPhone and web", "Entries on device"]} />
 					</div>
-					<RizqMoon budget={budget} days={days} purchases={purchases} bills={bills} />
+					<RizqMoon
+						budget={budget}
+						days={days}
+						purchases={purchases}
+						bills={bills}
+						day={day}
+						onDay={setDay}
+					/>
 				</div>
 			</section>
 			<section className="rz-month" aria-labelledby="month">
@@ -44,13 +53,17 @@ export function RizqPage({ budget, days, purchases, bills, features, questions }
 					due.
 				</p>
 				<ol>
-					{monthPhases(budget, days, bills).map(({ day, share, bill }) => (
-						<li key={day} data-bill={bill ? true : undefined}>
+					{monthPhases(budget, days, bills).map(({ day: night, share, bill }) => (
+						<li
+							key={night}
+							data-bill={bill ? true : undefined}
+							aria-current={night === day ? "date" : undefined}
+						>
 							<svg viewBox="-12 -12 24 24" aria-hidden="true">
 								<circle r="10" />
 								<path d={moonPath(share, 10)} />
 							</svg>
-							<span>{day}</span>
+							<span>{night}</span>
 							{bill && <small>{bill}</small>}
 						</li>
 					))}

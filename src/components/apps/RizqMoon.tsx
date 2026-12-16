@@ -11,8 +11,12 @@ export function RizqMoon({
 	days,
 	purchases,
 	bills,
-}: Pick<typeof content, "budget" | "days" | "purchases" | "bills">) {
-	const [day, setDay] = useState(4);
+	day,
+	onDay,
+}: Pick<typeof content, "budget" | "days" | "purchases" | "bills"> & {
+	day: number;
+	onDay: (day: number) => void;
+}) {
 	const [entries, setEntries] = useState<{ id: number; label: string; amount: number }[]>([]);
 	const paid = bills.filter((bill) => bill.day <= day);
 	const spent =
@@ -21,14 +25,14 @@ export function RizqMoon({
 	const left = budget - spent;
 	const share = left / budget;
 	const next = bills.find((bill) => bill.day > day);
-	const label = orbitPoint(day, days, ring - 24);
+	const label = orbitPoint(day, days, ring + 34);
 	const turn = (day / days) * 360 - 90;
 	function log(label: string, amount: number) {
 		setEntries((list) => [{ id: (list[0]?.id ?? 0) + 1, label, amount }, ...list].slice(0, 3));
 	}
 	return (
 		<div id="demo" className="moon" data-low={share < 0.2 || undefined}>
-			<svg className="moon-sky" viewBox="-170 -170 340 340" aria-hidden="true">
+			<svg className="moon-sky" viewBox="-180 -180 360 360" aria-hidden="true">
 				<defs>
 					<radialGradient id="rizq-glow">
 						<stop offset="0.55" stopColor="#f6efdf" stopOpacity="0.35" />
@@ -55,8 +59,8 @@ export function RizqMoon({
 				})}
 				<g className="today">
 					<line
-						x1={ring - 4}
-						x2={ring + 16}
+						x1={ring - 12}
+						x2={ring + 14}
 						style={{ transform: `rotate(${turn}deg)` } as CSSProperties}
 					/>
 					<text style={{ transform: `translate(${label.x}px, ${label.y + 4}px)` } as CSSProperties}>
@@ -79,7 +83,7 @@ export function RizqMoon({
 					min="1"
 					max={days}
 					value={day}
-					onChange={(event) => setDay(Number(event.target.value))}
+					onChange={(event) => onDay(Number(event.target.value))}
 				/>
 			</label>
 			<div className="moon-log" role="group" aria-label="Log a purchase">

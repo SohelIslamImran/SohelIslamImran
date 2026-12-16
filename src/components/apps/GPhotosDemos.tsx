@@ -18,7 +18,7 @@ export function PhotoMerge({
 }) {
 	const [merged, setMerged] = useState(false);
 	const wide = arrange(onMac, inCloud, merged);
-	const narrow = arrange(onMac, inCloud, merged, 2);
+	const narrow = arrange(onMac, inCloud, merged, 2, 3);
 	const total = new Set([...onMac, ...inCloud]).size;
 	return (
 		<div id="demo" className="merge">
