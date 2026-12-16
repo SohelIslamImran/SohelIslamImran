@@ -1,6 +1,6 @@
 import { GestureGallery } from "./GestureGallery";
 import { useState } from "react";
-import { AppIcon, Arrow, Masthead, MoreApps, Questions, Wordmark } from "./Shell";
+import { AppIcon, Arrow, Facts, Masthead, MoreApps, Questions, Wordmark } from "./Shell";
 import { RemoteDemo } from "./RemoteDemo";
 import type * as content from "../../content/remac";
 
@@ -88,7 +88,7 @@ export function RemacPage({
 						<a className="action" href="#setup">
 							How to connect <Arrow direction="forward" />
 						</a>
-						<small>Personal build　·　iOS 26+ and macOS 26+</small>
+						<Facts items={["Personal build", "iOS 26+ and macOS 26+"]} />
 					</div>
 					<RemoteDemo />
 				</div>

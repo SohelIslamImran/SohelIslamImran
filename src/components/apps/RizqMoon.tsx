@@ -21,7 +21,7 @@ export function RizqMoon({
 	const left = budget - spent;
 	const share = left / budget;
 	const next = bills.find((bill) => bill.day > day);
-	const label = orbitPoint(day, days, ring + 30);
+	const label = orbitPoint(day, days, ring - 24);
 	const turn = (day / days) * 360 - 90;
 	function log(label: string, amount: number) {
 		setEntries((list) => [{ id: (list[0]?.id ?? 0) + 1, label, amount }, ...list].slice(0, 3));
@@ -55,8 +55,8 @@ export function RizqMoon({
 				})}
 				<g className="today">
 					<line
-						x1={ring - 14}
-						x2={ring + 14}
+						x1={ring - 4}
+						x2={ring + 16}
 						style={{ transform: `rotate(${turn}deg)` } as CSSProperties}
 					/>
 					<text style={{ transform: `translate(${label.x}px, ${label.y + 4}px)` } as CSSProperties}>

@@ -58,7 +58,7 @@
 			linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 64px 64px;
 		transform: perspective(500px) rotateX(64deg);
 		transform-origin: top;
-		mask-image: linear-gradient(transparent, black 30%, black 60%, transparent);
+		mask-image: linear-gradient(transparent, black 30%, black 45%, transparent 75%);
 		animation: sdm-floor 3.2s linear infinite;
 	}
 	@keyframes sdm-floor {
@@ -73,7 +73,7 @@
 		text-shadow: 0 0 28px var(--cyan);
 	}
 	.copy p,
-	.copy small {
+	.facts {
 		color: var(--muted);
 	}
 	.action {
@@ -133,7 +133,7 @@
 	}
 	.relay-pane {
 		position: relative;
-		height: 452px;
+		height: 418px;
 		display: grid;
 		padding: 26px;
 		border-radius: 34px;
@@ -212,35 +212,62 @@
 	}
 	.relay-home {
 		display: grid;
-		padding-top: 30px;
-		place-content: center;
+		align-content: start;
 		justify-items: center;
-		gap: 22px;
+		gap: 20px;
+		justify-self: center;
+		width: min(100%, 236px);
+		height: 100%;
+		padding: 58px 14px 18px;
+		border-radius: 40px;
+		border: 5px solid #010708;
+		box-shadow:
+			0 0 0 1px #6ff3dc40,
+			0 30px 60px -24px #000;
+		background:
+			radial-gradient(circle at 10% 0%, #1f8a86, transparent 55%),
+			radial-gradient(circle at 100% 70%, #3b3f8f, transparent 55%),
+			radial-gradient(circle at 30% 100%, #0f5a5c, transparent 60%), #04161a;
 		text-align: center;
 		color: var(--muted);
+		animation: sdm-home 0.5s ease-out;
 	}
 	.relay-home p {
+		margin-top: auto;
 		color: #e9fffb;
-		font-size: 18px;
+		font-size: 16px;
+		line-height: 1.3;
 		letter-spacing: -0.02em;
+		text-wrap: balance;
 	}
 	.relay-apps {
 		display: grid;
-		grid-template-columns: repeat(4, 44px);
-		gap: 18px;
-		animation: sdm-home 0.5s ease-out;
+		grid-template-columns: repeat(4, 40px);
+		gap: 14px 12px;
 	}
 	.relay-apps .icon {
 		width: 100%;
 	}
 	.relay-apps i {
 		aspect-ratio: 1;
-		border-radius: 12px;
-		background: linear-gradient(150deg, #ffffff2a, #ffffff0a);
-		box-shadow: inset 0 1px 0 #ffffff30;
+		border-radius: 11px;
+		background: linear-gradient(150deg, #8fb4ff, #3563d9);
+		box-shadow: inset 0 1px 0 #ffffff40;
 	}
-	.relay-apps i:nth-child(3n + 1) {
-		background: linear-gradient(150deg, #6ff3dc55, #0d4c4f55);
+	.relay-apps i:nth-child(5n + 2) {
+		background: linear-gradient(150deg, #ffb27a, #e8573a);
+	}
+	.relay-apps i:nth-child(5n + 3) {
+		background: linear-gradient(150deg, #b9f6c8, #2fae63);
+	}
+	.relay-apps i:nth-child(5n + 4) {
+		background: linear-gradient(150deg, #e4c2ff, #8a4ad6);
+	}
+	.relay-apps i:nth-child(5n) {
+		background: linear-gradient(150deg, #fff3c4, #f0b429);
+	}
+	.relay-pane[data-away] .sdm-island {
+		top: 42px;
 	}
 	@keyframes sdm-home {
 		from {
@@ -378,8 +405,7 @@
 		white-space: nowrap;
 	}
 	.relay-hint {
-		position: absolute;
-		inset: auto 26px 22px;
+		margin-top: -6px;
 		font-size: 14px;
 		color: var(--muted);
 	}
@@ -573,36 +599,34 @@
 	.sdm-features dd {
 		margin: 0;
 	}
-	.feature-lanes {
-		display: grid;
-		gap: 5px;
-		width: 132px;
+	.feature-lane {
+		display: flex;
+		align-items: center;
+		gap: 14px;
 		margin-bottom: 22px;
+		font-family: var(--font-mono);
+		font-size: 12px;
+		font-weight: 500;
+		color: var(--cyan);
 	}
-	.feature-lanes i {
-		--k: 1.3;
-		height: 4px;
-		border-radius: 2px;
+	.feature-lane i {
+		flex: 1;
+		height: 6px;
+		border-radius: 3px;
 		background:
-			linear-gradient(90deg, #2bb7a2, var(--cyan)) 0 / calc(min(1, var(--done) * var(--k)) * 100%)
-				100% no-repeat,
+			linear-gradient(90deg, #ffffff00, #ffffff80, #ffffff00) -40% 0 / 40% 100% no-repeat,
+			linear-gradient(90deg, #2bb7a2, var(--cyan)) 0 0 / calc(var(--done) * 100%) 100% no-repeat,
 			#6ff3dc17;
-		box-shadow: 0 0 calc(var(--done) * 14px) #6ff3dc40;
+		box-shadow: 0 0 18px -4px #6ff3dc66;
+		animation: sdm-shimmer 2.6s ease-in-out infinite;
 	}
-	.feature-lanes i:nth-child(2) {
-		--k: 1.1;
-	}
-	.feature-lanes i:nth-child(3) {
-		--k: 1;
-	}
-	.feature-lanes i:nth-child(4) {
-		--k: 1.6;
-	}
-	.setup > p:not(.eyebrow) {
-		margin-bottom: 28px;
-	}
-	.setup #faq {
-		margin-top: 90px;
+	@keyframes sdm-shimmer {
+		to {
+			background-position:
+				calc((var(--done) - 0.2) / 0.6 * 100%) 0,
+				0 0,
+				0 0;
+		}
 	}
 	details p {
 		color: var(--muted);
@@ -611,7 +635,7 @@
 		.sdm-away li {
 			animation: sdm-reveal linear both;
 			animation-timeline: view();
-			animation-range: entry 10% cover 35%;
+			animation-range: entry 0% entry 100%;
 		}
 		.sdm-away ol:before {
 			transform-origin: top;
@@ -622,7 +646,7 @@
 	}
 	@keyframes sdm-reveal {
 		from {
-			opacity: 0.15;
+			opacity: 0.4;
 			translate: 0 24px;
 		}
 	}
@@ -648,8 +672,11 @@
 		}
 	}
 	@media (max-width: 700px) {
+		.relay-pane[data-away] .sdm-island {
+			top: 36px;
+		}
 		.relay-pane {
-			height: 500px;
+			height: 434px;
 			padding: 20px 18px;
 			border-radius: 28px;
 		}
@@ -669,6 +696,12 @@
 		}
 		.relay-versions {
 			grid-template-columns: 1fr;
+			gap: 8px;
+		}
+		.relay .relay-versions button {
+			grid-template-columns: 1fr auto;
+			align-items: center;
+			min-height: 50px;
 		}
 		.relay-copy span {
 			width: 100%;

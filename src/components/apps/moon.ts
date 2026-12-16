@@ -8,3 +8,19 @@ export function orbitPoint(day: number, days: number, radius: number) {
 	const angle = (day / days) * 2 * Math.PI - Math.PI / 2;
 	return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
 }
+
+export function monthPhases(
+	budget: number,
+	days: number,
+	bills: readonly { label: string; day: number; amount: number }[],
+) {
+	const due = new Map(bills.map((bill) => [bill.day, bill]));
+	const daily = (budget - bills.reduce((sum, bill) => sum + bill.amount, 0)) / days;
+	let left = budget;
+	return Array.from({ length: days }, (_, index) => {
+		const day = index + 1;
+		const bill = due.get(day);
+		left -= daily + (bill?.amount ?? 0);
+		return { day, share: Math.max(0, left / budget), bill: bill?.label };
+	});
+}

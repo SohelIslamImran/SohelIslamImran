@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { moonPath, orbitPoint } from "./moon";
+import { monthPhases, moonPath, orbitPoint } from "./moon";
 
 describe("budget moon", () => {
 	it("draws a full moon, a half moon and nothing", () => {
@@ -20,5 +20,17 @@ describe("budget moon", () => {
 		expect(top.y).toBeCloseTo(-100);
 		expect(right.x).toBeCloseTo(100);
 		expect(right.y).toBeCloseTo(0);
+	});
+
+	it("wanes evenly through the month and bites on bill days", () => {
+		const month = monthPhases(600, 30, [
+			{ label: "Rent", day: 1, amount: 180 },
+			{ label: "Gym", day: 20, amount: 30 },
+		]);
+		expect(month).toHaveLength(30);
+		expect(month[0]).toEqual({ day: 1, share: (600 - 13 - 180) / 600, bill: "Rent" });
+		expect(month[1]?.bill).toBeUndefined();
+		expect(month[18]!.share - month[19]!.share).toBeCloseTo((13 + 30) / 600);
+		expect(month[29]?.share).toBeCloseTo(0);
 	});
 });

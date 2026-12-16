@@ -1,8 +1,8 @@
 import "@/styles/apps/gphotos.css";
 import type { CSSProperties } from "react";
 import type * as content from "../../content/gphotos";
-import { AppIcon, Arrow, Masthead, MoreApps, Questions, Wordmark } from "./Shell";
-import { FolderBackup, PhotoMerge } from "./GPhotosDemos";
+import { AppIcon, Arrow, Facts, Masthead, MoreApps, Questions, Wordmark } from "./Shell";
+import { FeatureArt, FolderBackup, PhotoMerge } from "./GPhotosDemos";
 import { photoStyle } from "./timeline";
 
 const orbit = 12;
@@ -50,7 +50,7 @@ export function GPhotosPage({
 								Source on GitHub
 							</a>
 						</div>
-						<small>Free　·　macOS 27 and iOS 27　·　Not affiliated with Google</small>
+						<Facts items={["Free", "macOS 27 and iOS 27", "Not affiliated with Google"]} />
 					</div>
 					<div className="orbit" aria-hidden="true">
 						<div className="orbit-ring">
@@ -87,14 +87,10 @@ export function GPhotosPage({
 				<p className="eyebrow">Features</p>
 				<h2>Made for the whole library.</h2>
 				<dl>
-					{features.map(([title, text], index) => (
+					{features.map(([title, text]) => (
 						<div key={title}>
 							<dt>
-								<span className="feature-stack" aria-hidden="true">
-									{[0, 1, 2].map((offset) => (
-										<i key={offset} style={photoStyle(photos, index * 3 + offset)} />
-									))}
-								</span>
+								<FeatureArt title={title} photos={photos} />
 								{title}
 							</dt>
 							<dd>{text}</dd>

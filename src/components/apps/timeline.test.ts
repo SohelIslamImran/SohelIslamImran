@@ -1,20 +1,20 @@
 import { describe, expect, it } from "bun:test";
-import { arrange, columns, pad, rows } from "./timeline";
+import { arrange, pad } from "./timeline";
 
 const onMac = [0, 1, 2, 3, 4];
 const inCloud = [3, 4, 5, 6];
 
 describe("photo timeline", () => {
 	it("keeps the two libraries apart until they merge", () => {
-		const { tiles, height } = arrange(onMac, inCloud, false);
-		expect(height).toBe(rows + 2 * pad);
+		const { tiles, width, height } = arrange(onMac, inCloud, false);
+		expect(height).toBe(2 + 2 * pad);
 		expect(tiles).toHaveLength(9);
-		expect(tiles.filter((tile) => tile.x < columns / 2).map((tile) => tile.key)).toEqual(
+		expect(tiles.filter((tile) => tile.x < width / 2).map((tile) => tile.key)).toEqual(
 			onMac.map((photo) => "mac-" + photo),
 		);
-		expect(
-			tiles.every((tile) => !tile.merged && tile.x + 1 <= columns && tile.y + 1 <= height),
-		).toBe(true);
+		expect(tiles.every((tile) => !tile.merged && tile.x + 1 <= width && tile.y + 1 <= height)).toBe(
+			true,
+		);
 	});
 
 	it("shows a photo found in both places once, in date order", () => {
@@ -32,5 +32,16 @@ describe("photo timeline", () => {
 		}
 		expect(tiles.find((tile) => tile.photo === 6)!.where).toBe("cloud");
 		expect(tiles.find((tile) => tile.photo === 0)!.where).toBe("mac");
+	});
+
+	it("fits narrower screens with fewer columns", () => {
+		const split = arrange(onMac, inCloud, false, 2);
+		expect(split.width).toBe(4 + 3 * pad);
+		expect(split.height).toBe(3 + 2 * pad);
+		const one = arrange(onMac, inCloud, true, 2);
+		expect(one.height).toBe(2 + 2 * pad);
+		expect(
+			one.tiles.every((tile) => tile.x >= 0 && tile.x + 1 <= one.width && tile.y + 1 <= one.height),
+		).toBe(true);
 	});
 });

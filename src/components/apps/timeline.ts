@@ -10,8 +10,6 @@ export type Tile = {
 	merged: boolean;
 };
 
-export const columns = 6.6;
-export const rows = 4;
 export const pad = 0.2;
 
 type Palette = readonly [sky: string, glow: string, ground: string, sun: number];
@@ -76,7 +74,14 @@ export function photoStyle(photos: readonly Palette[], index: number) {
 	return { background: scenes[index % scenes.length]!(palette).join(", ") } as CSSProperties;
 }
 
-export function arrange(onMac: readonly number[], inCloud: readonly number[], merged: boolean) {
+export function arrange(
+	onMac: readonly number[],
+	inCloud: readonly number[],
+	merged: boolean,
+	side = 3,
+) {
+	const row = side * 2;
+	const width = row + 3 * pad;
 	const mac = new Set(onMac);
 	const cloud = new Set(inCloud);
 	const timeline = new Map(
@@ -85,11 +90,15 @@ export function arrange(onMac: readonly number[], inCloud: readonly number[], me
 	const where = (photo: number): Where =>
 		mac.has(photo) ? (cloud.has(photo) ? "both" : "mac") : "cloud";
 	const place = (photo: number, index: number, left: number) => {
-		if (!merged) return { x: left + (index % 3), y: pad + Math.floor(index / 3) };
+		if (!merged) return { x: left + (index % side), y: pad + Math.floor(index / side) };
 		const order = timeline.get(photo)!;
-		return { x: (columns - 6) / 2 + (order % 6), y: pad + Math.floor(order / 6) };
+		return { x: (width - row) / 2 + (order % row), y: pad + Math.floor(order / row) };
 	};
-	const height = (merged ? Math.ceil(timeline.size / 6) : rows) + 2 * pad;
+	const height =
+		(merged
+			? Math.ceil(timeline.size / row)
+			: Math.ceil(Math.max(onMac.length, inCloud.length) / side)) +
+		2 * pad;
 	const tiles = [
 		...onMac.map((photo, index) => ({
 			key: "mac-" + photo,
@@ -103,8 +112,8 @@ export function arrange(onMac: readonly number[], inCloud: readonly number[], me
 			photo,
 			where: where(photo),
 			merged: merged && mac.has(photo),
-			...place(photo, index, columns - 3 - pad),
+			...place(photo, index, width - side - pad),
 		})),
 	] satisfies Tile[];
-	return { tiles, height };
+	return { tiles, width, height };
 }

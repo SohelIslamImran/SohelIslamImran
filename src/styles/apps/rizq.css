@@ -61,7 +61,7 @@
 		text-shadow: 0 0 24px #e3b65b88;
 	}
 	.copy p,
-	.copy small {
+	.facts {
 		color: var(--mist);
 	}
 	.action {
@@ -80,7 +80,7 @@
 		scroll-margin-top: 30px;
 	}
 	.moon-sky {
-		width: min(100%, 400px, 52svh);
+		width: min(100%, 360px, 46svh);
 		margin-bottom: -6px;
 		height: auto;
 		overflow: visible;
@@ -136,7 +136,7 @@
 	}
 	.today text {
 		fill: var(--gold);
-		font-size: 11px;
+		font-size: 10px;
 		font-weight: 650;
 		text-anchor: middle;
 		letter-spacing: 0.04em;
@@ -257,6 +257,69 @@
 			translate: 0 -8px;
 		}
 	}
+	.rz-month {
+		width: var(--page);
+		margin: auto;
+		padding: 120px 0 0;
+	}
+	.rz-month > p:not(.eyebrow) {
+		max-width: 540px;
+		margin-top: 16px;
+		color: var(--mist);
+	}
+	.rz-month ol {
+		list-style: none;
+		padding: 34px 28px 30px;
+		margin: 56px 0 0;
+		display: grid;
+		grid-template-columns: repeat(15, 1fr);
+		gap: 26px 6px;
+		border-radius: 30px;
+		background: linear-gradient(160deg, #0b3a2f, #04201a);
+		box-shadow: inset 0 0 0 1px var(--line);
+	}
+	.rz-month li {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		gap: 8px;
+		font-size: 11px;
+		color: var(--mist);
+	}
+	.rz-month span {
+		font-family: var(--font-mono);
+	}
+	.rz-month svg {
+		width: min(100%, 40px);
+		overflow: visible;
+		transition: scale 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
+	}
+	.rz-month li:hover svg {
+		scale: 1.18;
+	}
+	.rz-month circle {
+		fill: #04241d;
+		stroke: #f6efdf1f;
+	}
+	.rz-month path {
+		fill: var(--cream);
+		filter: drop-shadow(0 0 6px #f6efdf44);
+	}
+	.rz-month [data-bill] circle {
+		stroke: var(--gold);
+		stroke-width: 1.5;
+	}
+	.rz-month [data-bill] span {
+		color: var(--gold);
+	}
+	.rz-month small {
+		position: absolute;
+		top: 100%;
+		margin-top: 2px;
+		font-size: 11px;
+		white-space: nowrap;
+		color: var(--gold);
+	}
 	.rz-features {
 		width: var(--page);
 		margin: auto;
@@ -293,18 +356,14 @@
 		margin: 0 0 8px;
 	}
 	.rz-features li p,
-	.setup > p:not(.eyebrow),
+	.setup p:not(.eyebrow),
 	details p {
 		color: var(--mist);
 	}
 	.setup {
 		border-top-color: var(--line);
 	}
-	.setup > p {
-		margin-bottom: 28px;
-	}
 	.setup #faq {
-		margin-top: 90px;
 		scroll-margin-top: 30px;
 	}
 	details {
@@ -325,6 +384,17 @@
 		}
 		.bill text {
 			font-size: 13px;
+		}
+		.moon-entries {
+			min-height: 0;
+		}
+		.rz-month {
+			padding-top: 70px;
+		}
+		.rz-month ol {
+			grid-template-columns: repeat(6, 1fr);
+			padding: 24px 14px 30px;
+			gap: 24px 4px;
 		}
 	}
 }

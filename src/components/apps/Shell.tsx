@@ -37,6 +37,15 @@ export function Wordmark({ id, name }: { id: AppId; name: string }) {
 		</div>
 	);
 }
+export function Facts({ items }: { items: readonly string[] }) {
+	return (
+		<ul className="facts">
+			{items.map((item) => (
+				<li key={item}>{item}</li>
+			))}
+		</ul>
+	);
+}
 export function Masthead({
 	sections,
 }: {
@@ -97,14 +106,18 @@ export function Availability({
 	questions: readonly (readonly [question: string, answer: string])[];
 }) {
 	return (
-		<section className="setup">
-			<p className="eyebrow">Availability</p>
-			<h2>Want to try it?</h2>
-			<p>{name} isn’t public yet. Ask and I’ll tell you where the build is.</p>
-			<a className="action" href={contact + "?subject=" + name}>
-				Ask about {name} <Arrow />
-			</a>
-			<Questions items={questions} />
+		<section className="setup availability">
+			<div>
+				<p className="eyebrow">Availability</p>
+				<h2>Want to try it?</h2>
+				<p>{name} isn’t public yet. Ask and I’ll tell you where the build is.</p>
+				<a className="action" href={contact + "?subject=" + name}>
+					Ask about {name} <Arrow />
+				</a>
+			</div>
+			<div>
+				<Questions items={questions} />
+			</div>
 		</section>
 	);
 }

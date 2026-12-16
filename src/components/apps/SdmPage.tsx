@@ -1,7 +1,7 @@
 import "@/styles/apps/sdm.css";
 import type { CSSProperties } from "react";
 import type * as content from "../../content/sdm";
-import { Arrow, Availability, Masthead, MoreApps, Wordmark } from "./Shell";
+import { Arrow, Availability, Facts, Masthead, MoreApps, Wordmark } from "./Shell";
 import { SdmRelay } from "./SdmRelay";
 
 export function SdmPage({
@@ -43,7 +43,7 @@ export function SdmPage({
 						<a className="action" href="#demo">
 							Try a download <Arrow direction="forward" />
 						</a>
-						<small>Personal build　·　iPhone, iPad and Mac</small>
+						<Facts items={["Personal build", "iPhone, iPad and Mac"]} />
 					</div>
 					<SdmRelay links={links} />
 				</div>
@@ -86,11 +86,9 @@ export function SdmPage({
 					{features.map(([title, text], index) => (
 						<div key={title} style={{ "--done": (index + 1) / features.length } as CSSProperties}>
 							<dt>
-								<span className="feature-lanes" aria-hidden="true">
+								<span className="feature-lane" aria-hidden="true">
 									<i />
-									<i />
-									<i />
-									<i />
+									{Math.round(((index + 1) / features.length) * 100)}%
 								</span>
 								{title}
 							</dt>

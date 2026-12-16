@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import type { photos as library } from "../../content/gphotos";
-import { arrange, columns, photoStyle } from "./timeline";
+import type { features, photos as library } from "../../content/gphotos";
+import { AppIcon } from "./Shell";
+import { arrange, photoStyle } from "./timeline";
 
 type Photos = typeof library;
 
@@ -16,7 +17,8 @@ export function PhotoMerge({
 	inCloud: readonly number[];
 }) {
 	const [merged, setMerged] = useState(false);
-	const { tiles, height } = arrange(onMac, inCloud, merged);
+	const wide = arrange(onMac, inCloud, merged);
+	const narrow = arrange(onMac, inCloud, merged, 2);
 	const total = new Set([...onMac, ...inCloud]).size;
 	return (
 		<div id="demo" className="merge">
@@ -28,7 +30,14 @@ export function PhotoMerge({
 			<div
 				className="merge-stage"
 				data-merged={merged || undefined}
-				style={{ "--columns": columns, "--rows": height } as CSSProperties}
+				style={
+					{
+						"--wide-columns": wide.width,
+						"--wide-rows": wide.height,
+						"--narrow-columns": narrow.width,
+						"--narrow-rows": narrow.height,
+					} as CSSProperties
+				}
 				role="img"
 				aria-label={
 					merged
@@ -36,7 +45,7 @@ export function PhotoMerge({
 						: `${onMac.length} photos on this Mac and ${inCloud.length} in Google Photos.`
 				}
 			>
-				{tiles.map((tile, index) => (
+				{wide.tiles.map((tile, index) => (
 					<div
 						key={tile.key}
 						className="tile"
@@ -46,8 +55,10 @@ export function PhotoMerge({
 						style={
 							{
 								...photoStyle(photos, tile.photo),
-								"--x": tile.x,
-								"--y": tile.y,
+								"--wide-x": tile.x,
+								"--wide-y": tile.y,
+								"--narrow-x": narrow.tiles[index]!.x,
+								"--narrow-y": narrow.tiles[index]!.y,
 								"--delay": (index % 12) * 28 + "ms",
 							} as CSSProperties
 						}
@@ -160,16 +171,81 @@ export function FolderBackup({
 						</li>
 					);
 				})}
-				{Array.from({ length: rowsShown - files.length }, (_, index) => (
-					<li key={"empty-" + index} className="backup-empty" aria-hidden="true">
-						{index === 0 && files.length === 0 && "New files in the folder appear here"}
-					</li>
-				))}
+				{files.length === 0 && (
+					<li className="backup-empty">New files in the folder appear here</li>
+				)}
 			</ol>
 			<p className="backup-count" aria-live="polite">
 				{uploading > 0 && `${uploading} uploading · `}
 				{done} backed up · {skips} skipped
 			</p>
 		</div>
+	);
+}
+
+function Thumbs({ photos, from, count }: { photos: Photos; from: number; count: number }) {
+	return (
+		<span className="art-thumbs">
+			{Array.from({ length: count }, (_, index) => (
+				<i key={index} style={photoStyle(photos, from + index)} />
+			))}
+		</span>
+	);
+}
+
+export function FeatureArt({
+	title,
+	photos,
+}: {
+	title: (typeof features)[number][0];
+	photos: Photos;
+}) {
+	if (title === "One Library")
+		return (
+			<span className="feature-art art-library" aria-hidden="true">
+				<Thumbs photos={photos} from={2} count={3} />
+				<b data-where="both" />
+			</span>
+		);
+	if (title === "Search on device")
+		return (
+			<span className="feature-art art-search" aria-hidden="true">
+				<svg viewBox="0 0 24 24">
+					<circle cx="10.5" cy="10.5" r="6" />
+					<path d="m15 15 5 5" />
+				</svg>
+				Sunsets by the sea
+			</span>
+		);
+	if (title === "Originals, not copies")
+		return (
+			<span className="feature-art art-formats" aria-hidden="true">
+				<Thumbs photos={photos} from={9} count={1} />
+				<span>RAW</span>
+				<span>Live</span>
+				<span>Burst</span>
+			</span>
+		);
+	if (title === "Free up space safely")
+		return (
+			<span className="feature-art art-space" aria-hidden="true">
+				<i />
+				<b data-where="both" />
+				Verified first
+			</span>
+		);
+	if (title === "Always in view")
+		return (
+			<span className="feature-art art-activity" aria-hidden="true">
+				<AppIcon id="gphotos" />
+				Backing up
+				<i />
+			</span>
+		);
+	return (
+		<span className="feature-art art-siri" aria-hidden="true">
+			<i />
+			<span>Show photos from last summer</span>
+		</span>
 	);
 }
