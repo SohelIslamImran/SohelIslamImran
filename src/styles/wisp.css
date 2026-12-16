@@ -72,7 +72,6 @@
 	align-items: center;
 	justify-content: center;
 	gap: 22%;
-	padding-bottom: 8%;
 	border-radius: 50%;
 	opacity: var(--wisp-wake);
 	background:
@@ -104,6 +103,7 @@
 }
 .wisp__eye {
 	width: 13%;
+	margin-bottom: 8%;
 	height: calc(30% * var(--wisp-open) + 2%);
 	border-radius: 999px;
 	background: #0d0b18;

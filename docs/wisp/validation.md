@@ -259,6 +259,8 @@ declined.
 - **Fixed elsewhere:**
   - The CSS fallback hid the headline's full stop while its disc was still
     invisible (asleep).
+  - The CSS fallback's disc stretched into a tall oval with dot eyes: its
+    padding was a percentage of the page's width, not the disc's.
   - Translucent ink was read twice too bright: `getImageData()` is
     unpremultiplied.
   - The welcome was marked as seen when Wisp was put away while its words
