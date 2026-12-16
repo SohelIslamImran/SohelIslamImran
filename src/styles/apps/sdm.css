@@ -24,7 +24,8 @@
 		color: #e9fffb;
 		background: var(--deep);
 	}
-	.eyebrow {
+	.eyebrow,
+	.availability #faq {
 		color: var(--cyan);
 		font-family: var(--font-mono);
 		font-size: 13px;

@@ -21,6 +21,10 @@
 	.eyebrow {
 		color: var(--gold);
 	}
+	.rz-hero .hero {
+		min-height: 0;
+		padding-block: 40px 70px;
+	}
 	.rz-hero {
 		position: relative;
 		isolation: isolate;
@@ -115,14 +119,13 @@
 	}
 	.bill text {
 		fill: var(--cream);
-		font-size: 11px;
+		font-size: 13px;
 		font-weight: 560;
 		text-anchor: middle;
 		letter-spacing: -0.01em;
 	}
 	.bill[data-paid] text {
 		fill: var(--mist);
-		opacity: 0.7;
 	}
 	.today line,
 	.today text {
@@ -136,7 +139,7 @@
 	}
 	.today text {
 		fill: var(--gold);
-		font-size: 10px;
+		font-size: 12px;
 		font-weight: 650;
 		text-anchor: middle;
 		letter-spacing: 0.04em;
@@ -260,7 +263,7 @@
 	.rz-month {
 		width: var(--page);
 		margin: auto;
-		padding: 120px 0 0;
+		padding: 90px 0 0;
 	}
 	.rz-month > p:not(.eyebrow) {
 		max-width: 540px;
@@ -396,7 +399,7 @@
 			gap: 28px;
 		}
 		.bill text {
-			font-size: 13px;
+			font-size: 15px;
 		}
 		.moon-entries {
 			min-height: 0;

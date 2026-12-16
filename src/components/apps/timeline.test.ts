@@ -35,7 +35,11 @@ describe("photo timeline", () => {
 	});
 
 	it("fits narrower screens with fewer columns", () => {
-		const split = arrange(onMac, inCloud, false, 2);
+		const split = arrange(onMac, inCloud, false, 2, 3);
+		const cells = split.tiles.map((tile) => [tile.x, tile.y] as const);
+		for (const [i, [x, y]] of cells.entries())
+			for (const [ox, oy] of cells.slice(i + 1))
+				expect(Math.abs(x - ox) >= 1 || Math.abs(y - oy) >= 1).toBe(true);
 		expect(split.width).toBe(4 + 3 * pad);
 		expect(split.height).toBe(3 + 2 * pad);
 		const one = arrange(onMac, inCloud, true, 2, 3);

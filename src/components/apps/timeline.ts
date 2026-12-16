@@ -81,7 +81,7 @@ export function arrange(
 	side = 3,
 	row = side * 2,
 ) {
-	const width = row + 3 * pad;
+	const width = Math.max(row, side * 2) + 3 * pad;
 	const mac = new Set(onMac);
 	const cloud = new Set(inCloud);
 	const timeline = new Map(

@@ -83,12 +83,16 @@ export function Masthead({
 }
 export function Questions({
 	items,
+	label,
 }: {
 	items: readonly (readonly [question: string, answer: string])[];
+	label?: boolean;
 }) {
 	return (
 		<>
-			<h2 id="faq">Questions</h2>
+			<h2 id="faq" className={label ? "eyebrow" : undefined}>
+				Questions
+			</h2>
 			{items.map(([title, answer]) => (
 				<details key={title}>
 					<summary>{title}</summary>
@@ -116,7 +120,7 @@ export function Availability({
 				</a>
 			</div>
 			<div>
-				<Questions items={questions} />
+				<Questions items={questions} label />
 			</div>
 		</section>
 	);
