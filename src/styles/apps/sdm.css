@@ -59,7 +59,10 @@
 			linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 64px 64px;
 		transform: perspective(500px) rotateX(64deg);
 		transform-origin: top;
-		mask-image: linear-gradient(transparent, black 14%, black 24%, transparent 44%);
+		mask-image:
+			linear-gradient(transparent, black 14%, black 24%, transparent 44%),
+			linear-gradient(90deg, transparent 30%, black 48%);
+		mask-composite: intersect;
 		animation: sdm-floor 3.2s linear infinite;
 	}
 	@keyframes sdm-floor {
