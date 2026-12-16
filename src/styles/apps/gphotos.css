@@ -136,15 +136,30 @@
 		scroll-margin-top: 40px;
 	}
 	.merge-labels {
+		position: relative;
+		z-index: 2;
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		font-size: 14px;
+		justify-items: center;
+		margin-bottom: -15px;
+		font-size: 13px;
 		font-weight: 600;
 		color: var(--soft);
-		margin-bottom: 14px;
 	}
 	.merge-labels span {
+		padding: 5px 14px;
+		border-radius: 999px;
+		background: white;
+		box-shadow:
+			0 0 0 1px var(--rim),
+			0 6px 16px -8px #1d3a7055;
 		transition: opacity 0.5s;
+	}
+	.merge-labels span:first-child {
+		grid-area: 1 / 1;
+	}
+	.merge-labels span:nth-child(2) {
+		grid-area: 1 / 2;
 	}
 	.merge-labels span:last-child {
 		grid-area: 1 / 1 / 2 / 3;

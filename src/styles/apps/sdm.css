@@ -61,7 +61,7 @@
 		transform-origin: top;
 		mask-image:
 			linear-gradient(transparent, black 14%, black 24%, transparent 44%),
-			linear-gradient(90deg, transparent 30%, black 48%);
+			linear-gradient(90deg, transparent 42%, black 58%);
 		mask-composite: intersect;
 		animation: sdm-floor 3.2s linear infinite;
 	}
