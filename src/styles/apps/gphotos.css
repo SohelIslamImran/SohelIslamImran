@@ -113,6 +113,10 @@
 			translate: 0 -12px;
 		}
 	}
+	.gp-hero .hero {
+		min-height: 0;
+		padding-block: 40px 30px;
+	}
 	.gp-merge,
 	.gp-features {
 		width: var(--page);
@@ -190,6 +194,7 @@
 		translate: calc(var(--x) * var(--cell)) calc(var(--y) * var(--cell));
 		transition:
 			translate 0.8s cubic-bezier(0.6, 0, 0.2, 1) var(--delay),
+			width 0.8s cubic-bezier(0.6, 0, 0.2, 1) var(--delay),
 			opacity 0.5s var(--delay),
 			scale 0.8s var(--delay);
 		box-shadow: 0 6px 16px -8px #1d3a7066;
@@ -197,6 +202,34 @@
 	.tile[data-hidden] {
 		opacity: 0;
 		scale: 0.6;
+	}
+	.month {
+		--x: var(--wide-x);
+		--y: var(--wide-y);
+		--cell: calc(100cqw / var(--columns));
+		position: absolute;
+		left: 12px;
+		top: 12px;
+		z-index: 1;
+		padding: 3px 10px;
+		border-radius: 999px;
+		background: #ffffffe6;
+		color: var(--ink);
+		font-size: 12px;
+		font-weight: 650;
+		letter-spacing: -0.01em;
+		box-shadow: 0 4px 12px -4px #1d3a7055;
+		translate: calc(var(--x) * var(--cell)) calc(var(--y) * var(--cell));
+		opacity: 0;
+		scale: 0.8;
+		transition:
+			opacity 0.4s,
+			scale 0.4s;
+	}
+	.merge-stage[data-merged] .month {
+		opacity: 1;
+		scale: 1;
+		transition-delay: calc(var(--delay) + 0.5s);
 	}
 	.tile i {
 		position: absolute;
@@ -705,7 +738,7 @@
 	}
 	@media (max-width: 700px) {
 		.orbit {
-			height: 340px;
+			height: 280px;
 			perspective: 900px;
 		}
 		.orbit span {
@@ -763,6 +796,13 @@
 		}
 	}
 	@media (max-width: 500px) {
+		.month {
+			--x: var(--narrow-x);
+			--y: var(--narrow-y);
+			left: 8px;
+			top: 8px;
+			font-size: 11px;
+		}
 		.legend {
 			gap: 8px 12px;
 			font-size: 13px;

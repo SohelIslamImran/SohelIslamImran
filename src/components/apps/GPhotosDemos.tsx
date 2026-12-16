@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import type { features, photos as library } from "../../content/gphotos";
 import { AppIcon } from "./Shell";
-import { arrange, photoStyle } from "./timeline";
+import { arrange, monthMarks, photoStyle } from "./timeline";
 
 type Photos = typeof library;
 
@@ -9,10 +9,12 @@ const badges = { mac: "Only on this Mac", cloud: "Only in Google Photos", both: 
 
 export function PhotoMerge({
 	photos,
+	months,
 	onMac,
 	inCloud,
 }: {
 	photos: Photos;
+	months: readonly string[];
 	onMac: readonly number[];
 	inCloud: readonly number[];
 }) {
@@ -20,6 +22,8 @@ export function PhotoMerge({
 	const wide = arrange(onMac, inCloud, merged);
 	const narrow = arrange(onMac, inCloud, merged, 2, 3);
 	const total = new Set([...onMac, ...inCloud]).size;
+	const wideMarks = monthMarks(total);
+	const narrowMarks = monthMarks(total, 2, 3);
 	return (
 		<div id="demo" className="merge">
 			<div className="merge-labels" aria-hidden="true" data-merged={merged || undefined}>
@@ -65,6 +69,24 @@ export function PhotoMerge({
 					>
 						<i />
 					</div>
+				))}
+				{months.map((month, index) => (
+					<span
+						key={month}
+						className="month"
+						aria-hidden="true"
+						style={
+							{
+								"--wide-x": wideMarks[index]?.x,
+								"--wide-y": wideMarks[index]?.y,
+								"--narrow-x": narrowMarks[index]?.x,
+								"--narrow-y": narrowMarks[index]?.y,
+								"--delay": 300 + index * 120 + "ms",
+							} as CSSProperties
+						}
+					>
+						{month}
+					</span>
 				))}
 			</div>
 			<div className="merge-controls">

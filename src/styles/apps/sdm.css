@@ -279,7 +279,7 @@
 	}
 	.relay-body {
 		display: grid;
-		align-content: start;
+		align-content: center;
 		gap: 22px;
 		animation: sdm-home 0.4s ease-out;
 	}
@@ -602,24 +602,24 @@
 	}
 	.feature-lane {
 		display: block;
-		height: 6px;
+		height: 4px;
 		margin-bottom: 24px;
-		border-radius: 3px;
+		border-radius: 2px;
 		background:
-			linear-gradient(90deg, #ffffff00, #ffffff80, #ffffff00) -40% 0 / 40% 100% no-repeat,
-			linear-gradient(90deg, #2bb7a2, var(--cyan)) 0 0 / calc(var(--done) * 100%) 100% no-repeat,
-			#6ff3dc17;
-		box-shadow: 0 0 18px -4px #6ff3dc66;
-		animation: sdm-shimmer 2.6s ease-in-out infinite;
+			linear-gradient(90deg, #ffffff00, #ffffffb0, #ffffff00) -67% 0 / 40% 100% no-repeat,
+			linear-gradient(90deg, #1c8f88, var(--cyan));
+		box-shadow: 0 0 16px -4px #6ff3dc88;
+		animation: sdm-shimmer 3s ease-in-out calc(var(--i) * 0.35s) infinite;
 	}
 	@keyframes sdm-shimmer {
+		60%,
 		to {
 			background-position:
-				calc((var(--done) - 0.2) / 0.6 * 100%) 0,
-				0 0,
+				167% 0,
 				0 0;
 		}
 	}
+
 	details p {
 		color: var(--muted);
 	}

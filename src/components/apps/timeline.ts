@@ -74,6 +74,20 @@ export function photoStyle(photos: readonly Palette[], index: number) {
 	return { background: scenes[index % scenes.length]!(palette).join(", ") } as CSSProperties;
 }
 
+export const perMonth = 6;
+const span = (side: number, row: number, merged: boolean) =>
+	merged ? row + 2 * pad : Math.max(row, side * 2) + 3 * pad;
+const slot = (order: number, width: number, row: number) => ({
+	x: (width - row) / 2 + (order % row),
+	y: pad + Math.floor(order / row),
+});
+
+export function monthMarks(count: number, side = 3, row = side * 2) {
+	return Array.from({ length: Math.ceil(count / perMonth) }, (_, month) =>
+		slot(month * perMonth, span(side, row, true), row),
+	);
+}
+
 export function arrange(
 	onMac: readonly number[],
 	inCloud: readonly number[],
@@ -81,7 +95,7 @@ export function arrange(
 	side = 3,
 	row = side * 2,
 ) {
-	const width = Math.max(row, side * 2) + 3 * pad;
+	const width = span(side, row, merged);
 	const mac = new Set(onMac);
 	const cloud = new Set(inCloud);
 	const timeline = new Map(
@@ -91,8 +105,7 @@ export function arrange(
 		mac.has(photo) ? (cloud.has(photo) ? "both" : "mac") : "cloud";
 	const place = (photo: number, index: number, left: number) => {
 		if (!merged) return { x: left + (index % side), y: pad + Math.floor(index / side) };
-		const order = timeline.get(photo)!;
-		return { x: (width - row) / 2 + (order % row), y: pad + Math.floor(order / row) };
+		return slot(timeline.get(photo)!, width, row);
 	};
 	const height =
 		(merged

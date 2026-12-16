@@ -11,6 +11,7 @@ export function GPhotosPage({
 	releases,
 	source,
 	photos,
+	months,
 	onMac,
 	inCloud,
 	exports,
@@ -70,7 +71,7 @@ export function GPhotosPage({
 			<section className="gp-merge">
 				<p className="eyebrow">Two libraries, one view</p>
 				<h2>Watch them become one.</h2>
-				<PhotoMerge photos={photos} onMac={onMac} inCloud={inCloud} />
+				<PhotoMerge photos={photos} months={months} onMac={onMac} inCloud={inCloud} />
 			</section>
 			<section className="gp-backup">
 				<div>

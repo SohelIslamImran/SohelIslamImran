@@ -84,7 +84,7 @@ export function SdmPage({
 				<h2>Built for the long ones.</h2>
 				<dl>
 					{features.map(([title, text], index) => (
-						<div key={title} style={{ "--done": (index + 1) / features.length } as CSSProperties}>
+						<div key={title} style={{ "--i": index } as CSSProperties}>
 							<dt>
 								<span className="feature-lane" aria-hidden="true" />
 								{title}
