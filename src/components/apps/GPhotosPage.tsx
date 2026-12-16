@@ -87,9 +87,16 @@ export function GPhotosPage({
 				<p className="eyebrow">Features</p>
 				<h2>Made for the whole library.</h2>
 				<dl>
-					{features.map(([title, text]) => (
+					{features.map(([title, text], index) => (
 						<div key={title}>
-							<dt>{title}</dt>
+							<dt>
+								<span className="feature-stack" aria-hidden="true">
+									{[0, 1, 2].map((offset) => (
+										<i key={offset} style={photoStyle(photos, index * 3 + offset)} />
+									))}
+								</span>
+								{title}
+							</dt>
 							<dd>{text}</dd>
 						</div>
 					))}

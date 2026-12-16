@@ -1,4 +1,5 @@
 import "@/styles/apps/sdm.css";
+import type { CSSProperties } from "react";
 import type * as content from "../../content/sdm";
 import { Arrow, Availability, Masthead, MoreApps, Wordmark } from "./Shell";
 import { SdmRelay } from "./SdmRelay";
@@ -82,9 +83,17 @@ export function SdmPage({
 				<p className="eyebrow">Inside</p>
 				<h2>Built for the long ones.</h2>
 				<dl>
-					{features.map(([title, text]) => (
-						<div key={title}>
-							<dt>{title}</dt>
+					{features.map(([title, text], index) => (
+						<div key={title} style={{ "--done": (index + 1) / features.length } as CSSProperties}>
+							<dt>
+								<span className="feature-lanes" aria-hidden="true">
+									<i />
+									<i />
+									<i />
+									<i />
+								</span>
+								{title}
+							</dt>
 							<dd>{text}</dd>
 						</div>
 					))}

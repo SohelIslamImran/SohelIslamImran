@@ -1,3 +1,12 @@
+.apps-shell:has(> .rizq) {
+	--rule: #f6efdf24;
+	--card: #ffffff0a;
+	--card-shadow: inset 0 0 0 1px #f6efdf24;
+	--soft-ink: #a9c7bc;
+	color: #f6efdf;
+	background: #062e25;
+}
+
 @scope (.apps-shell .rizq) {
 	:scope {
 		--night: #062e25;
@@ -64,14 +73,15 @@
 	}
 	.moon {
 		justify-self: center;
-		width: min(100%, 520px);
+		width: min(100%, 470px);
 		display: grid;
 		justify-items: center;
-		gap: 18px;
+		gap: 16px;
 		scroll-margin-top: 30px;
 	}
 	.moon-sky {
-		width: 100%;
+		width: min(100%, 400px, 52svh);
+		margin-bottom: -6px;
 		height: auto;
 		overflow: visible;
 	}
@@ -114,13 +124,23 @@
 		fill: var(--mist);
 		opacity: 0.7;
 	}
-	.today {
+	.today line,
+	.today text {
 		transition: transform 0.4s cubic-bezier(0.3, 1.2, 0.5, 1);
 	}
-	.today circle {
-		fill: white;
-		stroke: var(--gold);
+	.today line {
+		stroke: white;
 		stroke-width: 3;
+		stroke-linecap: round;
+		filter: drop-shadow(0 0 5px var(--gold));
+	}
+	.today text {
+		fill: var(--gold);
+		font-size: 11px;
+		font-weight: 650;
+		text-anchor: middle;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
 	}
 	.moon-readout {
 		display: grid;
@@ -185,6 +205,15 @@
 		border-color: var(--gold);
 		background: #e3b65b1f;
 	}
+	.moon-entries .hint {
+		display: block;
+		padding: 14px;
+		text-align: center;
+		color: var(--mist);
+		background: none;
+		border: 1px dashed var(--line);
+		animation: none;
+	}
 	.moon-log span {
 		color: var(--gold);
 		font-variant-numeric: tabular-nums;
@@ -198,7 +227,12 @@
 		display: grid;
 		gap: 4px;
 	}
+	.moon-entries {
+		min-height: 140px;
+		align-content: start;
+	}
 	.moon-entries li {
+		text-align: left;
 		display: grid;
 		grid-template-columns: 1fr auto 32px;
 		align-items: center;
@@ -238,30 +272,19 @@
 	}
 	.rz-features li {
 		position: relative;
-		padding-top: 34px;
 	}
-	.rz-features li:before {
-		content: "";
-		position: absolute;
-		top: 0;
-		left: 0;
-		width: 22px;
-		height: 22px;
-		border-radius: 50%;
-		background: var(--night);
-		box-shadow: inset calc(var(--phase, 0) * 1px) 0 0 0 var(--cream);
+	.rz-features svg {
+		width: 44px;
+		margin-bottom: 18px;
+		overflow: visible;
 	}
-	.rz-features li:nth-child(1):before {
-		--phase: 6;
+	.rz-features circle {
+		fill: #04241d;
+		stroke: #f6efdf1f;
 	}
-	.rz-features li:nth-child(2):before {
-		--phase: 11;
-	}
-	.rz-features li:nth-child(3):before {
-		--phase: 16;
-	}
-	.rz-features li:nth-child(4):before {
-		--phase: 22;
+	.rz-features path {
+		fill: var(--cream);
+		filter: drop-shadow(0 0 8px #f6efdf55);
 	}
 	.rz-features strong {
 		display: block;
@@ -269,8 +292,8 @@
 		letter-spacing: -0.035em;
 		margin: 0 0 8px;
 	}
-	.rz-features p,
-	.setup > p,
+	.rz-features li p,
+	.setup > p:not(.eyebrow),
 	details p {
 		color: var(--mist);
 	}

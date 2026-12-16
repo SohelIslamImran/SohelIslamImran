@@ -1,3 +1,9 @@
+.apps-shell:has(> .gphotos) {
+	--rule: #dbe5f5;
+	--soft-ink: #56607a;
+	background: #f4f8ff;
+}
+
 @scope (.apps-shell .gphotos) {
 	:scope {
 		--blue: #2f7cf6;
@@ -11,18 +17,14 @@
 	.eyebrow {
 		color: var(--blue);
 	}
-	.tile,
-	.orbit span,
-	.thumb {
-		background:
-			radial-gradient(circle at var(--sun) 32%, #fff9e8 0 9%, #fff4d044 10%, transparent 22%),
-			radial-gradient(130% 60% at 25% 108%, var(--ground) 52%, transparent 53%),
-			radial-gradient(
-				110% 50% at 90% 112%,
-				color-mix(in srgb, var(--ground) 70%, white) 50%,
-				transparent 51%
-			),
-			linear-gradient(var(--sky), var(--glow));
+	.gp-hero:after {
+		content: "";
+		position: absolute;
+		inset: auto 0 0;
+		height: 160px;
+		z-index: -1;
+		background: linear-gradient(transparent, #f4f8ff);
+		pointer-events: none;
 	}
 	.gp-hero {
 		position: relative;
@@ -87,7 +89,6 @@
 		border: 5px solid white;
 		box-shadow: 0 20px 40px -18px #1d3a7055;
 		transform: rotateY(calc(var(--i) * 30deg)) translateZ(330px);
-		backface-visibility: hidden;
 	}
 	.orbit-core {
 		position: relative;
@@ -145,10 +146,13 @@
 	.merge-labels[data-merged] span:last-child {
 		opacity: 1;
 	}
+	.merge {
+		container-type: inline-size;
+	}
 	.merge-stage {
 		position: relative;
-		container-type: inline-size;
-		aspect-ratio: calc(var(--columns) / var(--rows));
+		height: calc(var(--rows) * 100cqw / var(--columns));
+		transition: height 0.8s cubic-bezier(0.6, 0, 0.2, 1);
 		border-radius: 30px;
 		background: var(--glass);
 		border: 1px solid var(--rim);
@@ -223,8 +227,12 @@
 	}
 	.tile[data-where="mac"] i,
 	.legend [data-where="mac"]:before {
-		background: white;
-		border: 3px solid var(--sun);
+		background: var(--sun)
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 6.5h9v6h-9zM4 14h12' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+			center/78% no-repeat;
+	}
+	.legend li {
+		white-space: nowrap;
 	}
 	.merge-controls {
 		display: flex;
@@ -303,6 +311,9 @@
 		align-items: center;
 		gap: 6vw;
 	}
+	.gp-backup > div:first-child {
+		align-self: center;
+	}
 	.gp-backup h2 + p {
 		margin-top: 22px;
 		color: var(--soft);
@@ -377,7 +388,6 @@
 		margin: 0;
 		display: grid;
 		gap: 8px;
-		min-height: 290px;
 		align-content: start;
 	}
 	.backup li {
@@ -391,11 +401,13 @@
 		animation: gp-drop 0.45s cubic-bezier(0.3, 1.3, 0.5, 1);
 	}
 	.backup .backup-empty {
-		display: block;
-		padding: 30px;
-		text-align: center;
+		grid-template-columns: 1fr;
+		place-items: center;
+		min-height: 62px;
+		padding: 0 16px;
+		font-size: 14px;
 		background: transparent;
-		border: 1.5px dashed #2f7cf633;
+		border: 1.5px dashed #2f7cf62b;
 		color: var(--soft);
 		animation: none;
 	}
@@ -478,6 +490,41 @@
 	.gp-features dt {
 		margin-top: 0;
 	}
+	.feature-stack {
+		display: flex;
+		height: 46px;
+		margin: 0 0 22px 4px;
+	}
+	.feature-stack i {
+		width: 36px;
+		height: 44px;
+		margin-right: -12px;
+		border-radius: 9px;
+		border: 2.5px solid white;
+		box-shadow: 0 8px 18px -8px #1d3a7066;
+		rotate: -8deg;
+		transition:
+			rotate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.3),
+			translate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.3);
+	}
+	.feature-stack i:nth-child(2) {
+		rotate: 0deg;
+		translate: 0 -3px;
+	}
+	.feature-stack i:nth-child(3) {
+		rotate: 8deg;
+	}
+	.gp-features dl div:hover .feature-stack i:first-child {
+		rotate: -16deg;
+		translate: -4px 0;
+	}
+	.gp-features dl div:hover .feature-stack i:nth-child(2) {
+		translate: 0 -8px;
+	}
+	.gp-features dl div:hover .feature-stack i:last-child {
+		rotate: 16deg;
+		translate: 4px 0;
+	}
 	.gp-features dd {
 		margin: 0;
 		color: var(--soft);
@@ -542,7 +589,8 @@
 			right: 3px;
 			bottom: 3px;
 		}
-		.merge-controls {
+		.merge-controls,
+		.legend {
 			justify-content: center;
 		}
 		.backup {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import type * as content from "../../content/rizq";
 import { moonPath, orbitPoint } from "./moon";
 
@@ -21,9 +21,10 @@ export function RizqMoon({
 	const left = budget - spent;
 	const share = left / budget;
 	const next = bills.find((bill) => bill.day > day);
-	const today = orbitPoint(day, days, ring);
+	const label = orbitPoint(day, days, ring + 30);
+	const turn = (day / days) * 360 - 90;
 	function log(label: string, amount: number) {
-		setEntries((list) => [{ id: (list[0]?.id ?? 0) + 1, label, amount }, ...list].slice(0, 6));
+		setEntries((list) => [{ id: (list[0]?.id ?? 0) + 1, label, amount }, ...list].slice(0, 3));
 	}
 	return (
 		<div id="demo" className="moon" data-low={share < 0.2 || undefined}>
@@ -52,8 +53,15 @@ export function RizqMoon({
 						</g>
 					);
 				})}
-				<g className="today" transform={`translate(${today.x} ${today.y})`}>
-					<circle r="5" />
+				<g className="today">
+					<line
+						x1={ring - 14}
+						x2={ring + 14}
+						style={{ transform: `rotate(${turn}deg)` } as CSSProperties}
+					/>
+					<text style={{ transform: `translate(${label.x}px, ${label.y + 4}px)` } as CSSProperties}>
+						Today
+					</text>
 				</g>
 			</svg>
 			<div className="moon-readout" aria-live="polite">
@@ -82,6 +90,7 @@ export function RizqMoon({
 				))}
 			</div>
 			<ul className="moon-entries" aria-label="Logged purchases">
+				{entries.length === 0 && <li className="hint">Tap a purchase to log it.</li>}
 				{entries.map((entry) => (
 					<li key={entry.id}>
 						<span>{entry.label}</span>

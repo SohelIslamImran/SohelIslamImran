@@ -10,15 +10,70 @@ export type Tile = {
 	merged: boolean;
 };
 
-export const columns = 6.4;
+export const columns = 6.6;
 export const rows = 4;
+export const pad = 0.2;
 
-export function photoStyle(
-	photos: readonly (readonly [string, string, string, number])[],
-	index: number,
-) {
-	const [sky, glow, ground, sun] = photos[index % photos.length]!;
-	return { "--sky": sky, "--glow": glow, "--ground": ground, "--sun": sun + "%" } as CSSProperties;
+type Palette = readonly [sky: string, glow: string, ground: string, sun: number];
+
+const sky = ([top, glow]: Palette) => `linear-gradient(${top}, ${glow})`;
+const sun = (x: number, y: number, size = 9) =>
+	`radial-gradient(circle at ${x}% ${y}%, #fff9e8 0 ${size}%, #fff4d044 ${size + 1}%, transparent ${size * 2.4}%)`;
+const block = (color: string, x: number, width: number, height: number) =>
+	`linear-gradient(${color}, ${color}) ${x}% 100% / ${width}% ${height}% no-repeat`;
+const slope = (color: string, side: "left" | "right", x: number, width: number, height: number) =>
+	`linear-gradient(to top ${side === "left" ? "right" : "left"}, ${color} 50%, transparent 50.5%) ${x}% 100% / ${width}% ${height}% no-repeat`;
+const light = (color: string) => `color-mix(in srgb, ${color} 62%, white)`;
+
+const scenes = [
+	(palette: Palette) => {
+		const [, , ground, x] = palette;
+		return [
+			sun(x, 32),
+			`radial-gradient(130% 60% at 25% 108%, ${ground} 52%, transparent 53%)`,
+			`radial-gradient(110% 50% at 90% 112%, ${light(ground)} 50%, transparent 51%)`,
+			sky(palette),
+		];
+	},
+	(palette: Palette) => {
+		const [, glow, ground, x] = palette;
+		return [
+			`radial-gradient(10% 22% at ${x}% 74%, #fff9e899, transparent)`,
+			`linear-gradient(transparent 58%, ${ground} 58%, ${light(ground)} 64%, ${ground})`,
+			sun(x, 52, 10),
+			`linear-gradient(${palette[0]}, ${glow} 58%)`,
+		];
+	},
+	(palette: Palette) => {
+		const [, , ground, x] = palette;
+		return [
+			block(ground, 6, 16, 46),
+			block(ground, 26, 12, 64),
+			block(ground, 44, 18, 38),
+			block(ground, 68, 12, 56),
+			block(ground, 92, 16, 30),
+			block(light(ground), 16, 30, 30),
+			block(light(ground), 80, 30, 42),
+			sun(100 - x, 28, 7),
+			sky(palette),
+		];
+	},
+	(palette: Palette) => {
+		const [, , ground, x] = palette;
+		return [
+			slope(ground, "left", 0, 36, 70),
+			slope(ground, "right", 38, 36, 70),
+			slope(light(ground), "left", 55, 32, 50),
+			slope(light(ground), "right", 100, 32, 50),
+			sun(x, 26, 8),
+			sky(palette),
+		];
+	},
+];
+
+export function photoStyle(photos: readonly Palette[], index: number) {
+	const palette = photos[index % photos.length]!;
+	return { background: scenes[index % scenes.length]!(palette).join(", ") } as CSSProperties;
 }
 
 export function arrange(onMac: readonly number[], inCloud: readonly number[], merged: boolean) {
@@ -27,28 +82,29 @@ export function arrange(onMac: readonly number[], inCloud: readonly number[], me
 	const timeline = new Map(
 		[...new Set([...onMac, ...inCloud])].sort((a, b) => a - b).map((photo, i) => [photo, i]),
 	);
-	const offset = (rows - Math.ceil(timeline.size / 6)) / 2;
 	const where = (photo: number): Where =>
 		mac.has(photo) ? (cloud.has(photo) ? "both" : "mac") : "cloud";
 	const place = (photo: number, index: number, left: number) => {
-		if (!merged) return { x: left + (index % 3), y: Math.floor(index / 3) };
+		if (!merged) return { x: left + (index % 3), y: pad + Math.floor(index / 3) };
 		const order = timeline.get(photo)!;
-		return { x: (columns - 6) / 2 + (order % 6), y: offset + Math.floor(order / 6) };
+		return { x: (columns - 6) / 2 + (order % 6), y: pad + Math.floor(order / 6) };
 	};
-	return [
+	const height = (merged ? Math.ceil(timeline.size / 6) : rows) + 2 * pad;
+	const tiles = [
 		...onMac.map((photo, index) => ({
 			key: "mac-" + photo,
 			photo,
 			where: where(photo),
 			merged: false,
-			...place(photo, index, 0),
+			...place(photo, index, pad),
 		})),
 		...inCloud.map((photo, index) => ({
 			key: "cloud-" + photo,
 			photo,
 			where: where(photo),
 			merged: merged && mac.has(photo),
-			...place(photo, index, columns - 3),
+			...place(photo, index, columns - 3 - pad),
 		})),
 	] satisfies Tile[];
+	return { tiles, height };
 }

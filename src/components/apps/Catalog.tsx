@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { apps as catalog, experiments as projects } from "../../content/apps";
 import { AppIcon, Arrow, Masthead } from "./Shell";
+import { AppWorlds } from "./AppWorlds";
 import { Landscape } from "./Landscape";
 
 export function Catalog({
@@ -67,6 +68,7 @@ export function Catalog({
 					))}
 				</div>
 			</section>
+			<AppWorlds apps={apps} />
 			<section className="experiments" id="experiments">
 				<h2>Experiments</h2>
 				{experiments.map((project) => (

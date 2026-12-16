@@ -1,6 +1,7 @@
 import "@/styles/apps/rizq.css";
 import type * as content from "../../content/rizq";
 import { Arrow, Availability, Masthead, MoreApps, Wordmark } from "./Shell";
+import { moonPath } from "./moon";
 import { RizqMoon } from "./RizqMoon";
 
 export function RizqPage({ budget, days, purchases, bills, features, questions }: typeof content) {
@@ -30,7 +31,7 @@ export function RizqPage({ budget, days, purchases, bills, features, questions }
 						<a className="action" href="#demo">
 							Try the moon <Arrow direction="forward" />
 						</a>
-						<small>Personal build　·　iPhone and web　·　Entries stay on your device</small>
+						<small>Personal build　·　iPhone and web　·　Data on device</small>
 					</div>
 					<RizqMoon budget={budget} days={days} purchases={purchases} bills={bills} />
 				</div>
@@ -39,8 +40,12 @@ export function RizqPage({ budget, days, purchases, bills, features, questions }
 				<p className="eyebrow">Quietly useful</p>
 				<h2>Less to look at. More to keep.</h2>
 				<ol>
-					{features.map(([title, text]) => (
+					{features.map(([title, text], index) => (
 						<li key={title}>
+							<svg viewBox="-12 -12 24 24" aria-hidden="true">
+								<circle r="10" />
+								<path d={moonPath((index + 1) / features.length, 10)} />
+							</svg>
 							<strong>{title}</strong>
 							<p>{text}</p>
 						</li>

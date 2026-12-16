@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import type { photos as library } from "../../content/gphotos";
-import { arrange, columns, photoStyle, rows } from "./timeline";
+import { arrange, columns, photoStyle } from "./timeline";
 
 type Photos = typeof library;
 
@@ -16,7 +16,7 @@ export function PhotoMerge({
 	inCloud: readonly number[];
 }) {
 	const [merged, setMerged] = useState(false);
-	const tiles = arrange(onMac, inCloud, merged);
+	const { tiles, height } = arrange(onMac, inCloud, merged);
 	const total = new Set([...onMac, ...inCloud]).size;
 	return (
 		<div id="demo" className="merge">
@@ -28,7 +28,7 @@ export function PhotoMerge({
 			<div
 				className="merge-stage"
 				data-merged={merged || undefined}
-				style={{ "--columns": columns, "--rows": rows } as CSSProperties}
+				style={{ "--columns": columns, "--rows": height } as CSSProperties}
 				role="img"
 				aria-label={
 					merged
@@ -73,6 +73,7 @@ export function PhotoMerge({
 
 type File = { id: number; name: string; skip: boolean; age: number };
 const settle = 0.9;
+const rowsShown = 4;
 const upload = 2.4;
 
 function status(file: File) {
@@ -110,9 +111,12 @@ export function FolderBackup({
 	function add(skip: boolean) {
 		const names = skip ? skipped : exports;
 		const name = names[(skip ? skips : photosAdded) % names.length]!;
-		setFiles((list) => [{ id: list.length, name, skip, age: 0 }, ...list].slice(0, 5));
+		setFiles((list) =>
+			[{ id: (list[0]?.id ?? -1) + 1, name, skip, age: 0 }, ...list].slice(0, rowsShown),
+		);
 	}
 	const done = files.filter((file) => status(file).share === 1).length;
+	const uploading = photosAdded - done;
 	return (
 		<div className="backup">
 			<div className="backup-head">
@@ -131,7 +135,6 @@ export function FolderBackup({
 				</button>
 			</div>
 			<ol>
-				{files.length === 0 && <li className="backup-empty">New files appear here.</li>}
 				{files.map((file) => {
 					const { label, share } = status(file);
 					return (
@@ -142,7 +145,7 @@ export function FolderBackup({
 						>
 							<span
 								className="thumb"
-								style={photoStyle(photos, file.id * 5 + 3)}
+								style={file.skip ? undefined : photoStyle(photos, file.id * 5 + 3)}
 								aria-hidden="true"
 							/>
 							<span>
@@ -157,8 +160,14 @@ export function FolderBackup({
 						</li>
 					);
 				})}
+				{Array.from({ length: rowsShown - files.length }, (_, index) => (
+					<li key={"empty-" + index} className="backup-empty" aria-hidden="true">
+						{index === 0 && files.length === 0 && "New files in the folder appear here"}
+					</li>
+				))}
 			</ol>
 			<p className="backup-count" aria-live="polite">
+				{uploading > 0 && `${uploading} uploading · `}
 				{done} backed up · {skips} skipped
 			</p>
 		</div>

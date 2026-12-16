@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { apps } from "../../content/apps";
 import type { SampleLink } from "../../content/sdm";
+import { AppIcon } from "./Shell";
 import { active, advance, openLanes, progress, throughput, type Lane } from "./lanes";
 
-type Phase = "idle" | "reading" | "found" | "running" | "paused" | "done";
+type Phase = "reading" | "found" | "running" | "paused" | "done";
 const seconds = 7;
 const announcements: Record<Phase, string> = {
-	idle: "",
 	reading: "Reading the link",
 	found: "Versions found",
 	running: "Downloading",
@@ -47,7 +48,10 @@ function Home({ done, onReturn }: { done: boolean; onReturn: () => void }) {
 	return (
 		<div className="relay-home">
 			<div className="relay-apps" aria-hidden="true">
-				{Array.from({ length: 12 }, (_, i) => (
+				{apps.map((app) => (
+					<AppIcon key={app.id} id={app.id} />
+				))}
+				{Array.from({ length: 8 }, (_, i) => (
 					<i key={i} />
 				))}
 			</div>
@@ -120,19 +124,22 @@ function Transfer({
 
 function Found({ link, onPick }: { link: SampleLink; onPick: (index: number) => void }) {
 	return (
-		<div className="relay-versions" role="group" aria-label="Choose a version">
-			{link.versions.map((item, index) => (
-				<button key={item.label} type="button" onClick={() => onPick(index)}>
-					<b>{item.label}</b>
-					<span>{format(item.size)}</span>
-				</button>
-			))}
-		</div>
+		<>
+			<div className="relay-versions" role="group" aria-label="Choose a version">
+				{link.versions.map((item, index) => (
+					<button key={item.label} type="button" onClick={() => onPick(index)}>
+						<b>{item.label}</b>
+						<span>{format(item.size)}</span>
+					</button>
+				))}
+			</div>
+			<p className="relay-hint">Pick a version to start. Nothing leaves this page.</p>
+		</>
 	);
 }
 
 function useTransfer() {
-	const [phase, setPhase] = useState<Phase>("idle");
+	const [phase, setPhase] = useState<Phase>("found");
 	const [lanes, setLanes] = useState<Lane[]>([]);
 	const current = useRef<Lane[]>([]);
 
@@ -226,12 +233,12 @@ function Body({
 }
 
 export function SdmRelay({ links }: { links: readonly SampleLink[] }) {
-	const [linkIndex, setLinkIndex] = useState<number>();
+	const [linkIndex, setLinkIndex] = useState(0);
 	const [version, setVersion] = useState(0);
 	const [away, setAway] = useState(false);
 	const transfer = useTransfer();
 	const { phase, lanes } = transfer;
-	const link = linkIndex === undefined ? undefined : links[linkIndex];
+	const link = links[linkIndex]!;
 	const share = progress(lanes);
 
 	function copy(index: number) {
@@ -272,11 +279,6 @@ export function SdmRelay({ links }: { links: readonly SampleLink[] }) {
 				</div>
 				{away ? (
 					<Home done={phase === "done"} onReturn={() => setAway(false)} />
-				) : !link ? (
-					<div className="relay-empty">
-						<Streams count={3} running={false} />
-						<p>Choose a sample link above. Nothing leaves this page.</p>
-					</div>
 				) : (
 					<Body
 						link={link}

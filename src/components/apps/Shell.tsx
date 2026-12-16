@@ -43,7 +43,7 @@ export function Masthead({
 	sections?: readonly (readonly [id: string, label: string])[];
 }) {
 	return (
-		<header>
+		<header className={sections && "detail"}>
 			{sections ? (
 				<Link className="author" to="/apps">
 					<Arrow direction="back" />
