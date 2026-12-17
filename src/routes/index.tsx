@@ -15,7 +15,7 @@ export const Route = createFileRoute("/")({
 	head: ({ loaderData }) => {
 		if (!loaderData) return {};
 		const name = loaderData.identity.name.trim() || "Sohel Islam Imran";
-		const role = loaderData.identity.role.trim() || "Full-stack engineer";
+		const role = loaderData.identity.role.trim() || "Lead Full Stack Engineer";
 		const description =
 			loaderData.site.description.trim() ||
 			"Full-stack product engineering, end to end and secure at every layer.";
@@ -36,7 +36,7 @@ function Home() {
 	const identity = {
 		...content.identity,
 		name: content.identity.name.trim() || "Sohel Islam Imran",
-		role: content.identity.role.trim() || "Full-stack engineer",
+		role: content.identity.role.trim() || "Lead Full Stack Engineer",
 		availability: content.identity.availability.trim(),
 	};
 	const hero = {
@@ -45,14 +45,14 @@ function Home() {
 		title: content.hero.title.trim() || "I build products end to end, secure at every layer.",
 		intro:
 			content.hero.intro.trim() ||
-			"I work on every layer of a product, from the interface to the release, and keep each one secure.",
+			"I'm Sohel. I work on every layer of a product, from interface to release: web and mobile frontends, APIs and backend services, data, infrastructure, and the security that runs through all of them.",
 	};
 	const aboutParagraphs = content.about.paragraphs
 		.map((paragraph) => paragraph.trim())
 		.filter((paragraph) => paragraph.length > 0);
 	const aboutTitle = content.about.title.trim() || "I learned by building.";
 	const testimonial = content.testimonials.find((item) => item.quote.trim().length > 0);
-	const contactTitle = content.contact.title.trim() || "What are you building?";
+	const contactTitle = content.contact.title.trim() || "What is your team building?";
 	const contactIntro = content.contact.intro.trim() || "Tell me about it and where it's stuck.";
 	const email = (content.identity.email || content.contact.email || "").trim();
 	const contactLinks = content.contact.links.filter((link) => link.href.trim().length > 0);

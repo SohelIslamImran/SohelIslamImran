@@ -223,8 +223,7 @@ export function NotFoundPrompt({
 					/>
 				</div>
 				<p id={`${id}-hint`} className="m-0 mt-2 text-[12px] text-muted-foreground">
-					Type a page name and press Enter. Tab completes it, and help lists every command. Or use
-					the links on this page.
+					Type a page name and press Enter. Tab completes; help lists the commands.
 				</p>
 			</form>
 		</>

@@ -33,6 +33,7 @@ export interface PageHeadOptions {
 	parents?: BreadcrumbStep[];
 	page?: Record<string, unknown>;
 	structuredData?: Record<string, unknown>[];
+	index?: boolean;
 }
 
 type MetaTag =
@@ -114,7 +115,10 @@ export function pageHead(content: PortfolioContent, options: PageHeadOptions) {
 		{ name: "author", content: name },
 		{
 			name: "robots",
-			content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+			content:
+				options.index === false
+					? "noindex, follow"
+					: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
 		},
 		{ property: "og:site_name", content: name },
 		{ property: "og:locale", content: ogLocale(content.site.locale) },
@@ -304,9 +308,7 @@ export function articleJsonLd(
 		description,
 		image: absolute(image),
 		...(datePublished ? { datePublished } : undefined),
-		...(dateModified || datePublished
-			? { dateModified: dateModified ?? datePublished }
-			: undefined),
+		...(dateModified ? { dateModified } : undefined),
 		publisher: { "@id": PERSON_ID },
 		mainEntityOfPage: { "@id": `${absolute(path)}#webpage` },
 	};

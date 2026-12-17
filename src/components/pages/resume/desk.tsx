@@ -71,7 +71,7 @@ export function PrintButton() {
 				{status === "lifting" ? (
 					"Opening print…"
 				) : status === "done" ? (
-					"Ready again"
+					"Print again"
 				) : (
 					<>
 						<span className="sm:hidden">Save as PDF</span>

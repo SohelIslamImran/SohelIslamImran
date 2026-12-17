@@ -1267,14 +1267,14 @@ function RizqArt({ uid }: PosterArtProps): PosterLayers {
 						r={26}
 						className="wp-as"
 						strokeWidth={7}
-						strokeDasharray="112 164"
+						strokeDasharray="113 164"
 						transform="rotate(-90)"
 					/>
 					<text y={2} fontSize={11} fontWeight={600} textAnchor="middle" className="wp-at">
-						2.5%
+						245
 					</text>
 					<text y={12} fontSize={6} letterSpacing={0.8} textAnchor="middle" className="wp-muted">
-						ZAKAT
+						OF 354 DAYS
 					</text>
 				</g>
 				{rows.map((row) => (
@@ -1346,10 +1346,10 @@ function RizqArt({ uid }: PosterArtProps): PosterLayers {
 						<path d="M10.5 15 v-3 a3.5 3.5 0 0 1 7 0 v3" className="wp-as" strokeWidth={1.6} />
 					</g>
 					<text x={56} y={27} fontSize={9} fontWeight={600} className="wp-ink">
-						Only on this iPhone
+						Encrypted on device
 					</text>
 					<text x={56} y={40} fontSize={7} className="wp-muted">
-						Encrypted · Face ID
+						Face ID lock · No backend
 					</text>
 				</g>
 			</>
@@ -1622,7 +1622,7 @@ function GPhotosArt({ uid }: PosterArtProps): PosterLayers {
 				/>
 				<line x1={0} y1={172} x2={250} y2={172} className="wp-ln" />
 				<text x={14} y={189} fontSize={7} className="wp-muted">
-					Original quality
+					Backing up
 				</text>
 				<Bar x={112} y={184} w={124} h={5} className="wp-k1" />
 				<Bar

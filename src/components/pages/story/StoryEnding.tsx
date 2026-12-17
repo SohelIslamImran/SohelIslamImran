@@ -31,7 +31,7 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 					{line || "Thanks for reading."}
 				</h2>
 				<p className="mt-5 mb-0 max-w-[48ch] text-lead text-ink-soft">
-					That is the path so far. The work shows the rest.
+					That's the path so far. The work shows the rest.
 				</p>
 				{hasSource ? (
 					<a
@@ -61,7 +61,7 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 						</span>
 						<h3 className="mt-1.5 mb-0 pr-[52px] text-headline">
 							<Link to="/work" search={{ group: "all" }} className={handoffLinkClass}>
-								See what I built
+								See the work
 							</Link>
 						</h3>
 						<p className="m-0 text-[15.5px] leading-normal text-muted-foreground">
@@ -127,7 +127,7 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 				className="pressable mt-7 inline-flex min-h-11 items-center gap-2 text-[15px] text-muted-foreground hover:text-foreground"
 				href="#main-content"
 			>
-				<span aria-hidden="true">↑</span> Back to the surface
+				<span aria-hidden="true">↑</span> Back to top
 			</a>
 		</section>
 	);

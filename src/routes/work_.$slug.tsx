@@ -105,7 +105,7 @@ const DEMO_BLOCKS: Record<CaseDemo, (project: ProjectContent) => Omit<CaseBlock,
 	"how-it-works": (project) => {
 		const flow = updateFlowModel(project);
 		if (!flow) return null;
-		return { title: "One call, two platforms", lead: flow.lead, body: <UpdateFlow model={flow} /> };
+		return { title: "One API, two platforms", lead: flow.lead, body: <UpdateFlow model={flow} /> };
 	},
 	"try-it": (project) => ({
 		title: "Try it here",
@@ -125,7 +125,7 @@ function caseMoment(project: ProjectContent): CaseBlock {
 	if (demo && block) return { id: demo, ...block };
 	return {
 		id: "anatomy",
-		title: "Where this project sits in the stack",
+		title: "Which layers I worked on",
 		lead: "Six layers, from the interface people use down to how changes ship.",
 		body: <StackAnatomy project={project} />,
 	};
@@ -255,8 +255,11 @@ function ProjectDetail({
 				</div>
 				<figcaption className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1">
 					<LayerStrip project={project} />
-					<span aria-hidden="true" className="mono-label text-muted-foreground max-sm:hidden">
-						Tilt to see the layers
+					<span
+						aria-hidden="true"
+						className="mono-label text-muted-foreground max-sm:hidden motion-reduce:hidden"
+					>
+						Tilt for depth
 					</span>
 				</figcaption>
 			</figure>

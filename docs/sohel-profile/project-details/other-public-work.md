@@ -1,5 +1,5 @@
 ---
-last_verified: 2026-09-03
+last_verified: 2026-12-16
 ---
 
 # Other public work
@@ -12,7 +12,7 @@ An npm CLI that recreates a Ghostty-style terminal animation with selectable ANS
 
 ### Role and evidence
 
-Creator and maintainer. The initial commit is dated January 8, 2025. An external contributor authored the synchronized-output flicker fix in PR #4, so do not attribute that patch to Sohel. Current adoption and version figures live in [achievements.md](../achievements.md).
+Creator and maintainer. The initial commit is dated January 8, 2025. Its README says it is inspired from ghostty.org; Ghostty itself plays no startup animation, so do not call it Ghostty's startup animation. `package.json` declares no runtime dependencies. An external contributor authored the synchronized-output flicker fix in PR #4, so do not attribute that patch to Sohel; Sohel merged it on April 25, 2026. Current adoption and version figures live in [achievements.md](../achievements.md).
 
 Sources: [GitHub](https://github.com/SohelIslamImran/ghosttime), [npm](https://www.npmjs.com/package/ghosttime).
 

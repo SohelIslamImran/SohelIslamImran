@@ -2,12 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ORIGIN } from "../lib/seo";
 import { readPublished } from "../server/cms.server";
 import { linkableProjects } from "../components/work/project-utils";
+import { hasPublicNotes, listedWriting } from "../lib/field-notes";
 export const Route = createFileRoute("/sitemap.xml")({
 	server: {
 		handlers: {
 			GET: async () => {
 				const content = await readPublished();
-				const writingPaths = content.writing
+				const writing = listedWriting(content);
+				const writingPaths = writing
 					.map((item) => item.href)
 					.filter((href) => href.startsWith("/") && !href.startsWith("//"));
 				const projectPaths = linkableProjects(content.projects).map(
@@ -18,7 +20,7 @@ export const Route = createFileRoute("/sitemap.xml")({
 						"/",
 						"/work",
 						"/story",
-						"/field-notes",
+						...(hasPublicNotes(content) ? ["/field-notes"] : []),
 						"/resume",
 						"/links",
 						...projectPaths,
@@ -27,7 +29,7 @@ export const Route = createFileRoute("/sitemap.xml")({
 				];
 				const lastModified = new Map<string, string | undefined>([
 					["/resume", content.resume.updatedAt ?? undefined],
-					...content.writing.map((item) => [item.href, item.publishedAt] as const),
+					...writing.map((item) => [item.href, item.publishedAt] as const),
 				]);
 				const urls = paths
 					.map((path) => {

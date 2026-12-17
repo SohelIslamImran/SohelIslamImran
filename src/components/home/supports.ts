@@ -9,28 +9,28 @@ export interface Support {
 
 const PLAIN: Readonly<Record<string, { label: string; without: string }>> = {
 	product: {
-		label: "Save",
+		label: "Saving",
 		without: "The screen says saved. The server never got it.",
 	},
 	data: {
-		label: "Saved data",
-		without: "An update quietly breaks last year’s records.",
+		label: "Migrations",
+		without: "An update quietly breaks last year's records.",
 	},
 	access: {
 		label: "Security",
-		without: "One customer can read another customer’s data.",
+		without: "One customer can read another customer's data.",
 	},
 	ai: {
 		label: "Privacy",
-		without: "A customer’s private details end up in an error report.",
+		without: "A customer's private details end up in an error report.",
 	},
 	mobile: {
-		label: "Phone app",
+		label: "Mobile",
 		without: "Customers on their phones get a second-class product.",
 	},
 	delivery: {
-		label: "Release",
-		without: "A bad release can’t be taken back.",
+		label: "Rollback",
+		without: "A bad release stays live while customers run into it.",
 	},
 };
 

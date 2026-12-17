@@ -32,5 +32,7 @@ describe("count formatting", () => {
 		expect(parsed).toEqual({ prefix: "$", value: 1234.5, decimals: 1, grouped: true, suffix: "k" });
 		expect(parsed && formatCount(parsed, 12.25)).toBe("$12.3k");
 		expect(parseCount("soon")).toBeNull();
+		expect(parseCount("Since 2021")).toBeNull();
+		expect(parseCount("2,021")?.value).toBe(2021);
 	});
 });

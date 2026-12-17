@@ -8,7 +8,7 @@ last_verified: 2026-09-03
 timeline
     title Verified career chronology
     2020 : Passed SSC
-         : Began learning on a phone
+         : Researched freelancing on a phone
          : Got first computer in November
          : Enrolled in Programming Hero in December
     2021 : Completed web course

@@ -38,9 +38,9 @@ const updateSteps = {
 		],
 	},
 	ios: {
-		service: "App Store",
+		service: "the App Store",
 		steps: [
-			"Look up the regional release",
+			"Look up the version for the chosen country",
 			"Compare installed and published versions",
 			"Open the store to update",
 		],

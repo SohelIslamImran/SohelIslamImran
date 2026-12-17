@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ORIGIN } from "../lib/seo";
+import { listedWriting } from "../lib/field-notes";
 import { readPublished } from "../server/cms.server";
 export const Route = createFileRoute("/rss.xml")({
 	server: {
 		handlers: {
 			GET: async () => {
 				const content = await readPublished();
-				const items = content.writing
+				const items = listedWriting(content)
 					.map((item) => {
 						const link = item.href.startsWith("/") ? `${ORIGIN}${item.href}` : item.href;
 						const published = validDate(item.publishedAt);

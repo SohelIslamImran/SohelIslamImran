@@ -201,7 +201,6 @@ function OpenSourceTile({
 	const repository = project?.repository?.trim();
 	const packageHref = project?.href?.trim();
 	const version = project?.status.match(/v\d+(?:\.\d+)*/u)?.[0];
-	const summary = project?.summary.trim();
 	return (
 		<TiltTile
 			max={3}
@@ -224,7 +223,8 @@ function OpenSourceTile({
 					App updates, one API.
 				</h3>
 				<p className="mt-3 mb-0 max-w-[44ch] text-[1rem] leading-[1.5] text-ink-soft">
-					{summary || "My open-source Expo module for in-app update prompts on Android and iOS."}
+					Android updates inside the app; iOS sends people to the App Store. One API handles both,
+					with no native code to write.
 				</p>
 				{metrics.length > 0 ? (
 					<dl className="m-0 mt-6 grid grid-cols-2 gap-x-5 gap-y-5">
@@ -333,7 +333,7 @@ function RemoteTile({
 		>
 			<TileLabel>Remote work</TileLabel>
 			<h3 data-par="2" className="mt-5 mb-0 text-headline">
-				Remote since 2021.
+				Teams in New Jersey, then Paris.
 			</h3>
 			<div className="mt-6 flex flex-1 flex-col justify-center">
 				<RemoteMap teams={teams} />
@@ -395,7 +395,7 @@ export function GlanceBento({
 				index="00"
 				eyebrow="At a glance"
 				title="Where things stand."
-				description="What I'm working on, what I've shipped, and the tools I give away."
+				description="What I do now, the module other developers install, and where my teams have been."
 			/>
 			<div className="depth-bento grid min-w-0 grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-12">
 				{hasNow ? (

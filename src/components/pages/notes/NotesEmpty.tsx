@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { PortfolioContent } from "../../../types/content";
 import { DraftStack } from "./DraftStack";
 import { pluralize } from "@/lib/utils";
+import { listedProfileLinks } from "@/lib/field-notes";
 
 const HEADLINE = "The first note is still ahead.";
 
@@ -21,18 +22,16 @@ export function NotesEmpty({
 	content,
 	eyebrow,
 	title,
-	intro,
 }: {
 	content: PortfolioContent;
 	eyebrow: string;
 	title: string;
-	intro: string;
 }) {
 	const storyTitle = content.story.title.trim().replace(/\.$/u, "");
 	const storyWriting = content.writing.find((item) => item.href === "/story");
 	const readingTime = storyWriting?.readingTime?.trim();
 	const projectCount = content.projects.length;
-	const linkCount = content.profileLinks.length;
+	const linkCount = listedProfileLinks(content).length;
 
 	const wayClass =
 		"group/way pressable flex min-h-[76px] items-center justify-between gap-4 px-1 py-3.5 text-foreground focus-visible:rounded-[14px]";
@@ -45,7 +44,9 @@ export function NotesEmpty({
 					<span className="text-muted-foreground">0 published</span>
 				</p>
 				<h1 className="mt-6 mb-0 max-w-[14ch] text-display wrap-anywhere">{title}</h1>
-				<p className="mt-7 mb-0 max-w-[48ch] text-lead text-ink-soft wrap-anywhere">{intro}</p>
+				<p className="mt-7 mb-0 max-w-[48ch] text-lead text-ink-soft wrap-anywhere">
+					Until the first one is ready, start with my work or my story.
+				</p>
 
 				<nav aria-label="Start here" className="mt-10">
 					<ul className="m-0 mt-5 list-none border-t border-line p-0">

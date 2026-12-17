@@ -355,6 +355,13 @@ describe("portfolio content validation", () => {
 		expect(openSource).toEqual(["expo-in-app-updates", "portfolio", "sdm", "gphotos"]);
 	});
 
+	it("keeps each role line short enough to print on one résumé line", () => {
+		for (const role of INITIAL_PORTFOLIO_CONTENT.experience) {
+			expect(role.summary.length).toBeLessThanOrEqual(90);
+			for (const highlight of role.highlights) expect(highlight.length).toBeLessThanOrEqual(86);
+		}
+	});
+
 	it("features professional work and the Expo package, not practice repositories", () => {
 		const featured = INITIAL_PORTFOLIO_CONTENT.projects
 			.filter((project) => project.featured)

@@ -13,7 +13,7 @@ Location is a fact, not a selling point. Do not introduce or position Sohel with
 
 ## One-line position
 
-Lead full-stack engineer who builds B2B platforms and mobile apps end to end, from interface to release: frontend, API and backend, data, security, infrastructure, and release, secure at every layer.
+Lead full-stack engineer who builds B2B platforms and mobile apps end to end, from interface to release: frontend, API and backend, data, infrastructure, and the security that runs through all of them.
 
 ## Positioning rule
 

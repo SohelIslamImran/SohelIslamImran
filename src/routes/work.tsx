@@ -13,7 +13,7 @@ export const Route = createFileRoute("/work")({
 		const c = loaderData ?? EMPTY_PORTFOLIO_CONTENT;
 		const name = c.identity.name.trim() || "Sohel Islam Imran";
 		const description =
-			"Products I've carried from idea to production, open-source tools other teams build on, and smaller experiments.";
+			"Products, open-source work, and experiments, each with what it does and the part I played.";
 		return pageHead(c, {
 			title: `${name} — Work`,
 			crumb: "Work",
@@ -47,7 +47,7 @@ function Work() {
 			<PageHeader
 				eyebrow="Work"
 				title="Shipped, maintained, and still experimenting."
-				description="Open any project to see what it does and the part I played."
+				description="Open a project to see the problem, my part in it, and the decisions behind it."
 			/>
 			<WorkIndex
 				projects={content.projects}

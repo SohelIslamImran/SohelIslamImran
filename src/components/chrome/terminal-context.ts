@@ -1,5 +1,6 @@
 import type { PortfolioContent } from "../../types/content";
 import type { TerminalContext, TerminalThemeMode } from "./terminal";
+import { hasPublicNotes, listedProfileLinks } from "../../lib/field-notes";
 
 export function terminalContextFromContent(
 	content: PortfolioContent | null | undefined,
@@ -29,7 +30,8 @@ export function terminalContextFromContent(
 			title: project.title.trim(),
 			summary: project.summary.trim(),
 		})),
-		links: (content?.profileLinks ?? [])
+		notes: hasPublicNotes(content),
+		links: listedProfileLinks(content)
 			.filter((link) => link.href.trim() && !link.href.trim().startsWith("#"))
 			.map((link) => ({
 				id: link.id,

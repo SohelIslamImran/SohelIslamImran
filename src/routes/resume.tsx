@@ -38,11 +38,11 @@ export const Route = createFileRoute("/resume")({
 	head: ({ loaderData }) => {
 		const c = loaderData ?? EMPTY_PORTFOLIO_CONTENT;
 		const name = c.identity.name.trim() || "Sohel Islam Imran";
-		const role = c.identity.role.trim() || "Full-stack engineer";
+		const role = c.identity.role.trim() || "Lead Full Stack Engineer";
 		return pageHead(c, {
 			title: `${name} — Résumé`,
 			crumb: "Résumé",
-			description: `${role}. Experience, skills, and selected projects, on one printable page.`,
+			description: `${role}. Experience, skills by layer, and selected projects on one printable page.`,
 			path: "/resume",
 			image: "/images/social-resume.png",
 			type: "profile",
@@ -77,7 +77,7 @@ function shortUrl(href: string) {
 function Resume() {
 	const content = Route.useLoaderData();
 	const name = content.identity.name.trim() || "Sohel Islam Imran";
-	const role = content.identity.role.trim() || "Full-stack engineer";
+	const role = content.identity.role.trim() || "Lead Full Stack Engineer";
 	const current = content.experience.find((item) => item.current);
 	const employer = current?.company.trim() || undefined;
 	const { products, selected: projects } = useMemo(
@@ -88,7 +88,7 @@ function Resume() {
 	const summary =
 		content.resume.summary?.trim() ||
 		content.about.paragraphs.find((paragraph) => paragraph.trim()) ||
-		"Experience, skills, and selected projects, on one printable page.";
+		"Experience, skills by layer, and selected projects on one printable page.";
 	const availability = content.identity.availability.trim();
 	const updatedAt = content.resume.updatedAt?.trim() || null;
 	const email = content.identity.email.trim();

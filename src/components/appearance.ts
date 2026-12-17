@@ -215,5 +215,5 @@ export function useSystemThemeSync() {
 export const themeModeLabels: Record<ThemeMode, string> = {
 	light: "Light",
 	dark: "Dark",
-	auto: "Auto",
+	auto: "System",
 };

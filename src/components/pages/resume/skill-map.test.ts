@@ -22,6 +22,14 @@ describe("skill map", () => {
 		expect(skillVariants("TanStack Router/Query")).toEqual(["TanStack Router", "TanStack Query"]);
 		expect(skillVariants("OIDC / SSO")).toEqual(["OIDC", "SSO"]);
 		expect(skillVariants("React")).toEqual(["React"]);
+		expect(skillVariants("/")).toEqual([]);
+		expect(skillVariants(" // ")).toEqual([]);
+	});
+
+	it("survives tool names that look like object properties", () => {
+		const capabilities = [{ ...content.capabilities[0], tools: ["constructor", "__proto__", "/"] }];
+		const built = buildSkillIndex(capabilities as never, content.experience, content.projects);
+		expect(Object.keys(built.uses)).toEqual(expect.arrayContaining(["constructor", "__proto__"]));
 	});
 
 	it("groups every capability tool exactly once, front to back", () => {
@@ -43,7 +51,6 @@ describe("skill map", () => {
 		]);
 		expect(usedIn("React")).not.toContain("role-tilleli");
 		expect(usedIn("React Native")).toContain("role-tilleli");
-		expect(usedIn("Bun")).not.toContain("role-kuno-mobile");
 	});
 
 	it("links skills only to roles and projects that name them", () => {
@@ -51,7 +58,9 @@ describe("skill map", () => {
 		expect(usedIn("Firebase")).toEqual(expect.arrayContaining(["role-tilleli", "project-tilleli"]));
 		expect(usedIn("Kotlin")).toContain("project-expo-in-app-updates");
 		expect(usedIn("Kotlin").some((id) => id.startsWith("role-"))).toBe(false);
-		expect(usedIn("Webhook trust")).toEqual([]);
+		expect(skill("Webhook verification")).not.toBeNull();
+		expect(usedIn("Webhook verification")).toEqual(["project-kuno"]);
+		expect(usedIn("API contract tests")).toEqual(["role-kuno-lead"]);
 	});
 
 	it("marks matched words", () => {
