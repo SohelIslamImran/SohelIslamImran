@@ -741,7 +741,7 @@ export default function CommandPalette({
 							autoCapitalize="off"
 							spellCheck={false}
 							enterKeyHint={terminal ? "send" : "go"}
-							placeholder={terminal ? "help" : "Find a page, project, or profile…"}
+							placeholder={terminal ? "help" : "Find a page, project, or action…"}
 							value={query}
 							onChange={(event) => onChange(event.target.value)}
 							onKeyDown={onKeyDown}
