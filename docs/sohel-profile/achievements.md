@@ -1,5 +1,5 @@
 ---
-last_verified: 2026-09-03
+last_verified: 2026-12-16
 ---
 
 # Achievements and defensible metrics
@@ -14,7 +14,9 @@ last_verified: 2026-09-03
 ## Open-source adoption
 
 - [`expo-in-app-updates`](https://github.com/SohelIslamImran/expo-in-app-updates): 295 GitHub stars, 18 forks, version 0.12.0, and [36,545 npm downloads](https://api.npmjs.org/downloads/point/2026-08-23:2026-08-29/expo-in-app-updates) during August 23 to 29, 2026.
-- [`ghosttime`](https://github.com/SohelIslamImran/ghosttime): 85 GitHub stars and npm version 1.3.0.
+  - October 2026 snapshot, cited on the site: [79,185 npm downloads](https://api.npmjs.org/downloads/point/2026-10-19:2026-10-25/expo-in-app-updates) during October 19 to 25, 2026, and [302 GitHub stars](https://github.com/SohelIslamImran/expo-in-app-updates/stargazers) on October 27, 2026.
+  - December 16, 2026: 308 GitHub stars; v0.14.0 released December 15, 2026.
+- [`ghosttime`](https://github.com/SohelIslamImran/ghosttime): 85 GitHub stars and npm version 1.3.0. 87 stars on October 27, 2026 (cited on the site) and 92 on December 16, 2026.
 - [`expo-import-cost`](https://github.com/SohelIslamImran/expo-import-cost): 13 GitHub stars and one public release.
 
 All counts are September 3, 2026 snapshots unless a date range is shown.

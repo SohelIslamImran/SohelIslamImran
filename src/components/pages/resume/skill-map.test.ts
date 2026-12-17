@@ -22,6 +22,14 @@ describe("skill map", () => {
 		expect(skillVariants("TanStack Router/Query")).toEqual(["TanStack Router", "TanStack Query"]);
 		expect(skillVariants("OIDC / SSO")).toEqual(["OIDC", "SSO"]);
 		expect(skillVariants("React")).toEqual(["React"]);
+		expect(skillVariants("/")).toEqual([]);
+		expect(skillVariants(" // ")).toEqual([]);
+	});
+
+	it("survives tool names that look like object properties", () => {
+		const capabilities = [{ ...content.capabilities[0], tools: ["constructor", "__proto__", "/"] }];
+		const built = buildSkillIndex(capabilities as never, content.experience, content.projects);
+		expect(Object.keys(built.uses)).toEqual(expect.arrayContaining(["constructor", "__proto__"]));
 	});
 
 	it("groups every capability tool exactly once, front to back", () => {
@@ -32,7 +40,9 @@ describe("skill map", () => {
 		expect(skill("PostgreSQL")?.layer).toBe("data");
 		expect(skill("Terraform")?.layer).toBe("infrastructure");
 		expect(skill("Playwright")?.layer).toBe("release");
-		expect(skill("Data isolation")?.layer).toBe("access");
+		expect(skill("Multi-tenant isolation")?.layer).toBe("access");
+		expect(skill("AI integration")?.layer).toBe("api");
+		expect(skill("App store releases")?.layer).toBe("release");
 	});
 
 	it("never lets a shorter name light a longer one", () => {
@@ -41,22 +51,23 @@ describe("skill map", () => {
 		]);
 		expect(usedIn("React")).not.toContain("role-tilleli");
 		expect(usedIn("React Native")).toContain("role-tilleli");
-		expect(usedIn("Bun")).not.toContain("role-kuno-mobile");
 	});
 
 	it("links skills only to roles and projects that name them", () => {
-		expect(usedIn("TanStack Router/Query")).toContain("role-kuno-lead");
+		expect(usedIn("PostgreSQL")).toContain("role-kuno-lead");
 		expect(usedIn("Firebase")).toEqual(expect.arrayContaining(["role-tilleli", "project-tilleli"]));
 		expect(usedIn("Kotlin")).toContain("project-expo-in-app-updates");
 		expect(usedIn("Kotlin").some((id) => id.startsWith("role-"))).toBe(false);
-		expect(usedIn("Webhook trust")).toEqual([]);
+		expect(skill("Webhook verification")).not.toBeNull();
+		expect(usedIn("Webhook verification")).toEqual(["project-kuno"]);
+		expect(usedIn("API contract tests")).toEqual(["role-kuno-lead"]);
 	});
 
 	it("marks matched words", () => {
-		const parts = markSkill("Ran EAS builds", skill("EAS"), index.known);
+		const parts = markSkill("Ran Expo builds", skill("Expo"), index.known);
 		expect(parts).toEqual([
 			{ text: "Ran ", marked: false },
-			{ text: "EAS", marked: true },
+			{ text: "Expo", marked: true },
 			{ text: " builds", marked: false },
 		]);
 	});

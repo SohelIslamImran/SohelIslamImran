@@ -55,6 +55,7 @@ import {
 	WorkIcon,
 } from "./icons";
 import { usePublicContent } from "./public-content";
+import { hasPublicNotes, listedProfileLinks } from "@/lib/field-notes";
 import { useSheetDrag } from "./useSheetDrag";
 import { paletteProjects } from "./palette-projects";
 
@@ -279,6 +280,7 @@ export default function CommandPalette({
 			navigates: target !== pathname,
 			run: action,
 		});
+		const notes = hasPublicNotes(content);
 		const pages: PaletteItem[] = [
 			{
 				id: "page-home",
@@ -320,14 +322,18 @@ export default function CommandPalette({
 				icon: <LinksIcon />,
 				...go("/links", () => void navigate({ to: "/links", search: { kind: "all" } })),
 			},
-			{
-				id: "page-field-notes",
-				group: "Pages",
-				label: "Field notes",
-				keywords: "travel notes writing",
-				icon: <NotesIcon />,
-				...go("/field-notes", () => void navigate({ to: "/field-notes" })),
-			},
+			...(notes
+				? [
+						{
+							id: "page-field-notes",
+							group: "Pages" as const,
+							label: "Field notes",
+							keywords: "travel notes writing",
+							icon: <NotesIcon />,
+							...go("/field-notes", () => void navigate({ to: "/field-notes" })),
+						},
+					]
+				: []),
 		];
 
 		const projects: PaletteItem[] = paletteProjects(content?.projects).map((project) => ({
@@ -343,7 +349,7 @@ export default function CommandPalette({
 			),
 		}));
 
-		const links: PaletteItem[] = (content?.profileLinks ?? [])
+		const links: PaletteItem[] = listedProfileLinks(content)
 			.filter((link) => link.href.trim() && !link.href.trim().startsWith("#"))
 			.map((link) => {
 				const href = link.href.trim();
@@ -876,15 +882,15 @@ export default function CommandPalette({
 								<span className="flex items-center gap-1.5">
 									<Kbd>↑</Kbd>
 									<Kbd>↓</Kbd>
-									<span className="ml-1">to move</span>
+									<span className="ml-1">move</span>
 									<Kbd className="ml-2">
 										<ReturnIcon className="size-3" />
 									</Kbd>
-									<span className="ml-1">to open</span>
+									<span className="ml-1">open</span>
 								</span>
 								<span className="flex items-center gap-1.5">
 									<Kbd>esc</Kbd>
-									<span className="ml-1">to close</span>
+									<span className="ml-1">close</span>
 								</span>
 							</>
 						)}

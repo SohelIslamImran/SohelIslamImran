@@ -1,4 +1,5 @@
 import type { PortfolioContent, ProfileLinkContent } from "../types/content";
+import { listedProfileLinks } from "../lib/field-notes";
 import { getPublishedContent as getPublishedFromServer } from "./cms.functions";
 
 export const publicContentFreshnessMs = 30_000;
@@ -56,5 +57,5 @@ export function createPublishedContentCache() {
 
 export async function getPublicProfileLink(id: string): Promise<ProfileLinkContent | undefined> {
 	const content = await getPublishedFromServer();
-	return content.profileLinks.find((link) => link.id === id);
+	return listedProfileLinks(content).find((link) => link.id === id);
 }

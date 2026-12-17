@@ -45,7 +45,7 @@ export function StoryOpening({
 					<span>{eyebrow}</span>
 					{chapters.length > 0 ? (
 						<span className="text-muted-foreground">
-							{pluralize(chapters.length, "chapter")} · surface to now
+							{pluralize(chapters.length, "chapter")} · 2020 to now
 						</span>
 					) : null}
 				</p>
@@ -89,7 +89,7 @@ export function StoryOpening({
 						href={`#${chapters[0].domId}`}
 						className="group/begin pressable mt-10 inline-flex min-h-12 items-center gap-3.5 rounded-full border border-line-strong bg-surface-solid py-0 pr-1.5 pl-[22px] text-[15px] font-medium text-foreground"
 					>
-						<span>Start at the surface</span>
+						<span>Start reading</span>
 						<span
 							aria-hidden="true"
 							className="grid size-9 place-items-center rounded-full bg-foreground text-paper transition-[translate] duration-(--motion-control) ease-route motion-safe:pointer-fine:group-hover/begin:translate-y-[3px]"

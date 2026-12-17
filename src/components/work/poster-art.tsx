@@ -1194,6 +1194,494 @@ function ImportCostArt({ uid }: PosterArtProps): PosterLayers {
 	};
 }
 
+function Check({ x, y, r = 9, delay }: { x: number; y: number; r?: number; delay?: string }) {
+	return (
+		<g transform={`translate(${x} ${y})`}>
+			<g className="wp-confirm" style={delay ? { animationDelay: delay } : undefined}>
+				<circle r={r} className="wp-success" />
+				<path
+					d={`M${-r * 0.4} 0 l${r * 0.28} ${r * 0.28} L${r * 0.45} ${-r * 0.32}`}
+					className="wp-paper-s"
+				/>
+			</g>
+		</g>
+	);
+}
+
+function RizqArt({ uid }: PosterArtProps): PosterLayers {
+	const rows = [
+		{ y: 150, dot: "wp-a", name: 46 },
+		{ y: 172, dot: "wp-k3", name: 34 },
+		{ y: 194, dot: "wp-a2", name: 40 },
+	];
+	const assets = [
+		{ y: 36, name: 52, value: 34 },
+		{ y: 48, name: 40, value: 26 },
+		{ y: 60, name: 58, value: 30 },
+	];
+	return {
+		back: (
+			<>
+				<Glow uid={uid} cx={300} cy={130} r={150} />
+				<path
+					d="M176 92 C 196 92, 196 80, 216 80"
+					className="wp-ln2"
+					strokeDasharray="2 5"
+					strokeLinecap="round"
+				/>
+				<path
+					d="M176 206 C 214 206, 220 208, 252 208"
+					className="wp-ln2"
+					strokeDasharray="2 5"
+					strokeLinecap="round"
+				/>
+				<path d="M176 92 C 196 92, 196 80, 216 80" className="wp-as wp-h-show" strokeWidth={1.5} />
+				<path
+					d="M176 206 C 214 206, 220 208, 252 208"
+					className="wp-as wp-h-show"
+					strokeWidth={1.5}
+				/>
+			</>
+		),
+		front: (
+			<g transform="translate(56 30)">
+				<g className="wp-drop-lg">
+					<rect width={120} height={236} rx={18} className="wp-surface" />
+				</g>
+				<rect x={6} y={6} width={108} height={224} rx={13} className="wp-paper" />
+				<rect x={46} y={12} width={28} height={8} rx={4} className="wp-k4" />
+				<text x={16} y={38} fontSize={7.5} letterSpacing={1} className="wp-muted">
+					NET WORTH
+				</text>
+				<text x={16} y={54} fontSize={13} fontWeight={600} letterSpacing={2} className="wp-ink">
+					•••••
+				</text>
+				<g transform="translate(96 50)">
+					<path d="M-6 0 q6 -6 12 0 q-6 6 -12 0z" className="wp-ln3" strokeWidth={1.2} />
+					<circle r={1.8} className="wp-k4" />
+					<line x1={-6} y1={5} x2={6} y2={-5} className="wp-ln3" strokeWidth={1.2} />
+				</g>
+				<g transform="translate(60 100)">
+					<circle r={26} className="wp-ln2" strokeWidth={7} />
+					<circle
+						r={26}
+						className="wp-as"
+						strokeWidth={7}
+						strokeDasharray="113 164"
+						transform="rotate(-90)"
+					/>
+					<text y={2} fontSize={11} fontWeight={600} textAnchor="middle" className="wp-at">
+						245
+					</text>
+					<text y={12} fontSize={6} letterSpacing={0.8} textAnchor="middle" className="wp-muted">
+						OF 354 DAYS
+					</text>
+				</g>
+				{rows.map((row) => (
+					<g key={row.y}>
+						<circle cx={20} cy={row.y} r={5} className={row.dot} />
+						<Bar x={32} y={row.y - 3} w={row.name} h={5} className="wp-k3" />
+						<text x={104} y={row.y + 2.5} fontSize={7} textAnchor="end" className="wp-muted">
+							•••
+						</text>
+					</g>
+				))}
+				<line x1={6} y1={212} x2={114} y2={212} className="wp-ln" />
+				{[30, 50, 70, 90].map((x, index) => (
+					<circle key={x} cx={x} cy={221} r={2.5} className={index === 0 ? "wp-a" : "wp-k3"} />
+				))}
+			</g>
+		),
+		mid: (
+			<>
+				<g transform="translate(216 46)">
+					<g className="wp-drop">
+						<rect width={208} height={106} rx={10} className="wp-surface" />
+					</g>
+					<text x={14} y={18} fontSize={7.5} letterSpacing={1} className="wp-muted">
+						ZAKAT LEDGER
+					</text>
+					<text x={194} y={18} fontSize={7.5} textAnchor="end" className="wp-at">
+						HAWL
+					</text>
+					<line x1={0} y1={25} x2={208} y2={25} className="wp-ln" />
+					{assets.map((asset, index) => (
+						<g key={asset.y}>
+							<Bar x={14} y={asset.y} w={asset.name} h={5} className="wp-k2" />
+							<Bar
+								x={194 - asset.value}
+								y={asset.y}
+								w={asset.value}
+								h={5}
+								className="wp-k3 wp-stream"
+								style={{ "--i": index * 2 } as Vars}
+							/>
+						</g>
+					))}
+					<Bar x={14} y={84} w={180} h={8} className="wp-k1" />
+					<Bar
+						x={14}
+						y={84}
+						w={132}
+						h={8}
+						className="wp-a wp-stream"
+						style={{ "--i": 7 } as Vars}
+					/>
+					<line x1={110} y1={76} x2={110} y2={98} className="wp-ln3" strokeDasharray="2 2" />
+					<text x={114} y={80} fontSize={6.5} letterSpacing={0.8} className="wp-muted">
+						NISAB
+					</text>
+				</g>
+				<Check x={424} y={46} r={10} />
+				<g transform="translate(252 178)">
+					<g className="wp-drop">
+						<rect width={172} height={60} rx={12} className="wp-surface" />
+					</g>
+					<g transform="translate(16 12)">
+						<path
+							d="M14 0 l14 5 v11 c0 9 -6 15 -14 19 c-8 -4 -14 -10 -14 -19 v-11z"
+							className="wp-a1"
+						/>
+						<rect x={8} y={15} width={12} height={9} rx={2} className="wp-a" />
+						<path d="M10.5 15 v-3 a3.5 3.5 0 0 1 7 0 v3" className="wp-as" strokeWidth={1.6} />
+					</g>
+					<text x={56} y={27} fontSize={9} fontWeight={600} className="wp-ink">
+						Encrypted on device
+					</text>
+					<text x={56} y={40} fontSize={7} className="wp-muted">
+						Face ID lock · No backend
+					</text>
+				</g>
+			</>
+		),
+	};
+}
+
+function SdmArt({ uid }: PosterArtProps): PosterLayers {
+	const lanes = [0, 1, 2, 3, 4, 5];
+	const segments = [0, 1, 2, 3, 4, 5, 6, 7];
+	return {
+		back: (
+			<>
+				<Glow uid={uid} cx={210} cy={150} r={160} />
+				<g transform="translate(22 88)">
+					<g className="wp-drop">
+						<rect width={54} height={124} rx={8} className="wp-raised" />
+					</g>
+					{[0, 1, 2].map((unit) => (
+						<g key={unit} transform={`translate(8 ${12 + unit * 38})`}>
+							<rect width={38} height={28} rx={4} className="wp-k1" />
+							<Bar x={6} y={8} w={18} h={4} className="wp-k3" />
+							<Bar x={6} y={16} w={12} h={4} className="wp-k2" />
+							<circle
+								cx={31}
+								cy={10}
+								r={2.5}
+								className="wp-success wp-pulse"
+								style={{ animationDelay: `${unit * 0.4}s` }}
+							/>
+						</g>
+					))}
+				</g>
+				{lanes.map((lane) => {
+					const from = 104 + lane * 18;
+					const to = 112 + lane * 7;
+					const d = `M76 ${from} C 104 ${from}, 108 ${to}, 136 ${to}`;
+					return (
+						<g key={lane}>
+							<path d={d} className="wp-ln2" strokeLinecap="round" />
+							<path
+								d={d}
+								pathLength={100}
+								className="wp-as wp-run"
+								strokeWidth={2}
+								style={
+									{
+										"--wp-d": `${1.6 + (lane % 3) * 0.5}s`,
+										animationDelay: `${lane * 0.23}s`,
+									} as Vars
+								}
+							/>
+						</g>
+					);
+				})}
+			</>
+		),
+		front: (
+			<g transform="translate(136 44)">
+				<g className="wp-drop-lg">
+					<rect width={230} height={200} rx={10} className="wp-surface" />
+				</g>
+				<TrafficLights x={14} y={12} />
+				<text
+					x={115}
+					y={15}
+					fontSize={7.5}
+					letterSpacing={1}
+					textAnchor="middle"
+					className="wp-muted"
+				>
+					DOWNLOADS
+				</text>
+				<line x1={0} y1={24} x2={230} y2={24} className="wp-ln" />
+				<rect x={6} y={30} width={218} height={164} rx={6} className="wp-paper" />
+
+				<rect x={14} y={38} width={26} height={32} rx={5} className="wp-a1" />
+				<text x={27} y={58} fontSize={6.5} fontWeight={600} textAnchor="middle" className="wp-at">
+					MP4
+				</text>
+				<Bar x={48} y={42} w={92} h={6} className="wp-k3" />
+				<text x={48} y={62} fontSize={7} className="wp-muted">
+					1.8 GB · 32 connections
+				</text>
+				{segments.map((segment) => (
+					<g key={segment}>
+						<rect x={14 + segment * 25.5} y={76} width={23} height={6} rx={2} className="wp-k1" />
+						<rect
+							x={14 + segment * 25.5}
+							y={76}
+							width={23}
+							height={6}
+							rx={2}
+							className="wp-a wp-stream"
+							style={{ "--i": (segment * 5) % 8 } as Vars}
+						/>
+					</g>
+				))}
+				<line x1={6} y1={94} x2={224} y2={94} className="wp-ln" />
+
+				<rect x={14} y={102} width={26} height={32} rx={5} className="wp-k2" />
+				<Bar x={48} y={106} w={74} h={6} className="wp-k3" />
+				<text x={48} y={126} fontSize={7} className="wp-muted">
+					Resumed after the network dropped
+				</text>
+				<Bar x={14} y={140} w={200} h={5} className="wp-k1" />
+				<Bar x={14} y={140} w={128} h={5} className="wp-a2" />
+				<g transform="translate(206 112)">
+					<path d="M-6 -2 a6.5 6.5 0 1 1 1.5 7" className="wp-as" strokeWidth={1.6} />
+					<path d="M-9 -6 l3 4 4 -3" className="wp-as" strokeWidth={1.6} />
+				</g>
+				<line x1={6} y1={154} x2={224} y2={154} className="wp-ln" />
+
+				<rect x={14} y={160} width={26} height={28} rx={5} className="wp-k2" />
+				<Bar x={48} y={164} w={84} h={6} className="wp-k3" />
+				<text x={48} y={182} fontSize={7} className="wp-muted">
+					Stream saved as MP4
+				</text>
+				<g transform="translate(206 174)">
+					<circle r={8} className="wp-success" />
+					<path d="M-3.5 0 l2.4 2.4 L4 -2.6" className="wp-paper-s" />
+				</g>
+			</g>
+		),
+		mid: (
+			<>
+				<rect
+					x={358}
+					y={150}
+					width={10}
+					height={10}
+					rx={3}
+					className="wp-a wp-hop"
+					opacity={0}
+					style={{ "--wp-dx": "34px", "--wp-dy": "26px" } as Vars}
+				/>
+				<g transform="translate(378 108)">
+					<g className="wp-drop">
+						<rect width={84} height={158} rx={14} className="wp-surface" />
+					</g>
+					<rect x={5} y={5} width={74} height={148} rx={10} className="wp-paper" />
+					<rect x={30} y={10} width={24} height={6} rx={3} className="wp-k4" />
+					<text x={42} y={44} fontSize={16} fontWeight={600} textAnchor="middle" className="wp-ink">
+						9:41
+					</text>
+					<g transform="translate(10 62)">
+						<rect width={64} height={46} rx={8} className="wp-raised" />
+						<text x={8} y={13} fontSize={6} letterSpacing={0.6} className="wp-muted">
+							BACKGROUND
+						</text>
+						<Bar x={8} y={20} w={40} h={4} className="wp-k3" />
+						<Bar x={8} y={32} w={48} h={5} className="wp-k1" />
+						<Bar
+							x={8}
+							y={32}
+							w={48}
+							h={5}
+							className="wp-a wp-stream"
+							style={{ "--i": 3 } as Vars}
+						/>
+					</g>
+				</g>
+				<Check x={456} y={118} />
+			</>
+		),
+	};
+}
+
+const LIBRARY_TONES = ["wp-a2", "wp-k1", "wp-a1", "wp-k1", "wp-k2"];
+
+const LIBRARY_TILES = Array.from({ length: 15 }, (_, index) => {
+	const row = Math.floor(index / 5);
+	const column = index % 5;
+	return {
+		key: `${row}-${column}`,
+		x: 14 + column * 45,
+		y: 34 + row * 45,
+		className: LIBRARY_TONES[(row * 5 + column * 2) % 5],
+		scene: index % 3 === 0,
+		backedUp: index < 9,
+	};
+});
+
+const PHONE_TILES = Array.from({ length: 12 }, (_, index) => ({
+	key: String(index),
+	x: 11 + (index % 3) * 22,
+	y: 26 + Math.floor(index / 3) * 22,
+	className: index % 4 === 1 ? "wp-a1" : "wp-k1",
+})).filter((_, index) => index !== 4);
+
+const CLOUD_PATH =
+	"M14 50 a14 14 0 0 1 -2 -27.8 a22 22 0 0 1 41 -9 a18 18 0 0 1 31 14 a12 12 0 0 1 -2 22.8 z";
+
+function LibraryTile({ tile }: { tile: (typeof LIBRARY_TILES)[number] }) {
+	return (
+		<g>
+			<rect x={tile.x} y={tile.y} width={40} height={40} rx={5} className={tile.className} />
+			{tile.scene && (
+				<path d={`M${tile.x + 6} ${tile.y + 33} l10 -12 7 7 5 -5 7 10z`} className="wp-k3" />
+			)}
+			{tile.backedUp && <circle cx={tile.x + 34} cy={tile.y + 6} r={3} className="wp-success" />}
+		</g>
+	);
+}
+
+function GPhotosArt({ uid }: PosterArtProps): PosterLayers {
+	return {
+		back: (
+			<>
+				<Glow uid={uid} cx={360} cy={80} r={130} />
+				<path
+					d="M282 112 C 318 112, 330 92, 360 88"
+					className="wp-ln2"
+					strokeDasharray="2 5"
+					strokeLinecap="round"
+				/>
+				<path
+					d="M282 112 C 318 112, 330 92, 360 88"
+					className="wp-as wp-h-show"
+					strokeWidth={1.5}
+				/>
+				{[0, 0.4, 0.8].map((delay) => (
+					<rect
+						key={delay}
+						x={284}
+						y={106}
+						width={11}
+						height={11}
+						rx={2.5}
+						className="wp-a wp-hop"
+						opacity={0}
+						style={{ "--wp-dx": "72px", "--wp-dy": "-22px", animationDelay: `${delay}s` } as Vars}
+					/>
+				))}
+			</>
+		),
+		front: (
+			<g transform="translate(32 48)">
+				<g className="wp-drop-lg">
+					<rect width={250} height={200} rx={10} className="wp-surface" />
+				</g>
+				<TrafficLights x={14} y={12} />
+				<text
+					x={125}
+					y={15}
+					fontSize={7.5}
+					letterSpacing={1}
+					textAnchor="middle"
+					className="wp-muted"
+				>
+					LIBRARY
+				</text>
+				<line x1={0} y1={24} x2={250} y2={24} className="wp-ln" />
+				{LIBRARY_TILES.map((tile) => (
+					<LibraryTile key={tile.key} tile={tile} />
+				))}
+				<g transform="translate(124 99)">
+					<circle r={9} className="wp-ln3" strokeWidth={1.2} />
+					<circle r={5} className="wp-ln3" strokeWidth={1.2} strokeDasharray="1.5 1.5" />
+					<circle r={2} className="wp-k4" />
+				</g>
+				<rect
+					x={194}
+					y={124}
+					width={40}
+					height={40}
+					rx={5}
+					className="wp-as wp-pulse"
+					strokeWidth={2}
+				/>
+				<line x1={0} y1={172} x2={250} y2={172} className="wp-ln" />
+				<text x={14} y={189} fontSize={7} className="wp-muted">
+					Backing up
+				</text>
+				<Bar x={112} y={184} w={124} h={5} className="wp-k1" />
+				<Bar
+					x={112}
+					y={184}
+					w={124}
+					h={5}
+					className="wp-a wp-stream"
+					style={{ "--i": 2 } as Vars}
+				/>
+			</g>
+		),
+		mid: (
+			<>
+				<g transform="translate(340 34)">
+					<g className="wp-drop">
+						<path d={CLOUD_PATH} className="wp-surface" />
+					</g>
+					<path d="M48 42 v-18 m-7 7 l7 -7 7 7" className="wp-as" strokeWidth={2.2} />
+				</g>
+				<Check x={432} y={42} />
+				<g transform="translate(354 124)">
+					<g className="wp-drop">
+						<rect width={88} height={150} rx={14} className="wp-surface" />
+					</g>
+					<rect x={5} y={5} width={78} height={140} rx={10} className="wp-paper" />
+					<rect x={32} y={10} width={24} height={6} rx={3} className="wp-k4" />
+					{PHONE_TILES.map((tile) => (
+						<rect
+							key={tile.key}
+							x={tile.x}
+							y={tile.y}
+							width={20}
+							height={20}
+							rx={4}
+							className={tile.className}
+						/>
+					))}
+					<g className="wp-original">
+						<rect x={33} y={48} width={20} height={20} rx={4} className="wp-a" />
+						<path d="M37 63 l5 -6 3 3 3 -3 4 6z" className="wp-on-a" style={{ opacity: 0.85 }} />
+					</g>
+					<rect x={11} y={120} width={64} height={16} rx={8} className="wp-a1" />
+					<text
+						x={43}
+						y={131}
+						fontSize={6.5}
+						fontWeight={600}
+						textAnchor="middle"
+						className="wp-at"
+					>
+						Free up space
+					</text>
+				</g>
+			</>
+		),
+	};
+}
+
 function GenericArt({ uid, id, title }: PosterArtProps): PosterLayers {
 	const seed = hashString(`${id}:${title}`);
 	const random = seededRandom(seed);
@@ -1335,6 +1823,9 @@ const artById: Record<string, (props: PosterArtProps) => PosterLayers> = {
 	tailsync: TailSyncArt,
 	"android-mac-display": AndroidMacDisplayArt,
 	"expo-import-cost": ImportCostArt,
+	rizq: RizqArt,
+	sdm: SdmArt,
+	gphotos: GPhotosArt,
 };
 
 export function posterLayers(props: PosterArtProps): PosterLayers {

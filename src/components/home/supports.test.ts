@@ -6,11 +6,12 @@ describe("supportsFor", () => {
 	it("gives every published capability a plain label and consequence", () => {
 		const supports = supportsFor(INITIAL_PORTFOLIO_CONTENT.capabilities);
 		expect(supports.map((support) => support.label)).toEqual([
-			"Save",
-			"Saved data",
-			"Permissions",
-			"Phone app",
-			"Release",
+			"Saving",
+			"Migrations",
+			"Security",
+			"Privacy",
+			"Mobile",
+			"Rollback",
 		]);
 		for (const support of supports) expect(support.without).toMatch(/\.$/u);
 	});

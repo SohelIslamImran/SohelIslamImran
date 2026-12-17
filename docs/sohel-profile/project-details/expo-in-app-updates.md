@@ -35,6 +35,10 @@ The repository history shows Sohel-authored Android and iOS implementations, the
 
 TypeScript, Kotlin, Swift, Expo Modules API, Android Play Core, iTunes Search API, Expo module scripts, Bun, oxlint, oxfmt, and release-it.
 
+## Releases
+
+v0.14.0 was released on December 15, 2026 (GitHub releases, checked December 16, 2026).
+
 ## Impact
 
 GitHub and npm provide public adoption signals. Use the canonical dated figures in [achievements.md](../achievements.md). Downloads are not active-user counts or proof that every download reached production.
@@ -44,6 +48,7 @@ GitHub and npm provide public adoption signals. Use the canonical dated figures 
 - [GitHub repository](https://github.com/SohelIslamImran/expo-in-app-updates)
 - [npm package](https://www.npmjs.com/package/expo-in-app-updates)
 - [npm period download endpoint](https://api.npmjs.org/downloads/point/2026-08-23:2026-08-29/expo-in-app-updates)
+- [npm period download endpoint, October 2026](https://api.npmjs.org/downloads/point/2026-10-19:2026-10-25/expo-in-app-updates)
 - [React Native Directory contribution](https://github.com/react-native-community/directory/pull/1342)
 
 ## Confidence and notes

@@ -13,11 +13,15 @@ Location is a fact, not a selling point. Do not introduce or position Sohel with
 
 ## One-line position
 
-Lead full-stack engineer building B2B product systems across interfaces, services, data, security, and delivery.
+Lead full-stack engineer who builds B2B platforms and mobile apps end to end, from interface to release: frontend, API and backend, data, infrastructure, and the security that runs through all of them.
+
+## Positioning rule
+
+Lead with what Sohel delivers and why it matters to a business, not with the libraries he used. Name a technology only where a reader needs it: a résumé tool line, a project's tags, or a technical case study. Prefer broadly recognized names (TypeScript, React, React Native, PostgreSQL, AWS, Terraform) over implementation choices such as Bun, Elysia, TanStack, or Drizzle, which belong in [technical-skills.md](technical-skills.md), not in headlines, bios, or summaries.
 
 ## Short bio
 
-Sohel Islam Imran is a Lead Full Stack Engineer at Kuno. He works across TypeScript product interfaces, Bun and Elysia services, PostgreSQL and Redis data systems, AWS infrastructure, and release tooling. His path began with web development in late 2020, moved through nearly three years of React Native product work, and now covers full-stack architecture and delivery.
+Sohel Islam Imran is a Lead Full Stack Engineer at Kuno, a B2B professional-development platform. He carries product problems from the first screen to a production release, with the permissions, data, and tests that let a business depend on them. His path began with web development in late 2020, moved through nearly three years of mobile product work, and now covers full-stack architecture, security, and delivery.
 
 ## Medium bio
 
@@ -29,13 +33,26 @@ I started learning web development in late 2020 after my family used its savings
 
 ## LinkedIn About draft
 
-I work as a Lead Full Stack Engineer at Kuno, a B2B professional-development platform. My work crosses React and TanStack interfaces, Bun and Elysia services, PostgreSQL and Redis data systems, authentication, authorization, AWS infrastructure, CI/CD, and release tooling.
+I work as a Lead Full Stack Engineer at Kuno, a B2B professional-development platform. I build the features companies rely on and the parts that make them safe to run: enterprise sign-in, per-company permissions, data that survives schema changes, automated tests, and releases that can be rolled back.
 
 I tend to follow one product problem through the whole system. Recent work spans learner and company workflows, identity and access, application security, automated testing, cloud deployment, and release coordination.
 
 I began in 2021 with React and React Native. Before Kuno, I spent nearly three years on a Firebase-backed mobile events product and its app-store delivery. I also created `expo-in-app-updates`, a Kotlin, Swift, and TypeScript Expo module.
 
 I live in Dhaka and work remotely.
+
+## Underrepresented strengths
+
+Each of these is grounded in the evidence base and was missing or buried in earlier copy. Use them where they fit the reader.
+
+- **Enterprise readiness.** Single sign-on, account linking, per-company roles, and data isolation on a shared platform: the features that let a B2B product sell to companies. Evidence: [kuno.md](project-details/kuno.md), identity and application security.
+- **AI integration without ML claims.** AI services integrated into assessment and content workflows with privacy-aware error reporting. Always pair with "integrates, does not train models". Evidence: [kuno.md](project-details/kuno.md), AI, analytics, and observability; [technical-skills.md](technical-skills.md), evidence limits.
+- **AI-assisted engineering with review.** Much of the recent Kuno work was Cursor-agent assisted and team-reviewed, and Android Mac Display was built with an AI agent. Frame it as directing agents while keeping review discipline, not as autonomous output. Evidence: [engineering-impact.md](engineering-impact.md).
+- **Long remote collaboration.** Remote since 2021, with Tilleli's team in New Jersey and Kuno's team in Paris. Evidence: [tilleli.md](project-details/tilleli.md), [kuno.md](project-details/kuno.md).
+- **Staying power.** Nearly three years with Tilleli and three years with Kuno, growing from intern to lead in under five years. Evidence: [career-history.md](career-history.md).
+- **Markets beyond English.** English and French product, generated documents, and errors. Evidence: [technical-skills.md](technical-skills.md), localization.
+- **Developer-facing API design.** `expo-in-app-updates` hides two different platform mechanisms behind one small API that other teams install. Evidence: [expo-in-app-updates.md](project-details/expo-in-app-updates.md), [achievements.md](achievements.md).
+- **Team feedback loops.** Faster repository checks and broader automated coverage. Evidence: [engineering-impact.md](engineering-impact.md).
 
 ## Case-study angles
 

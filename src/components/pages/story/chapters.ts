@@ -14,7 +14,7 @@ export const STORY_LAYERS = [
 	{ id: "screen", label: "Interface" },
 	{ id: "api", label: "API" },
 	{ id: "data", label: "Data" },
-	{ id: "access", label: "Access" },
+	{ id: "access", label: "Security" },
 	{ id: "cloud", label: "Infrastructure" },
 	{ id: "release", label: "Release" },
 ] as const;
@@ -24,7 +24,7 @@ export type StoryLayerId = (typeof STORY_LAYERS)[number]["id"];
 const SIGNALS: Record<StoryLayerId, RegExp> = {
 	screen: /\b(screens?|react native|mobile app(?:lication)?s?|interfaces?)\b/iu,
 	api: /\b(services?|apis?|backend|elysia|integrations?)\b/iu,
-	data: /\b(postgresql|drizzle|redis|databases?|sql)\b/iu,
+	data: /\b(postgresql|drizzle|redis|firebase|firestore|databases?|sql)\b/iu,
 	access: /\b(authori[sz]ation|authentication|permissions?|security|sign-in)\b/iu,
 	cloud: /\b(cloud|aws|terraform|infrastructure|deployments?)\b/iu,
 	release: /\b(releases?|launch(?:es|ed)?|ships?|shipped|production)\b/iu,

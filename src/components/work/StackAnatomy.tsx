@@ -15,7 +15,7 @@ function plural(count: number, word: string) {
 }
 
 function layerEvidence(layer: AnatomyLayer) {
-	if (!layer.touched) return "Not described here";
+	if (!layer.touched) return "Not covered here";
 	if (layer.notes.length > 0) return plural(layer.notes.length, "highlight");
 	if (layer.tags.length > 0) {
 		return (
@@ -51,9 +51,9 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 		? `${activeLayer.name}: ${activeLayer.meaning.charAt(0).toLowerCase()}${activeLayer.meaning.slice(1)}`
 		: "";
 	if (!activeLayer) {
-		caption = `${anatomy.touchedCount} of 6 layers documented. Pick one to see the work.`;
+		caption = `${anatomy.touchedCount} of 6 layers covered here. Pick one to see the work.`;
 	} else if (!activeLayer.touched) {
-		caption = `${lead} Not described for this project.`;
+		caption = `${lead} Not covered in this case study.`;
 	} else if (activeLayer.notes.length > 0) {
 		caption = `${lead} ${activeLayer.notes.length} of ${plural(highlights.length, "highlight")} below.`;
 	} else if (activeLayer.tags.length > 0) {

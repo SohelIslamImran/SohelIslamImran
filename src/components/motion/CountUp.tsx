@@ -15,6 +15,7 @@ export function parseCount(text: string): ParsedCount | null {
 	const match = /^(\D*?)(\d[\d,]*(?:\.\d+)?)([\s\S]*)$/u.exec(text);
 	if (!match) return null;
 	const [, prefix = "", digits = "", suffix = ""] = match;
+	if (/^(?:19|20)\d{2}$/u.test(digits) && /[a-z]/iu.test(prefix)) return null;
 	const value = Number(digits.replaceAll(",", ""));
 	if (!Number.isFinite(value)) return null;
 	return {

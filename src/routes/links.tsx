@@ -7,6 +7,7 @@ import { LinkIcon } from "../components/LinkIcon";
 import { LinksFilter, linkKindLabels, linkKinds, type LinkKind } from "../components/LinksFilter";
 import { pageHead } from "../lib/seo";
 import { linksSearchSchema } from "../lib/search";
+import { listedProfileLinks } from "../lib/field-notes";
 import { EMPTY_PORTFOLIO_CONTENT, type ProfileLinkContent } from "../types/content";
 import { EmptyState, PageShell } from "../components/ui/portfolio";
 import { buttonVariants } from "../components/ui/button";
@@ -191,7 +192,7 @@ function Links() {
 	const kind = (requestedKind ?? "all") as LinkKind;
 	const navigate = useNavigate({ from: "/links" });
 	const siteUrl = content.site.url?.trim() || undefined;
-	const allLinks = content.profileLinks.filter((link) => link.href.trim());
+	const allLinks = listedProfileLinks(content).filter((link) => link.href.trim());
 	const featured = allLinks.filter((link) => link.featured);
 	const counts = Object.fromEntries(
 		linkKinds.map((item) => [

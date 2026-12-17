@@ -101,7 +101,7 @@ export function CopyButton({
 	value,
 	label = "Copy",
 	copiedLabel = "Copied",
-	failedLabel = "Couldn’t copy",
+	failedLabel = "Couldn't copy",
 	announcement = "Copied to clipboard",
 	onCopied,
 	variant = "outline",
@@ -150,7 +150,7 @@ export function CopyButton({
 				{status === "copied"
 					? announcement
 					: status === "failed"
-						? "Couldn’t copy. Select the text and copy it manually."
+						? "Couldn't copy. Select the text and copy it manually."
 						: ""}
 			</span>
 		</>

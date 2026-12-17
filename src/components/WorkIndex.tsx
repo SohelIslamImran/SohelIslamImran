@@ -230,7 +230,8 @@ export function WorkIndex({
 							<circle cx={6.8} cy={3.5} r={0.6} fill="currentColor" />
 						</svg>
 						<span className="min-w-0">
-							Layers: Interface → API → Data → Access → Infrastructure → Release
+							Each project shows which layers it touched: Interface → API → Data → Security →
+							Infrastructure → Release
 						</span>
 					</p>
 				</div>

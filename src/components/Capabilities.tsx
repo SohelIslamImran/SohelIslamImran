@@ -128,7 +128,6 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 	const { tilt, drop } = building
 		? { tilt: Number((missing * 2.4).toFixed(2)), drop: Number((missing * 12).toFixed(1)) }
 		: plateSag(gone, count);
-	const out = supports[gone];
 	const crackAt = gone < 0 ? 50 : ((gone + 0.5) / count) * 100;
 
 	return (
@@ -142,8 +141,8 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 				id="approach-title"
 				index="03"
 				eyebrow="How I work"
-				title="What it takes to ship a feature."
-				description="Every feature rests on a few things going right. Take one out to see what your users would feel, and what I do about it."
+				title="What a feature stands on."
+				description="Pull a support out to see what your users would feel, and what I do about it."
 			/>
 
 			<div
@@ -199,7 +198,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 						</p>
 						<p className={supportHeadlineClass}>Your users never notice any of this.</p>
 						<p className="m-0 mt-4 max-w-[58ch] text-body text-ink-soft">
-							That’s the point. Take a support out below to see why each one matters.
+							That’s the point. Pull one out below.
 						</p>
 					</div>
 					{supports.map((support, index) => (
@@ -284,7 +283,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 					className="mt-4 grid min-w-0 grid-cols-2 gap-2 md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] md:gap-[clamp(8px,2vw,20px)]"
 				>
 					<p id={`${baseId}-controls`} className="sr-only">
-						Take a support out
+						Pull one out
 					</p>
 					{supports.map((support, index) => (
 						<button
@@ -350,7 +349,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 								strokeLinejoin="round"
 							/>
 						</svg>
-						Put {out ? out.label.toLowerCase() : "it"} back
+						Put it back
 					</button>
 				</div>
 			</div>

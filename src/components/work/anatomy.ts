@@ -16,7 +16,7 @@ export const ANATOMY_LAYERS: readonly AnatomyLayerDefinition[] = [
 		name: "Interface",
 		meaning: "What people see and use.",
 		pattern:
-			/\b(?:react native|react(?: 19)?|expo|tanstack(?: start| router)?|ui|onboarding|vs code|terminal animation|cli|command-line|reduced-motion)\b/gi,
+			/\b(?:react native|react(?: 19)?|expo|tanstack(?: start| router)?|ui|onboarding|vs code|terminal animation|cli|command-line|reduced-motion|swiftui|widgets?)\b/gi,
 	},
 	{
 		id: "api",
@@ -30,14 +30,14 @@ export const ANATOMY_LAYERS: readonly AnatomyLayerDefinition[] = [
 		name: "Data",
 		meaning: "Where things are stored and looked up.",
 		pattern:
-			/\b(?:postgres(?:ql)?|database|d1|firestore|redis|drizzle|revisions|revisioned|algolia)\b/gi,
+			/\b(?:postgres(?:ql)?|database|d1|firestore|redis|drizzle|revisions|revisioned|algolia|minor units|journals)\b/gi,
 	},
 	{
 		id: "access",
-		name: "Access",
-		meaning: "Who can sign in, and what they can reach.",
+		name: "Security",
+		meaning: "Who can get in, what they can reach, and what stays private.",
 		pattern:
-			/\b(?:firebase auth|better auth|cloudflare access|role-based access|rbac|permissions|oidc|sso|csrf|allowlist|owner-only|sign-in|account linking|trust between services)\b/gi,
+			/\b(?:firebase auth|better auth|cloudflare access|role-based access|rbac|permissions|oidc|sso|csrf|allowlist|owner-only|sign-in|account linking|trust between services|keychain|encrypt(?:ed|ion)?|aes-gcm|face id|vault|token|private (?:details|data)|privacy)\b/gi,
 	},
 	{
 		id: "infrastructure",
@@ -51,7 +51,7 @@ export const ANATOMY_LAYERS: readonly AnatomyLayerDefinition[] = [
 		name: "Release",
 		meaning: "How changes are checked and shipped.",
 		pattern:
-			/\b(?:releases|release tooling|release coordination|eas|github actions|playwright|bun test|rollback|beta channels?|npm)\b/gi,
+			/\b(?:releases|release tooling|release coordination|eas|github actions|playwright|bun test|rollback|beta channels?|npm|ci)\b/gi,
 	},
 ];
 

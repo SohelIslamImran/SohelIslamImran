@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useScroll } from "motion/react";
 import type { ExperienceContent } from "../types/content";
 import { dateTimeFromPeriod } from "../lib/content-dates";
-import { groupExperienceByCompany } from "../lib/experience";
+import { careerSummary, groupExperienceByCompany } from "../lib/experience";
 import { cn, pluralize } from "../lib/utils";
 import { CAREER_LAYERS, layersTouched, type CareerLayerId } from "./home/sections/career-layers";
 import { SmoothDetails } from "./home/sections/SmoothDetails";
@@ -116,10 +116,11 @@ function DepthGauge({ role, layers }: { role?: ExperienceContent; layers: Career
 
 export function CareerTimeline({
 	experience,
-	title = "From frontend to full stack.",
-	description = "Open a role to see what I built and the tools I used.",
+	title = "From intern to lead.",
+	description,
 	className,
 }: CareerTimelineProps) {
+	const summary = description ?? careerSummary(experience, new Date());
 	const titleId = useId();
 	const accordion = useId();
 	const railRef = useRef<HTMLDivElement>(null);
@@ -169,7 +170,7 @@ export function CareerTimeline({
 							index="02"
 							eyebrow="Path"
 							title={title}
-							description={description}
+							description={summary}
 							className="lg:mb-0"
 						/>
 						{roles.length > 0 ? (
@@ -342,7 +343,7 @@ export function CareerTimeline({
 							<span aria-hidden="true">
 								<CoreSample layers={CAREER_LAYERS.map((layer) => layer.id)} />
 							</span>
-							<span>Front to back: {CAREER_LAYERS.map((layer) => layer.label).join(" → ")}</span>
+							<span>Every layer: {CAREER_LAYERS.map((layer) => layer.label).join(" → ")}</span>
 						</p>
 					</div>
 				) : (

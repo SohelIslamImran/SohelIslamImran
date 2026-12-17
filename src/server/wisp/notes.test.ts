@@ -33,7 +33,7 @@ describe("Wisp's notes (answers without AI)", () => {
 		const path = "/work/kuno";
 		expect(answer("Tell me about this project", path)[0]?.actions).toEqual([]);
 		expect(text("How does account linking work in this app?", path)).toContain(
-			"company sign-in and account linking",
+			"enterprise single sign-on and account linking",
 		);
 		expect(text("Tell me about Tilleli", path)).toMatch(/^Tilleli: /);
 		expect(text("Tell me about this project", "/work/gone")).not.toContain("Kuno:");

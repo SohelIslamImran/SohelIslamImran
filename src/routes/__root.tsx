@@ -41,6 +41,7 @@ import {
 import { TraceStack, type TraceStackLayer } from "../components/chrome/StatusScene";
 import { buttonVariants } from "../components/ui/button";
 import { Kbd } from "../components/ui/portfolio";
+import { hasPublicNotes } from "../lib/field-notes";
 import { resolveCommittedRouteKey } from "../lib/route-focus";
 import { cn } from "../lib/utils";
 import type { createPublishedContentCache } from "../server/content";
@@ -88,7 +89,7 @@ export const Route = createRootRouteWithContext<{
 						{
 							name: "description",
 							content:
-								"Sohel Islam Imran, lead full-stack engineer: web and mobile interfaces, APIs, databases and migrations, single sign-on, and permissions.",
+								"I'm Sohel, a lead full-stack engineer. I build B2B platforms and mobile apps end to end, from interface to release, secure at every layer.",
 						},
 						{ name: "application-name", content: "Sohel Islam Imran" },
 						{ name: "apple-mobile-web-app-title", content: "Sohel" },
@@ -549,6 +550,7 @@ function NotFoundPage() {
 	const destinations = suggestDestinations(
 		pathname,
 		(content?.projects ?? []).map((project) => ({ slug: project.slug, title: project.title })),
+		hasPublicNotes(content),
 	);
 	const suggestions = destinations.filter(({ path }) => path !== "/" && path !== "/work");
 	const listId = useId();
@@ -568,7 +570,7 @@ function NotFoundPage() {
 			documentTitle="Page not found — Sohel Islam Imran"
 			eyebrow="404 — Route not found"
 			title="This trail ends here."
-			body="I couldn’t find that page. The request got past the interface and lost its way at the router. Send it somewhere real."
+			body="I couldn't find that page. The request got past the interface, but the router had nowhere to send it. Try one of these instead."
 			layers={[
 				{ label: "Interface", note: "200" },
 				{ label: "Router", note: "404", tone: "error" },
@@ -642,7 +644,7 @@ function NotFoundPage() {
 				to="/work"
 				search={{ group: "all" }}
 			>
-				Explore work
+				See the work
 			</Link>
 			<SearchSiteButton />
 		</StatusPage>

@@ -152,6 +152,11 @@ describe("completeTerminalInput", () => {
 		expect(completeTerminalInput("> ls w", context)).toBe("> ls work");
 		expect(completeTerminalInput("zzz", context)).toBeNull();
 	});
+
+	it("only completes field notes once a note is public", () => {
+		expect(completeTerminalInput("open fi", { ...context, notes: false })).toBeNull();
+		expect(completeTerminalInput("open fi", { ...context, notes: true })).toBe("open field-notes");
+	});
 });
 
 describe("zoneOffsetMinutes", () => {
@@ -173,6 +178,9 @@ describe("resolveOpenTarget", () => {
 		});
 		expect(resolveOpenTarget("git", context)).toMatchObject({ kind: "link", label: "GitHub" });
 		expect(resolveOpenTarget("", context)).toBeNull();
+		expect(resolveOpenTarget("notes", { ...context, notes: false })).toBeNull();
+		expect(resolveOpenTarget("/field-notes", { ...context, notes: false })).toBeNull();
+		expect(resolveOpenTarget("notes", { ...context, notes: true })).toMatchObject({ kind: "page" });
 	});
 });
 

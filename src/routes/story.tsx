@@ -16,7 +16,8 @@ export const Route = createFileRoute("/story")({
 		const c = loaderData ?? EMPTY_PORTFOLIO_CONTENT;
 		const name = c.identity.name.trim() || "Sohel Islam Imran";
 		const title = (c.story.title.trim() || "Career story").replace(/\.$/u, "");
-		const description = c.story.intro.trim() || "A public account of the work behind the work.";
+		const description =
+			c.story.intro.trim() || "How I went from a first computer to leading full-stack work.";
 		const writing = c.writing.find((item) => item.href === "/story");
 		const image = "/images/social-story.png";
 		const published = writing?.publishedAt.trim() || undefined;

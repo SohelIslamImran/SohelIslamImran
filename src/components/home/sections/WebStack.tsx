@@ -4,7 +4,7 @@ import { usePrefersReducedMotion } from "@/components/motion";
 import { cn } from "@/lib/utils";
 import { isAbort, useOnScreen, wait } from "./hooks";
 
-const EMAIL = "maya@acme.co";
+const EMAIL = "maya@example.com";
 const SEATS = 3;
 const TOTAL_MS = 84;
 
@@ -149,7 +149,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 								className="flex h-7 min-w-0 flex-1 items-center rounded-[8px] border border-line px-2 font-mono text-[10.5px] text-ink-soft"
 							>
 								{typed === 0 ? (
-									<span className="truncate text-muted-foreground">name@company.com</span>
+									<span className="truncate text-muted-foreground">name@example.com</span>
 								) : (
 									<span className="truncate">{EMAIL.slice(0, typed)}</span>
 								)}

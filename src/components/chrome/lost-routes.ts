@@ -1,5 +1,5 @@
 import { fuzzyScore } from "./fuzzy";
-import { TERMINAL_PAGES } from "./terminal";
+import { listedPages } from "./terminal";
 
 export interface Destination {
 	label: string;
@@ -9,6 +9,7 @@ export interface Destination {
 export function suggestDestinations(
 	pathname: string,
 	projects: readonly { slug: string; title: string }[],
+	notes: boolean,
 	limit = 3,
 ): Destination[] {
 	const segments = decodeSafe(pathname)
@@ -18,7 +19,7 @@ export function suggestDestinations(
 		.filter(Boolean);
 	const last = segments.at(-1) ?? "";
 	const candidates: (Destination & { keys: string[]; boost: number })[] = [
-		...TERMINAL_PAGES.map((page) => ({
+		...listedPages({ notes }).map((page) => ({
 			label: page.label,
 			path: page.path,
 			keys: [page.name, ...page.aliases],

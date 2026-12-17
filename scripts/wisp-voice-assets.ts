@@ -15,7 +15,11 @@ const REVISION = "c469236dbc5f68287fa2fbf175b66de3b80123af";
 const LANGUAGE = "english_2026-04";
 const LAYOUT = 1;
 const VERSION = `pocket-${REVISION.slice(0, 7)}-${LAYOUT}`;
-const ORT_VERSION = "1.20.0";
+const ORT_VERSION = (
+	JSON.parse(
+		readFileSync(join(import.meta.dir, "../node_modules/onnxruntime-web/package.json"), "utf8"),
+	) as { version: string }
+).version;
 const PART_BYTES = 20 * 1024 * 1024;
 
 const FILES = {
@@ -153,7 +157,8 @@ function dropStale(prefix: string, keep: string) {
 function isReady(manifest: string, version: string): boolean {
 	const path = join(outRoot, manifest);
 	if (!existsSync(path) || !existsSync(join(outRoot, version))) return false;
-	return (JSON.parse(readFileSync(path, "utf8")) as { version?: string }).version === version;
+	const data = JSON.parse(readFileSync(path, "utf8")) as { version?: string; ort?: string };
+	return data.version === version && (data.ort === undefined || data.ort === `ort-${ORT_VERSION}`);
 }
 
 function copyOrt(): string {

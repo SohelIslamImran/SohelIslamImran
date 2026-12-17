@@ -12,6 +12,7 @@ export interface TerminalContext {
 	now?: { role: string; company: string; period: string };
 	projects: readonly { slug: string; title: string; summary: string }[];
 	links: readonly { id: string; label: string; platform: string; href: string }[];
+	notes?: boolean;
 	theme: TerminalThemeMode;
 	accent: string;
 	accents: readonly { id: string; name: string }[];
@@ -73,9 +74,14 @@ export const TERMINAL_COMMANDS: readonly CommandSpec[] = [
 		aliases: ["?"],
 	},
 	{ name: "whoami", usage: "whoami", description: "Who runs this site" },
-	{ name: "now", usage: "now", description: "What I am working on now" },
+	{ name: "now", usage: "now", description: "My current role" },
 	{ name: "ls", usage: "ls [work|links]", description: "List pages, projects, or profiles" },
-	{ name: "open", usage: "open <page|project>", description: "Go there", aliases: ["cd"] },
+	{
+		name: "open",
+		usage: "open <page|project|link>",
+		description: "Go to a page or project",
+		aliases: ["cd"],
+	},
 	{ name: "theme", usage: "theme <light|dark|system>", description: "Switch the theme" },
 	{ name: "accent", usage: "accent <name>", description: "Switch the accent color" },
 	{ name: "time", usage: "time", description: "My local time", aliases: ["date"] },
@@ -114,10 +120,13 @@ function fold(value: string): string {
 	return value.normalize("NFD").replace(/[̀-ͯ]/gu, "").toLowerCase().trim();
 }
 
-export function resolvePage(target: string): TerminalPage | null {
+export function resolvePage(
+	target: string,
+	context: { notes?: boolean } = { notes: true },
+): TerminalPage | null {
 	const wanted = fold(target).replace(/\/+$/u, "") || "/";
 	return (
-		TERMINAL_PAGES.find(
+		listedPages(context).find(
 			(page) =>
 				page.name === wanted.replace(/^\//u, "") ||
 				fold(page.label) === wanted ||
@@ -134,7 +143,7 @@ type OpenTarget =
 
 export function resolveOpenTarget(target: string, context: TerminalContext): OpenTarget | null {
 	if (!fold(target)) return null;
-	const page = resolvePage(target);
+	const page = resolvePage(target, context);
 	if (page) return { kind: "page", page };
 	const wanted = fold(target)
 		.replace(/^\/?work\//u, "")
@@ -248,12 +257,17 @@ function helpLines(): TerminalLine[] {
 	];
 }
 
+export function listedPages(context: { notes?: boolean }): readonly TerminalPage[] {
+	return TERMINAL_PAGES.filter((page) => context.notes || page.name !== "field-notes");
+}
+
 function lsLines(argument: string, context: TerminalContext): TerminalLine[] {
 	const target = fold(argument).replace(/\/+$/u, "");
 	if (!target || target === "~" || target === "/" || target === ".") {
 		return [
 			out(
-				TERMINAL_PAGES.filter((page) => page.name !== "home")
+				listedPages(context)
+					.filter((page) => page.name !== "home")
 					.map((page) => `${page.name}/`)
 					.join("  "),
 			),
@@ -460,7 +474,7 @@ export function completeTerminalInput(raw: string, context: TerminalContext): st
 	let pool: string[] = [];
 	if (command === "open") {
 		pool = [
-			...TERMINAL_PAGES.map((page) => page.name),
+			...listedPages(context).map((page) => page.name),
 			...context.projects.map((project) => project.slug).filter(Boolean),
 		];
 	} else if (command === "ls") pool = ["work", "links"];

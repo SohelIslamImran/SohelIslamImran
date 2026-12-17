@@ -11,9 +11,10 @@ export const workGroupLabels: Record<WorkGroup, string> = {
 };
 
 export const workGroupDescriptions: Record<WorkGroup, string> = {
-	all: "Products, tools, and experiments in one place.",
-	product: "Products that shipped to real users.",
-	"open-source": "Tools you can inspect, use, and build on.",
+	all: "Everything I can show, from a B2B platform to a terminal animation.",
+	product: "Products built for real users, shipped and in progress.",
+	"open-source":
+		"Code anyone can read: an Expo module other teams install, plus apps and a site I build in my own time.",
 	experiment: "Small projects where I try an idea.",
 };
 
@@ -78,8 +79,8 @@ export function adjacentProjects(
 }
 
 const cautionaryStatus =
-	/\b(?:archived|deprecated|discontinued|draft|experimental|inactive|prototype|unmaintained|unstable)\b/i;
-const liveStatus = /\b(?:current|live|active|maintained|shipped|production)\b/i;
+	/\b(?:archived|deprecated|discontinued|draft|experimental|inactive|in development|prototype|unmaintained|unstable)\b/i;
+const liveStatus = /\b(?:current|live|active|maintained|shipped|released|production)\b/i;
 
 export type StatusTone = "neutral" | "signal" | "success";
 

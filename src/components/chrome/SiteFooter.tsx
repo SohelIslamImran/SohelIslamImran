@@ -10,9 +10,12 @@ import { useCommandPalette } from "./CommandPaletteProvider";
 import { ArrowRightIcon } from "./icons";
 import { useRoutePublicContent } from "./public-content";
 import { TraceStack } from "./StatusScene";
+import { hasPublicNotes } from "@/lib/field-notes";
 
 const footerLinkClassName =
 	"inline-flex min-h-11 items-center text-[15px] text-ink-soft no-underline transition-colors duration-200 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9";
+const bottomLinkClassName =
+	"inline-flex min-h-11 items-center text-ink-soft no-underline transition-colors duration-200 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-6";
 const wordmarkTypeClass =
 	"block text-[clamp(2rem,12.8cqi,14rem)] leading-[0.9] font-[640] tracking-[-0.055em] whitespace-nowrap";
 
@@ -20,7 +23,7 @@ const END_LAYERS = [
 	{ label: "Interface" },
 	{ label: "API" },
 	{ label: "Data" },
-	{ label: "Access" },
+	{ label: "Security" },
 	{ label: "Infrastructure" },
 	{ label: "Release", note: "end of trace", tone: "accent" as const },
 ];
@@ -44,6 +47,8 @@ export function SiteFooter() {
 	const name = content?.identity.name.trim() || "Sohel Islam Imran";
 	const email = (content?.identity.email || content?.contact.email || "").trim();
 	const availability = content?.identity.availability.trim() ?? "";
+	const hasNotes = hasPublicNotes(content);
+	const siteProject = content?.projects.find((project) => project.slug.trim() === "portfolio");
 	const elsewhere = (content?.contact.links ?? [])
 		.map((link) => ({ label: link.label.trim(), href: link.href.trim() }))
 		.filter((link) => link.label && link.href && !link.href.startsWith("#"));
@@ -132,10 +137,10 @@ export function SiteFooter() {
 								<span>{availability || "Contact"}</span>
 							</MonoLabel>
 							<h2 className="mt-5 mb-0 max-w-[16ch] text-title text-balance">
-								Let’s talk about what comes next.
+								What is your team building?
 							</h2>
 							<p className="mt-4 mb-0 max-w-[44ch] text-lead text-muted-foreground">
-								Send me an email, or pick any profile on the links page.
+								Hiring? Tell me what the team will own. Email reaches me fastest.
 							</p>
 							<div className="mt-8 flex min-w-0 flex-wrap items-center gap-3">
 								{email ? (
@@ -227,11 +232,13 @@ export function SiteFooter() {
 									Links
 								</Link>
 							</li>
-							<li>
-								<Link preload={false} to="/field-notes" className={footerLinkClassName}>
-									Field notes
-								</Link>
-							</li>
+							{hasNotes && (
+								<li>
+									<Link preload={false} to="/field-notes" className={footerLinkClassName}>
+										Field notes
+									</Link>
+								</li>
+							)}
 							<li>
 								<a href="/rss.xml" className={footerLinkClassName}>
 									RSS
@@ -296,12 +303,33 @@ export function SiteFooter() {
 						{name}
 					</span>
 				</p>
-				<div className="mt-8 flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-6 text-[13px] text-muted-foreground">
-					<p className="m-0" suppressHydrationWarning>
-						© {new Date().getUTCFullYear()} {name}
-					</p>
-				</div>
+				<FooterBottom name={name} siteSlug={siteProject?.slug.trim()} />
 			</div>
 		</footer>
+	);
+}
+
+function FooterBottom({ name, siteSlug }: { name: string; siteSlug?: string }) {
+	return (
+		<div className="mt-8 flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-6 text-[13px] text-muted-foreground">
+			<p className="m-0" suppressHydrationWarning>
+				© {new Date().getUTCFullYear()} {name}
+			</p>
+			<div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2">
+				{siteSlug ? (
+					<Link
+						preload={false}
+						to="/work/$slug"
+						params={{ slug: siteSlug }}
+						className={bottomLinkClassName}
+					>
+						How this site is built
+					</Link>
+				) : null}
+				<a href="#main-content" className={bottomLinkClassName}>
+					Back to top&nbsp;<span aria-hidden="true">↑</span>
+				</a>
+			</div>
+		</div>
 	);
 }

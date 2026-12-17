@@ -13,30 +13,31 @@ const LAYERS: readonly {
 		id: "interface",
 		label: "Interface",
 		meaning: "What people see and use.",
-		pattern: /\b(?:react|react native|expo|tanstack|tailwind|kotlin|swift|android|ios|ui)\b/i,
+		pattern:
+			/\b(?:react|react native|expo|tanstack|tailwind|kotlin|swift(?:ui)?|android|ios|ui)\b/i,
 	},
 	{
 		id: "api",
 		label: "API",
-		meaning: "The services behind the interface.",
+		meaning: "The services between the interface and the data.",
 		pattern: /\b(?:typescript|bun|elysia|apis?|webhooks?|graphql|rest)\b/i,
 	},
 	{
 		id: "data",
 		label: "Data",
-		meaning: "Where things are stored and found.",
+		meaning: "Where things are stored and looked up.",
 		pattern: /\b(?:postgres(?:ql)?|drizzle|redis|firebase|firestore|d1|sql|database)\b/i,
 	},
 	{
 		id: "access",
-		label: "Access",
-		meaning: "Who can sign in, and to what.",
+		label: "Security",
+		meaning: "Who can get in, what they can reach, and what stays private.",
 		pattern: /\b(?:auth|rbac|oidc|sso|permissions?|isolation|crypto\w*)\b/i,
 	},
 	{
 		id: "infrastructure",
 		label: "Infrastructure",
-		meaning: "Where the code runs.",
+		meaning: "Where the code runs and how it connects.",
 		pattern: /\b(?:aws|terraform|docker|cloudflare|workers)\b/i,
 	},
 	{
@@ -48,7 +49,20 @@ const LAYERS: readonly {
 ];
 
 const LAYER_HINTS: Partial<Record<SkillLayerId, readonly string[]>> = {
-	release: ["Bun Test", "GitHub Actions", "Playwright", "EAS"],
+	api: ["AI integration"],
+	access: ["PII minimization"],
+	release: ["Bun Test", "GitHub Actions", "Playwright", "EAS", "App store releases"],
+};
+
+const SKILL_ALIASES: Readonly<Record<string, RegExp>> = {
+	"AI integration": /\bAI services?\b/gi,
+	"API contract tests": /\bAPI-contract (?:and [\w-]+ )?tests\b/gi,
+	"PII minimization": /\bprivate (?:details|data)\b/gi,
+	RBAC: /\b(?:per-company roles|role-based)\b/gi,
+	"Multi-tenant isolation": /\beach company's data\b/gi,
+	"Schema migrations": /\bmigrations?\b/gi,
+	"Service auth": /\bauthenticated services\b/gi,
+	"Webhook verification": /\bverified webhooks\b/gi,
 };
 
 export const SKILL_LAYERS: readonly { id: SkillLayerId; label: string; meaning: string }[] = [
@@ -88,6 +102,7 @@ export function skillVariants(name: string): string[] {
 		.map((part) => part.trim())
 		.filter(Boolean);
 	const [first, ...rest] = parts;
+	if (!first) return [];
 	const firstWords = first.split(/\s+/);
 	const variants = [first];
 	for (const part of rest) {
@@ -185,6 +200,20 @@ export function findSkillRanges(
 		.filter((range, index, all) => index === 0 || range[0] >= all[index - 1][1]);
 }
 
+function skillRanges(text: string, skill: Skill, known: string[]): [number, number][] {
+	const ranges = findSkillRanges(text, skill.variants, known);
+	const alias = Object.hasOwn(SKILL_ALIASES, skill.name) ? SKILL_ALIASES[skill.name] : undefined;
+	if (alias) {
+		for (const match of text.matchAll(new RegExp(alias.source, alias.flags))) {
+			const start = match.index ?? 0;
+			ranges.push([start, start + match[0].length]);
+		}
+	}
+	return ranges
+		.sort((a, b) => a[0] - b[0])
+		.filter((range, index, all) => index === 0 || range[0] >= all[index - 1][1]);
+}
+
 export interface SkillUse {
 	targetId: string;
 	tokens: string[];
@@ -200,20 +229,20 @@ export function skillUses(
 	const uses: SkillUse[] = [];
 	for (const target of targets) {
 		const tokens = target.tokens.filter((token) => tokenMatchesSkill(token, skill, skillNames));
-		const inText = target.texts.some(
-			(text) => findSkillRanges(text, skill.variants, known).length > 0,
-		);
+		const inText = target.texts.some((text) => skillRanges(text, skill, known).length > 0);
 		if (tokens.length || inText) uses.push({ targetId: target.id, tokens, inText });
 	}
 	return uses;
 }
 
 export function tokenMatchesSkill(token: string, skill: Skill, skillNames: string[]): boolean {
-	const t = lower(token);
-	const isSkill = skillNames.some((name) => lower(name) === t);
-	return skill.variants.some((variant) => {
-		const v = lower(variant);
-		return t === v || (!isSkill && v.startsWith(`${t} `));
+	return skillVariants(token).some((part) => {
+		const t = lower(part);
+		const isSkill = skillNames.some((name) => lower(name) === t);
+		return skill.variants.some((variant) => {
+			const v = lower(variant);
+			return t === v || (!isSkill && v.startsWith(`${t} `));
+		});
 	});
 }
 
@@ -235,7 +264,7 @@ export function buildSkillIndex(
 	const targets = [...roleTargets(experience), ...projectTargets(projects)];
 	const known = knownNames(skills, targets);
 	const skillNames = skills.flatMap((skill) => skill.variants);
-	const uses: Record<string, SkillUse[]> = {};
+	const uses: Record<string, SkillUse[]> = Object.create(null);
 	for (const skill of skills) uses[skill.name] = skillUses(skill, targets, known, skillNames);
 	return { groups, targets, uses, known, skillNames };
 }
@@ -246,7 +275,7 @@ export function markSkill(
 	known: string[],
 ): { text: string; marked: boolean }[] {
 	if (!skill) return [{ text, marked: false }];
-	const ranges = findSkillRanges(text, skill.variants, known);
+	const ranges = skillRanges(text, skill, known);
 	if (!ranges.length) return [{ text, marked: false }];
 	const parts: { text: string; marked: boolean }[] = [];
 	let cursor = 0;

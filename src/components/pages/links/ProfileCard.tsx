@@ -159,7 +159,7 @@ export function ProfileCard({
 					</div>
 				</div>
 				<p className="m-0 mt-5 text-[16px] leading-relaxed text-ink-soft">
-					My work, profiles, and a direct way to get in touch.
+					Where my code lives, where I write, and how to reach me.
 				</p>
 				<ul className="m-0 mt-4 grid list-none gap-1.5 p-0 text-caption text-muted-foreground">
 					{availability ? (
