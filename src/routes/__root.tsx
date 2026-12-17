@@ -56,50 +56,71 @@ let hasHydratedRootRoute = false;
 export const Route = createRootRouteWithContext<{
 	publishedContent: ReturnType<typeof createPublishedContentCache>;
 }>()({
-	head: ({ matches }) => ({
-		meta: [
-			{ charSet: "utf-8" },
-			{
-				name: "viewport",
-				content:
-					"width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
-			},
-			{ title: "Sohel Islam Imran" },
-			{
-				name: "description",
-				content:
-					"I'm Sohel, a lead full-stack engineer. I build B2B platforms and mobile apps end to end, from interface to release, secure at every layer.",
-			},
-			{ name: "application-name", content: "Sohel Islam Imran" },
-			{ name: "apple-mobile-web-app-title", content: "Sohel" },
-			{ name: "theme-color", content: themeColors.light },
-			{ name: "color-scheme", content: "light dark" },
-			{ name: "format-detection", content: "telephone=no" },
-		],
-		links: [
-			{ rel: "icon", href: "/favicon.ico", sizes: "32x32" },
-			{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
-			{ rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
-			...(!matches.some((match) => match.routeId.startsWith("/cms"))
-				? [
-						{ rel: "manifest", href: "/site.webmanifest" },
-						...[geistLatin, geistMonoLatin].map((href) => ({
+	head: ({ matches }) =>
+		matches.some((match) => match.routeId.startsWith("/apps"))
+			? {
+					meta: [
+						{ charSet: "utf-8" },
+						{
+							name: "viewport",
+							content: "width=device-width, initial-scale=1, viewport-fit=cover",
+						},
+						{ name: "color-scheme", content: "light" },
+					],
+					links: [
+						{
 							rel: "preload",
 							as: "font",
 							type: "font/woff2",
-							href,
+							href: geistLatin,
 							crossOrigin: "anonymous" as const,
-						})),
-					]
-				: []),
-			{
-				rel: "alternate",
-				type: "application/rss+xml",
-				href: "/rss.xml",
-				title: "Sohel Islam Imran — Writing",
-			},
-		],
-	}),
+						},
+					],
+				}
+			: {
+					meta: [
+						{ charSet: "utf-8" },
+						{
+							name: "viewport",
+							content:
+								"width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
+						},
+						{ title: "Sohel Islam Imran" },
+						{
+							name: "description",
+							content:
+								"I'm Sohel, a lead full-stack engineer. I build B2B platforms and mobile apps end to end, from interface to release, secure at every layer.",
+						},
+						{ name: "application-name", content: "Sohel Islam Imran" },
+						{ name: "apple-mobile-web-app-title", content: "Sohel" },
+						{ name: "theme-color", content: themeColors.light },
+						{ name: "color-scheme", content: "light dark" },
+						{ name: "format-detection", content: "telephone=no" },
+					],
+					links: [
+						{ rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+						{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+						{ rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
+						...(!matches.some((match) => match.routeId.startsWith("/cms"))
+							? [
+									{ rel: "manifest", href: "/site.webmanifest" },
+									...[geistLatin, geistMonoLatin].map((href) => ({
+										rel: "preload",
+										as: "font",
+										type: "font/woff2",
+										href,
+										crossOrigin: "anonymous" as const,
+									})),
+								]
+							: []),
+						{
+							rel: "alternate",
+							type: "application/rss+xml",
+							href: "/rss.xml",
+							title: "Sohel Islam Imran — Writing",
+						},
+					],
+				},
 	notFoundComponent: NotFoundPage,
 	errorComponent: RootErrorPage,
 	component: RootComponent,
@@ -117,6 +138,9 @@ function RootComponent() {
 		select: (state) => state.matches.some((match) => match.routeId === "/resume/edit"),
 	});
 
+	const isAppsRoute = useRouterState({
+		select: (state) => state.matches.some((match) => match.routeId.startsWith("/apps")),
+	});
 	const isCmsRoute = useRouterState({
 		select: (state) => state.matches.some((match) => match.routeId.startsWith("/cms")),
 	});
@@ -125,7 +149,13 @@ function RootComponent() {
 		hasHydratedRootRoute = true;
 	}, []);
 	useRouteViewTransitions();
-	usePublishedContentLifecycle(!isCmsRoute);
+	usePublishedContentLifecycle(!isCmsRoute && !isAppsRoute);
+	if (isAppsRoute)
+		return (
+			<RootDocument apps>
+				<Outlet />
+			</RootDocument>
+		);
 
 	if (isCmsRoute) {
 		return (
@@ -365,19 +395,20 @@ function RouteOutlet({ focusOnClientNavigation }: { focusOnClientNavigation: boo
 
 function RootDocument({
 	children,
+	apps,
 	cms,
 	noWisp,
-}: Readonly<{ children: ReactNode; cms?: boolean; noWisp?: boolean }>) {
-	const wisp = !cms && !noWisp;
+}: Readonly<{ children: ReactNode; apps?: boolean; cms?: boolean; noWisp?: boolean }>) {
+	const wisp = !apps && !cms && !noWisp;
 	useEffect(() => {
-		if (!cms) return registerPublicServiceWorker();
-	}, [cms]);
+		if (!cms && !apps) return registerPublicServiceWorker();
+	}, [cms, apps]);
 	return (
 		<html lang="en" suppressHydrationWarning>
 			<head>
 				{wisp && <script dangerouslySetInnerHTML={{ __html: wispConfigScript }} />}
 				<HeadContent />
-				<script dangerouslySetInnerHTML={{ __html: accentBootScript }} />
+				{!apps && <script dangerouslySetInnerHTML={{ __html: accentBootScript }} />}
 				{cms && <script dangerouslySetInnerHTML={{ __html: railBootScript }} />}
 				{wisp && <script dangerouslySetInnerHTML={{ __html: wispBootScript }} />}
 			</head>

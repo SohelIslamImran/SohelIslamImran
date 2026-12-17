@@ -1,0 +1,418 @@
+.apps-shell:has(> .rizq) {
+	--rule: #f6efdf24;
+	--card: #ffffff0a;
+	--card-shadow: inset 0 0 0 1px #f6efdf24;
+	--soft-ink: #a9c7bc;
+	color: #f6efdf;
+	background: #062e25;
+}
+
+@scope (.apps-shell .rizq) {
+	:scope {
+		--night: #062e25;
+		--green: #0f6b56;
+		--cream: #f6efdf;
+		--gold: #e3b65b;
+		--mist: #a9c7bc;
+		--line: #f6efdf24;
+		color: var(--cream);
+		background: var(--night);
+	}
+	.eyebrow {
+		color: var(--gold);
+	}
+	.rz-hero .hero {
+		min-height: 0;
+		padding-block: 40px 24px;
+	}
+	.rz-hero {
+		position: relative;
+		isolation: isolate;
+		overflow: hidden;
+		background:
+			radial-gradient(ellipse 55% 55% at 72% 50%, #12715b 0%, transparent 70%),
+			radial-gradient(ellipse 70% 50% at 10% 0%, #0b4a3c 0%, transparent 70%),
+			linear-gradient(#041f19, var(--night));
+	}
+	.stars {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background-image:
+			radial-gradient(1.5px 1.5px at 12% 22%, #f6efdfcc 50%, transparent 51%),
+			radial-gradient(1px 1px at 28% 68%, #f6efdf99 50%, transparent 51%),
+			radial-gradient(1.5px 1.5px at 47% 14%, #f6efdfaa 50%, transparent 51%),
+			radial-gradient(1px 1px at 63% 82%, #f6efdf88 50%, transparent 51%),
+			radial-gradient(2px 2px at 86% 18%, #e3b65bcc 50%, transparent 51%),
+			radial-gradient(1px 1px at 92% 64%, #f6efdf99 50%, transparent 51%),
+			radial-gradient(1.5px 1.5px at 6% 88%, #f6efdf77 50%, transparent 51%),
+			radial-gradient(1px 1px at 38% 40%, #f6efdf66 50%, transparent 51%);
+		background-size: 420px 420px;
+		opacity: 0.6;
+		mask-image: radial-gradient(ellipse 30% 45% at 22% 58%, transparent 60%, black);
+		animation: rz-twinkle 9s ease-in-out infinite alternate;
+	}
+	@keyframes rz-twinkle {
+		to {
+			opacity: 0.45;
+			background-position: 20px -14px;
+		}
+	}
+	.copy h1 {
+		font-weight: 560;
+		letter-spacing: -0.05em;
+	}
+	.copy h1 span {
+		color: var(--gold);
+		text-shadow: 0 0 24px #e3b65b88;
+	}
+	.copy p,
+	.facts {
+		color: var(--mist);
+	}
+	.action {
+		background: var(--cream);
+		color: var(--night);
+	}
+	.action:hover {
+		box-shadow: 0 10px 34px -6px #f6efdf66;
+	}
+	.moon {
+		justify-self: center;
+		width: min(100%, 470px);
+		display: grid;
+		justify-items: center;
+		gap: 12px;
+		scroll-margin-top: 30px;
+	}
+	.moon-sky {
+		width: min(100%, 340px, 42svh);
+		margin-bottom: -6px;
+		height: auto;
+		overflow: visible;
+	}
+	.orbit-line {
+		fill: none;
+		stroke: var(--line);
+		stroke-width: 1;
+		stroke-dasharray: 2 6;
+	}
+	.moon-shadow {
+		fill: #04241d;
+		stroke: #f6efdf1f;
+	}
+	.moon-lit {
+		fill: var(--cream);
+		filter: drop-shadow(0 0 18px #f6efdf66);
+		transition: d 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+	}
+	.bill circle {
+		fill: var(--gold);
+		filter: drop-shadow(0 0 6px #e3b65b);
+		transition:
+			fill 0.4s,
+			stroke 0.4s;
+	}
+	.bill[data-paid] circle {
+		fill: var(--night);
+		stroke: var(--mist);
+		stroke-width: 1.5;
+		filter: none;
+	}
+	.bill text {
+		fill: var(--cream);
+		font-size: 13px;
+		font-weight: 560;
+		text-anchor: middle;
+		letter-spacing: -0.01em;
+	}
+	.bill[data-paid] text {
+		fill: var(--mist);
+	}
+	.today line,
+	.today text {
+		transition: transform 0.4s cubic-bezier(0.3, 1.2, 0.5, 1);
+	}
+	.today line {
+		stroke: white;
+		stroke-width: 3;
+		stroke-linecap: round;
+		filter: drop-shadow(0 0 5px var(--gold));
+	}
+	.today text {
+		fill: var(--gold);
+		font-size: 12px;
+		font-weight: 650;
+		text-anchor: middle;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+	.moon-readout {
+		display: grid;
+		justify-items: center;
+		text-align: center;
+		margin-top: -10px;
+	}
+	.moon-readout b {
+		font-size: clamp(40px, 5vw, 60px);
+		font-weight: 560;
+		letter-spacing: -0.05em;
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+	}
+	.moon-readout span {
+		color: var(--mist);
+		margin-top: 6px;
+	}
+	.moon-readout small {
+		color: var(--gold);
+		font-size: 14px;
+		margin-top: 8px;
+	}
+	.moon[data-low] .moon-readout b {
+		color: var(--gold);
+	}
+	.moon-day {
+		display: grid;
+		gap: 8px;
+		width: min(100%, 360px);
+		font-size: 13px;
+		color: var(--mist);
+		text-align: center;
+	}
+	.moon-day input {
+		width: 100%;
+		accent-color: var(--gold);
+	}
+	.moon-log {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 8px;
+	}
+	.moon-log button,
+	.moon-entries button {
+		color: var(--cream);
+		background: #ffffff0d;
+		border: 1px solid var(--line);
+		border-radius: 999px;
+	}
+	.moon-log button {
+		min-height: 38px;
+		padding: 0 14px;
+		font-size: 14px;
+		font-weight: 560;
+		transition:
+			background 0.2s,
+			border-color 0.2s;
+	}
+	.moon-log button:hover {
+		border-color: var(--gold);
+		background: #e3b65b1f;
+	}
+	.moon-entries .hint {
+		display: block;
+		padding: 14px;
+		text-align: center;
+		color: var(--mist);
+		background: #ffffff05;
+		border: 1px dashed #f6efdf3d;
+		animation: none;
+	}
+	.moon-log span {
+		color: var(--gold);
+		font-variant-numeric: tabular-nums;
+		margin-left: 4px;
+	}
+	.moon-entries {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		width: min(100%, 360px);
+		display: grid;
+		gap: 4px;
+	}
+	.moon-entries {
+		min-height: 140px;
+		align-content: start;
+	}
+	.moon-entries li {
+		text-align: left;
+		display: grid;
+		grid-template-columns: 1fr auto 32px;
+		align-items: center;
+		gap: 10px;
+		padding: 6px 6px 6px 16px;
+		border-radius: 14px;
+		background: #ffffff08;
+		font-size: 14px;
+		font-variant-numeric: tabular-nums;
+		animation: rz-in 0.35s ease-out;
+	}
+	.moon-entries button {
+		width: 32px;
+		height: 32px;
+		padding: 0;
+		font-size: 17px;
+		line-height: 1;
+	}
+	@keyframes rz-in {
+		from {
+			opacity: 0;
+			translate: 0 -8px;
+		}
+	}
+	.rz-month {
+		width: var(--page);
+		margin: auto;
+		padding: 40px 0 0;
+	}
+	.rz-month > p:not(.eyebrow) {
+		max-width: 540px;
+		margin-top: 16px;
+		color: var(--mist);
+	}
+	.rz-month ol {
+		list-style: none;
+		padding: 34px 28px 30px;
+		margin: 56px 0 0;
+		display: grid;
+		grid-template-columns: repeat(15, 1fr);
+		gap: 26px 6px;
+		border-radius: 30px;
+		background: linear-gradient(160deg, #0b3a2f, #04201a);
+		box-shadow: inset 0 0 0 1px var(--line);
+	}
+	.rz-month li {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		gap: 8px;
+		font-size: 11px;
+		color: var(--mist);
+	}
+	.rz-month span {
+		font-family: var(--font-mono);
+	}
+	.rz-month svg {
+		width: min(100%, 40px);
+		overflow: visible;
+		transition: scale 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
+	}
+	.rz-month li:hover svg {
+		scale: 1.18;
+	}
+	.rz-month circle {
+		fill: #04241d;
+		stroke: #f6efdf40;
+	}
+	.rz-month li[aria-current] svg {
+		scale: 1.18;
+		filter: drop-shadow(0 0 10px #f6efdf66);
+	}
+	.rz-month li[aria-current] span {
+		padding: 1px 7px;
+		border-radius: 999px;
+		background: var(--cream);
+		color: var(--night);
+	}
+	.rz-month path {
+		fill: var(--cream);
+		filter: drop-shadow(0 0 6px #f6efdf44);
+	}
+	.rz-month [data-bill] circle {
+		stroke: var(--gold);
+		stroke-width: 1.5;
+	}
+	.rz-month [data-bill] span {
+		color: var(--gold);
+	}
+	.rz-month small {
+		position: absolute;
+		top: 100%;
+		margin-top: 2px;
+		font-size: 11px;
+		width: max-content;
+		max-width: 64px;
+		text-align: center;
+		line-height: 1.15;
+		color: var(--gold);
+	}
+	.rz-features {
+		width: var(--page);
+		margin: auto;
+		padding: 120px 0 40px;
+	}
+	.rz-features ol {
+		list-style: none;
+		padding: 0;
+		margin: 60px 0 0;
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 40px;
+	}
+	.rz-features li {
+		position: relative;
+	}
+	.rz-features svg {
+		width: 44px;
+		margin-bottom: 18px;
+		overflow: visible;
+	}
+	.rz-features circle {
+		fill: #04241d;
+		stroke: #f6efdf1f;
+	}
+	.rz-features path {
+		fill: var(--cream);
+		filter: drop-shadow(0 0 8px #f6efdf55);
+	}
+	.rz-features strong {
+		display: block;
+		font-size: 1.25rem;
+		letter-spacing: -0.035em;
+		margin: 0 0 8px;
+	}
+	.rz-features li p,
+	.setup p:not(.eyebrow),
+	details p {
+		color: var(--mist);
+	}
+	.setup {
+		border-top-color: var(--line);
+	}
+	.setup #faq {
+		scroll-margin-top: 30px;
+	}
+	details {
+		border-top-color: var(--line);
+	}
+	@media (max-width: 950px) {
+		.rz-features ol {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	@media (max-width: 700px) {
+		.rz-features {
+			padding-top: 70px;
+		}
+		.rz-features ol {
+			grid-template-columns: 1fr;
+			gap: 28px;
+		}
+		.bill text {
+			font-size: 15px;
+		}
+		.moon-entries {
+			min-height: 0;
+		}
+		.rz-month {
+			padding-top: 70px;
+		}
+		.rz-month ol {
+			grid-template-columns: repeat(6, 1fr);
+			padding: 24px 14px 30px;
+			gap: 24px 4px;
+		}
+	}
+}

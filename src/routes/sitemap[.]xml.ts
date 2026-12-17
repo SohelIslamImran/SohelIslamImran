@@ -1,3 +1,5 @@
+import { apps } from "../content/apps";
+import { appsOrigin, isAppsHost } from "../lib/apps-host";
 import { createFileRoute } from "@tanstack/react-router";
 import { ORIGIN } from "../lib/seo";
 import { readPublished } from "../server/cms.server";
@@ -6,7 +8,21 @@ import { hasPublicNotes, listedWriting } from "../lib/field-notes";
 export const Route = createFileRoute("/sitemap.xml")({
 	server: {
 		handlers: {
-			GET: async () => {
+			GET: async ({ request }) => {
+				if (isAppsHost(new URL(request.url).hostname)) {
+					const paths = ["/", ...apps.map((app) => "/" + app.id)];
+					return new Response(
+						'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+							paths.map((path) => "<url><loc>" + appsOrigin + path + "</loc></url>").join("") +
+							"</urlset>",
+						{
+							headers: {
+								"Content-Type": "application/xml; charset=utf-8",
+								"Cache-Control": "public, max-age=3600",
+							},
+						},
+					);
+				}
 				const content = await readPublished();
 				const writing = listedWriting(content);
 				const writingPaths = writing

@@ -1,6 +1,6 @@
 import "./lib/zod-config";
 import { createRouter } from "@tanstack/react-router";
-import { cmsHostRewrite } from "./lib/cms-host";
+import { siteRewrite } from "./lib/apps-host";
 import { routeTree } from "./routeTree.gen";
 import { createPublishedContentCache } from "./server/content";
 
@@ -14,7 +14,7 @@ export function getRouter() {
 		scrollRestoration: true,
 		scrollRestorationBehavior: "instant",
 		defaultViewTransition: false,
-		rewrite: cmsHostRewrite,
+		rewrite: siteRewrite,
 	});
 }
 
