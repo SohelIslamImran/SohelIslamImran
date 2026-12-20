@@ -13,9 +13,9 @@ bun scripts/ci/tests.ts    # every test, with the repo's preload
 bun run build
 ```
 
-Use the pinned Bun canary (`AGENTS.md`): older Bun builds lack test APIs the
-suite relies on, such as `vi.unstubAllGlobals`, and `scripts/ci/*` stop
-early on any other Bun.
+Use the pinned Bun 1.5.0 release (`AGENTS.md`): older Bun builds lack test
+APIs the suite relies on, such as `vi.unstubAllGlobals`, and `scripts/ci/*`
+stop early on any other Bun.
 
 What the Wisp tests cover:
 

@@ -2,6 +2,12 @@
 randomize = true
 preload = ["./src/test-support/reset.ts"]
 
+[lint]
+ignorePatterns = ["src/routeTree.gen.ts"]
+
+[fmt]
+ignorePatterns = ["src/routeTree.gen.ts"]
+
 [lint.rules]
 "bun/no-negative-repeat-count" = "error"
 "bun/no-useless-spread-fallback" = "error"

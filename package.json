@@ -48,7 +48,7 @@
 		"@types/react-dom": "19.3.0",
 		"@vitejs/plugin-react": "6.3.1",
 		"babel-plugin-react-compiler": "1.0.0",
-		"bun-types": "1.4.5-canary.20261201T141219",
+		"bun-types": "1.5.0",
 		"cf": "1.1.0",
 		"miniflare": "5.20261210.1",
 		"onnxruntime-web": "1.31.1",
@@ -56,10 +56,10 @@
 		"react-doctor": "0.9.23",
 		"shadcn": "4.24.1",
 		"tailwindcss": "4.3.5",
-		"typescript": "7.0.2",
+		"typescript": "7.1.2",
 		"vite": "8.4.4"
 	},
-	"packageManager": "bun@1.4.4",
+	"packageManager": "bun@1.5.0",
 	"patchedDependencies": {
 		"pocket-tts-js@0.1.0": "patches/pocket-tts-js@0.1.0.patch"
 	}

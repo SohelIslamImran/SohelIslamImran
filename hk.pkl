@@ -6,8 +6,8 @@ hooks {
         steps {
             ["format-and-lint"] {
                 glob = "{vite.config.ts,{src,scripts,public}/**/*.{ts,tsx,js,mjs,css}}"
-                fix = "bun fmt --staged --ignore-pattern src/routeTree.gen.ts && bun lint --staged"
-                check = "bun fmt --staged --check --ignore-pattern src/routeTree.gen.ts && bun lint --staged"
+                fix = "bun fmt --staged && bun lint --staged"
+                check = "bun fmt --staged --check && bun lint --staged"
             }
         }
     }
