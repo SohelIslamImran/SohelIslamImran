@@ -3,8 +3,9 @@
 TanStack Start (file-based routes, full-document SSR, streaming) on Cloudflare
 Workers with D1 and R2. Bun only.
 
-- Toolchain: the Bun canary pinned in `.github/actions/bootstrap/action.yml`.
-  `scripts/ci/*` stop early on any other Bun.
+- Toolchain: the Bun 1.5.0 release pinned in
+  `.github/actions/bootstrap/action.yml`. `scripts/ci/*` stop early on any
+  other Bun.
 - Repo rules are code: lint rules in `bunfig.toml` and checks in
   `src/repo-policy.test.ts`. Change a rule there, not in prose.
 - Names, types, and structure carry the meaning, so keep source free of

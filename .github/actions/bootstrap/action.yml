@@ -41,7 +41,7 @@ runs:
         path: |
           ~/.bun/bin
           node_modules
-        key: portfolio-${{ runner.os }}-${{ runner.arch }}-eb0ed8adb-${{ hashFiles('bun.lock') }}
+        key: portfolio-${{ runner.os }}-${{ runner.arch }}-9749a871a-${{ hashFiles('bun.lock') }}
     - shell: bash
       env:
         CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
@@ -50,16 +50,16 @@ runs:
         set -euo pipefail
         mkdir -p "$HOME/.bun/bin"
         bun="$HOME/.bun/bin/bun"
-        if command -v bun >/dev/null && [[ "$(bun --revision)" == "1.4.6-canary.1+eb0ed8adb" ]]; then
+        if command -v bun >/dev/null && [[ "$(bun --revision)" == "1.5.0+9749a871a" ]]; then
           bun="$(command -v bun)"
         elif [[ ! -x "$bun" ]]; then
           archive="$(mktemp)"
           trap 'rm -f "$archive"' EXIT
-          curl -fsSLo "$archive" 'https://registry.npmjs.org/@oven/bun-linux-x64/-/bun-linux-x64-1.4.5-canary.20261201.1.tgz'
-          test "$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)" = '8YoemC1RbiaS8xC1omZbwy3j9xFNUSqrNrKPtTm004bSg28fckZKO6y3ggNNCQH1d44svL0htEzo81dM0KLAaw=='
+          curl -fsSLo "$archive" 'https://registry.npmjs.org/@oven/bun-linux-x64/-/bun-linux-x64-1.5.0.tgz'
+          test "$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)" = 'D42dKQKqEJGGJ7ECSHkF8BV2M/nTP6ZJPr1p1ph3LHo79R4WPicLRDewd9O7yLRnExExNmr033YebWE8INHAPg=='
           tar -xzf "$archive" -C "$HOME/.bun/bin" --strip-components=2 package/bin/bun
         fi
-        test "$("$bun" --revision)" = "1.4.6-canary.1+eb0ed8adb"
+        test "$("$bun" --revision)" = "1.5.0+9749a871a"
         dirname "$bun" >> "$GITHUB_PATH"
         if [[ "$CACHE_HIT" == "true" ]]; then
           "$bun" ci --ignore-scripts
