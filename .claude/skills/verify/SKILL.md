@@ -49,5 +49,25 @@ signed in, the page still reads well with reduced motion.
 
 ## 4. Report
 
-Say what you ran, what you saw and what you could not check, and attach the
-screenshots. Delete the temporary files.
+Write `report.md` next to the screenshots: what you ran, what you saw, what
+failed as it should, and what you could not check. Show only the screenshots
+that prove something, with relative paths such as
+`![Phone, dark](./phone-dark.png)`.
+
+Once the pull request exists and its latest commit is pushed, publish the
+report to its Artifacts tab, with one `--attach` for each image or video:
+
+```sh
+cd /tmp/portfolio-shots
+gh pr-artifact publish <pull-request-url> --name Verification --body-file report.md --attach ./phone-dark.png
+```
+
+- Always use the name `Verification`. Publishing again after a new commit
+  updates the same report.
+- This repository is public, so leave out secrets, drafts, private media and
+  analytics.
+- Do not commit screenshots or paste them into comments.
+- If the command is missing, run `gh extension install github/gh-pr-artifact`.
+
+Without a pull request, give the report in your reply. Delete the temporary
+files when you finish.
