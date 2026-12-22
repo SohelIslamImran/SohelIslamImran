@@ -27,16 +27,19 @@ Start the build from step 1 in the background, and stop it when you finish:
 bun run preview --host 127.0.0.1 --port 4392 --strictPort
 ```
 
-Capture each changed page at both sizes and in both themes, then look at the
-images:
+Capture each changed page, then look at the images. The script uses Bun's web
+view to take desktop and phone sizes in light and dark, and prints the status,
+sideways overflow and console errors for each:
 
 ```sh
-bun run playwright screenshot --color-scheme=dark --viewport-size=1280,800 --wait-for-timeout=2500 http://127.0.0.1:4392/ /tmp/portfolio-desktop.png
-bun run playwright screenshot --color-scheme=light --viewport-size=390,844 --wait-for-timeout=2500 http://127.0.0.1:4392/ /tmp/portfolio-phone.png
+bun scripts/screenshot.ts http://127.0.0.1:4392/ /tmp/portfolio-shots
 ```
 
-For anything a visitor clicks, types or drags, drive it with a short Playwright
-script in a temporary folder. For Wisp, follow `docs/wisp/validation.md`.
+For anything a visitor clicks, types or drags, write a short `Bun.WebView`
+script in a temporary folder, with the same `backend` as
+`scripts/screenshot.ts`. It has `click`, `type`, `press`, `scroll` and
+`evaluate`, and `cdp` for the rest. For Wisp, follow
+`docs/wisp/validation.md`.
 
 ## 3. Try something that should fail
 
