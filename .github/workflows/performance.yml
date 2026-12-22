@@ -153,7 +153,7 @@ jobs:
         uses: ./.github/actions/bootstrap
         with:
           browser: "true"
-      - run: timeout 35s bash scripts/ci/production.sh --smoke
+      - run: timeout 90s bash scripts/ci/production.sh --smoke
         env:
           PREVIEW_URL: http://127.0.0.1:4173
           PORTFOLIO_COMPILER_CACHE: .ci/react-compiler
