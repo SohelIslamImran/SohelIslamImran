@@ -19,3 +19,6 @@ worker-configuration.d.ts
 /public/wisp-voice/
 # CI test manifests and measured timings
 /.ci/
+
+# Claude Code personal settings
+.claude/settings.local.json
