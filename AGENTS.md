@@ -12,7 +12,11 @@ Workers with D1 and R2. Bun only.
   comments except a toolchain directive (`@vite-ignore`, `@ts-expect-error`,
   `@ts-nocheck`, `react-doctor-disable`), the generated route tree, and an
   applied D1 migration.
-- Validate: `bun scripts/ci/checks.ts`, `bun scripts/ci/tests.ts`, `bun run build`.
+- Validate: `bun run check:all`, `bun run build`. Claude Code runs `check:all`
+  before it finishes a turn that changed files (`scripts/ci/turn-checks.ts`).
+- A change visitors can see is done when `.claude/skills/verify/SKILL.md` has
+  been followed. `REVIEW.md` says what matters in review.
+- Merging to `main` deploys, so never deploy from a local checkout.
 
 Wisp is the voice companion: the headline's full stop, alive, a drop of living
 water with a face that lives on the page's typography and is controlled by
