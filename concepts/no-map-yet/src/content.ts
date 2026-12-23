@@ -1,0 +1,180 @@
+export type Link = { label: string; href: string };
+export type Figure = { value: string; label: string };
+
+export type Place = {
+	id: string;
+	key: string;
+	name: string;
+	era: string;
+	x: number;
+	z: number;
+	radius: number;
+	title: string;
+	body: string[];
+	figures?: Figure[];
+	points?: string[];
+	tags?: string[];
+	links?: Link[];
+	note?: string;
+	optional?: boolean;
+};
+
+export const person = {
+	name: "Sohel Islam Imran",
+	role: "Lead Full Stack Engineer",
+	email: "sohelislamimran@gmail.com",
+};
+
+export const places: Place[] = [
+	{
+		id: "origin",
+		key: "1",
+		name: "Origin",
+		era: "2020",
+		x: 0,
+		z: 0,
+		radius: 9,
+		title: "I follow product problems all the way through the stack.",
+		body: [
+			"It started with a phone, a question, and no map. I had no computer and no coding background, only a sense that the internet could be a place to build a living, not just a place to scroll.",
+			"Five years later I lead full-stack work on a B2B platform. This land is that path, drawn as you walk it.",
+		],
+		figures: [
+			{ value: "5 years", label: "shipping production web and mobile software" },
+			{ value: "Lead", label: "full-stack engineer since March 2026" },
+		],
+		note: "Walk and the ground gets surveyed. The map stays drawn.",
+	},
+	{
+		id: "first-machine",
+		key: "2",
+		name: "The first machine",
+		era: "Late 2020",
+		x: 15,
+		z: -30,
+		radius: 9,
+		title: "My family made a bet before there was any proof.",
+		body: [
+			"In November 2020 my family used their savings to buy me a computer. A month later I started a six-month web development course.",
+			"I watched every lesson twice, once to understand it and once to build along. Then I changed the examples, tried every problem before looking at the answer, and answered other learners' questions. Helping them turned out to be one of the best ways to learn.",
+		],
+		figures: [{ value: "280k", label: "people reached by my Stack Overflow answers" }],
+		note: "Watch it twice. Build it once. Then change it.",
+		links: [
+			{ label: "Stack Overflow", href: "https://stackoverflow.com/users/17672428/sohel-islam-imran" },
+		],
+	},
+	{
+		id: "lanterns",
+		key: "3",
+		name: "Lantern field",
+		era: "2021 to 2024",
+		x: -24,
+		z: -62,
+		radius: 14,
+		title: "An unpaid internship was still a door.",
+		body: [
+			"In mid-2021 I joined Tilleli, an events startup, as an unpaid React Native intern, and took a short paid frontend contract at Bugfixers alongside it. I stayed at Tilleli for nearly three years.",
+			"Every lantern here is an event someone made, found nearby, or bought a ticket for. My work grew from screens into Firebase, payments, subscriptions, search, maps and store releases.",
+		],
+		points: [
+			"Firebase from auth to cloud functions",
+			"Stripe, RevenueCat, Algolia search, Google Maps and Places",
+			"EAS builds, over-the-air updates, App Store and Google Play releases",
+		],
+		tags: ["React Native", "Expo", "Firebase", "Stripe", "TypeScript"],
+		note: "The client's 2022 recommendation: \u201cthe most creative and capable developer we had.\u201d",
+	},
+	{
+		id: "two-shores",
+		key: "4",
+		name: "Two shores",
+		era: "2024 to now",
+		x: 20,
+		z: -100,
+		radius: 12,
+		title: "One bridge between two platforms that disagree.",
+		body: [
+			"expo-in-app-updates gives React Native apps one small API for in-app updates. Android has Play Core's flexible and immediate flows with progress events. iOS has nothing like it, so the module checks the store version and hands off to the App Store.",
+			"I wrote both native sides, in Kotlin and Swift, and I still maintain it. The lights crossing the bridge are updates.",
+		],
+		figures: [
+			{ value: "72k", label: "npm downloads in the week of Oct 5, 2026" },
+			{ value: "301", label: "GitHub stars, Oct 2026" },
+		],
+		tags: ["Expo Modules", "Kotlin", "Swift", "TypeScript"],
+		links: [
+			{ label: "Repository", href: "https://github.com/SohelIslamImran/expo-in-app-updates" },
+			{ label: "npm", href: "https://www.npmjs.com/package/expo-in-app-updates" },
+		],
+	},
+	{
+		id: "strata",
+		key: "5",
+		name: "The strata",
+		era: "Dec 2023 to now",
+		x: -16,
+		z: -146,
+		radius: 24,
+		title: "A rule shown in the interface should hold all the way down.",
+		body: [
+			"At Kuno I moved from mobile into the whole product, and in March 2026 became Lead Full Stack Engineer. One B2B learning platform serves learners, company admins and operators, each with different rules.",
+			"This quarry is that system cut open. Walk down the terraces: the same rule has to survive every layer, and so does the release that ships it.",
+		],
+		points: [
+			"Interface: learner, company and admin experiences in React and TanStack",
+			"API: Elysia on Bun, typed contracts, enterprise sign-in, English and French",
+			"Data: PostgreSQL with Drizzle, Redis",
+			"Access: authorization carried through whole workflows, private data kept where it belongs",
+			"Infrastructure: AWS and Terraform deployment identity",
+			"Release: coordination, rollback, and the tests that make shipping routine",
+		],
+		tags: ["TypeScript", "React", "Elysia", "Bun", "PostgreSQL", "AWS"],
+		note: "The codebase is private, so the detail stays general.",
+	},
+	{
+		id: "workbench",
+		key: "6",
+		name: "Workbench",
+		era: "Side work",
+		x: 44,
+		z: -132,
+		radius: 10,
+		title: "Small tools, made because I wanted them.",
+		body: [
+			"Experiments and utilities, kept small on purpose. Each cairn is one of them.",
+		],
+		points: [
+			"ghosttime: Ghostty's terminal animation for any terminal, on npm, 87 stars",
+			"TailSync: an iOS utility that sends photos to my own devices over Taildrop, deleting originals only after every device confirms",
+			"Android Mac Display: an Android phone as a second Mac display over USB, an AI-assisted prototype",
+		],
+		links: [
+			{ label: "ghosttime", href: "https://github.com/SohelIslamImran/ghosttime" },
+			{ label: "TailSync", href: "https://github.com/SohelIslamImran/TailSync" },
+			{ label: "GitHub", href: "https://github.com/SohelIslamImran" },
+		],
+		optional: true,
+	},
+	{
+		id: "edge",
+		key: "7",
+		name: "The edge",
+		era: "Next",
+		x: 0,
+		z: -196,
+		radius: 12,
+		title: "Building something that has to hold up end to end?",
+		body: [
+			"What I want next is a wider view: products with real operational depth, tools other developers rely on, and helping newer engineers the way other people once helped me.",
+			"Dhaka is the origin point, not the edge of the map. I'm glad to talk about product engineering, React Native, or open source, and I usually reply within two working days.",
+		],
+		links: [
+			{ label: "Email", href: "mailto:sohelislamimran@gmail.com" },
+			{ label: "GitHub", href: "https://github.com/SohelIslamImran" },
+			{ label: "LinkedIn", href: "https://www.linkedin.com/in/sohelislamimran/" },
+		],
+	},
+];
+
+export const trailOrder = ["origin", "first-machine", "lanterns", "two-shores", "strata", "edge"];
