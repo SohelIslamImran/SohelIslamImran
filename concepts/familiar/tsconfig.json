@@ -9,5 +9,5 @@
 		"../../src/lib/wisp/*.ts",
 		"../../src/components/wisp/renderer.ts"
 	],
-	"exclude": ["../../src/**/*.test.ts"]
+	"exclude": ["../../src/**/*.test.ts", "src/**/*.test.ts"]
 }

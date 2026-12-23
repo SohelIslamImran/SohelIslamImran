@@ -17,6 +17,7 @@ uniform float uTime;
 uniform float uScroll;
 uniform float uTotal;
 uniform float uView;
+uniform float uSpeed;
 uniform vec4 uWisp;
 uniform vec3 uGlow;
 uniform vec4 uLights[${MAX_LIGHTS}];
@@ -55,8 +56,8 @@ vec3 waterAt(float d) {
 	vec3 c0 = vec3(0.105, 0.300, 0.370);
 	vec3 c1 = vec3(0.045, 0.165, 0.250);
 	vec3 c2 = vec3(0.022, 0.078, 0.150);
-	vec3 c3 = vec3(0.016, 0.030, 0.085);
-	vec3 c4 = vec3(0.030, 0.018, 0.060);
+	vec3 c3 = vec3(0.012, 0.045, 0.070);
+	vec3 c4 = vec3(0.010, 0.032, 0.036);
 	vec3 c = mix(c0, c1, smoothstep(0.0, 0.12, d));
 	c = mix(c, c2, smoothstep(0.1, 0.4, d));
 	c = mix(c, c3, smoothstep(0.38, 0.78, d));
@@ -76,17 +77,18 @@ float caustic(vec2 p, float t) {
 	return pow(1.0 - c, 6.0);
 }
 
-float snow(vec2 px, float world, float t, float cell, float par, float seed) {
+float snow(vec2 px, float world, float t, float cell, float par, float seed, float streak) {
 	vec2 p = vec2(px.x, world * par - t * (6.0 + seed * 4.0)) / cell;
 	vec2 id = floor(p);
 	vec2 f = fract(p);
 	float h = hash(id + seed);
 	if (h > 0.22) return 0.0;
 	vec2 c = vec2(hash(id + seed + 3.1), hash(id + seed + 7.7));
-	c += 0.18 * vec2(sin(t * 0.7 + h * 40.0), cos(t * 0.5 + h * 30.0));
-	float r = length((f - c) * cell);
-	float size = 0.6 + h * 5.0;
-	return smoothstep(size, 0.0, r) * (0.35 + 0.65 * fract(h * 13.0));
+	c += 0.12 * vec2(sin(t * 0.3 + h * 40.0), cos(t * 0.25 + h * 30.0));
+	vec2 d = (f - c) * cell;
+	d.y /= 1.0 + streak * par;
+	float size = 0.6 + h * 3.6;
+	return smoothstep(size, 0.0, length(d)) * (0.4 + 0.6 * fract(h * 13.0));
 }
 
 void main() {
@@ -114,10 +116,18 @@ void main() {
 	float haze = fbm(vec2(px.x * 0.0022, world * 0.0018) + vec2(t * 0.01, 0.0));
 	col += vec3(0.04, 0.08, 0.12) * (haze - 0.4) * (1.0 - d * 0.6);
 
-	float flakes = snow(px, world, t, 90.0, 1.0, 1.0) * 0.5;
-	flakes += snow(px, world, t, 140.0, 0.82, 4.0) * 0.32;
-	flakes += snow(px, world, t, 60.0, 1.18, 9.0) * 0.6;
-	col += vec3(0.6, 0.78, 0.85) * flakes * (0.35 + 0.4 * (1.0 - d));
+	float streak = min(abs(uSpeed) * 0.18, 6.0);
+	float flakes = snow(px, world, t, 90.0, 1.0, 1.0, streak) * 0.5;
+	flakes += snow(px, world, t, 140.0, 0.82, 4.0, streak) * 0.32;
+	flakes += snow(px, world, t, 60.0, 1.18, 9.0, streak) * 0.6;
+	col += vec3(0.55, 0.76, 0.72) * flakes * (0.3 + 0.35 * (1.0 - d));
+
+	float floorY = uTotal - uView * 0.75;
+	float bed = smoothstep(floorY - uView * 0.25, floorY + uView * 0.35, world);
+	float dunes = fbm(vec2(px.x * 0.004, world * 0.012)) * 0.6 + fbm(vec2(px.x * 0.02 + world * 0.004, world * 0.05)) * 0.4;
+	float ridges = 0.5 + 0.5 * sin(px.x * 0.03 + dunes * 9.0 + world * 0.02);
+	vec3 silt = mix(vec3(0.035, 0.05, 0.045), vec3(0.09, 0.1, 0.08), dunes) * (0.8 + 0.25 * ridges);
+	col = mix(col, silt, bed * 0.9);
 
 	vec2 wp = uWisp.xy;
 	float wr = max(uWisp.z, 1.0);
@@ -147,7 +157,7 @@ void main() {
 	vec2 uv = px / (uRes / uScale);
 	float vig = smoothstep(1.25, 0.35, length((uv - 0.5) * vec2(1.1, 1.0)));
 	col *= mix(0.62, 1.0, vig);
-	col += (hash(gl_FragCoord.xy + fract(uTime)) - 0.5) / 255.0 * 2.0;
+	col += (hash(gl_FragCoord.xy) - 0.5) / 255.0 * 2.0;
 	o = vec4(col, 1.0);
 }`;
 
@@ -156,6 +166,7 @@ export interface WorldFrame {
 	scroll: number;
 	total: number;
 	view: number;
+	speed: number;
 	wisp: [number, number, number, number];
 	glow: Rgb;
 	lights: { x: number; y: number; r: number; w: number; color: Rgb }[];
@@ -218,6 +229,7 @@ export class World {
 			"uScroll",
 			"uTotal",
 			"uView",
+			"uSpeed",
 			"uWisp",
 			"uGlow",
 			"uLights",
@@ -251,6 +263,7 @@ export class World {
 		gl.uniform1f(loc.uScroll!, f.scroll);
 		gl.uniform1f(loc.uTotal!, f.total);
 		gl.uniform1f(loc.uView!, f.view);
+		gl.uniform1f(loc.uSpeed!, f.speed);
 		gl.uniform4fv(loc.uWisp!, f.wisp);
 		gl.uniform3fv(loc.uGlow!, f.glow);
 		const count = Math.min(MAX_LIGHTS, f.lights.length);

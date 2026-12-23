@@ -31,12 +31,17 @@
 	</head>
 	<body>
 		<canvas class="water" aria-hidden="true"></canvas>
-		<a class="skip" href="#sheet-open">Skip to the one-page résumé</a>
+		<a class="skip" href="#resume" data-open-resume
+			>Skip to the one-page résumé</a
+		>
+		<nav class="corner" aria-label="Quick links">
+			<a href="#resume" data-open-resume>Résumé</a>
+			<a href="mailto:sohelislamimran@gmail.com">sohelislamimran@gmail.com</a>
+		</nav>
 		<main class="sea" id="sea">
 			<header class="surface" data-layer="now">
 				<p class="surface__eyebrow">
-					Sohel Islam Imran <span aria-hidden="true">·</span> Lead Full Stack
-					Engineer
+					Sohel Islam Imran, Lead Full Stack Engineer at Kuno
 				</p>
 				<h1 class="surface__title">
 					<span class="surface__line">I build products end to end,</span>
@@ -54,6 +59,7 @@
 						>Tap a light, type a question, or dive.</span
 					>
 				</p>
+				<p class="surface__proof"></p>
 			</header>
 		</main>
 		<div class="gauge" aria-label="Depth, by year" role="navigation"></div>
@@ -66,10 +72,12 @@
 		<div class="trail" aria-hidden="true" data-state="closed">
 			<i></i><i></i><i></i>
 		</div>
-		<section class="thought" aria-live="polite" aria-atomic="false" hidden>
+		<p class="sr-only" id="said" role="status" aria-live="polite"></p>
+		<section class="thought" aria-label="What Wisp is saying" hidden>
 			<div class="thought__pebble">
 				<p class="thought__kicker"></p>
-				<div class="thought__lines"></div>
+				<div class="thought__lines" aria-hidden="true"></div>
+				<button class="thought__next" type="button" hidden></button>
 				<div class="thought__extra"></div>
 			</div>
 		</section>

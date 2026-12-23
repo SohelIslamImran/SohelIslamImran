@@ -31,7 +31,7 @@
 	--mono: "Geist Mono Familiar", ui-monospace, monospace;
 	--ink: #eaf4f6;
 	--ink-2: rgb(214 232 238 / 0.72);
-	--ink-3: rgb(200 222 230 / 0.46);
+	--ink-3: rgb(206 226 232 / 0.66);
 	--glass: rgb(9 26 40 / 0.5);
 	--glass-edge: rgb(220 245 255 / 0.14);
 	--hue: 190;
@@ -130,10 +130,8 @@ a {
 
 .surface__eyebrow {
 	margin: 0;
-	font-family: var(--mono);
-	font-size: 12px;
-	letter-spacing: 0.14em;
-	text-transform: uppercase;
+	font-size: 15px;
+	letter-spacing: 0.01em;
 	color: var(--ink-2);
 	opacity: 0;
 	animation: rise 1.2s var(--ease) 0.2s forwards;
@@ -184,7 +182,8 @@ a {
 	transition: opacity 300ms;
 }
 html[data-wisp-out] .home-dot {
-	opacity: 0;
+	opacity: 0.2;
+	transition: opacity 2.4s 1.2s;
 }
 
 .surface__hint {
@@ -225,24 +224,24 @@ html[data-wisp-out] .home-dot {
 	font-variation-settings:
 		"opsz" 144,
 		"SOFT" 100;
-	font-size: clamp(5rem, 22vw, 20rem);
-	line-height: 0.8;
-	letter-spacing: -0.04em;
-	color: transparent;
-	-webkit-text-stroke: 1px rgb(200 235 245 / 0.11);
+	font-size: clamp(8rem, 36vw, 34rem);
+	line-height: 0.78;
+	letter-spacing: -0.05em;
+	color: rgb(190 235 230 / 0.035);
+	-webkit-text-stroke: 1px rgb(200 235 240 / 0.14);
 	pointer-events: none;
 	user-select: none;
 }
 .stratum__caption {
 	position: absolute;
 	left: clamp(16px, 4.6vw, 72px);
-	top: clamp(5.2rem, 19vw, 17rem);
+	top: clamp(7rem, 29vw, 27rem);
 	margin: 0;
 	max-width: 26ch;
 	font-family: var(--serif);
 	font-style: italic;
-	font-size: clamp(1rem, 1.4vw, 1.2rem);
-	color: var(--ink-3);
+	font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+	color: var(--ink-2);
 }
 
 .memory {
@@ -308,10 +307,7 @@ html[data-wisp-out] .home-dot {
 	text-shadow: 0 1px 12px rgb(0 0 0 / 0.6);
 }
 .memory__when {
-	font-family: var(--mono);
-	font-size: 10.5px;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
+	font-size: 12px;
 	color: var(--ink-3);
 }
 .memory:hover .memory__light,
@@ -476,20 +472,21 @@ html[data-ready] .gauge {
 	position: relative;
 	pointer-events: auto;
 	padding: 20px 24px 22px;
-	border-radius: 30px 34px 32px 28px;
+	border-radius: 34px 38px 36px 32px;
 	background:
 		radial-gradient(
-			120% 90% at var(--lx, 0%) var(--ly, 50%),
-			hsl(var(--hue) 80% 70% / 0.16),
-			transparent 60%
+			90% 70% at var(--ox, 0%) var(--oy, 50%),
+			hsl(var(--hue) 80% 72% / 0.14),
+			transparent 70%
 		),
-		linear-gradient(160deg, rgb(18 44 62 / 0.78), rgb(6 18 30 / 0.84));
-	border: 1px solid var(--glass-edge);
+		radial-gradient(140% 120% at 30% 0%, rgb(255 255 255 / 0.06), transparent 50%),
+		rgb(8 26 36 / 0.66);
+	border: 1px solid rgb(220 250 255 / 0.2);
 	box-shadow:
-		0 30px 80px -30px rgb(0 0 0 / 0.7),
-		inset 0 1px 0 rgb(255 255 255 / 0.08);
-	backdrop-filter: blur(16px) saturate(1.3);
-	-webkit-backdrop-filter: blur(16px) saturate(1.3);
+		inset 0 1px 0 rgb(255 255 255 / 0.16),
+		inset 0 -10px 30px -18px hsl(var(--hue) 80% 70% / 0.35);
+	backdrop-filter: blur(10px) saturate(1.25);
+	-webkit-backdrop-filter: blur(10px) saturate(1.25);
 	transform-origin: var(--ox, 0%) var(--oy, 50%);
 	transition:
 		transform 600ms var(--ease),
@@ -514,6 +511,8 @@ html[data-wisp-perched] .wisp-hit {
 	position: fixed;
 	left: 0;
 	top: 0;
+	width: 12px;
+	height: 12px;
 	border-radius: 50%;
 	background: radial-gradient(
 		circle at 35% 30%,
@@ -528,13 +527,36 @@ html[data-wisp-perched] .wisp-hit {
 	opacity: 0 !important;
 }
 .thought__kicker {
-	margin: 0 0 8px;
-	font-family: var(--mono);
-	font-size: 10.5px;
-	letter-spacing: 0.12em;
-	text-transform: uppercase;
+	margin: 0 0 6px;
+	font-family: var(--serif);
+	font-style: italic;
+	font-size: 14px;
 	color: var(--ink-3);
-	min-height: 1em;
+}
+.thought__kicker:empty {
+	display: none;
+}
+.thought__next {
+	all: unset;
+	cursor: pointer;
+	margin-top: 10px;
+	font-size: 12.5px;
+	letter-spacing: 0.04em;
+	color: var(--ink-3);
+	padding: 6px 2px;
+	white-space: pre;
+}
+.thought__next[hidden] {
+	display: none;
+}
+.thought__next:hover,
+.thought__next:focus-visible {
+	color: var(--ink);
+}
+.thought__next:focus-visible {
+	outline: 1.5px solid var(--accent);
+	outline-offset: 2px;
+	border-radius: 6px;
 }
 .thought__lines {
 	display: grid;
@@ -558,27 +580,6 @@ html[data-wisp-perched] .wisp-hit {
 }
 .thought__line[data-out] {
 	animation: sink 420ms var(--ease-in) both;
-}
-.thought__beats {
-	display: flex;
-	gap: 6px;
-	margin-top: 14px;
-}
-.thought__beats i {
-	width: 6px;
-	height: 6px;
-	border-radius: 50%;
-	background: var(--ink-3);
-	opacity: 0.4;
-	transition:
-		opacity 300ms,
-		transform 300ms var(--ease),
-		background 300ms;
-}
-.thought__beats i[data-on] {
-	opacity: 1;
-	transform: scale(1.3);
-	background: var(--accent);
 }
 .thought__extra {
 	display: grid;
@@ -725,9 +726,7 @@ html[data-wisp-perched] .wisp-hit {
 	z-index: 20;
 	overflow: auto;
 	overscroll-behavior: contain;
-	background: rgb(3 10 20 / 0.82);
-	backdrop-filter: blur(22px) saturate(1.2);
-	-webkit-backdrop-filter: blur(22px) saturate(1.2);
+	background: rgb(4 13 20 / 0.97);
 	animation: rise 700ms var(--ease) both;
 }
 .sheet[hidden] {
@@ -757,16 +756,16 @@ html[data-wisp-perched] .wisp-hit {
 }
 .sheet h2 .home-dot {
 	opacity: 1;
+	width: 0.2em;
+	height: 0.2em;
 }
 html[data-wisp-perched] .sheet h2 .home-dot {
 	opacity: 0;
 }
 .sheet__role {
-	margin: 12px 0 0;
-	font-family: var(--mono);
-	font-size: 12px;
-	letter-spacing: 0.12em;
-	text-transform: uppercase;
+	margin: 14px 0 0;
+	font-size: 14.5px;
+	line-height: 1.5;
 	color: var(--ink-2);
 }
 .sheet__lede {
@@ -995,4 +994,141 @@ html[data-wisp-perched] .sheet h2 .home-dot {
 	border-radius: 50%;
 	background: radial-gradient(circle, #fff, hsl(var(--hue) 90% 70%) 60%, transparent 70%);
 	box-shadow: 0 0 14px hsl(var(--hue) 90% 70% / 0.9);
+}
+
+.corner {
+	position: fixed;
+	left: clamp(16px, 2.4vw, 32px);
+	top: clamp(10px, 2vh, 22px);
+	z-index: 12;
+	display: flex;
+	gap: 18px;
+	font-size: 13px;
+	opacity: 0;
+	transition: opacity 800ms;
+}
+html[data-ready] .corner {
+	opacity: 1;
+}
+.corner a {
+	color: var(--ink-2);
+	text-decoration: none;
+	padding: 10px 0;
+	border-bottom: 1px solid transparent;
+	transition:
+		color 200ms,
+		border-color 200ms;
+}
+.corner a:first-child {
+	color: var(--ink);
+}
+.corner a:hover,
+.corner a:focus-visible {
+	color: var(--ink);
+	border-color: var(--accent);
+	outline: none;
+}
+.surface__proof {
+	margin: 0;
+	max-width: 46ch;
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--ink-2);
+	opacity: 0;
+	animation: rise 1.2s var(--ease) 2s forwards;
+}
+.seabed {
+	min-height: 80vh;
+	display: grid;
+	align-content: center;
+	justify-items: center;
+	gap: 18px;
+	padding: 0 24px;
+	text-align: center;
+}
+.seabed__quote {
+	margin: 0;
+	max-width: 30ch;
+	font-family: var(--serif);
+	font-style: italic;
+	font-size: clamp(1.3rem, 2.4vw, 1.9rem);
+	line-height: 1.3;
+	color: var(--ink);
+}
+.seabed__sign {
+	margin: 0;
+	font-size: 14px;
+	color: var(--ink-2);
+}
+.seabed__sign a {
+	color: inherit;
+}
+.sheet__proof {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+	gap: 14px;
+	margin-top: 36px;
+}
+.sheet__proof a {
+	display: grid;
+	gap: 2px;
+	color: var(--ink);
+	text-decoration: none;
+	padding-top: 12px;
+	border-top: 1px solid rgb(255 255 255 / 0.14);
+}
+.sheet__proof a:hover strong,
+.sheet__proof a:focus-visible strong {
+	color: var(--accent);
+}
+.sheet__proof strong {
+	font-family: var(--serif);
+	font-weight: 380;
+	font-size: 1.9rem;
+	line-height: 1.1;
+}
+.sheet__proof span {
+	font-size: 12.5px;
+	color: var(--ink-3);
+}
+.sheet__quote {
+	margin: 36px 0 0;
+	padding-left: 18px;
+	border-left: 2px solid var(--accent);
+}
+.sheet__quote p {
+	margin: 0;
+	font-family: var(--serif);
+	font-style: italic;
+	font-size: 1.2rem;
+	line-height: 1.45;
+}
+.sheet__quote footer {
+	margin-top: 8px;
+	font-size: 13px;
+	color: var(--ink-3);
+}
+@media (max-width: 720px) {
+	.thought__pebble {
+		backdrop-filter: none;
+		-webkit-backdrop-filter: none;
+		background:
+			radial-gradient(
+				90% 70% at var(--ox, 0%) var(--oy, 50%),
+				hsl(var(--hue) 80% 72% / 0.14),
+				transparent 70%
+			),
+			rgb(7 22 31 / 0.98);
+	}
+	.gauge button {
+		min-width: 44px;
+		min-height: 24px;
+	}
+	.corner {
+		gap: 14px;
+		font-size: 12.5px;
+	}
+	.surface__proof {
+		font-size: 13px;
+	}
 }

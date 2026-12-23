@@ -131,6 +131,10 @@ export class Body {
 	}
 
 	goTo(point: Point, mode: "swim" | "dart" | "drift" = "swim") {
+		if (this.calm && !this.held) {
+			this.place(point);
+			return;
+		}
 		this.#target = { ...point };
 		this.#thrown = false;
 		this.#swim =

@@ -4,17 +4,29 @@ import { clamp } from "../../../src/lib/wisp/motion";
 import { hslToRgb, type Rgb } from "../../../src/lib/wisp/palette";
 import { Body, type Point } from "./body";
 import { Bond } from "./bond";
-import { OPENING_IDEAS, think, TOUR, type Action, type Reply } from "./brain";
-import { CONTENT, MEMORIES, STRATA, type Layer, type Memory } from "./memories";
+import { IDEAS, OPENING_IDEAS, think, TOUR, type Action, type Reply } from "./brain";
+import { CONTENT, EMAIL, MEMORIES, STRATA, type Layer, type Memory } from "./memories";
 import { renderSheet } from "./sheet";
 import { Ears, Mouth } from "./voice";
 import { World } from "./world";
+
+type Mode = "intro" | "free" | "fetching" | "telling" | "perched" | "hiding" | "home";
+type Rect = { x: number; y: number; w: number; h: number };
+type Light = { x: number; y: number; r: number; w: number; color: Rgb };
+
+const LAYER_HUE: Record<Layer, number> = {
+	now: 40,
+	"2026": 186,
+	"2025": 192,
+	"2024": 198,
+	"2023": 176,
+	"2022": 168,
+	"2021": 160,
+	"2020": 150,
+};
+
 export function start() {
-	type Mode = "intro" | "free" | "fetching" | "telling" | "perched" | "hiding" | "home";
-
-	const $ = <T extends Element>(sel: string, root: ParentNode = document) =>
-		root.querySelector(sel) as T;
-
+	const $ = <T extends Element>(sel: string) => document.querySelector(sel) as T;
 	const root = document.documentElement;
 	const sea = $<HTMLElement>("#sea");
 	const waterCanvas = $<HTMLCanvasElement>(".water");
@@ -24,7 +36,9 @@ export function start() {
 	const pebble = $<HTMLElement>(".thought__pebble");
 	const kicker = $<HTMLElement>(".thought__kicker");
 	const linesEl = $<HTMLElement>(".thought__lines");
+	const nextBtn = $<HTMLButtonElement>(".thought__next");
 	const extra = $<HTMLElement>(".thought__extra");
+	const said = $<HTMLElement>("#said");
 	const trailEl = $<HTMLElement>(".trail");
 	const trail = [...trailEl.querySelectorAll<HTMLElement>("i")];
 	const whisper = $<HTMLFormElement>(".whisper");
@@ -32,8 +46,10 @@ export function start() {
 	const gauge = $<HTMLElement>(".gauge");
 	const sheet = $<HTMLElement>("#sheet");
 	const homeDot = $<HTMLElement>("[data-home]");
+	const corner = $<HTMLElement>(".corner");
 
 	const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+	const coarse = matchMedia("(pointer: coarse)").matches;
 	const hour = new Date().getHours();
 	const night = hour >= 21 || hour < 6 ? 1 : 0;
 	const bond = new Bond();
@@ -41,24 +57,42 @@ export function start() {
 	const mouth = new Mouth();
 	mouth.on = bond.voice;
 
-	const LAYER_HUE: Record<Layer, number> = {
-		now: 40,
-		"2026": 186,
-		"2025": 198,
-		"2024": 212,
-		"2023": 228,
-		"2022": 252,
-		"2021": 278,
-		"2020": 312,
-	};
-
 	let vw = window.innerWidth;
 	let vh = window.innerHeight;
 	const narrow = () => vw < 720;
 	const radiusFor = () => (narrow() ? 30 : clamp(vw / 32, 34, 46));
 
 	const strataEls = new Map<Layer, HTMLElement>();
+	const strataTop = new Map<Layer, number>();
 	const orbs = new Map<string, HTMLButtonElement>();
+	const orbAt = new Map<string, { x: number; y: number; size: number; lw: number; lh: number }>();
+	let pageHeight = 1;
+
+	const proof = document.querySelector(".surface__proof");
+	const downloads = CONTENT.hero.metrics.find((m) => m.label.includes("npm downloads"));
+	if (proof && downloads) {
+		proof.innerHTML = `Remote from Dhaka since 2021. Maintainer of <em>expo-in-app-updates</em>, ${downloads.value} npm downloads in the week of ${downloads.label.split("·")[1]?.trim() ?? ""}.`;
+	}
+
+	if (coarse) {
+		const keys = document.querySelector(".surface__keys");
+		if (keys) keys.textContent = "Tap a light, or tap Wisp to ask.";
+	}
+
+	function placeOrb(
+		b: HTMLButtonElement,
+		m: Memory,
+		i: number,
+		n: number,
+		s: (typeof STRATA)[number],
+	) {
+		const side = (i + (s.layer.length % 2)) % 2 === 0 ? -1 : 1;
+		const jitter = Math.sin((i + 1) * 12.9898 + s.label.length * 78.233) * 0.5 + 0.5;
+		const x = narrow() ? 46 + side * (17 + jitter * 5) : 50 + side * (12 + jitter * 22);
+		const y = (s.layer === "now" ? 30 : 36) + ((i + 0.5) / n) * (s.layer === "now" ? 40 : 56);
+		const size = Math.round((narrow() ? 74 : 96) * m.weight);
+		b.style.cssText = `--x:${x.toFixed(1)};--y:${y.toFixed(1)};--size:${size};--h:${m.hue};--d:${jitter.toFixed(2)}`;
+	}
 
 	function buildSea() {
 		for (const s of STRATA) {
@@ -80,18 +114,12 @@ export function start() {
 				b.dataset.id = m.id;
 				if (m.deep) b.dataset.deep = "";
 				if (bond.seen.has(m.id)) b.dataset.seen = "";
-				const n = mems.length;
-				const side = (i + (s.layer.length % 2)) % 2 === 0 ? -1 : 1;
-				const jitter = Math.sin((i + 1) * 12.9898 + s.label.length * 78.233) * 0.5 + 0.5;
-				const x = narrow() ? 50 + side * (18 + jitter * 8) : 50 + side * (12 + jitter * 22);
-				const y = (s.layer === "now" ? 30 : 34) + ((i + 0.5) / n) * (s.layer === "now" ? 40 : 58);
-				const size = Math.round((narrow() ? 74 : 96) * m.weight);
-				b.style.cssText = `--x:${x.toFixed(1)};--y:${y.toFixed(1)};--size:${size};--h:${m.hue};--d:${jitter.toFixed(2)}`;
+				placeOrb(b, m, i, mems.length, s);
 				b.setAttribute("aria-label", `Ask Wisp about ${m.title}, ${m.when}`);
 				b.innerHTML = `<span class="memory__light" aria-hidden="true"></span><span class="memory__label" aria-hidden="true"><span class="memory__title">${m.title}</span><span class="memory__when">${m.when}</span></span>`;
 				b.addEventListener("click", (e) => {
 					e.stopPropagation();
-					fetchMemory(m);
+					fetchMemory(m, e.detail === 0);
 				});
 				b.addEventListener("pointerenter", () => (hovered = m));
 				b.addEventListener("pointerleave", () => {
@@ -114,18 +142,40 @@ export function start() {
 			gauge.append(tick);
 		}
 		const floor = document.createElement("footer");
-		floor.className = "stratum";
-		floor.style.minHeight = "60vh";
-		floor.innerHTML = `<p class="stratum__caption" style="top:20vh">${CONTENT.story.quote}</p>`;
+		floor.className = "stratum seabed";
+		floor.innerHTML = `<p class="seabed__quote">${CONTENT.story.quote}</p><p class="seabed__sign">${CONTENT.identity.name} · <a href="mailto:${EMAIL}">${EMAIL}</a></p>`;
 		sea.append(floor);
 	}
 
-	buildSea();
-
-	if (matchMedia("(pointer: coarse)").matches) {
-		const keys = document.querySelector(".surface__keys");
-		if (keys) keys.textContent = "Tap a light, or tap Wisp to ask.";
+	let wasNarrow = vw < 720;
+	function relayout() {
+		if (narrow() !== wasNarrow) {
+			wasNarrow = narrow();
+			for (const s of STRATA) {
+				const mems = MEMORIES.filter((m) => m.layer === s.layer);
+				mems.forEach((m, i) => {
+					const b = orbs.get(m.id);
+					if (b) placeOrb(b, m, i, mems.length, s);
+				});
+			}
+		}
+		const sy = window.scrollY;
+		for (const [l, el] of strataEls) strataTop.set(l, el.getBoundingClientRect().top + sy);
+		for (const [id, el] of orbs) {
+			const r = el.getBoundingClientRect();
+			const label = el.querySelector(".memory__label")?.getBoundingClientRect();
+			orbAt.set(id, {
+				x: r.left + r.width / 2,
+				y: r.top + r.height / 2 + sy,
+				size: r.width,
+				lw: label?.width ?? 120,
+				lh: label?.height ?? 36,
+			});
+		}
+		pageHeight = document.documentElement.scrollHeight;
 	}
+
+	buildSea();
 
 	const world = World.create(waterCanvas);
 	const body = new Body(layer, radiusFor(), { x: vw * 0.5, y: vh * 0.5 });
@@ -152,28 +202,50 @@ export function start() {
 	}
 	function sound(kind: SoundKind, strength?: number) {
 		const pan = clamp((body.center.x / vw) * 2 - 1, -1, 1);
-		sounds?.play(kind, { mood: undefined, pan, strength });
+		sounds?.play(kind, { pan, strength });
 	}
 
 	let mode: Mode = "intro";
 	let hovered: Memory | undefined;
 	let pointer: (Point & { at: number; vx: number; vy: number }) | undefined;
 	let lastActivity = performance.now();
+	let lastMotion = performance.now();
 	let telling:
-		{ reply: Reply; i: number; next: number; paused: boolean; done: boolean } | undefined;
+		| { reply: Reply; i: number; next: number; paused: boolean; done: boolean; from?: HTMLElement }
+		| undefined;
+	let fetching: { m: Memory; orb: HTMLElement; started: number; keyboard: boolean } | undefined;
 	let queue: string[] = [];
 	let crumb: { el: HTMLElement; x: number; y: number; vy: number } | undefined;
 	const ripples: { x: number; y: number; at: number; w: number }[] = [];
 	let lastScroll = window.scrollY;
+	let scrollSpeed = 0;
 	let seabedTold = false;
 	let currentLayer: Layer = "now";
 	let time = 0;
+	let thrownUntil = 0;
+	const introTimers: number[] = [];
+
+	function later(fn: () => void, ms: number) {
+		introTimers.push(window.setTimeout(fn, ms));
+	}
+
+	function cancelIntro() {
+		if (mode !== "intro" && !introTimers.length) return;
+		for (const t of introTimers) window.clearTimeout(t);
+		introTimers.length = 0;
+		const c = body.creature;
+		c.wake.target = 1;
+		c.size.target = 1;
+		root.dataset.wispOut = "";
+		root.dataset.ready = "";
+		if (mode === "intro") mode = "free";
+	}
 
 	function setLayerHue(l: Layer) {
 		currentLayer = l;
 		root.style.setProperty("--hue", String(LAYER_HUE[l]));
 		body.setAccent(LAYER_HUE[l]);
-		for (const b of gauge.querySelectorAll("button")) {
+		for (const b of gauge.querySelectorAll<HTMLElement>("button")) {
 			b.setAttribute("aria-current", String(b.dataset.layer === l));
 		}
 	}
@@ -186,16 +258,16 @@ export function start() {
 	}
 
 	function homeSpot(): Point {
-		if (narrow()) return { x: vw * 0.8, y: vh * 0.8 };
+		if (narrow()) return { x: vw * 0.8, y: vh * 0.82 };
 		return { x: vw * 0.8, y: vh * 0.56 };
 	}
 
-	function wake(reason: "start" | "touch") {
+	function wake() {
 		lastActivity = performance.now();
 		if (body.asleep) {
 			body.asleep = false;
 			body.creature.startle(0.4);
-			if (reason === "touch") sound("gasp");
+			sound("gasp");
 		}
 	}
 
@@ -206,7 +278,9 @@ export function start() {
 		placement.at = -1;
 	}
 
-	function closeThought() {
+	function closeThought(returnFocus = false) {
+		const from = telling?.from;
+		const hadFocus = thought.contains(document.activeElement);
 		thought.dataset.state = "closed";
 		trailEl.dataset.state = "closed";
 		telling = undefined;
@@ -220,48 +294,44 @@ export function start() {
 			}
 		}, 600);
 		if (mode === "telling") mode = "free";
+		if ((returnFocus || hadFocus) && from?.isConnected) from.focus({ preventScroll: true });
 	}
 
+	const wordsIn = (text: string) => text.split(/\s+/u).filter(Boolean).length;
 	function lineSeconds(text: string) {
-		return (narrow() ? 1.8 : 1.5) + text.length * (narrow() ? 0.062 : 0.054);
+		return Math.max(2.2, 1.1 + wordsIn(text) * (narrow() ? 0.27 : 0.24));
 	}
 
 	function showLine(text: string) {
 		for (const old of linesEl.querySelectorAll<HTMLElement>(".thought__line:not([data-out])")) {
 			old.dataset.out = "";
-			old.setAttribute("aria-hidden", "true");
 			window.setTimeout(() => old.remove(), 450);
 		}
 		const p = document.createElement("p");
 		p.className = "thought__line";
 		p.textContent = text;
 		linesEl.append(p);
+		said.textContent = text;
 	}
 
-	function beats(n: number, i: number) {
-		let el = pebble.querySelector<HTMLElement>(".thought__beats");
-		if (n <= 1) {
-			el?.remove();
-			return;
-		}
-		if (!el || el.childElementCount !== n) {
-			el?.remove();
-			el = document.createElement("div");
-			el.className = "thought__beats";
-			el.setAttribute("aria-hidden", "true");
-			for (let k = 0; k < n; k++) el.append(document.createElement("i"));
-			linesEl.after(el);
-		}
-		[...el.children].forEach((c, k) => c.toggleAttribute("data-on", k === i));
+	function syncNext() {
+		if (!telling) return;
+		const n = telling.reply.lines.length;
+		const more = telling.i < n - 1;
+		nextBtn.hidden = n <= 1;
+		nextBtn.textContent = more ? `${telling.i + 1} / ${n}  →` : `${n} / ${n}`;
+		nextBtn.disabled = !more;
+		nextBtn.setAttribute("aria-label", more ? `Next line, ${telling.i + 1} of ${n}` : "Last line");
 	}
 
-	function tell(reply: Reply, label = "") {
+	function tell(reply: Reply, label = "", from?: HTMLElement) {
 		openThought();
 		extra.replaceChildren();
 		kicker.textContent = label;
-		mode = mode === "perched" ? "perched" : "telling";
+		if (mode !== "perched") mode = "telling";
 		body.feel(reply.face, 0);
-		telling = { reply, i: -1, next: 0, paused: false, done: false };
+		telling = { reply, i: -1, next: 0, paused: false, done: false, from };
+		if (reply.memory) renderMemoryExtras(reply.memory);
 		advance();
 	}
 
@@ -273,13 +343,17 @@ export function start() {
 			finishTelling();
 			return;
 		}
-		const text = reply.lines[telling.i]!;
+		const text = reply.lines[telling.i] ?? "";
 		showLine(text);
-		beats(reply.lines.length, telling.i);
+		syncNext();
 		const secs = Math.max(mouth.say(text), lineSeconds(text));
-		body.say(text, Math.min(secs * 0.8, text.length * 0.06 + 0.4));
+		body.say(text, Math.min(secs * 0.8, text.length * 0.055 + 0.4));
 		telling.next = time + secs;
-		if (telling.i === 0 && reply.face !== "neutral") body.creature.glow.kick(1.5);
+		if (telling.i === reply.lines.length - 1) {
+			telling.done = true;
+			finishTelling();
+			telling.next = time + secs + (extra.childElementCount ? 22 : 3);
+		}
 	}
 
 	function pebbleButton(
@@ -310,60 +384,63 @@ export function start() {
 		const i = MEMORIES.indexOf(m);
 		return (
 			MEMORIES.slice(i + 1).find((x) => !bond.seen.has(x.id)) ??
-			MEMORIES.find((x) => !bond.seen.has(x.id))
+			MEMORIES.find((x) => !bond.seen.has(x.id) && x !== m)
 		);
 	}
 
+	function renderMemoryExtras(m: Memory) {
+		const rows: HTMLElement[] = [];
+		const row = document.createElement("div");
+		row.className = "pebbles";
+		if (m.facts.length) {
+			row.append(
+				pebbleButton("In his words", "more", () => {
+					const list = document.createElement("ul");
+					list.className = "facts";
+					for (const f of m.facts) {
+						const li = document.createElement("li");
+						li.textContent = f;
+						list.append(li);
+					}
+					row.replaceWith(list);
+					if (telling) telling.paused = true;
+				}),
+			);
+		}
+		for (const l of m.links) row.append(pebbleButton(l.label, "link", () => {}, l.href));
+		if (row.childElementCount) rows.push(row);
+		extra.replaceChildren(...rows);
+	}
+
 	function finishTelling() {
-		if (!telling || telling.done) return;
-		telling.done = true;
+		if (!telling) return;
 		const { reply } = telling;
 		const m = reply.memory;
 		if (queue.length) {
-			const id = queue.shift()!;
-			window.setTimeout(() => {
-				const next = MEMORIES.find((x) => x.id === id);
-				if (next) fetchMemory(next);
-			}, 900);
+			const id = queue.shift();
+			window.setTimeout(
+				() => {
+					const next = MEMORIES.find((x) => x.id === id);
+					if (next) fetchMemory(next);
+				},
+				lineSeconds(reply.lines.at(-1) ?? "") * 1000 + 300,
+			);
 			return;
 		}
-		const rows: HTMLElement[] = [];
+		const ideas = document.createElement("div");
+		ideas.className = "pebbles";
 		if (m) {
-			if (m.tags.length) {
-				const tags = document.createElement("div");
-				tags.className = "tags";
-				tags.innerHTML = m.tags.map((t) => `<span>${t}</span>`).join("");
-				rows.push(tags);
-			}
-			const row = document.createElement("div");
-			row.className = "pebbles";
-			if (m.facts.length) {
-				row.append(
-					pebbleButton("In his words", "more", () => {
-						const list = document.createElement("ul");
-						list.className = "facts";
-						list.innerHTML = m.facts.map((f) => `<li>${f}</li>`).join("");
-						row.replaceWith(list);
-						if (telling) telling.paused = true;
-					}),
+			const next = nextMemoryAfter(m);
+			if (next) ideas.append(pebbleButton(`Next: ${next.title}`, "idea", () => fetchMemory(next)));
+			ideas.append(pebbleButton(IDEAS.resume, "idea", openSheet));
+		} else {
+			for (const idea of reply.ideas ?? []) {
+				ideas.append(
+					pebbleButton(idea, "idea", () => (idea === IDEAS.resume ? openSheet() : ask(idea))),
 				);
 			}
-			for (const l of m.links) row.append(pebbleButton(l.label, "link", () => {}, l.href));
-			if (row.childElementCount) rows.push(row);
-			const next = nextMemoryAfter(m);
-			const ideas = document.createElement("div");
-			ideas.className = "pebbles";
-			if (next) ideas.append(pebbleButton(`Next: ${next.title}`, "idea", () => fetchMemory(next)));
-			ideas.append(pebbleButton("Résumé, please", "idea", () => ask("Résumé, please")));
-			rows.push(ideas);
-		} else if (reply.ideas?.length) {
-			const ideas = document.createElement("div");
-			ideas.className = "pebbles";
-			for (const idea of reply.ideas) ideas.append(pebbleButton(idea, "idea", () => ask(idea)));
-			rows.push(ideas);
 		}
-		extra.replaceChildren(...rows);
-		telling.next = time + (rows.length ? 26 : 5);
+		if (ideas.childElementCount) extra.append(ideas);
 	}
 
 	function scrollToY(y: number) {
@@ -371,53 +448,57 @@ export function start() {
 	}
 
 	function dive(l: Layer) {
-		const el = strataEls.get(l);
-		if (!el) return;
+		cancelIntro();
 		unlockAudio();
+		if (telling && !telling.reply.memory) closeThought();
 		sound("whoosh", 0.6);
-		scrollToY(l === "now" ? 0 : el.offsetTop - vh * 0.08);
+		scrollToY(l === "now" ? 0 : (strataTop.get(l) ?? 0) - vh * 0.08);
 		body.goTo({ x: narrow() ? vw * 0.7 : vw * 0.62, y: vh * 0.62 }, "swim");
-		window.setTimeout(() => body.goTo(homeSpot(), "drift"), 1400);
+		window.setTimeout(() => {
+			if (mode === "free") body.goTo(homeSpot(), "drift");
+		}, 1400);
 	}
 
-	function inView(el: HTMLElement) {
-		const r = el.getBoundingClientRect();
-		return r.top > vh * 0.12 && r.bottom < vh * 0.88;
+	function inView(id: string) {
+		const o = orbAt.get(id);
+		if (!o) return false;
+		const y = o.y - window.scrollY;
+		return y > vh * 0.15 && y < vh * 0.8;
 	}
 
-	function fetchMemory(m: Memory) {
+	function fetchMemory(m: Memory, keyboard = false) {
+		cancelIntro();
 		unlockAudio();
-		wake("touch");
+		wake();
 		const orb = orbs.get(m.id);
 		if (!orb) return;
 		if (mode === "perched") closeSheet(false);
 		closeThought();
 		mode = "fetching";
 		body.feel("curious", 1.2);
-		if (!inView(orb)) {
-			const r = orb.getBoundingClientRect();
-			scrollToY(window.scrollY + r.top - vh * (narrow() ? 0.32 : 0.45));
+		if (!inView(m.id)) {
+			const o = orbAt.get(m.id);
+			if (o) scrollToY(o.y - vh * (narrow() ? 0.3 : 0.45));
 		}
 		sound("blip", 0.6);
-		const started = time;
-		const chase = () => {
-			if (mode !== "fetching") return;
-			const r = orb.getBoundingClientRect();
-			const target = { x: r.left + r.width / 2, y: r.top + r.height / 2 + body.radius * 0.7 };
-			body.goTo(target, "dart");
-			body.lookAt({ x: target.x, y: target.y - body.radius });
-			const c = body.center;
-			const close = Math.hypot(c.x - target.x, c.y - (target.y - body.radius)) < body.radius * 1.1;
-			if ((close && time - started > 0.35) || time - started > 2.2) {
-				gulp(m, orb);
-				return;
-			}
-			requestAnimationFrame(chase);
-		};
-		requestAnimationFrame(chase);
+		fetching = { m, orb, started: time, keyboard };
+	}
+
+	function stepFetch() {
+		if (!fetching || mode !== "fetching") return;
+		const { m, orb, started } = fetching;
+		const r = orb.getBoundingClientRect();
+		const target = { x: r.left + r.width / 2, y: r.top + r.height / 2 + body.radius * 0.7 };
+		body.goTo(target, "dart");
+		body.lookAt({ x: target.x, y: target.y - body.radius });
+		const c = body.center;
+		const close = Math.hypot(c.x - target.x, c.y - (target.y - body.radius)) < body.radius * 1.1;
+		if ((close && time - started > 0.35) || time - started > 2.2 || reduced) gulp(m, orb);
 	}
 
 	function gulp(m: Memory, orb: HTMLElement) {
+		const keyboard = fetching?.keyboard ?? false;
+		fetching = undefined;
 		orb.dataset.taken = "";
 		body.swallow();
 		sound("gulp");
@@ -435,17 +516,28 @@ export function start() {
 			);
 		}
 		const r = orb.getBoundingClientRect();
-		body.goTo({ x: r.left + r.width / 2, y: r.top + r.height * 0.42 }, "swim");
-		window.setTimeout(() => {
-			if (mode !== "fetching") return;
-			mode = "telling";
-			tell({ ...{ lines, face: m.face, memory: m } }, `${m.title} · ${m.when}`);
-		}, 380);
+		const cx = r.left + r.width / 2;
+		const side = cx > vw * 0.5 ? -1 : 1;
+		const aside = narrow()
+			? {
+					x: clamp(cx + side * (r.width * 0.5 + body.radius * 1.4), 40, vw - 40),
+					y: r.top + r.height * 0.2,
+				}
+			: { x: cx + side * (r.width * 0.5 + body.radius * 1.7), y: r.top + r.height * 0.15 };
+		body.goTo(aside, "swim");
+		window.setTimeout(
+			() => {
+				mode = "telling";
+				tell({ lines, face: m.face, memory: m }, `${m.title} · ${m.when}`, orb);
+				if (keyboard) nextBtn.focus({ preventScroll: true });
+			},
+			reduced ? 0 : 380,
+		);
 	}
 
 	function tellingAnchor(): Point {
 		const c = body.center;
-		if (narrow()) return { x: vw * 0.82, y: vh - 22 };
+		if (narrow()) return { x: vw * 0.82, y: vh * 0.5 };
 		const x = clamp(c.x, vw * 0.16, vw * 0.84);
 		const side = x > vw * 0.5 ? -1 : 1;
 		const wanted = side < 0 ? Math.max(x, 34 * 16 + 160) : Math.min(x, vw - 34 * 16 - 160);
@@ -456,8 +548,9 @@ export function start() {
 	}
 
 	function ask(text: string) {
+		cancelIntro();
 		unlockAudio();
-		wake("touch");
+		wake();
 		const reply = think(text, bond.seen, bond.name);
 		body.phase = "thinking";
 		sound("hmm");
@@ -480,31 +573,34 @@ export function start() {
 			body.goTo(tellingAnchor(), "swim");
 		}
 		tell(reply);
-		if (reply.action) act(reply.action);
+		if (reply.action) act(reply.action, reply);
 	}
 
-	function act(a: Action) {
+	function act(a: Action, reply: Reply) {
+		const spoken = reply.lines.reduce((t, l) => t + lineSeconds(l), 0) * 1000;
 		switch (a.kind) {
 			case "resume":
-				window.setTimeout(openSheet, 900);
+				window.setTimeout(
+					() => {
+						if (telling?.reply === reply) openSheet();
+					},
+					Math.min(spoken, reply.lines.length > 1 ? 99_999 : 1800),
+				);
+				if (reply.lines.length > 1) {
+					extra.append(Object.assign(document.createElement("div"), { className: "pebbles" }));
+					extra.lastElementChild?.append(pebbleButton("Open the résumé", "idea", openSheet));
+				}
 				return;
-			case "contact":
-				window.setTimeout(() => {
-					extra.replaceChildren();
-					const row = document.createElement("div");
-					row.className = "pebbles";
-					row.append(
-						pebbleButton(
-							`Email ${CONTENT.contact.email}`,
-							"link",
-							() => {},
-							`mailto:${CONTENT.contact.email}`,
-						),
-						...CONTENT.contact.links.map((l) => pebbleButton(l.label, "link", () => {}, l.href)),
-					);
-					extra.append(row);
-				}, 300);
+			case "contact": {
+				const row = document.createElement("div");
+				row.className = "pebbles";
+				row.append(
+					pebbleButton(`Email ${EMAIL}`, "link", () => {}, `mailto:${EMAIL}`),
+					...CONTENT.contact.links.map((l) => pebbleButton(l.label, "link", () => {}, l.href)),
+				);
+				extra.prepend(row);
 				return;
+			}
 			case "dive":
 				dive(a.layer);
 				return;
@@ -537,21 +633,24 @@ export function start() {
 				window.setTimeout(() => {
 					const first = MEMORIES.find((m) => m.id === TOUR[0]);
 					if (first) fetchMemory(first);
-				}, 1300);
+				}, 1600);
 				return;
 		}
 	}
 
 	function hide() {
 		closeThought();
-		const visible = [...orbs.values()].filter((o) => inView(o));
+		const visible = [...orbs.entries()].filter(([id]) => inView(id)).map(([, el]) => el);
 		const spot = visible[Math.floor(Math.random() * visible.length)];
-		mode = "hiding";
 		const title = spot?.querySelector<HTMLElement>(".memory__title");
 		if (!title) {
-			mode = "free";
+			tell({
+				lines: ["No lights to hide behind here. Swim somewhere brighter and ask again."],
+				face: "shy",
+			});
 			return;
 		}
+		mode = "hiding";
 		const r = title.getBoundingClientRect();
 		body.goTo({ x: r.right + 6, y: r.bottom - 3 }, "dart");
 		body.creature.size.target = 0.12;
@@ -572,36 +671,38 @@ export function start() {
 		closeThought();
 		scrollToY(0);
 		mode = "home";
-		window.setTimeout(
-			() => {
-				const { p, r } = dotPoint(homeDot);
-				body.goTo(p, "swim");
-				body.creature.size.target = r / body.radius;
-			},
-			reduced ? 0 : 600,
-		);
 	}
 
+	const outside = () => [sea, gauge, hit, thought, trailEl, whisper, corner];
 	let sheetReturn: HTMLElement | null = null;
 	function openSheet() {
+		cancelIntro();
 		if (!sheet.childElementCount) renderSheet(sheet);
+		if (!sheet.hidden) return;
 		sheetReturn = document.activeElement as HTMLElement | null;
 		closeThought();
+		closeWhisper();
 		sheet.hidden = false;
 		sheet.scrollTop = 0;
+		for (const el of outside()) el.inert = true;
 		mode = "perched";
 		root.dataset.wispPerched = "";
 		sheet.querySelector<HTMLElement>("[data-close]")?.focus({ preventScroll: true });
+		if (location.hash !== "#resume") history.replaceState(null, "", "#resume");
 		sound("pop");
 	}
 
 	function closeSheet(refocus = true) {
+		if (sheet.hidden) return;
 		sheet.hidden = true;
+		for (const el of outside()) el.inert = false;
 		delete root.dataset.wispPerched;
 		mode = "free";
 		body.creature.size.target = 1;
 		body.goTo(homeSpot(), "swim");
 		body.act("spin");
+		if (location.hash === "#resume")
+			history.replaceState(null, "", location.pathname + location.search);
 		if (refocus) sheetReturn?.focus?.({ preventScroll: true });
 	}
 
@@ -610,9 +711,18 @@ export function start() {
 		if (t.closest("[data-close]")) closeSheet();
 		if (t.closest("[data-print]")) window.print();
 	});
+	for (const el of document.querySelectorAll("[data-open-resume]")) {
+		el.addEventListener("click", (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			openSheet();
+		});
+	}
+	window.addEventListener("hashchange", () => {
+		if (location.hash === "#resume") openSheet();
+	});
 
 	function welcome(): Reply {
-		const hello = night ? "Hello, night owl." : "Oh. Hello.";
 		const last = MEMORIES.find((m) => m.id === bond.lastMemory);
 		if (bond.returning && bond.away > 30_000) {
 			const days = Math.floor(bond.away / 86_400_000);
@@ -623,26 +733,16 @@ export function start() {
 						? `Visit number ${bond.visits}. I'm starting to think you like it here.`
 						: "You came back.",
 			];
-			if (last)
-				lines.push(
-					`${days > 1 ? `${days} days ago` : "Last time"} you were reading about ${last.title}.`,
-				);
-			lines.push(
-				`${MEMORIES.length - bond.seen.size} memories you haven't seen yet. Tap a light, or ask.`,
-			);
-			return {
-				lines,
-				face: "happy",
-				ideas: last
-					? [`Next: ${nextMemoryAfter(last)?.title ?? "Kuno"}`, ...OPENING_IDEAS.slice(1)]
-					: OPENING_IDEAS,
-			};
+			if (last) lines.push(`${days > 1 ? `${days} days ago` : "Last time"} it was ${last.title}.`);
+			const left = MEMORIES.length - bond.seen.size;
+			if (left > 0) lines.push(`${left} memories you haven't seen yet.`);
+			return { lines, face: "happy", ideas: OPENING_IDEAS };
 		}
 		return {
 			lines: [
-				hello,
+				night ? "Up late. Hello." : "Oh. Hello.",
 				"I'm Wisp. I used to be that full stop.",
-				"Now I keep Sohel's memories, down there in the dark. Tap a light and I'll fetch it, or just type.",
+				"Now I keep Sohel's memories, down there in the dark. Tap a light and I'll fetch it, or just ask.",
 			],
 			face: "happy",
 			ideas: OPENING_IDEAS,
@@ -655,36 +755,43 @@ export function start() {
 		const c = body.creature;
 		c.size.value = c.size.target = r / body.radius;
 		c.wake.value = c.wake.target = 0;
-		const wakeAt = reduced ? 200 : 1900;
-		window.setTimeout(() => {
-			root.dataset.wispOut = "";
-			root.dataset.ready = "";
-			c.wake.target = 1;
-			c.glint();
-			window.setTimeout(
-				() => {
-					c.size.target = 1;
-					const spot = narrow()
-						? { x: vw * 0.74, y: Math.min(vh * 0.86, p.y + 170) }
-						: { x: vw - 150, y: vh * 0.26 };
-					body.goTo(spot, "swim");
-					body.act("spin");
-					sound("blip");
-				},
-				reduced ? 0 : 500,
-			);
-			window.setTimeout(
-				() => {
-					mode = "telling";
-					tell(welcome());
-				},
-				reduced ? 100 : 1500,
-			);
-		}, wakeAt);
+		if (location.hash === "#resume") {
+			cancelIntro();
+			openSheet();
+			return;
+		}
+		later(
+			() => {
+				root.dataset.wispOut = "";
+				root.dataset.ready = "";
+				c.wake.target = 1;
+				c.glint();
+				ripples.push({ x: p.x, y: p.y, at: time, w: 1.4 });
+				later(
+					() => {
+						c.size.target = 1;
+						const spot = narrow() ? { x: vw * 0.8, y: vh * 0.58 } : { x: vw - 150, y: vh * 0.26 };
+						body.goTo(spot, "swim");
+						body.act("spin");
+						sound("blip");
+					},
+					reduced ? 0 : 500,
+				);
+				later(
+					() => {
+						introTimers.length = 0;
+						mode = "telling";
+						welcomeReply = welcome();
+						tell(welcomeReply);
+					},
+					reduced ? 100 : 1500,
+				);
+			},
+			reduced ? 200 : 1500,
+		);
 	}
 
-	type Rect = { x: number; y: number; w: number; h: number };
-	const placement = { at: -1, side: "" };
+	const placement = { at: -1, side: "", x: 0, y: 0 };
 
 	function overlap(a: Rect, b: Rect) {
 		const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
@@ -692,81 +799,115 @@ export function start() {
 		return w > 0 && h > 0 ? w * h : 0;
 	}
 
-	function rectOf(el: Element | null, pad = 0): Rect | undefined {
-		if (!el) return undefined;
-		const r = el.getBoundingClientRect();
-		if (r.bottom < 0 || r.top > vh || !r.width) return undefined;
-		return { x: r.left - pad, y: r.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 };
+	let staticObstacles: { r: Rect; k: number; doc: boolean }[] = [];
+	function measureObstacles() {
+		const sy = window.scrollY;
+		const list: { r: Rect; k: number; doc: boolean }[] = [];
+		const add = (el: Element | null, k: number, pad: number, doc = true) => {
+			if (!el) return;
+			const r = el.getBoundingClientRect();
+			if (!r.width) return;
+			list.push({
+				r: {
+					x: r.left - pad,
+					y: r.top + (doc ? sy : 0) - pad,
+					w: r.width + pad * 2,
+					h: r.height + pad * 2,
+				},
+				k,
+				doc,
+			});
+		};
+		add(document.querySelector(".surface__title"), 4, 16);
+		add(document.querySelector(".surface__eyebrow"), 1, 8);
+		add(document.querySelector(".surface__hint"), 1, 8);
+		add(gauge, 2, 12, false);
+		add(corner, 2, 8, false);
+		for (const el of document.querySelectorAll(".stratum__caption")) add(el, 1.5, 8);
+		staticObstacles = list;
 	}
 
 	function obstacles(): { r: Rect; k: number }[] {
-		const out: { r: Rect; k: number }[] = [];
-		const add = (el: Element | null, k: number, pad = 8) => {
-			const r = rectOf(el, pad);
-			if (r) out.push({ r, k });
-		};
-		add(document.querySelector(".surface__title"), 4, 16);
-		add(document.querySelector(".surface__eyebrow"), 1);
-		add(document.querySelector(".surface__hint"), 1);
-		add(gauge, 2, 12);
-		for (const el of document.querySelectorAll(".stratum__caption")) add(el, 1.5, 8);
-		for (const el of orbs.values()) {
-			add(el.querySelector(".memory__light"), 1.5, 6);
-			add(el.querySelector(".memory__label"), 1.5, 4);
+		const sy = window.scrollY;
+		const out = staticObstacles.map((o) => ({
+			r: o.doc ? { ...o.r, y: o.r.y - sy } : o.r,
+			k: o.k,
+		}));
+		for (const o of orbAt.values()) {
+			const y = o.y - sy;
+			if (y < -200 || y > vh + 200) continue;
+			out.push({
+				r: { x: o.x - o.size * 0.35, y: y - o.size * 0.35, w: o.size * 0.7, h: o.size * 0.7 },
+				k: 1.5,
+			});
+			out.push({ r: { x: o.x - o.lw / 2, y: y + o.size * 0.42, w: o.lw, h: o.lh }, k: 2 });
 		}
 		return out;
 	}
 
-	function placeThought() {
+	function placeThought(dt: number) {
 		if (thought.hidden) return;
 		const c = body.center;
+		const t = body.target;
 		const R = body.radius * body.creature.size.value;
+		const anchor = { x: t.x, y: t.y - R };
 		const pw = pebble.offsetWidth;
 		const ph = pebble.offsetHeight;
-		const gap = Math.max(R * 3.2, 70);
-		const fit = (x: number, y: number): Rect => ({
-			x: clamp(x, 16, vw - pw - 16),
-			y: clamp(y, 16, vh - ph - 16),
-			w: pw,
-			h: ph,
-		});
-		const options: Record<string, Rect> = narrow()
-			? { above: fit(16, c.y - gap - ph), below: fit(16, c.y + gap) }
-			: {
-					right: fit(c.x + gap, c.y - ph * 0.55),
-					left: fit(c.x - gap - pw, c.y - ph * 0.55),
-					below: fit(c.x - pw * 0.6, c.y + gap * 0.85),
-					above: fit(c.x - pw * 0.6, c.y - gap * 0.85 - ph),
-				};
-		if (time - placement.at > 0.3 || !options[placement.side]) {
-			placement.at = time;
-			const obs = obstacles();
-			const me: Rect = { x: c.x - R * 1.3, y: c.y - R * 1.3, w: R * 2.6, h: R * 2.6 };
-			let best = placement.side;
-			let bestScore = Number.POSITIVE_INFINITY;
-			for (const [side, r] of Object.entries(options)) {
-				let score = overlap(r, me) * 40;
-				for (const o of obs) score += overlap(r, o.r) * o.k;
-				const cx = r.x + r.w / 2;
-				const cy = r.y + r.h / 2;
-				score += Math.hypot(cx - c.x, cy - c.y) * 2;
-				if (side === placement.side) score *= 0.75;
-				if (score < bestScore) {
-					bestScore = score;
-					best = side;
+		let left: number;
+		let top: number;
+		if (narrow()) {
+			left = 12;
+			top = vh - ph - 12;
+			placement.side = "sheet";
+			const above = top - R * 1.7;
+			if (body.creature.y > above && mode !== "perched" && mode !== "fetching")
+				body.goTo({ x: clamp(body.creature.x, vw * 0.2, vw * 0.8), y: above }, "swim");
+		} else {
+			const gap = Math.max(R * 3.2, 70);
+			const fit = (x: number, y: number): Rect => ({
+				x: clamp(x, 16, vw - pw - 16),
+				y: clamp(y, 16, vh - ph - 16),
+				w: pw,
+				h: ph,
+			});
+			const options: Record<string, Rect> = {
+				right: fit(anchor.x + gap, anchor.y - ph * 0.55),
+				left: fit(anchor.x - gap - pw, anchor.y - ph * 0.55),
+				below: fit(anchor.x - pw * 0.6, anchor.y + gap * 0.85),
+				above: fit(anchor.x - pw * 0.6, anchor.y - gap * 0.85 - ph),
+			};
+			if (time - placement.at > 0.5 || !options[placement.side]) {
+				placement.at = time;
+				const obs = obstacles();
+				const me: Rect = { x: anchor.x - R * 1.3, y: anchor.y - R * 1.3, w: R * 2.6, h: R * 2.6 };
+				let best = placement.side;
+				let bestScore = Number.POSITIVE_INFINITY;
+				for (const [side, r] of Object.entries(options)) {
+					let score = overlap(r, me) * 40;
+					for (const o of obs) score += overlap(r, o.r) * o.k;
+					score += Math.hypot(r.x + r.w / 2 - anchor.x, r.y + r.h / 2 - anchor.y) * 2;
+					if (side === placement.side) score *= 0.6;
+					if (score < bestScore) {
+						bestScore = score;
+						best = side;
+					}
 				}
+				placement.side = best;
 			}
-			placement.side = best;
+			const spot = options[placement.side] ?? Object.values(options)[0];
+			left = spot?.x ?? 16;
+			top = spot?.y ?? 16;
 		}
-		const spot = options[placement.side] ?? Object.values(options)[0]!;
-		const { x: left, y: top } = spot;
+		const k = placement.x === 0 || reduced ? 1 : 1 - Math.exp(-dt * 7);
+		placement.x += (left - placement.x) * k;
+		placement.y += (top - placement.y) * k;
+		left = placement.x;
+		top = placement.y;
 		thought.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
 		const nx = clamp(c.x, left + 18, left + pw - 18);
 		const ny = clamp(c.y, top + 18, top + ph - 18);
 		pebble.style.setProperty("--ox", `${(((nx - left) / pw) * 100).toFixed(0)}%`);
 		pebble.style.setProperty("--oy", `${(((ny - top) / ph) * 100).toFixed(0)}%`);
-		pebble.style.setProperty("--lx", `${(((nx - left) / pw) * 100).toFixed(0)}%`);
-		pebble.style.setProperty("--ly", `${(((ny - top) / ph) * 100).toFixed(0)}%`);
 		const dx = nx - c.x;
 		const dy = ny - c.y;
 		const d = Math.hypot(dx, dy) || 1;
@@ -774,10 +915,9 @@ export function start() {
 		const span = Math.max(0, d - start - 22);
 		const sizes = [5, 8, 12];
 		trail.forEach((el, i) => {
-			const k = (start + span * ((i + 0.5) / 3.4)) / d;
-			const s = sizes[i]! * (narrow() ? 0.85 : 1);
-			el.style.width = el.style.height = `${s}px`;
-			el.style.transform = `translate3d(${(c.x + dx * k - s / 2).toFixed(1)}px, ${(c.y + dy * k - s / 2).toFixed(1)}px, 0)`;
+			const kk = (start + span * ((i + 0.5) / 3.4)) / d;
+			const s = (sizes[i] ?? 8) * (narrow() ? 0.85 : 1);
+			el.style.transform = `translate3d(${(c.x + dx * kk - s / 2).toFixed(1)}px, ${(c.y + dy * kk - s / 2).toFixed(1)}px, 0) scale(${s / 12})`;
 			el.style.opacity = span > 26 && thought.dataset.state === "open" ? "1" : "0";
 		});
 	}
@@ -800,19 +940,20 @@ export function start() {
 	}
 
 	function openWhisper(seed = "") {
+		cancelIntro();
 		whisper.hidden = false;
 		if (seed) input.value = seed;
 		input.focus({ preventScroll: true });
 		body.feel("curious", 1.5);
 		body.phase = "listening";
-		if (narrow() && mode !== "telling") body.goTo({ x: vw * 0.82, y: vh * 0.7 }, "swim");
 	}
 
 	function closeWhisper() {
+		if (whisper.hidden) return;
 		whisper.hidden = true;
 		input.value = "";
 		if (body.phase === "listening") body.phase = "idle";
-		input.blur();
+		if (document.activeElement === input) input.blur();
 	}
 
 	whisper.addEventListener("submit", (e) => {
@@ -824,51 +965,49 @@ export function start() {
 	input.addEventListener("blur", () => {
 		window.setTimeout(() => {
 			if (document.activeElement !== input && !input.value && !ears.listening) closeWhisper();
-		}, 150);
+		}, 1500);
 	});
 
 	window.addEventListener("keydown", (e) => {
 		unlockAudio();
-		wake("start");
+		wake();
 		if (e.key === "Escape") {
 			if (!sheet.hidden) closeSheet();
 			else if (!whisper.hidden) closeWhisper();
-			else closeThought();
+			else closeThought(true);
 			return;
 		}
 		const typing = e.target instanceof HTMLInputElement;
 		if (typing || !sheet.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
-		if (
-			(e.key === "ArrowRight" || e.key === "Enter") &&
-			telling &&
-			!telling.done &&
-			e.target === document.body
-		) {
+		if (e.key === "ArrowRight" && telling && telling.i < telling.reply.lines.length - 1) {
 			e.preventDefault();
 			advance();
 			return;
 		}
-		if (
-			e.key.length === 1 &&
-			/\S/u.test(e.key) &&
-			!(e.target instanceof HTMLButtonElement && e.key === " ")
-		) {
+		if (e.key.length === 1 && /\S/u.test(e.key)) {
 			e.preventDefault();
 			openWhisper(e.key);
 		}
 	});
 
 	linesEl.addEventListener("click", () => {
-		if (telling && !telling.done) advance();
+		if (telling && telling.i < telling.reply.lines.length - 1) advance();
+	});
+	nextBtn.addEventListener("click", (e) => {
+		e.stopPropagation();
+		if (telling && telling.i < telling.reply.lines.length - 1) advance();
 	});
 	pebble.addEventListener("pointerenter", () => {
 		if (telling) telling.paused = true;
 	});
 	pebble.addEventListener("pointerleave", () => {
-		if (telling && !telling.done) {
+		if (telling) {
 			telling.paused = false;
-			telling.next = Math.max(telling.next, time + 1.2);
+			telling.next = Math.max(telling.next, time + 1.5);
 		}
+	});
+	pebble.addEventListener("focusin", () => {
+		if (telling) telling.paused = true;
 	});
 
 	let press:
@@ -887,8 +1026,9 @@ export function start() {
 	const track: { x: number; y: number; t: number }[] = [];
 
 	hit.addEventListener("pointerdown", (e) => {
+		cancelIntro();
 		unlockAudio();
-		wake("touch");
+		wake();
 		hit.setPointerCapture(e.pointerId);
 		press = {
 			x: e.clientX,
@@ -941,17 +1081,19 @@ export function start() {
 		if (p.held) {
 			body.held = false;
 			const a = track[0];
-			const b = track[track.length - 1];
+			const b = track.at(-1);
 			if (a && b && b.t > a.t) {
 				const vx = ((b.x - a.x) / (b.t - a.t)) * 1000;
 				const vy = ((b.y - a.y) / (b.t - a.t)) * 1000;
 				if (Math.hypot(vx, vy) > 500) {
 					body.throw(vx, vy);
+					thrownUntil = performance.now() + 5000;
 					body.feel("excited", 1.6);
 					sound("whee");
 					bond.warm(0.01);
 				} else body.goTo({ x: body.creature.x, y: body.creature.y }, "drift");
 			}
+			thrownUntil = Math.max(thrownUntil, performance.now() + 4000);
 			if (mode === "hiding") found();
 			return;
 		}
@@ -977,7 +1119,7 @@ export function start() {
 			return;
 		}
 		lastTap = now;
-		if (telling && !telling.done) {
+		if (telling && telling.i < telling.reply.lines.length - 1) {
 			advance();
 			return;
 		}
@@ -992,7 +1134,7 @@ export function start() {
 		if (e.key === "Enter" || e.key === " ") {
 			e.preventDefault();
 			e.stopPropagation();
-			if (telling && !telling.done) advance();
+			if (telling && telling.i < telling.reply.lines.length - 1) advance();
 			else openWhisper();
 		}
 	});
@@ -1012,13 +1154,16 @@ export function start() {
 		whisper.dataset.listening = "";
 		input.placeholder = "Listening…";
 		sound("listen");
+		const done = () => {
+			delete whisper.dataset.listening;
+			input.placeholder = "Ask Wisp anything…";
+		};
 		ears.start(
 			(text) => {
 				input.value = text;
 			},
 			(text) => {
-				delete whisper.dataset.listening;
-				input.placeholder = "Ask Wisp anything…";
+				done();
 				closeWhisper();
 				if (text.trim()) {
 					sound("heard");
@@ -1026,9 +1171,8 @@ export function start() {
 				}
 			},
 			() => {
-				delete whisper.dataset.listening;
-				input.placeholder = "Ask Wisp anything…";
-				tell({ lines: ["I couldn't hear you. Type to me instead?"], face: "sad" });
+				done();
+				tell({ lines: ["I couldn't hear you here. Type to me instead?"], face: "sad" });
 			},
 		);
 	}
@@ -1049,7 +1193,8 @@ export function start() {
 				vy: prev ? ((e.clientY - prev.y) / dt) * 1000 : 0,
 			};
 			lastActivity = now;
-			if (body.asleep && e.pointerType === "mouse") wake("touch");
+			lastMotion = now;
+			if (body.asleep && e.pointerType === "mouse") wake();
 			if (press?.held || !prev) return;
 			const c = body.center;
 			const R = body.radius;
@@ -1097,13 +1242,15 @@ export function start() {
 
 	document.addEventListener("pointerdown", (e) => {
 		unlockAudio();
-		wake("touch");
+		wake();
+		lastMotion = performance.now();
 		const t = e.target as HTMLElement;
-		if (t.closest("button, a, input, .thought__pebble, .sheet, .whisper")) return;
+		if (t.closest("button, a, input, .thought__pebble, .sheet, .whisper, .corner")) return;
 		ripples.push({ x: e.clientX, y: e.clientY, at: time, w: 1 });
 		if (ripples.length > 6) ripples.shift();
-		if (telling && telling.done) closeThought();
-		if (!crumb && (mode === "free" || mode === "telling") && !telling) {
+		if (mode === "intro") return;
+		if (telling?.done) closeThought();
+		if (!crumb && mode === "free" && !telling) {
 			const el = document.createElement("div");
 			el.className = "crumb";
 			layer.append(el);
@@ -1130,7 +1277,9 @@ export function start() {
 				sound("gulp");
 				bond.warm(0.04);
 				bond.save();
-				window.setTimeout(() => body.goTo(homeSpot(), "drift"), 900);
+				window.setTimeout(() => {
+					if (mode === "free") body.goTo(homeSpot(), "drift");
+				}, 900);
 			}
 		}
 		if (crumb && crumb.y > vh + 20) {
@@ -1143,17 +1292,17 @@ export function start() {
 		"scroll",
 		() => {
 			lastActivity = performance.now();
+			lastMotion = lastActivity;
 			const y = window.scrollY;
-			const d = clamp(y - lastScroll, -120, 120);
+			const d = y - lastScroll;
 			lastScroll = y;
+			scrollSpeed = clamp(d, -160, 160);
 			if (mode === "free" || mode === "telling") {
-				body.creature.y -= d * (reduced ? 0 : 0.55);
+				if (!reduced) body.creature.vy -= clamp(d, -120, 120) * 14;
 				if (Math.abs(d) > 40 && !reduced)
 					body.creature.splash(d > 0 ? -Math.PI / 2 : Math.PI / 2, 0.15);
 			}
-			if (mode === "telling" && telling?.done && Math.abs(d) > 2) {
-				telling.next = Math.min(telling.next, time + 4);
-			}
+			if (telling?.reply === welcomeReply && Math.abs(y) > vh * 0.6) closeThought();
 		},
 		{ passive: true },
 	);
@@ -1163,6 +1312,8 @@ export function start() {
 		vh = window.innerHeight;
 		body.setRadius(radiusFor());
 		world?.resize(vw, vh, window.devicePixelRatio || 1);
+		relayout();
+		measureObstacles();
 		if (mode === "free") body.goTo(homeSpot(), "drift");
 	});
 
@@ -1170,22 +1321,23 @@ export function start() {
 		if (document.hidden) {
 			mouth.stop();
 			bond.save();
-		} else if (performance.now() - lastActivity > 30_000) {
-			body.asleep = true;
+		} else {
+			last = performance.now();
+			if (performance.now() - lastActivity > 30_000) body.asleep = true;
+			requestAnimationFrame(frame);
 		}
 	});
 
 	function whichLayer(): Layer {
 		const mid = window.scrollY + vh * 0.5;
 		let found: Layer = "now";
-		for (const [l, el] of strataEls) if (el.offsetTop <= mid) found = l;
+		for (const [l, top] of strataTop) if (top <= mid) found = l;
 		return found;
 	}
 
 	function freeBehaviour(now: number) {
-		if (mode !== "free" || crumb) return;
-		const idle = now - lastActivity;
-		if (idle > 45_000 && !body.asleep) {
+		if (mode !== "free" || crumb || now < thrownUntil) return;
+		if (now - lastActivity > 45_000 && !body.asleep) {
 			body.asleep = true;
 			sound("doze");
 		}
@@ -1210,9 +1362,9 @@ export function start() {
 			)
 				body.goTo(h, "drift");
 		}
-		if (whichLayer() === "2020" && !seabedTold && !telling) {
-			const rect = strataEls.get("2020")?.getBoundingClientRect();
-			if (rect && rect.bottom < vh * 1.05) {
+		if (currentLayer === "2020" && !seabedTold && !telling) {
+			const top = strataTop.get("2020");
+			if (top !== undefined && window.scrollY + vh > top + vh * 0.9) {
 				seabedTold = true;
 				tell(
 					{
@@ -1225,6 +1377,7 @@ export function start() {
 									]
 								: ["This is the bottom. Everything above grew from here."],
 						face: "shy",
+						ideas: [IDEAS.resume, IDEAS.reach],
 					},
 					"The seabed",
 				);
@@ -1235,15 +1388,18 @@ export function start() {
 	function lookBehaviour(now: number) {
 		if (mode === "fetching") return;
 		if (mode === "telling" && thought.dataset.state === "open") {
-			const r = pebble.getBoundingClientRect();
-			if (now % 4000 < 2600) body.lookAt({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+			if (now % 4000 < 2600)
+				body.lookAt({
+					x: placement.x + pebble.offsetWidth / 2,
+					y: placement.y + pebble.offsetHeight / 2,
+				});
 			else if (pointer) body.lookAt(pointer);
 			return;
 		}
 		if (hovered) {
-			const o = orbs.get(hovered.id)?.getBoundingClientRect();
+			const o = orbAt.get(hovered.id);
 			if (o) {
-				body.lookAt({ x: o.left + o.width / 2, y: o.top + o.height / 2 });
+				body.lookAt({ x: o.x, y: o.y - window.scrollY });
 				return;
 			}
 		}
@@ -1252,62 +1408,67 @@ export function start() {
 		else body.lookAt(null);
 	}
 
-	function lightsFor(): { x: number; y: number; r: number; w: number; color: Rgb }[] {
-		const out: { x: number; y: number; r: number; w: number; color: Rgb }[] = [];
+	const lightColor = new Map(MEMORIES.map((m) => [m.id, hslToRgb(m.hue, 0.8, 0.55)] as const));
+	const lights: Light[] = [];
+	function lightsFor(): Light[] {
+		lights.length = 0;
+		const sy = window.scrollY;
 		for (const m of MEMORIES) {
-			const el = orbs.get(m.id)!;
-			const r = el.getBoundingClientRect();
-			if (r.bottom < -200 || r.top > vh + 200) continue;
+			const o = orbAt.get(m.id);
+			const el = orbs.get(m.id);
+			if (!o || !el) continue;
+			const y = o.y - sy;
+			if (y < -200 || y > vh + 200) continue;
 			const seen = el.hasAttribute("data-seen");
 			const taken = el.hasAttribute("data-taken");
 			const deep = m.deep && bond.trust < 0.3;
 			const w = taken ? 0 : (seen ? 0.25 : 0.75) * (hovered === m ? 1.7 : 1) * (deep ? 0.6 : 1);
-			out.push({
-				x: r.left + r.width / 2,
-				y: r.top + r.height / 2,
-				r: r.width * 0.35,
-				w,
-				color: hslToRgb(m.hue, 0.8, 0.55),
-			});
-			if (out.length >= 16) break;
+			lights.push({ x: o.x, y, r: o.size * 0.35, w, color: lightColor.get(m.id) ?? [1, 1, 1] });
+			if (lights.length >= 16) break;
 		}
-		return out;
+		return lights;
 	}
 
-	world?.resize(vw, vh, window.devicePixelRatio || 1);
+	let welcomeReply: Reply | undefined;
+	let hitSize = 0;
 	let last = performance.now();
+	let frameNo = 0;
+	let deepOpen = bond.trust >= 0.3;
+	for (const m of MEMORIES) if (m.deep) orbs.get(m.id)?.toggleAttribute("data-open", deepOpen);
+
 	function frame(now: number) {
+		if (document.hidden) return;
 		const dt = Math.min(0.05, (now - last) / 1000);
 		last = now;
 		time += dt;
-		if (document.hidden) {
-			requestAnimationFrame(frame);
-			return;
-		}
+		frameNo++;
+		scrollSpeed *= Math.exp(-dt * 6);
 		const layerNow = whichLayer();
 		if (layerNow !== currentLayer) setLayerHue(layerNow);
-		for (const m of MEMORIES) {
-			if (!m.deep) continue;
-			orbs.get(m.id)?.toggleAttribute("data-open", bond.trust >= 0.3);
+		if (bond.trust >= 0.3 !== deepOpen) {
+			deepOpen = bond.trust >= 0.3;
+			for (const m of MEMORIES) if (m.deep) orbs.get(m.id)?.toggleAttribute("data-open", deepOpen);
 		}
 		if (telling && !telling.paused && time > telling.next && mode !== "fetching") {
-			if (!telling.done) advance();
+			if (telling.i < telling.reply.lines.length - 1) advance();
 			else closeThought();
 		}
+		stepFetch();
 		if (mode === "perched") {
 			const dot = sheet.querySelector<HTMLElement>("[data-sheet-dot]");
 			if (dot) {
 				const { p, r } = dotPoint(dot);
+				body.creature.size.target = Math.max(r / body.radius, 0.26);
 				body.goTo(p, "dart");
-				body.creature.size.target = r / body.radius;
 				if (Math.hypot(body.creature.x - p.x, body.creature.y - p.y) < 30) body.place(p);
 			}
 		}
-		if (mode === "home" && window.scrollY < 4) {
+		if (mode === "home") {
 			const { p, r } = dotPoint(homeDot);
 			body.goTo(p, "swim");
 			body.creature.size.target = r / body.radius;
-			if (Math.hypot(body.creature.x - p.x, body.creature.y - p.y) < 3) delete root.dataset.wispOut;
+			if (window.scrollY < 4 && Math.hypot(body.creature.x - p.x, body.creature.y - p.y) < 3)
+				delete root.dataset.wispOut;
 		} else if (mode !== "intro") root.dataset.wispOut = "";
 		freeBehaviour(now);
 		lookBehaviour(now);
@@ -1320,17 +1481,27 @@ export function start() {
 			fallback.style.width = fallback.style.height = `${R * 2}px`;
 			fallback.style.transform = `translate3d(${c.x - R}px, ${c.y - R}px, 0)`;
 		}
-		const hs = Math.max(48, R * 2.3);
-		hit.style.width = hit.style.height = `${hs}px`;
+		const hs = Math.round(Math.max(48, R * 2.3));
+		if (hs !== hitSize) {
+			hitSize = hs;
+			hit.style.width = hit.style.height = `${hs}px`;
+		}
 		hit.style.transform = `translate3d(${(c.x - hs / 2).toFixed(1)}px, ${(c.y - hs / 2).toFixed(1)}px, 0)`;
-		placeThought();
+		placeThought(dt);
 		placeWhisper();
-		if (world) {
+		const quiet = now - lastMotion > 2500 && !body.moving && !telling;
+		const skip =
+			!world ||
+			!sheet.hidden ||
+			(reduced && frameNo > 2 && Math.abs(scrollSpeed) < 0.5) ||
+			(quiet && frameNo % (body.asleep ? 6 : 2) !== 0);
+		if (!skip) {
 			world.render({
 				time,
 				scroll: window.scrollY,
-				total: document.documentElement.scrollHeight,
+				total: pageHeight,
 				view: vh,
+				speed: scrollSpeed,
 				wisp: [c.x, c.y, R, mode === "perched" ? 0 : 1 + body.creature.glow.value * 0.4],
 				glow: body.glowA,
 				lights: lightsFor(),
@@ -1343,10 +1514,25 @@ export function start() {
 	}
 
 	thought.dataset.state = "closed";
-	document.fonts.ready.then(() => {
+	const begin = () => {
+		relayout();
+		measureObstacles();
+		world?.resize(vw, vh, window.devicePixelRatio || 1);
 		intro();
 		requestAnimationFrame(frame);
+	};
+	let begun = false;
+	const once = () => {
+		if (begun) return;
+		begun = true;
+		begin();
+	};
+	void document.fonts.ready.then(() => {
+		relayout();
+		measureObstacles();
+		once();
 	});
+	window.setTimeout(once, 1200);
 
 	Object.assign(window, {
 		familiar: {

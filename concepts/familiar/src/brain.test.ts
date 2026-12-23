@@ -1,0 +1,67 @@
+import { describe, expect, test } from "bun:test";
+import { IDEAS, think } from "./brain";
+import { MEMORIES } from "./memories";
+
+const FALLBACK = /not in my memories|Nothing down here/u;
+
+const answered = (q: string) => {
+	const r = think(q);
+	return !r.lines.some((l) => FALLBACK.test(l));
+};
+
+describe("Wisp's answers", () => {
+	test.each(Object.values(IDEAS))("every suggested question has a real answer: %s", (q) => {
+		expect(answered(q)).toBe(true);
+	});
+
+	test.each([
+		"What does he do?",
+		"who is sohel",
+		"where does he work",
+		"is he senior",
+		"what's his stack",
+		"does he know AWS",
+		"testing?",
+		"can he lead a team",
+		"salary expectations",
+		"visa sponsorship",
+		"notice period",
+		"why should I hire him",
+		"react native",
+		"open source",
+		"email",
+		"how do I reach him",
+		"tell me about security",
+		"résumé",
+		"Résumé, please",
+		"cv",
+		"How did he start?",
+		"Show me his best work",
+		"what is kuno",
+		"tell me about SDM",
+		"expo-in-app-updates",
+		"Tilleli",
+		"are you an AI?",
+	])("answers %s", (q) => {
+		expect(answered(q)).toBe(true);
+	});
+
+	test("Kuno questions fetch the main Kuno memory", () => {
+		expect(think("Tell me about Kuno").memory?.id).toBe("kuno");
+		expect(think("What's Kuno?").memory?.id).toBe("kuno");
+		expect(think("what did he build at Kuno").memory?.id).toBe("kuno");
+	});
+
+	test("the résumé opens however it is spelled", () => {
+		for (const q of ["résumé", "Résumé, please", "resume", "CV"]) {
+			expect(think(q).action?.kind).toBe("resume");
+		}
+	});
+
+	test("Wisp asks nothing it cannot answer", () => {
+		for (const m of MEMORIES) expect(m.lines.length).toBeGreaterThan(0);
+		for (const q of ["What's his stack?", "What does he do?", "xyzzy"]) {
+			for (const idea of think(q).ideas ?? []) expect(answered(idea)).toBe(true);
+		}
+	});
+});
