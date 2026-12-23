@@ -926,7 +926,7 @@
 		if (root.classList.contains("reading")) { if (e.key === "Escape") reading(false); return; }
 		const el = e.target;
 		const key = e.key.toLowerCase();
-		const inHud = hud.contains(el) && key !== " " && key !== "enter";
+		const inHud = (hud.contains(el) || strip.contains(el)) && !(key === " " || key === "enter" || (strip.contains(el) && key.startsWith("arrow")));
 		const free = inHud || el === document.body || el === document.documentElement || el === track || el === playBtn || el === canvas;
 		if (["pageup", "pagedown", "home", "end", "arrowup", "arrowdown"].includes(key)) stop();
 		if (!free) return;
