@@ -4,7 +4,7 @@ const REVS = [
   { date: "Dec 2020", text: "I have a computer, a course, and a habit: watch it twice, build it once.", note: "Programming Hero’s web course. Every lesson twice, once to understand and once to build along, then change the example." },
   { date: "Jun 2021", text: "I build screens for a React Native app, as an unpaid intern.", note: "Tilleli, a US-based events startup. My first real codebase, with real people depending on it." },
   { date: "2022", text: "I build a React Native app, from its screens to payments, search, maps, and store releases.", note: "Firebase, Stripe, RevenueCat, Algolia, Google Maps, EAS. Nearly three years on one product." },
-  { date: "Dec 2023", text: "I build mobile features, and I follow them into the API.", note: "Joined Kuno as a mobile application developer on a language-learning app." },
+  { date: "Dec 2023", text: "I build mobile features for a language-learning app, and ship them to both stores.", note: "Joined Kuno as a mobile application developer: React Native and Expo features, and the store releases behind them." },
   { date: "Oct 2024", text: "I build mobile features, and native modules that other developers ship.", note: "expo-in-app-updates: Kotlin for Android, Swift for iOS, one small TypeScript API over both." },
   { date: "Jan 2025", text: "I build product features end to end: the interface, the API, and the data.", note: "Full Stack Engineer at Kuno. React, Elysia on Bun, Drizzle, PostgreSQL, Redis." },
   { date: "Mar 2026", text: "I follow product problems all the way through the stack.", note: "Lead Full Stack Engineer. Architecture, application security, and the delivery system behind them." },
@@ -81,9 +81,10 @@ function hero($, still, store, shortcutTarget) {
   let tween = null;
   let script = null;
   let dragging = false;
+  let announce = false;
 
   ticks.style.setProperty("--n", N);
-  ticks.innerHTML = REVS.map((r, k) => `<li class="tick${r.future ? " next" : ""}" data-k="${k}">${r.future ? "next" : pad(k + 1)}<span>${r.date}</span></li>`).join("");
+  ticks.innerHTML = REVS.map((r, k) => `<li class="tick${r.future ? " next" : ""}" data-k="${k}">${r.future ? "next" : `${pad(k + 1)}<span>${r.date}</span>`}</li>`).join("");
   const tickEls = [...ticks.children];
 
   const span = (text, last) => {
@@ -150,27 +151,29 @@ function hero($, still, store, shortcutTarget) {
       const c = t > .5 ? a + 1 : a;
       if (shown !== `c${c}`) buildClean(c);
       sentence.classList.toggle("blaming", blaming);
-      if (settled !== c) { settled = c; if (!script) live.textContent = `${REVS[c].date}. ${REVS[c].text}`; }
+      if (settled !== c) { settled = c; if (!script && announce) live.textContent = `${REVS[c].date}. ${REVS[c].text}`; }
       return;
     }
     settled = -1;
     if (shown !== `p${a}`) buildPair(a);
     sentence.classList.remove("blaming");
     const strike = ease(clamp(t / .3));
-    const shut = ease(clamp((t - .28) / .34));
-    const grow = clamp((t - .5) / .48);
+    const fade = clamp((t - .3) / .16);
+    const shut = ease(clamp((t - .4) / .2));
     let typing = null;
     parts.forEach((q) => {
       const s = q.el.style;
       if (q.kind === "del") {
         s.setProperty("--strike", strike);
+        s.opacity = 1 - fade;
         s.width = `${q.w * (1 - shut)}px`;
-        s.opacity = 1 - shut;
       } else if (q.kind === "ins") {
-        const local = ease(clamp(grow * 1.6 - q.order * .6));
-        s.width = `${q.w * local}px`;
-        s.opacity = local;
-        s.transform = `translateY(${(1 - local) * .3}em)`;
+        const local = clamp((t - .52 - q.order * .16) / .3);
+        const open = ease(clamp(local / .6));
+        const ink = ease(clamp((local - .45) / .55));
+        s.width = `${q.w * open}px`;
+        s.opacity = ink;
+        s.transform = `translateY(${(1 - ink) * .28}em)`;
         if (local > 0 && local < 1 && !typing) typing = q.el;
       }
     });
@@ -183,9 +186,18 @@ function hero($, still, store, shortcutTarget) {
     probe.style.cssText = `position:absolute;visibility:hidden;left:-9999px;top:0;width:${sentence.clientWidth}px;height:auto;min-height:0`;
     sentence.after(probe);
     let tall = 0;
-    REVS.forEach((r) => { probe.textContent = r.text; tall = Math.max(tall, probe.getBoundingClientRect().height); });
+    const texts = REVS.map((r) => r.text);
+    texts.forEach((t) => { probe.textContent = t; tall = Math.max(tall, probe.getBoundingClientRect().height); });
     probe.remove();
     sentence.style.setProperty("--box", `${Math.ceil(tall)}px`);
+    const nprobe = note.cloneNode(false);
+    nprobe.removeAttribute("id");
+    nprobe.style.cssText = `position:absolute;visibility:hidden;left:-9999px;width:${note.clientWidth}px;min-height:0`;
+    note.after(nprobe);
+    let ntall = 0;
+    REVS.forEach((r) => { nprobe.textContent = r.note; ntall = Math.max(ntall, nprobe.getBoundingClientRect().height); });
+    nprobe.remove();
+    note.style.minHeight = `${Math.ceil(ntall)}px`;
     shown = null;
     render(pos);
   };
@@ -195,7 +207,7 @@ function hero($, still, store, shortcutTarget) {
     if (still() || ms <= 0) { tween = null; render(to); then?.(); return; }
     const from = pos, begin = performance.now();
     const linear = Math.abs(to - from) > 1.2;
-    tween = { raf: 0 };
+    tween = { raf: 0, to };
     const tick = (now) => {
       const t = clamp((now - begin) / ms);
       render(from + (to - from) * (linear ? t : ease(t)));
@@ -210,11 +222,13 @@ function hero($, still, store, shortcutTarget) {
     clearTimeout(script.t);
     script = null;
     playBtn.setAttribute("aria-pressed", "false");
-    playBtn.textContent = "Replay";
+    playBtn.textContent = "Replay from 2020";
   };
 
   const replay = (rewind) => {
     stopScript();
+    announce = true;
+    ticks.classList.remove("hint");
     script = { t: 0 };
     playBtn.setAttribute("aria-pressed", "true");
     playBtn.textContent = "Stop";
@@ -246,6 +260,8 @@ function hero($, still, store, shortcutTarget) {
   let pending = 0;
   track.addEventListener("pointerdown", (e) => {
     stopScript();
+    announce = true;
+    ticks.classList.remove("hint");
     dragging = true;
     track.setPointerCapture(e.pointerId);
     track.classList.add("dragging");
@@ -270,7 +286,8 @@ function hero($, still, store, shortcutTarget) {
   track.addEventListener("pointercancel", end);
   const step = (d, repeat) => {
     stopScript();
-    const base = tween ? Math.round(pos + d * .49) : Math.round(pos);
+    announce = true;
+    const base = tween ? tween.to : Math.round(pos);
     animate(clamp(base + d, 0, LAST), repeat ? 240 : 900);
   };
   track.addEventListener("keydown", (e) => {
@@ -311,6 +328,16 @@ function hero($, still, store, shortcutTarget) {
     else if (e.key === "b" || e.key === "B") setBlame(!blaming);
   });
 
+  window.addEventListener("redline:suggest", (e) => {
+    const text = e.detail;
+    REVS[LAST] = { ...REVS[LAST], text, note: "Suggested by you, just now. Press the full stop again to send it." };
+    fresh[LAST] = new Set(match(words(REVS[LAST - 1].text), words(text)).filter((o) => o.kind === "ins").map((o) => o.b));
+    words(text).forEach((w) => { if (!firstSeen.has(norm(w))) firstSeen.set(norm(w), LAST); });
+    shown = null;
+    note.dataset.k = "";
+    measureBox();
+  });
+
   const interrupt = () => { if (script) { stopScript(); animate(CURRENT, 600); } };
   window.addEventListener("wheel", interrupt, { passive: true });
   window.addEventListener("touchstart", (e) => { if (!e.target.closest("#track, #play")) interrupt(); }, { passive: true });
@@ -327,10 +354,7 @@ function hero($, still, store, shortcutTarget) {
     new ResizeObserver(measureBox).observe(sentence.parentElement);
     fonts.then(measureBox);
     if (still() || saved || store.get("redline-seen")) return;
-    setTimeout(() => {
-      const r = $("revision").getBoundingClientRect();
-      if (r.bottom > window.innerHeight * .5 && Math.round(pos) === CURRENT && !dragging && !tween) replay(true);
-    }, 2400);
+    setTimeout(() => { if (!announce) ticks.classList.add("hint"); }, 4000);
   });
 }
 
@@ -381,6 +405,21 @@ function manuscript($, still, store, shortcutTarget, setKeys, keysOn) {
 
   const unitsOf = (aside) => (aside.classList.contains("essay") ? [...aside.querySelectorAll(".chapter")] : [...aside.querySelectorAll(".w")]);
 
+  const setMany = (btns, open) => {
+    const changing = btns.filter((b) => (b.getAttribute("aria-expanded") === "true") !== open);
+    if (!changing.length) return;
+    const asides = changing.map((b) => $(b.getAttribute("aria-controls")));
+    asides.forEach((x) => clearTimeout(x._t));
+    changing.forEach((b) => b.setAttribute("aria-expanded", String(open)));
+    const root = $("manuscript");
+    if (open) {
+      flip(root, () => asides.forEach((x) => { x.hidden = false; }), { contains: (el) => asides.some((x) => x.contains(el)) });
+      if (!still()) asides.forEach((x) => unitsOf(x).forEach((w, i) => { w.style.setProperty("--i", Math.min(i, 24)); w.classList.remove("sinking"); w.classList.add("welling"); }));
+      return;
+    }
+    flip(root, () => asides.forEach((x) => { x.hidden = true; unitsOf(x).forEach((w) => w.classList.remove("welling", "sinking")); }));
+  };
+
   const toggle = (btn, force) => {
     const aside = $(btn.getAttribute("aria-controls"));
     const isOpen = btn.getAttribute("aria-expanded") === "true";
@@ -409,6 +448,12 @@ function manuscript($, still, store, shortcutTarget, setKeys, keysOn) {
   };
 
   const wide = window.matchMedia("(min-width: 1360px)");
+  const syncMarks = () => document.querySelectorAll(".mark").forEach((m) => {
+    if (wide.matches) { m.removeAttribute("role"); m.removeAttribute("tabindex"); m.removeAttribute("aria-expanded"); }
+    else { m.setAttribute("role", "button"); m.setAttribute("tabindex", "0"); m.setAttribute("aria-expanded", String($(m.getAttribute("aria-controls")).classList.contains("open"))); }
+  });
+  syncMarks();
+  wide.addEventListener("change", syncMarks);
   document.addEventListener("click", (e) => {
     const p = e.target.closest(".paren");
     if (p) return toggle(p);
@@ -445,7 +490,7 @@ function manuscript($, still, store, shortcutTarget, setKeys, keysOn) {
   plainBtn.addEventListener("click", () => {
     plain = !plain;
     plainBtn.setAttribute("aria-pressed", String(plain));
-    document.querySelectorAll(".paren").forEach((p) => toggle(p, plain));
+    setMany([...document.querySelectorAll(".paren")], plain);
     if (!wide.matches) document.querySelectorAll(".mark").forEach((m) => {
       $(m.getAttribute("aria-controls")).classList.toggle("open", plain);
       m.setAttribute("aria-expanded", String(plain));
@@ -504,6 +549,7 @@ function manuscript($, still, store, shortcutTarget, setKeys, keysOn) {
       });
       clauses.forEach((c) => c.classList.toggle("in-view", c === marked[best]));
       $("punct-now").textContent = marked[best].dataset.label;
+      punct.classList.toggle("at-top", best === 0);
     });
   };
   window.addEventListener("scroll", locate, { passive: true });
@@ -525,6 +571,13 @@ function manuscript($, still, store, shortcutTarget, setKeys, keysOn) {
     e.preventDefault();
   });
   $("keys-open").addEventListener("click", () => $("keys").showModal());
+  $("keys-open-2").addEventListener("click", () => $("keys").showModal());
+  const seen = new IntersectionObserver((entries) => entries.forEach((en) => {
+    if (!en.isIntersecting) return;
+    en.target.classList.add("seen");
+    seen.unobserve(en.target);
+  }), { threshold: .35 });
+  clauses.forEach((c) => seen.observe(c));
   const keysToggle = $("keys-toggle");
   const syncKeys = () => {
     keysToggle.setAttribute("aria-pressed", String(keysOn()));
@@ -567,7 +620,12 @@ function contact($) {
     const a = document.createElement("a");
     a.href = href;
     a.textContent = EMAIL;
-    out.replaceChildren("Revision drafted: ", q, " Your mail app should open with it. If it doesn’t, send it to ", a, ".");
+    const top = document.createElement("a");
+    top.href = "#revision";
+    top.textContent = "revision 10 at the top";
+    top.addEventListener("click", () => window.setTimeout(() => $("track").focus(), 600));
+    out.replaceChildren("Revision drafted: ", q, " It is now ", top, ". Your mail app should open with it; if it doesn’t, send it to ", a, ".");
+    window.dispatchEvent(new CustomEvent("redline:suggest", { detail: line }));
     out.classList.add("sent");
     window.location.href = href;
   });
