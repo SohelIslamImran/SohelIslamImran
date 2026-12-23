@@ -128,7 +128,7 @@ function hero($, still, store, shortcutTarget) {
   };
 
   const meta = (k) => {
-    $("rev-id").textContent = REVS[k].future ? "rev —" : `rev ${pad(k + 1)}`;
+    $("rev-id").textContent = `rev ${pad(k + 1)}`;
     $("rev-date").textContent = REVS[k].date;
     track.setAttribute("aria-valuenow", k + 1);
     track.setAttribute("aria-valuetext", `Revision ${k + 1}, ${REVS[k].date}: ${REVS[k].text}`);
@@ -280,7 +280,7 @@ function hero($, still, store, shortcutTarget) {
     dragging = false;
     track.classList.remove("dragging");
     cancelAnimationFrame(pending);
-    animate(Math.round(pos), 340);
+    animate(Math.round(tween ? tween.to : pos), 340);
   };
   track.addEventListener("pointerup", end);
   track.addEventListener("pointercancel", end);
@@ -310,7 +310,7 @@ function hero($, still, store, shortcutTarget) {
     sentence.querySelectorAll(".w").forEach((s) => s.classList.toggle("lit", s.dataset.born === w.dataset.born));
     const r = w.getBoundingClientRect();
     const host = $("revision").getBoundingClientRect();
-    const word = norm(w.textContent.trim());
+    const word = w.textContent.trim().replace(/[.,:;]/g, "");
     tip.textContent = w.classList.contains("future") ? `“${word}”, not written yet` : `“${word}”, first written in rev ${pad(b + 1)}, ${REVS[b].date}`;
     tip.style.left = `${clamp(r.left - host.left, 8, host.width - 300)}px`;
     tip.style.top = `${r.bottom - host.top + 8}px`;
