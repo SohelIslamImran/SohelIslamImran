@@ -62,11 +62,12 @@ function bestMemory(text: string, seen: ReadonlySet<string>): Memory | undefined
 	let best: Memory | undefined;
 	let score = 0;
 	for (const m of MEMORIES) {
-		const titleWords = words(m.title);
+		const titleWords = new Set(words(m.title));
+		const keys = new Set(m.words);
 		let s = 0;
 		for (const w of ws) {
-			if (m.words.includes(w)) s += 2;
-			else if (titleWords.includes(w)) s += 2.5;
+			if (keys.has(w)) s += 2;
+			else if (titleWords.has(w)) s += 2.5;
 			else if (
 				m.words.some((k) => k.length > 4 && w.length > 4 && (k.startsWith(w) || w.startsWith(k)))
 			)

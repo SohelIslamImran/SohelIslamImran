@@ -64,10 +64,13 @@ const linksOf = (p: { href?: string; repository?: string }): Link[] => [
 	...(p.repository ? [{ label: "Source", href: p.repository }] : []),
 ];
 
+const HOST_LABELS: Record<string, string> = {
+	"www.npmjs.com": "npm",
+	"sohelislamimran.com": "Live site",
+};
+
 function hostLabel(href: string): string {
-	if (href.includes("npmjs.com")) return "npm";
-	if (href.includes("sohelislamimran.com")) return "Live site";
-	return "Website";
+	return HOST_LABELS[new URL(href).hostname] ?? "Website";
 }
 
 const kuno = project("kuno");
