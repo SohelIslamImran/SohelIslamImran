@@ -1,4 +1,4 @@
-window.SCREENLIGHT = {
+globalThis.SCREENLIGHT = {
 	email: "sohelislamimran@gmail.com",
 	scenes: [
 		{

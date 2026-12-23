@@ -1,5 +1,5 @@
-{
-	const D = window.SCREENLIGHT;
+if (typeof window !== "undefined" && typeof document !== "undefined") {
+	const D = globalThis.SCREENLIGHT;
 	const root = document.documentElement;
 	root.classList.remove("nojs");
 	root.classList.add("paused");
