@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" class="nojs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screenlight</title>
+<meta name="claude:search" content="Screenlight is a cinematic portfolio told as a short film lit only by screens: a phone, a first computer, the apps shipped on other people's phones. Visitors scrub the film with scroll, play it, shuttle with keyboard keys, open frames from a film-strip reel of work, and finish on rolling end credits with contact links. Dark, grainy, letterboxed, with a screenplay text version.">
+<meta name="description" content="Sohel Islam Imran, Lead Full Stack Engineer in Dhaka. A short film about following product problems all the way through the stack.">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,300..900;1,62..125,300..700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="film.css">
+</head>
+<body>
+<a class="skip" href="#script">Read the screenplay instead</a>
+
+<div id="reel" aria-hidden="true"></div>
+
+<main id="stage" aria-label="Screenlight, a short film">
+  <canvas id="film" aria-hidden="true"></canvas>
+  <h1 class="sr">Sohel Islam Imran, Lead Full Stack Engineer: Screenlight</h1>
+  <div id="captions"></div>
+  <button type="button" id="rule" hidden>Send another rule through</button>
+  <div id="strip-wrap">
+    <p class="strip-title">The reel <span>Selected work. Open a frame.</span></p>
+    <ul id="strip" aria-label="Selected work"></ul>
+    <div class="strip-nav">
+      <button type="button" id="stripPrev" aria-label="Previous frame">‹</button>
+      <button type="button" id="stripNext" aria-label="Next frame">›</button>
+    </div>
+  </div>
+  <div id="credits" aria-label="End credits"></div>
+  <aside id="commentary" aria-live="polite" hidden></aside>
+  <div class="bar top">
+    <p id="slate" role="status"></p>
+    <p id="clock"></p>
+  </div>
+  <div class="bar bottom"></div>
+</main>
+
+<nav id="hud" aria-label="Film controls">
+  <button type="button" id="play" aria-label="Play film" aria-pressed="false"><span class="i-play"></span></button>
+  <span id="tc" aria-hidden="true">00:00:00:00</span>
+  <div id="track" role="slider" tabindex="0" aria-label="Playhead" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div id="fill"></div>
+    <div id="marks"></div>
+  </div>
+  <button type="button" id="cc" aria-pressed="false" title="Director's commentary (D)"><span>Commentary</span></button>
+  <button type="button" id="readBtn" title="Read the screenplay (S)">Screenplay</button>
+</nav>
+
+<p id="hint" aria-hidden="true">Scroll to roll film · Space to play</p>
+
+<dialog id="shot" aria-labelledby="shotTitle">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <p id="shotMeta"></p>
+  <h2 id="shotTitle"></h2>
+  <p id="shotSummary"></p>
+  <p id="shotBody"></p>
+  <ul id="shotList"></ul>
+  <p id="shotLinks"></p>
+</dialog>
+
+<section id="script" aria-label="Screenplay">
+  <div class="page">
+    <button type="button" id="closeScript" class="close" aria-label="Back to the film">×</button>
+    <h1>Screenlight</h1>
+    <p class="by">A short film by Sohel Islam Imran<br>Lead Full Stack Engineer, Dhaka</p>
+
+    <h2 id="s-cold">INT. A HOME IN DHAKA — NIGHT — 2020</h2>
+    <p class="act">Darkness. A phone wakes up. Its light is the only light in the room.</p>
+    <p class="who">SOHEL (V.O.)</p>
+    <p class="line">I passed SSC in 2020. College was out of reach for the moment. I had no computer and no coding background.</p>
+    <p class="act">A search is typed into the phone: how to start freelancing.</p>
+    <p class="who">SOHEL (V.O.)</p>
+    <p class="line">What I had was a phone, and a question. Slowly I realised the internet could be a place to build a living, not only a place to scroll.</p>
+
+    <h2 id="s-title">MAIN TITLE</h2>
+    <p class="act">SCREENLIGHT. The story of a full-stack engineer, lit only by the screens he worked on. The full stop after the title blinks: it is Wisp, the small living drop that lives in the headline of his real site.</p>
+
+    <h2 id="s-machine">INT. SAME ROOM — NOVEMBER 2020</h2>
+    <p class="act">A monitor powers on: a thin line of light opens into a screen. Its light finds three people standing in front of it, a family looking at the thing they bought.</p>
+    <p class="who">SOHEL (V.O.)</p>
+    <p class="line">In November 2020 my family used their savings to buy me a computer. They made that bet before there was any proof.</p>
+    <p class="act">A lesson plays. Its progress bar runs to the end, then starts again.</p>
+    <p class="who">SOHEL (V.O.)</p>
+    <p class="line">A month later I joined Programming Hero's web development course. I watched every lesson twice: once to understand it, once to build along. Then I changed the examples, and helped other learners with their questions.</p>
+    <p class="act">On the second watch he types the lesson out himself. Then he changes it: the button now counts its own clicks.</p>
+    <p class="card">Watch it twice. Build it once. Then change it.</p>
+
+    <h2 id="s-job">INT. A DESK IN DHAKA, A STARTUP IN THE US — 2021</h2>
+    <p class="act">Another phone. This time the app on it is one he is building: events nearby, a map, a ticket, a payment.</p>
+    <p class="who">SOHEL (V.O.)</p>
+    <p class="line">In mid-2021 I joined Tilleli, a US events startup, as an unpaid React Native intern. It was my first real codebase. I took a short paid frontend contract at the same time.</p>
+    <p class="line">I stayed nearly three years. The work grew from screens into Firebase, Stripe payments, RevenueCat subscriptions, Algolia search, Google Maps, and App Store and Google Play releases.</p>
+    <p class="card">“The most creative and capable developer we had.” — Tilleli, 2022 recommendation</p>
+
+    <h2 id="s-stack">INT. THE WHOLE STACK — 2023 TO NOW</h2>
+    <p class="act">The camera pulls back. One screen becomes a stack of layers: interface, API, data, access, infrastructure, release. A single rule travels down through all of them: a company's admin sees only their own people. The interface hides the others, the API refuses, the session carries the role, every query is scoped, deploys run as their own narrow identity, and the release can be rolled back.</p>
+    <p class="who">SOHEL (V.O.)</p>
+    <p class="line">I joined Kuno in late 2023 to work on mobile. Over two years the work moved into services, data, enterprise sign-in, security and delivery. In March 2026 I became Lead Full Stack Engineer.</p>
+    <p class="line">The part I care about most is the space between layers. A rule shown in the interface should also be enforced on the server. A release should be easy to roll back. The next engineer should be able to see why something works.</p>
+
+    <h2 id="s-oss">INT. TWO PLATFORMS, ONE API — 2024 TO NOW</h2>
+    <p class="act">Two phones side by side. Android downloads an update in the background. iOS hands off to the App Store.</p>
+    <p class="who">SOHEL (V.O.)</p>
+    <p class="line">expo-in-app-updates gives React Native apps one small API for in-app updates, even though the two platforms handle updates very differently. I wrote both native sides, in Kotlin and Swift, and I still maintain it.</p>
+    <p class="card">72,220 npm downloads in the week of Oct 5–11, 2026. 301 GitHub stars.</p>
+
+    <h2 id="s-reel">THE REEL — SELECTED WORK</h2>
+    <ul class="reel-list">
+      <li><strong>B2B learning platform</strong>, 2023 to now. Lead full-stack engineer at Kuno. Authorization carried across whole workflows, enterprise sign-in, bilingual UI, and safer releases. Private codebase.</li>
+      <li><strong>expo-in-app-updates</strong>, 2024 to now. Creator and maintainer. One API for Android and iOS in-app updates.</li>
+      <li><strong>Tilleli events app</strong>, 2021 to 2024. React Native developer. Payments, subscriptions, search, maps and store releases.</li>
+      <li><strong>This portfolio</strong>, 2026. Server-rendered on Cloudflare Workers with an owner-only CMS.</li>
+      <li><strong>ghosttime</strong>, 2025. A small TypeScript CLI on npm.</li>
+      <li><strong>TailSync</strong>, 2026. An iOS experiment that sends photos to your own devices over Taildrop.</li>
+      <li><strong>Android Mac Display</strong>, 2025. A prototype that turns an Android phone into a second Mac display.</li>
+    </ul>
+
+    <h2 id="s-wide">EXT. DHAKA, FROM ABOVE — NOW</h2>
+    <p class="act">The city's lights fall away until Dhaka is one point of light. Lines leave it and run on into the dark.</p>
+    <p class="who">SOHEL (V.O.)</p>
+    <p class="line">Next, I want to keep building products with real operational depth, keep maintaining tools other developers rely on, and help newer engineers the way other people once helped me. I want to work remotely and see more of the world.</p>
+    <p class="card">Dhaka is the origin point, not the edge of the map.</p>
+
+    <h2 id="s-credits">END CREDITS</h2>
+    <p>Sohel Islam Imran, Lead Full Stack Engineer, Dhaka (UTC+6). Open to thoughtful collaborations.</p>
+    <p>Email: <a href="mailto:sohelislamimran@gmail.com">sohelislamimran@gmail.com</a> · <a href="https://github.com/SohelIslamImran">GitHub</a> · <a href="https://www.linkedin.com/in/sohelislamimran/">LinkedIn</a> · <a href="https://stackoverflow.com/users/17672428/sohel-islam-imran">Stack Overflow</a> · <a href="https://www.npmjs.com/~sohelislamimran">npm</a></p>
+  </div>
+</section>
+
+<script src="content.js"></script>
+<script src="film.js"></script>
+</body>
+</html>
