@@ -1,3 +1,4 @@
+import { Echo } from "./echo";
 import { Swarm, type SwarmMood } from "./fireflies";
 import { Dyn, Spring, blinkLid, clamp, heartbeat, nextBlink, type Random } from "./motion";
 import type { Rgb } from "./palette";
@@ -127,7 +128,7 @@ export type CreatureCue = "sneeze" | "hiccup" | "gulp";
 export const ACT_SECONDS: Readonly<Record<CreatureAct, number>> = {
 	blep: 1.6,
 	yawn: 2.4,
-	sneeze: 1.5,
+	sneeze: 2.65,
 	hiccup: 0.45,
 	giggle: 1.3,
 	shake: 1,
@@ -181,6 +182,7 @@ export interface WispUniforms {
 	sleep: number;
 	ears: [number, number];
 	voice: number;
+	load: number;
 	waveC: [number, number, number];
 	waveS: [number, number, number];
 	slosh: [number, number];
@@ -193,6 +195,9 @@ export interface WispUniforms {
 	flyZ: Float32Array;
 	perch: number;
 	glint: number;
+	buds: [number, number];
+	echo?: Float32Array;
+	trace: [number, number];
 }
 
 export const FIREFLIES = 5;
@@ -293,6 +298,7 @@ export class Creature {
 	#lid = 0;
 	level = 0;
 	voice = 0;
+	load = 0.04;
 	sleep = 0;
 	company = 1;
 	gather = 0;
@@ -313,6 +319,7 @@ export class Creature {
 	phaseTarget: PhaseWeights = [0, 0, 0, 0];
 	readonly phase: PhaseWeights = [0, 0, 0, 0];
 	readonly swarm: Swarm;
+	readonly echo = new Echo();
 	#poseUntil = 0;
 	#afterPose: PoseName = "rest";
 	#side = 1;
@@ -329,6 +336,7 @@ export class Creature {
 	#lastV: [number, number] | undefined;
 	#shiverAt = 2;
 	#act: { name: CreatureAct; at: number; dir: number; was: number } | undefined;
+	#buds: [number, number] = [0, 0];
 	#actTilt = 0;
 	#actGlow = 0;
 	#gaze: { x: number; y: number; w: number } | undefined;
@@ -476,6 +484,12 @@ export class Creature {
 			this.spin.value -= turns;
 			this.spin.target -= turns;
 		}
+		const echo = this.echo;
+		if (echo.active && !echo.dreaming && !calm) {
+			this.#gaze = { x: clamp(echo.focus * 0.8, -1, 1), y: 0.94, w: echo.opacity };
+			this.#actTilt -= echo.focus * 0.13 * echo.opacity;
+			this.#actGlow += 0.38 * echo.opacity;
+		}
 		const gaze = this.#gaze;
 		const w = gaze?.w ?? 0;
 		const a = this.#attendW;
@@ -584,6 +598,7 @@ export class Creature {
 	}
 
 	#perform(random: Random, calm: boolean) {
+		this.#buds[0] = this.#buds[1] = 0;
 		this.#actTilt = 0;
 		this.#actGlow = 0;
 		this.#gaze = undefined;
@@ -634,7 +649,16 @@ export class Creature {
 						this.tilt.kick(3 * act.dir);
 					}
 				}
-				if (passed(1.25)) this.blink(true);
+				if (!calm) {
+					const left = e(0.57, 0.92, 1.64, 2.03);
+					const right = e(0.69, 1.08, 1.97, 2.4);
+					this.#buds[0] = left;
+					this.#buds[1] = right;
+					this.#gaze = { x: smooth((tau - 1.3) / 0.38) * 2 - 1, y: 0.69, w: Math.max(left, right) };
+					this.wide.target = Math.max(this.wide.target, 0.68 * right);
+					if (passed(2.03) || passed(2.4)) this.splash(Math.PI / 2, 0.52);
+				}
+				if (passed(2.43)) this.blink(true);
 				return;
 			}
 			case "hiccup": {
@@ -828,6 +852,7 @@ export class Creature {
 			sleep: clamp(this.sleep, 0, 1),
 			ears: [clamp(this.lit.value, 0, 1), clamp(this.level, 0, 1)],
 			voice: clamp(this.voice, 0, 1),
+			load: clamp(this.load, 0, 1),
 			waveC: [this.#waveC[0]!, this.#waveC[1]!, this.#waveC[2]!],
 			waveS: [this.#waveS[0]!, this.#waveS[1]!, this.#waveS[2]!],
 			slosh: [this.#slosh[0]!, this.#slosh[1]!],
@@ -844,6 +869,9 @@ export class Creature {
 			flies,
 			flyZ,
 			perch: this.perched,
+			echo: this.#calm ? undefined : this.echo.path,
+			trace: [this.echo.progress, this.#calm ? 0 : this.echo.opacity],
+			buds: this.#buds,
 			glint: glint > 0 && glint < 1 ? glint : 0,
 		};
 	}

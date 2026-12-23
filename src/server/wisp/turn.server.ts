@@ -37,6 +37,7 @@ import {
 	WISP_BUDGET,
 	WISP_MODELS,
 	budgetFor,
+	chatModelFor,
 	generationFor,
 	listeningPrompt,
 	vocabularyFor,
@@ -49,6 +50,7 @@ import {
 	jsonError,
 	noStore,
 	visitorKey,
+	workersAiAllowed,
 	type WispDependencies,
 	type WispEnvironment,
 } from "./guard.server";
@@ -314,19 +316,21 @@ export async function handleWispTurn(
 	if (await isRateLimited(limiterKey, env.WISP_LIMITER)) {
 		return jsonError(429, "rate_limited", { "Retry-After": "30" });
 	}
-	if (!env.AI) return jsonError(503, "unavailable");
+	const remoteAiOptIn = workersAiAllowed(env);
+	if (!env.AI && remoteAiOptIn) return jsonError(503, "unavailable");
 	if (!env.DB && env.ENVIRONMENT === "production") return jsonError(503, "unavailable");
 
 	const day = utcDay(now);
 	const db = env.DB;
 	const devNoAi = devWithoutAi(env);
+	const backupOptIn = env.WISP_FREE_BACKUPS === "1";
 	const keepAlive = deps.waitUntil ?? ((promise: Promise<unknown>) => void promise);
 	const reserve = WISP_BUDGET.turnReserve;
 	const typedCommand = !body.audio && !!body.text && isCommand(body.text);
 	const visitorDay = dailyVisitorKey(request, day);
 	const [loaded, charged] = await Promise.allSettled([
 		loadPublication(env, deps),
-		db && !devNoAi && !typedCommand
+		db && !devNoAi && !typedCommand && (remoteAiOptIn || backupOptIn)
 			? visitorDay.then((visitor) => chargeTurn(db, day, visitor, reserve))
 			: Promise.resolve(undefined),
 	]);
@@ -354,6 +358,10 @@ export async function handleWispTurn(
 	}
 	const publication = loaded.value;
 	const settings = publication.wisp;
+	const answerModel = settings.features.answerModel ?? "automatic";
+	const chatRateModel = answerModel === "llama" ? "llama" : "gemma";
+	const workersAi =
+		remoteAiOptIn && !!env.AI && answerModel !== "notes" && answerModel !== "device";
 	if (!settings.enabled) {
 		refund();
 		return jsonError(403, "forbidden");
@@ -386,12 +394,18 @@ export async function handleWispTurn(
 		health: deps.brainHealth,
 		now: deps.now,
 	};
-	const backups = devNoAi ? [] : backupBrains(env, settings, brainOptions);
-	const spareEars = devNoAi ? undefined : backupEars(env, settings, fetcher, heardPrompt);
-	const primary = primaryBrain(env.AI, brainOptions);
-	const primaryResting = !brainReady(primary, brainOptions);
+	const backups =
+		devNoAi || answerModel !== "automatic" ? [] : backupBrains(env, settings, brainOptions);
+	const spareEars =
+		devNoAi || answerModel !== "automatic"
+			? undefined
+			: backupEars(env, settings, fetcher, heardPrompt);
+	const primary = workersAi
+		? primaryBrain(env.AI!, brainOptions, chatModelFor(settings))
+		: undefined;
+	const primaryResting = !primary || !brainReady(primary, brainOptions);
 	const briefFor = (question: string) =>
-		body.thinks && settings.features.deviceBrain
+		body.thinks && settings.features.deviceBrain && answerModel !== "notes"
 			? briefOf(
 					buildMessages(
 						knowledge,
@@ -404,32 +418,43 @@ export async function handleWispTurn(
 			: undefined;
 	const budget = budgetFor(settings);
 	const wantsStudio = body.voice && !body.local;
-	const plan: TurnPlan = devNoAi
-		? { ok: false, code: "budget" }
-		: usage
-			? planTurn(
-					withoutCharge(usage.site, reserve),
-					withoutCharge(usage.visitor, reserve),
-					wantsStudio,
-					budget,
-				)
-			: {
-					ok: true,
-					studioChars: wantsStudio && budget.studioNeurons > 0 ? budget.visitorStudioChars : 0,
-				};
+	const plan: TurnPlan =
+		devNoAi || !workersAi
+			? { ok: false, code: "budget" }
+			: usage
+				? planTurn(
+						withoutCharge(usage.site, reserve),
+						withoutCharge(usage.visitor, reserve),
+						wantsStudio,
+						budget,
+					)
+				: {
+						ok: true,
+						studioChars: wantsStudio && budget.studioNeurons > 0 ? budget.visitorStudioChars : 0,
+					};
 	const overflow =
 		!plan.ok &&
 		plan.code === "visitor_limit" &&
 		!!usage &&
 		withoutCharge(usage.visitor, reserve).turns < budget.visitorTurns + WISP_BACKUP_TURNS;
+	const backupVisitor = usage && withoutCharge(usage.visitor, reserve);
+	const backupTurnAllowed =
+		!!backupVisitor &&
+		backupVisitor.turns < budget.visitorTurns + WISP_BACKUP_TURNS &&
+		backupVisitor.neurons + reserve <= budget.visitorNeurons;
 	const backupOnly =
 		!plan.ok &&
-		((plan.code === "budget" && (backups.length > 0 || !!spareEars)) ||
+		((plan.code === "budget" &&
+			(workersAi || backupTurnAllowed) &&
+			(backups.length > 0 || !!spareEars)) ||
 			(overflow && backups.length > 0));
 	if (!plan.ok && !backupOnly) {
 		refund();
 		if (body.text && !body.audio) {
-			const lines = notesAnswer(publication.content, settings, body.text, body.context.path);
+			const lines = notesAnswer(publication.content, settings, body.text, body.context.path, {
+				...body.context,
+				history: body.history,
+			});
 			const brief = briefFor(body.text);
 			return eventsResponse(notesEvents(lines, plan.code, body.voice, corrected, brief));
 		}
@@ -448,7 +473,9 @@ export async function handleWispTurn(
 	const estimate = backupOnly
 		? 0
 		: listenNeurons(listenSeconds) +
-			(messages ? chatNeurons(estimateTokens(promptChars(messages)), generation.maxTokens) : 0);
+			(messages
+				? chatNeurons(estimateTokens(promptChars(messages)), generation.maxTokens, chatRateModel)
+				: 0);
 	if (db && held && estimate > held) {
 		try {
 			await recordUsage(db, day, visitor, {
@@ -514,7 +541,9 @@ export async function handleWispTurn(
 		try {
 			if (body.audio) {
 				const listeners: Listener[] = [
-					...(backupOnly ? [] : [(audio: string) => transcribe(ai, audio, heardPrompt, signal)]),
+					...(backupOnly || !ai
+						? []
+						: [(audio: string) => transcribe(ai, audio, heardPrompt, signal)]),
 					...(spareEars ? [spareEars] : []),
 				];
 				let heard: string | undefined;
@@ -556,8 +585,8 @@ export async function handleWispTurn(
 			let answered = false;
 
 			const skipPrimary = backupOnly || quotaHit || primaryResting;
-			const brains = [...(skipPrimary ? [] : [primary]), ...backups];
-			const primaryAt = skipPrimary ? -1 : 0;
+			const brains = [...(skipPrimary || !primary ? [] : [primary]), ...backups];
+			const primaryAt = skipPrimary || !primary ? -1 : 0;
 			for (const [n, brain] of brains.entries()) {
 				const primary = n === primaryAt;
 				if (!primary && !brainReady(brain, brainOptions)) continue;
@@ -605,6 +634,7 @@ export async function handleWispTurn(
 							if (signal.aborted) return undefined;
 							firstBy = Date.now() + SPEECH_FIRST_MS;
 							studioChars += spoken.length;
+							if (!ai) return undefined;
 							return startSpeech(ai, spoken, settings.voice.speaker, signal);
 						});
 						audio.catch(() => {});
@@ -685,7 +715,10 @@ export async function handleWispTurn(
 								? "visitor_limit"
 								: "budget"
 							: "unavailable";
-					const lines = notesAnswer(publication.content, settings, question, body.context.path);
+					const lines = notesAnswer(publication.content, settings, question, body.context.path, {
+						...body.context,
+						history: body.history,
+					});
 					await Promise.all(
 						notesEvents(lines, reason, body.voice, undefined, briefFor(question)).map(send),
 					);
@@ -708,10 +741,11 @@ export async function handleWispTurn(
 				const chat = !workersChatted
 					? 0
 					: tokens
-						? chatNeurons(tokens.input, tokens.output)
+						? chatNeurons(tokens.input, tokens.output, chatRateModel)
 						: chatNeurons(
 								estimateTokens(messages ? promptChars(messages) : 0),
 								estimateTokens(replyChars + 40),
+								chatRateModel,
 							);
 				const actual = (workersListened ? listenNeurons(listenSeconds) : 0) + chat;
 				const studioNeurons = speechNeurons(studioChars) - speechNeurons(studioHeld);

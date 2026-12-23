@@ -1,3 +1,4 @@
+import { refusalFor } from "./persona";
 import {
 	ACCENTS,
 	actionAllowed,
@@ -16,6 +17,7 @@ export interface FallbackLine {
 interface Rule {
 	test: RegExp;
 	answer: (match: RegExpMatchArray, path: string) => FallbackLine[];
+	command?: boolean;
 }
 
 const line = (text: string, mood: WispMood, actions: WispAction[] = []): FallbackLine => ({
@@ -34,10 +36,12 @@ const SCROLLS: Record<string, { to: "top" | "bottom" | "next" | "previous"; text
 const COMMANDS: Rule[] = [
 	{
 		test: /\b(hide[\s-]+and[\s-]+(go[\s-]+)?seek|play hide|play a game|let'?s play)\b/i,
+		command: true,
 		answer: () => [line("Count to ten. No peeking.", "curious", [{ kind: "play", game: "hide" }])],
 	},
 	{
 		test: /\b(?:scroll (down|up)|(?:back|go|scroll|jump|take me) to the (top|bottom)|back to top|(top|bottom) of the page)\b/i,
+		command: true,
 		answer: (match) => {
 			const word = (
 				match[1] ??
@@ -50,7 +54,8 @@ const COMMANDS: Rule[] = [
 		},
 	},
 	{
-		test: /\b(bye|goodbye|see you|hide|go away|close)\b/i,
+		test: /^\s*(?:(?:hey|hi|okay|ok|wisp)[,:\s]+)*(?:(?:please|can you|could you|would you|will you)\s+)?(?:bye|goodbye|see you|hide(?: yourself)?|go (?:away|hide)|close(?: yourself)?)\s*[?.!]*$/i,
+		command: true,
 		answer: () => [
 			line("Right. Back to being a full stop. Tap me when you need me.", "happy", [
 				{ kind: "hide" },
@@ -59,6 +64,7 @@ const COMMANDS: Rule[] = [
 	},
 	{
 		test: /\b(dark|light)\s*(mode|theme)?\b/i,
+		command: true,
 		answer: (match) => {
 			const mode = match[1]!.toLowerCase() as "dark" | "light";
 			return [
@@ -72,6 +78,7 @@ const COMMANDS: Rule[] = [
 	},
 	{
 		test: new RegExp(`\\b(${ACCENTS.join("|")})\\b`, "i"),
+		command: true,
 		answer: (match) => [
 			line("New colour. I'll match.", "happy", [
 				{ kind: "accent", accent: match[1]!.toLowerCase() as WispAccent },
@@ -81,6 +88,65 @@ const COMMANDS: Rule[] = [
 	{
 		test: /\b(joke|funny|laugh)\b/i,
 		answer: () => [line("I'd tell you a punctuation joke, but I'd ruin the ending.", "laugh")],
+	},
+];
+
+const SOCIAL: Rule[] = [
+	{
+		test: /\b(?:who are you|what(?:'s| is) your name|what(?:'s| is) wisp|what are you|are you (?:an? )?(?:ai|bot|assistant)|are you (?:real|alive))\b/i,
+		answer: () => [
+			line("I'm Wisp. Yes, I'm an AI. I'm also the full stop that rolled away.", "curious"),
+			line(
+				"I know this portfolio and the notes it shares. The wider ocean is outside my pool.",
+				"neutral",
+			),
+		],
+	},
+	{
+		test: /\b(?:what do you know|what can you do|how do you work|how can you help|what(?:'s| is) your (?:job|purpose)|can you help)\b/i,
+		answer: () => [
+			line(
+				"I know this portfolio and the notes it shares. Ask about his work, story, or how to reach him.",
+				"happy",
+			),
+			line("Draw a loop near me and I can hum its shape back.", "curious"),
+		],
+	},
+	{
+		test: /\b(?:how are you|how're you|are you okay|what are you feeling|do you have feelings|are you happy|are you sad)\b/i,
+		answer: () => [
+			line("A little buoyant. I am curious and faintly damp.", "happy"),
+			line("I found a very comfortable comma this morning.", "curious"),
+		],
+	},
+	{
+		test: /\b(?:do you have (?:a tail|fins|arms|legs)|what are you made of|are you made of water)\b/i,
+		answer: () => [
+			line("Just a drop of water with a face.", "proud"),
+			line("And a questionable amount of glow.", "curious"),
+		],
+	},
+	{
+		test: /\b(?:can|could|will|do) you\b.*\b(?:hum|sing)\b|\b(?:hum|sing)\b.*\b(?:wisp|shape|loop)\b/i,
+		answer: () => [
+			line("A little hum, yes. I keep it watery and brief.", "happy"),
+			line("Give me a loop in the light and I will hum its shape back.", "curious"),
+		],
+	},
+	{
+		test: /\b(?:can|could|will|do) you\b.*\b(?:trace|follow|draw|copy|scribble|loop|circle|shape)\b|\b(?:trace|follow|draw|copy)\b.*\b(?:loop|circle|scribble|shape)\b/i,
+		answer: () => [
+			line("Draw a loop near me, then pause. I'll trace it in light.", "curious"),
+			line("With sound on, I'll hum it too.", "happy"),
+		],
+	},
+	{
+		test: /\b(?:thank(?:s| you)|nice to meet you|good job)\b/i,
+		answer: () => [line("A small thank-you bubble. I caught it.", "happy")],
+	},
+	{
+		test: /\b(?:cute|adorable|lovely|beautiful|love you)\b/i,
+		answer: () => [line("Pretend you didn't see me turn pink.", "shy")],
 	},
 ];
 
@@ -134,9 +200,40 @@ const TOPICS: Rule[] = [
 ];
 
 const DEFAULT: FallbackLine[] = [
-	line("Hmm, that one's past what I know by heart right now.", "curious"),
-	line("Ask me about his work, his story, or how to reach him, and I'll show you.", "happy"),
+	line("That one is outside my little pool.", "curious"),
+	line(
+		"I know this portfolio and the notes it shares. Ask about his work, his story, or how to reach him.",
+		"neutral",
+	),
 ];
+
+function commandIntent(question: string): boolean {
+	const value = question
+		.trim()
+		.replace(/\s+/g, " ")
+		.replace(/[?.!]+$/, "");
+	if (!value) return false;
+	if (
+		/\b(?:and|but|because|if|when|while|then|after|before|unless|without)\b/i.test(value) &&
+		!/\bhide[\s-]+and[\s-]+(?:go[\s-]+)?seek\b/i.test(value)
+	)
+		return false;
+	const addressed = value.replace(/^(?:(?:hey|hi|okay|ok|wisp)[,:\s]+)+/i, "");
+	if (
+		/^(?:what|why|when|where|which|who|whom|how|does|did|is|are|was|were|do|should)\b/i.test(
+			addressed,
+		)
+	) {
+		return false;
+	}
+	const request = addressed.replace(
+		/^(?:(?:please|can you|could you|would you|will you)[,:\s]+)+/i,
+		"",
+	);
+	return /^(?:scroll|(?:back|go|jump|take me)\s+to|switch|turn|make|change|set|use|paint|play|let'?s|hide|go hide|bye|goodbye|see you|close|dark|light|top|bottom)\b/i.test(
+		request,
+	);
+}
 
 function firstMatch(
 	rules: readonly Rule[],
@@ -146,10 +243,21 @@ function firstMatch(
 ): FallbackLine[] | undefined {
 	const blocked = (action: WispAction) => !!allow && !actionAllowed(action, allow);
 	for (const rule of rules) {
+		if (rule.command && !commandIntent(question)) continue;
 		const match = question.match(rule.test);
 		if (!match) continue;
 		const lines = rule.answer(match, path);
-		return lines.some((item) => item.actions.some(blocked)) ? undefined : lines;
+		const action = lines.flatMap((item) => item.actions).find(blocked);
+		if (!action) return lines;
+		if (action.kind === "perch" && action.target === "contact-email")
+			return [line("You can reach him by email in the contact section.", "happy")];
+		if (action.kind === "navigate") {
+			const page = { "/work": "Work", "/links": "Links", "/story": "Story", "/resume": "Résumé" }[
+				action.href
+			];
+			if (page) return [line(`You'll find that on the ${page} page.`, "happy")];
+		}
+		return [line(refusalFor(action), "shy")];
 	}
 	return undefined;
 }
@@ -169,6 +277,7 @@ export function fallbackAnswer(
 ): FallbackLine[] {
 	return (
 		firstMatch(COMMANDS, question, path, allow) ??
+		firstMatch(SOCIAL, question, path, allow) ??
 		firstMatch(TOPICS, question, path, allow) ??
 		DEFAULT
 	);

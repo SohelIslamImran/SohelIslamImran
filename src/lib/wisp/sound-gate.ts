@@ -104,7 +104,7 @@ export class SoundGate {
 	#spent = { ambient: [] as number[], movement: [] as number[] };
 	#lastExpression = -Infinity;
 
-	allow(kind: SoundKind, now: number, speaking: boolean): boolean {
+	allow(kind: SoundKind, now: number, speaking: boolean, echo = false): boolean {
 		const family: SoundFamily = SOUND_FAMILY[kind];
 		if (family === "expression") {
 			if (speaking || now - this.#lastAny < EXPRESSION_QUIET_MS) return false;
@@ -115,7 +115,7 @@ export class SoundGate {
 		if (now - this.#lastAny < MIN_GAP_MS) return false;
 		if (family !== "cue") {
 			if (speaking) return false;
-			const cooldown = SOUND_COOLDOWN_MS[kind] ?? 0;
+			const cooldown = echo && kind === "hum" ? 1800 : (SOUND_COOLDOWN_MS[kind] ?? 0);
 			if (now - (this.#last.get(kind) ?? -Infinity) < cooldown) return false;
 			const moving = family === "movement";
 			if (moving && now - this.#lastAny < MOVEMENT_QUIET_MS) return false;
@@ -166,6 +166,7 @@ export function pitchForMood(mood: WispMood | undefined): number {
 }
 
 export interface SoundDetail {
+	tune?: readonly number[];
 	pan?: number;
 	strength?: number;
 }

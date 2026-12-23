@@ -4,9 +4,14 @@ import type { WispKnowledge } from "./knowledge.server";
 
 export const WISP_MODELS = {
 	chat: "@cf/google/gemma-4-26b-a4b-it",
+	chatLlama: "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
 	listen: "@cf/openai/whisper-large-v3-turbo",
 	speech: "@cf/deepgram/aura-2-en",
 } as const;
+
+export function chatModelFor(settings: WispSettings): string {
+	return settings.features.answerModel === "llama" ? WISP_MODELS.chatLlama : WISP_MODELS.chat;
+}
 
 export const WISP_BACKUP_BRAINS = [
 	{

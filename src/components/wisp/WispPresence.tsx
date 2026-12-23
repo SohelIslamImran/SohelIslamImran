@@ -33,6 +33,7 @@ interface PresenceProps {
 	onPrepare: () => void;
 	onConsent: () => void;
 	onDecline: () => void;
+	onType: () => void;
 	onEars: () => void;
 	onMute: () => void;
 	onCaptions: () => void;
@@ -44,14 +45,14 @@ function announced(text: string, id: number): string {
 }
 
 function wordsFor(snapshot: WispSnapshot, captionsOn: boolean, unspoken: boolean) {
-	const { phase, consent, muted, caption, visitorLine, heardBy, hello } = snapshot;
-	const captions = captionsOn || muted || unspoken;
+	const { phase, muted, caption, visitorLine, heardBy, hello } = snapshot;
+	const captions = captionsOn || muted || unspoken || (snapshot.typing && !snapshot.engine);
 	const visitor = captions && !!visitorLine && (phase === "hearing" || phase === "thinking");
 	const listening = phase === "listening" || phase === "hearing";
 	return {
 		visitor,
-		line: (captions || consent) && !!caption && !(phase === "thinking" && visitor),
-		note: listening && !!caption && caption === hello && heardBy === "browser",
+		line: captions && !!caption && !(phase === "thinking" && visitor),
+		note: captionsOn && listening && !!caption && caption === hello && heardBy === "browser",
 	};
 }
 
@@ -73,7 +74,7 @@ function usePieces(props: PresenceProps) {
 	const note = useLinger(show.note ? BROWSER_EARS_NOTE : null, (value) => value);
 	const offer = useLinger(phase === "closed" ? thought : null, (value) => value.line);
 	const said = useLinger(whisper, (value) => value.id);
-	const ask = useLinger(snapshot.consent ? true : null, () => 1);
+	const ask = useLinger(snapshot.consent && props.captions ? true : null, () => 1);
 	const box = useLinger(snapshot.typing && phase !== "closed" ? true : null, () => 1);
 	return { line, you, note, offer, said, ask, box };
 }
@@ -226,7 +227,7 @@ export function WispPresence(props: PresenceProps) {
 				<i />
 				<i />
 			</span>
-			{offer ? (
+			{offer && props.captions ? (
 				<ThoughtLine
 					key={`thought-${offer.entry}`}
 					thought={offer.value}
@@ -255,7 +256,7 @@ export function WispPresence(props: PresenceProps) {
 			{ask ? (
 				<ConsentAsk key={`ask-${ask.entry}`} leaving={ask.leaving} onDecline={props.onDecline} />
 			) : null}
-			{said ? (
+			{said && props.captions ? (
 				<Piece key={`whisper-${said.entry}`} kind="whisper" leaving={said.leaving} silent>
 					<span key={said.value.id} className="wisp-presence__text">
 						{said.value.text}
@@ -276,6 +277,7 @@ export function WispPresence(props: PresenceProps) {
 					snapshot={snapshot}
 					captions={props.captions}
 					onConsent={props.onConsent}
+					onType={props.onType}
 					onEars={props.onEars}
 					onMute={props.onMute}
 					onCaptions={props.onCaptions}
@@ -392,8 +394,7 @@ function ConsentAsk({ leaving, onDecline }: { leaving: boolean; onDecline: () =>
 			data-leaving={leaving || undefined}
 			inert={leaving}
 		>
-			I listen only while my eyes are wide. I keep nothing you say, though the AI that answers hears
-			it.{" "}
+			My rim lights up when the microphone is on.{" "}
 			<button type="button" className="wisp-presence__link" onClick={onDecline}>
 				Type instead
 			</button>
@@ -405,6 +406,7 @@ function Controls({
 	snapshot,
 	captions,
 	onConsent,
+	onType,
 	onEars,
 	onMute,
 	onCaptions,
@@ -413,6 +415,7 @@ function Controls({
 	snapshot: WispSnapshot;
 	captions: boolean;
 	onConsent: () => void;
+	onType: () => void;
 	onEars: () => void;
 	onMute: () => void;
 	onCaptions: () => void;
@@ -424,6 +427,11 @@ function Controls({
 			{consent ? (
 				<button type="button" className="wisp-presence__control" data-text="" onClick={onConsent}>
 					Turn on Wisp's ears
+				</button>
+			) : null}
+			{consent || !canUseMic ? (
+				<button type="button" className="wisp-presence__control" data-text="" onClick={onType}>
+					Type instead
 				</button>
 			) : null}
 			{canUseMic && !consent ? (

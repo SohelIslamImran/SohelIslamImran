@@ -9,9 +9,6 @@ import {
 } from "../../lib/wisp/settings";
 import "../../styles/wisp-home.css";
 
-const SETTLE_MS = 120;
-const HYDRATED_MS = 900;
-const IDLE_TIMEOUT_MS = 300;
 const EARLY_CONFIG = "__wispConfig";
 const STIRRING = "data-wisp-stirring";
 const INHALE_MS = 1600;
@@ -150,7 +147,6 @@ const boot = (() => {
 	const wake = () => {
 		if (woken) return;
 		woken = true;
-		document.removeEventListener("pointerdown", onPoke);
 		void ask().then(async (settings) => {
 			const { on, sleeping } = wanted(settings);
 			if (sleeping) stir(true);
@@ -158,41 +154,15 @@ const boot = (() => {
 			await load(settings);
 		});
 	};
-	const onPoke = (event: PointerEvent) => {
-		if (event.target instanceof Element && event.target.closest("[data-wisp-home]")) wake();
-	};
 	const start = () => {
 		if (started) return;
 		started = true;
-		document.addEventListener("pointerdown", onPoke, { passive: true });
 		window.addEventListener("pageshow", (event) => {
 			if (!event.persisted || state.settings !== HIDDEN) return;
 			woken = false;
 			wake();
 		});
-		void ask().then((settings) => {
-			const { on, sleeping } = wanted(settings);
-			if (sleeping) stir(true);
-			if (on) void fetchCode();
-		});
-		let deferred = 0;
-		const idleWake = () => {
-			if (woken) return;
-			if (!document.querySelector("[data-slot=command-palette]")) return wake();
-			window.clearTimeout(deferred);
-			deferred = window.setTimeout(idleWake, IDLE_TIMEOUT_MS);
-		};
-		const whenIdle = () => {
-			if (typeof window.requestIdleCallback === "function") {
-				window.requestIdleCallback(idleWake, { timeout: IDLE_TIMEOUT_MS });
-			} else window.setTimeout(idleWake, 200);
-		};
-		const afterLoad = () => window.setTimeout(whenIdle, SETTLE_MS);
-		if (document.readyState === "complete") afterLoad();
-		else {
-			window.addEventListener("load", afterLoad, { once: true });
-			window.setTimeout(idleWake, HYDRATED_MS);
-		}
+		wake();
 	};
 	return {
 		subscribe(listener: () => void) {

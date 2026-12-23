@@ -9,6 +9,8 @@ export type VoiceCommand =
 	| "end"
 	| "hide"
 	| "type"
+	| "sing"
+	| "split"
 	| { action: WispAction };
 
 const PHRASES: Record<Exclude<VoiceCommand, object>, readonly string[]> = {
@@ -106,6 +108,25 @@ const PHRASES: Record<Exclude<VoiceCommand, object>, readonly string[]> = {
 		"keyboard",
 		"use the keyboard",
 	],
+	split: [
+		"sneeze",
+		"do a trick",
+		"show me a trick",
+		"show me your friends",
+		"split in two",
+		"surprise me",
+	],
+	sing: [
+		"sing",
+		"sing to me",
+		"sing me a song",
+		"sing something",
+		"hum",
+		"hum a tune",
+		"sing that back",
+		"sing it back",
+		"sing it again",
+	],
 };
 
 const THEMES: Record<"light" | "dark", readonly string[]> = {
@@ -202,7 +223,16 @@ const ACCENT_TAILS = ["accent", "colour", "color", "theme", "mode", "instead"];
 const PLACES: { names: readonly string[]; bare: boolean; action: WispAction }[] = [
 	{ names: ["home", "home page", "homepage"], bare: true, action: { kind: "navigate", href: "/" } },
 	{
-		names: ["projects", "work page", "projects page"],
+		names: [
+			"projects",
+			"project",
+			"a project",
+			"case study",
+			"a case study",
+			"case studies",
+			"work page",
+			"projects page",
+		],
 		bare: true,
 		action: { kind: "navigate", href: "/work" },
 	},
@@ -225,7 +255,66 @@ const PLACES: { names: readonly string[]; bare: boolean; action: WispAction }[] 
 		bare: true,
 		action: { kind: "perch", target: "contact-email", path: "/" },
 	},
+	{
+		names: ["email", "email address", "contact email"],
+		bare: false,
+		action: { kind: "perch", target: "contact-email", path: "/" },
+	},
+	{
+		names: ["experience", "career", "career timeline", "work history"],
+		bare: false,
+		action: { kind: "show", target: "experience", path: "/" },
+	},
+	{
+		names: ["how i work", "approach", "method", "methods"],
+		bare: false,
+		action: { kind: "show", target: "how-i-work", path: "/" },
+	},
 ];
+
+const PROJECT_VIEWS: { names: readonly string[]; target: string }[] = [
+	{
+		names: [
+			"show me the demo",
+			"show the demo",
+			"show me a demo",
+			"show me the live demo",
+			"show me the live site",
+			"open the demo",
+			"take me to the demo",
+		],
+		target: "project-demo",
+	},
+	{
+		names: [
+			"show me how it works",
+			"show how it works",
+			"show me how this works",
+			"show how this works",
+			"walk me through it",
+			"walk me through this",
+			"show me the anatomy",
+			"show the anatomy",
+		],
+		target: "project-how-it-works",
+	},
+	{
+		names: ["show me the overview", "show the overview", "start with the overview"],
+		target: "project-overview",
+	},
+	{
+		names: [
+			"show me the project links",
+			"show the project links",
+			"open the project links",
+			"show me where the project lives",
+		],
+		target: "project-links",
+	},
+];
+const PROJECT_VIEW_LOOKUP = new Map(
+	PROJECT_VIEWS.flatMap(({ names, target }) => names.map((name) => [name, target] as const)),
+);
 const GO =
 	/^(?:open|go to|go back to|back to|take me to|bring me to|jump to|navigate to|show me|show|visit|let's see|let me see|i want to see)(?: (?:the|his|your))? (.+)$/;
 const GO_HOME = new Set([
@@ -323,6 +412,8 @@ export function voiceCommand(text: string): VoiceCommand | null {
 	if (!said || said.split(" ").length > 8) return null;
 	const known = LOOKUP.get(said);
 	if (known) return known;
+	const projectTarget = PROJECT_VIEW_LOOKUP.get(said);
+	if (projectTarget) return { action: { kind: "show", target: projectTarget } };
 	if (HIDE_AND_SEEK.test(said)) return { action: { kind: "play", game: "hide" } };
 	const accent = accentCommand(said);
 	if (accent) return { action: { kind: "accent", accent } };
@@ -346,5 +437,6 @@ export function commandSwitch(
 	command: VoiceCommand,
 	allow: ActionAllowance,
 ): keyof ActionAllowance | null {
+	if ((command === "sing" || command === "split") && allow.play === false) return "play";
 	return typeof command === "object" ? actionSwitch(command.action, allow) : null;
 }

@@ -4,6 +4,8 @@ import {
 	localEarsAllowed,
 	readLocalEarsManifest,
 } from "../../lib/wisp/moonshine";
+import { readKirinkiManifest, KIRINKI_STORAGE_BYTES } from "../../lib/wisp/kirinki-assets";
+import type { KirinkiRequest, KirinkiUrls } from "../../lib/wisp/kirinki";
 import type { WispDeviceEars } from "../../lib/wisp/settings";
 import {
 	WHISTLE_KEYWORDS,
@@ -33,9 +35,9 @@ function remember(key: string, value: string | null) {
 	}
 }
 
-function slowRecently(): boolean {
+function slowRecently(model: WispDeviceEars): boolean {
 	try {
-		return Date.now() - Number(localStorage.getItem(SLOW_KEY) ?? 0) < SLOW_RETRY_MS;
+		return Date.now() - Number(localStorage.getItem(SLOW_KEY + ":" + model) ?? 0) < SLOW_RETRY_MS;
 	} catch {
 		return false;
 	}
@@ -49,6 +51,7 @@ export class LocalEars {
 	#abort = new AbortController();
 	#pending = new Map<number, (text: string | null) => void>();
 	#ids = 0;
+	progress = 0;
 	onStateChange?: (state: LocalEarsState) => void;
 
 	constructor(model: WispDeviceEars = "moonshine") {
@@ -87,16 +90,23 @@ export class LocalEars {
 	}
 
 	async #prepare() {
-		const storage = this.model === "whistle" ? WHISTLE_STORAGE_BYTES : LOCAL_EARS_STORAGE_BYTES;
-		if (slowRecently() || !localEarsAllowed(await deviceTraits(), storage)) {
+		const storage =
+			this.model === "kirinki"
+				? KIRINKI_STORAGE_BYTES
+				: this.model === "whistle"
+					? WHISTLE_STORAGE_BYTES
+					: LOCAL_EARS_STORAGE_BYTES;
+		if (slowRecently(this.model) || !localEarsAllowed(await deviceTraits(), storage)) {
 			this.#setState("unsupported");
 			return;
 		}
 		const signal = this.#abort.signal;
 		const started =
-			this.model === "whistle"
-				? await this.#startWhistle(signal)
-				: await this.#startMoonshine(signal);
+			this.model === "kirinki"
+				? await this.#startKirinki(signal)
+				: this.model === "whistle"
+					? await this.#startWhistle(signal)
+					: await this.#startMoonshine(signal);
 		if (!started) {
 			this.#setState("unsupported");
 			return;
@@ -104,14 +114,22 @@ export class LocalEars {
 		const { worker, request, version } = started;
 		this.#worker = worker;
 		const loaded = new Promise<boolean>((resolve) => {
+			const settle = (ok: boolean) => {
+				clearTimeout(timer);
+				signal.removeEventListener("abort", cancel);
+				resolve(ok);
+			};
+			const cancel = () => settle(false);
+			const timer = setTimeout(cancel, 30000);
+			signal.addEventListener("abort", cancel, { once: true });
 			worker.onmessage = ({ data }: MessageEvent<EarsReply>) => {
 				if (data.type === "heard") {
 					this.#pending.get(data.id)?.(data.text);
 					this.#pending.delete(data.id);
-				} else resolve(data.type === "loaded");
+				} else settle(data.type === "loaded");
 			};
 			worker.onerror = () => {
-				resolve(false);
+				settle(false);
 				if (this.#state === "ready") this.#fail();
 			};
 		});
@@ -128,7 +146,7 @@ export class LocalEars {
 
 	async #cacheFor(version: string): Promise<{ cache: Cache; cacheName: string; base: string }> {
 		const cacheName = `${CACHE_PREFIX}${version}`;
-		await dropOldCaches(CACHE_PREFIX, cacheName);
+		await dropOldCaches(CACHE_PREFIX + this.model + "-", cacheName);
 		return {
 			cache: await caches.open(cacheName),
 			cacheName,
@@ -136,6 +154,37 @@ export class LocalEars {
 		};
 	}
 
+	async #startKirinki(signal: AbortSignal) {
+		const manifest = readKirinkiManifest(await this.#manifest("kirinki.json", signal));
+		if (!manifest) return null;
+		const { cache, cacheName, base } = await this.#cacheFor(manifest.version);
+		const urls = Object.fromEntries(
+			Object.keys(manifest.files).map((name) => [name, base + "/" + name]),
+		) as Record<string, string> & KirinkiUrls;
+		await fillCache(
+			cache,
+			manifest.version,
+			Object.entries(manifest.files).map(([name, asset]) => [urls[name]!, asset]),
+			signal,
+			() => this.#setState("downloading"),
+			(value) => {
+				this.progress = value;
+			},
+		);
+		if (signal.aborted) throw new Error("disposed");
+		this.#setState("loading");
+		const worker = new Worker(new URL("./kirinki-ears.worker.ts", import.meta.url), {
+			type: "module",
+			name: "wisp-ears",
+		});
+		const request: KirinkiRequest = {
+			type: "load",
+			cacheName,
+			ortBase: location.origin + ASSET_ROOT + "/" + manifest.ort + "/",
+			urls,
+		};
+		return { worker, request, version: manifest.version };
+	}
 	async #startMoonshine(signal: AbortSignal) {
 		const manifest = readLocalEarsManifest(await this.#manifest("ears.json", signal));
 		if (!manifest) return null;
@@ -156,6 +205,9 @@ export class LocalEars {
 			],
 			signal,
 			() => this.#setState("downloading"),
+			(value) => {
+				this.progress = value;
+			},
 		);
 		if (signal.aborted) throw new Error("disposed");
 		this.#setState("loading");
@@ -187,6 +239,9 @@ export class LocalEars {
 			],
 			signal,
 			() => this.#setState("downloading"),
+			(value) => {
+				this.progress = value;
+			},
 		);
 		if (signal.aborted) throw new Error("disposed");
 		this.#setState("loading");
@@ -223,7 +278,7 @@ export class LocalEars {
 			worker.postMessage(request, [samples.buffer]);
 		}).then((text) => {
 			if (performance.now() - started > Math.max(2_500, speechMs * MAX_WORK_RATIO)) {
-				remember(SLOW_KEY, String(Date.now()));
+				remember(SLOW_KEY + ":" + this.model, String(Date.now()));
 				remember(EARS_READY_KEY, null);
 				this.#setState("failed");
 			}

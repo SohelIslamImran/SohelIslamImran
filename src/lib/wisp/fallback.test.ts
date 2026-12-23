@@ -32,6 +32,8 @@ describe("fallbackAnswer", () => {
 			expect(lines.map((line) => line.text).join(" ")).not.toContain("Lights off");
 		}
 		const noActions = { actions: false, themeControl: true };
+		expect(fallbackAnswer("How can I hire him?", "/", noActions)[0]?.text).toContain("email");
+		expect(fallbackAnswer("Show me the projects", "/", noActions)[0]?.text).toContain("Work page");
 		expect(
 			fallbackAnswer("How can I hire him?", "/work", noActions).flatMap((line) => line.actions),
 		).toEqual([]);
@@ -63,5 +65,38 @@ describe("fallbackAnswer", () => {
 		expect(lines.length).toBeGreaterThan(0);
 		expect(lines.flatMap((l) => l.actions)).toEqual([]);
 		expect(lines.map((l) => l.text).join(" ")).not.toContain("!");
+	});
+
+	it("has a small social life without pretending to know the wider world", () => {
+		const identity = fallbackAnswer("Are you an AI?", "/");
+		expect(identity[0]?.text).toContain("Yes, I'm an AI");
+		expect(identity.flatMap((item) => item.actions)).toEqual([]);
+		expect(fallbackAnswer("How are you?", "/")[0]?.mood).toBe("happy");
+		expect(
+			fallbackAnswer("Can you trace a loop?", "/")
+				.map((item) => item.text)
+				.join(" "),
+		).toContain("trace it in light");
+	});
+
+	it("does not turn ordinary questions into commands", () => {
+		for (const question of [
+			"Why did he go away?",
+			"Does he use dark mode?",
+			"What is violet?",
+			"How do I scroll down?",
+			"Can you hide the navigation?",
+		]) {
+			expect(fallbackAnswer(question, "/").flatMap((item) => item.actions)).toEqual([]);
+		}
+		expect(fallbackAnswer("Can you scroll down?", "/")[0]?.actions).toEqual([
+			{ kind: "scroll", to: "next" },
+		]);
+		expect(fallbackAnswer("Please, scroll down", "/")[0]?.actions).toEqual([
+			{ kind: "scroll", to: "next" },
+		]);
+		expect(fallbackAnswer("Could you make it violet?", "/")[0]?.actions).toEqual([
+			{ kind: "accent", accent: "violet" },
+		]);
 	});
 });

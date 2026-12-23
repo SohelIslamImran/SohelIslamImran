@@ -14,9 +14,34 @@ from the published content. On a case study, “this project” (or “this app�
 a highlight shares words with the question, the notes quote it as Sohel's
 own words, so his account stays distinct from Wisp's voice.
 
+The notes also keep a small amount of contextual continuity for the no-model path. The current
+case-study path and the recent turn history can resolve "it", "this", "that",
+"tell me more", and "what else" to the project the visitor was already
+exploring. Explicit requests can reveal a real project part such as its poster,
+facts, links, numbers, anatomy, or an interactive demo, and a follow-up chooses
+another published highlight when one is available. Public location, writing,
+credentials, testimonials, and field notes are answered from the same
+published record. This continuity is passed with the turn and is never stored
+on the server.
+
+## Answer selection
+
+In the CMS under Wisp → Listening and backups, choose the answer strategy
+separately from the on-device speech recognizer. Automatic uses the configured
+chain. Published notes restricts replies to published knowledge and prepared
+answers. Device plus notes uses the browser model when available. Gemma and
+Llama select one Workers AI model if the server has explicitly enabled it,
+with local fallbacks. A CMS choice cannot activate a billed provider by itself.
+The notes path can compare projects, follow questions about the same project,
+and retrieve passages on relevant technologies, implementation details and
+career history. It cannot generate arbitrary explanations.
+
 ## The chain
 
-Each turn asks these in order, until one answers:
+By default, turns use steps 3 and 4. The first two steps require
+separate server opt-ins. The site receives the question and up to 12
+recent history entries to select relevant material. Text from a visitor
+is never evidence about the owner.
 
 1. **Gemma 4 26B on Workers AI** (`WISP_MODELS.chat`), within Wisp's daily
    neuron budget (`costs.md`).
@@ -124,15 +149,18 @@ Qwen3-30B-A3B was retired from Workers AI on 2026-11-20, so it wasn't tested.
 
 ## Setup (owner)
 
-Set any of these as Worker secrets (`cf workers secrets update`, or
-`cf deploy --secrets-file`); each one adds a backup:
+No secret is needed for the default device and notes path. See the
+[cost controls](costs.md) before enabling hosted inference. In production
+`WISP_FREE_AI=1` enables Workers AI. Backups separately require
+`WISP_FREE_BACKUPS=1`, CMS permission and a corresponding Worker secret.
 
 - `GOOGLE_AI_API_KEY`: Google AI Studio.
 - `OPENROUTER_API_KEY`: OpenRouter. Buying $10 of credit once raises the free
   allowance from 50 to 1,000 requests a day.
 - `GROQ_API_KEY`: Groq. It also provides the backup ears.
 
-Locally, put them in `.dev.vars` with `WISP_DEV_AI="1"` (`.dev.vars.example`).
+Local development requires `WISP_DEV_AI="1"` for remote inference and
+`WISP_FREE_BACKUPS="1"` for keyed backups in `.dev.vars`.
 Without `WISP_DEV_AI`, `vite dev` answers from the notes, and a Chrome with
 Gemini Nano answers from the brief, so the device brain can be tried without
 spending anything.
@@ -147,7 +175,6 @@ The CMS has two switches: **Backup brains** and **On-device brain**.
   ignore some cues. It speaks only when every server brain is resting, failing
   or spent.
 - Google AI Studio's free tier may use prompts to improve Google's products.
-  Visitors' questions go there only when Workers AI can't answer and the
-  owner has set the key. So the microphone ask doesn't promise that nothing
-  is kept anywhere: it says Wisp keeps nothing, and that the AI that answers
-  hears what was said.
+  Visitors' questions can go there if the owner enables that provider.
+  The invitation says Wisp keeps no recording. Each third-party service
+  applies its own retention policy.

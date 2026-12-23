@@ -33,7 +33,24 @@ const FILES = {
 const VOICES_FILE = "voices.bin";
 const VOICES_SHA = "044364b05514d99f72c63830b0675951137c36f836e1e71bb2546e59b8c6d625";
 const VOICES = ["alba", "azelma", "cosette", "eponine", "fantine"] as const;
-const ORT_FILES = ["ort.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"];
+const ORT_DIR = `ort-${ORT_VERSION}-wasm`;
+const ORT_FILES = {
+	"ort.min.mjs": "ort.wasm.min.mjs",
+	"ort-wasm-simd-threaded.mjs": "ort-wasm-simd-threaded.mjs",
+	"ort-wasm-simd-threaded.wasm": "ort-wasm-simd-threaded.wasm",
+} as const;
+
+const KIRINKI_REPO = "FeanorLabs/Kirinki-110M";
+const KIRINKI_REVISION = "53cffce9c6a4825ea5e9a99f9ad7b4d951f12012";
+const KIRINKI_VERSION = `kirinki-${KIRINKI_REVISION.slice(0, 7)}-1`;
+const KIRINKI_FILES = {
+	"parakeet_vocab.json": "e98fcf64e05e1e2d67941a35e8034034b672773f33a28e6d1414a304ced5ecad",
+	"fb.bin": "f8afe771fb169c0cdb9f918e95211639a8807ab46258de639104e9cdefd56fa5",
+	"window.bin": "9f1068ec9168bd619137e1e0de829a7515209a67e43de49ecea6918f2b3da859",
+	"decoder.onnx": "dbae2589277970ed042b78ba9bf7f53d7f6f9564093822d720e2d075d8c2068a",
+	"joint_decision.onnx": "9d3506b033dd8b77f6ebc9f036da730952f9660130607a3cc5b5fd13deaae8bc",
+	"encoder.int8.onnx": "7d5d22f4701e9fe4d583f43d76e3c264f3b0d2df521e55c23d1b62cc30bfc749",
+} as const;
 
 const EARS_REPO = "onnx-community/moonshine-base-ONNX";
 const EARS_REVISION = "b1e9b6aae3c3c7298f10c3798393fdf38e8fbbad";
@@ -158,16 +175,20 @@ function isReady(manifest: string, version: string): boolean {
 	const path = join(outRoot, manifest);
 	if (!existsSync(path) || !existsSync(join(outRoot, version))) return false;
 	const data = JSON.parse(readFileSync(path, "utf8")) as { version?: string; ort?: string };
-	return data.version === version && (data.ort === undefined || data.ort === `ort-${ORT_VERSION}`);
+	return data.version === version && (data.ort === undefined || data.ort === ORT_DIR);
 }
 
-function copyOrt(): string {
-	const ortOut = join(outRoot, `ort-${ORT_VERSION}`);
+function copyOrt() {
+	const ortOut = join(outRoot, ORT_DIR);
 	mkdirSync(ortOut, { recursive: true });
 	const ortDist = join(root, "node_modules/onnxruntime-web/dist");
-	for (const file of ORT_FILES) copyFileSync(join(ortDist, file), join(ortOut, file));
-	dropStale("ort-", `ort-${ORT_VERSION}`);
-	return `ort-${ORT_VERSION}`;
+	for (const [name, source] of Object.entries(ORT_FILES)) {
+		copyFileSync(join(ortDist, source), join(ortOut, name));
+	}
+	const entry = readFileSync(join(ortOut, "ort.min.mjs"), "utf8");
+	if (!entry.includes("ort-wasm-simd-threaded.mjs") || entry.includes(".jsep.mjs"))
+		throw new Error("Unexpected ONNX Runtime WASM entry point");
+	dropStale("ort-", ORT_DIR);
 }
 
 function sizeOf(outDir: string, entries: AssetEntry[]): string {
@@ -200,7 +221,7 @@ async function prepareVoice() {
 		if (!bytes) throw new Error(`voices.bin: no voice "${voice}"`);
 		voices[voice] = writeAsset(outDir, `voice-${voice}.bin`, bytes);
 	}
-	const ort = copyOrt();
+	const ort = ORT_DIR;
 	dropStale("pocket-", VERSION);
 	writeFileSync(
 		join(outRoot, "manifest.json"),
@@ -244,7 +265,7 @@ async function prepareEars() {
 	}
 	const tokenizer = await download(EARS_REPO, EARS_REVISION, EARS_TOKENIZER, EARS_TOKENIZER_SHA);
 	files["vocab.json"] = writeAsset(outDir, "vocab.json", vocabulary(tokenizer));
-	const ort = copyOrt();
+	const ort = ORT_DIR;
 	dropStale("moonshine-", EARS_VERSION);
 	writeFileSync(
 		join(outRoot, "ears.json"),
@@ -289,6 +310,23 @@ async function prepareWhistle() {
 	console.log(`wisp-voice: prepared ${WHISTLE_VERSION} (${sizeOf(outDir, Object.values(files))})`);
 }
 
+async function prepareKirinki() {
+	if (isReady("kirinki.json", KIRINKI_VERSION)) return;
+	const outDir = join(outRoot, KIRINKI_VERSION);
+	mkdirSync(outDir, { recursive: true });
+	const files: Record<string, AssetEntry> = {};
+	for (const [name, sha] of Object.entries(KIRINKI_FILES)) {
+		const bytes = await download(KIRINKI_REPO, KIRINKI_REVISION, `onnx/${name}`, sha);
+		files[name] = writeAsset(outDir, name, bytes);
+	}
+	dropStale("kirinki-", KIRINKI_VERSION);
+	writeFileSync(
+		join(outRoot, "kirinki.json"),
+		JSON.stringify({ version: KIRINKI_VERSION, ort: ORT_DIR, files }),
+	);
+	console.log(`wisp-voice: prepared ${KIRINKI_VERSION} (${sizeOf(outDir, Object.values(files))})`);
+}
+
 function writeAttribution() {
 	writeFileSync(
 		join(outRoot, "ATTRIBUTION.txt"),
@@ -307,6 +345,11 @@ function writeAttribution() {
 			`${CACTUS_RELEASE} (https://huggingface.co/${CACTUS_REPO}, https://github.com/cactus-compute/cactus),`,
 			"Apache License 2.0. The engine's JavaScript gained one `export` line; nothing else changed.",
 			"",
+			"Kirinki-110M by Feanor Labs / Auri, built on NVIDIA Parakeet-TDT-CTC-110M.",
+			`https://huggingface.co/${KIRINKI_REPO}/tree/${KIRINKI_REVISION}/onnx`,
+			"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The ONNX files were",
+			"gzip-compressed and split into parts without changing the model weights.",
+			"",
 			`ONNX Runtime Web ${ORT_VERSION} (MIT License, Microsoft).`,
 			"",
 		].join("\n"),
@@ -314,9 +357,11 @@ function writeAttribution() {
 }
 
 mkdirSync(outRoot, { recursive: true });
+copyOrt();
 for (const [part, prepare, manifest, fallback] of [
 	["on-device voice", prepareVoice, "manifest.json", "the studio and browser voices"],
 	["on-device ears", prepareEars, "ears.json", "the server's and the browser's ears"],
+	["Kirinki-110M", prepareKirinki, "kirinki.json", "the browser’s ears"],
 	["lighter on-device ears", prepareWhistle, "whistle.json", "the server's and the browser's ears"],
 ] as const) {
 	try {

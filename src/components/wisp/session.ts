@@ -39,7 +39,8 @@ import {
 	probeAutoplay,
 	type ChirpKind,
 } from "./audio";
-import { localVoiceCapable } from "./asset-cache";
+import { arrivalDownloadAllowed } from "../../lib/wisp/local-voice-policy";
+import { deviceTraits, localVoiceCapable } from "./asset-cache";
 import { DeviceVoice, deviceVoiceSupported } from "./device-voice";
 import type { BrowserEars } from "./browser-ears";
 import type { DeviceBrain } from "./device-brain";
@@ -163,7 +164,7 @@ interface Suspended {
 }
 
 const PREROLL_FRAMES = 100;
-const KEEP_SILENCE_MS = 200;
+const KEEP_SILENCE_MS = 340;
 const DEAF_AFTER_SPEECH_MS = 280;
 const LISTEN_TIMEOUT_MS = 40_000;
 const AUDIO_GRACE_MS = 5_000;
@@ -172,12 +173,16 @@ const BRAIN_FIRST_MS = 7_000;
 const BRAIN_STALL_MS = 4_000;
 const POCKET_SOON_LOADED = 0.4;
 const VOICE_WAIT_MS = 2_500;
+const CONSENT_VOICE_WAIT_MS = 3_500;
 const AUTOPLAY_PROBE_MS = 400;
 const WELCOME_TURN = -1;
 const SUSPEND_MS = 12_000;
 const HIDDEN_RESUME_MS = 90_000;
 const THINKING_HMM_MS = 1_400;
 const CLOCK_STALL_MS = 1_500;
+
+const MIC_CONSENT_LINE =
+	"A speech service may transcribe your words for this site. I keep no recording. Tap me again to talk, or type instead.";
 
 const EARS_READY_KEY = "wisp.localEars.readyFor";
 
@@ -255,6 +260,7 @@ export class WispSession {
 	#explainAfterReply = false;
 	#settings: WispClientSettings = DEFAULT_WISP_CLIENT_SETTINGS;
 	#consented = false;
+	#soundAllowed = false;
 	#clockStopped = false;
 	#stallTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -369,13 +375,20 @@ export class WispSession {
 	}
 
 	chirp(kind: ChirpKind, detail?: SoundDetail): boolean {
-		if (!this.#snapshot.voiceOn || !this.#settings.sounds.enabled) return false;
+		if (
+			this.#snapshot.muted ||
+			!this.#soundAllowed ||
+			!this.#snapshot.voiceOn ||
+			!this.#settings.sounds.enabled
+		)
+			return false;
 		const speaking = !!this.#audio?.speaking || !!this.#device?.speaking;
 		const played = !!this.#audio?.chirp(kind, {
 			mood: this.#snapshot.mood,
 			speaking,
 			pan: detail?.pan,
 			strength: detail?.strength,
+			tune: detail?.tune,
 		});
 		if (played) this.#hooks.onChirp?.(kind);
 		return played;
@@ -419,6 +432,46 @@ export class WispSession {
 		return true;
 	}
 
+	warmUp() {
+		if (this.#disposed) return;
+		this.prepareVoice("arrival");
+		void this.#loadBrain();
+		if (this.#settings.sounds.enabled) void prefetchSounds();
+		void deviceTraits().then((traits) => {
+			if (this.#disposed) return;
+			const desktop =
+				traits.mobile === false &&
+				traits.connectionType !== "cellular" &&
+				(!traits.downlink || traits.downlink >= 5) &&
+				!traits.saveData &&
+				(!traits.effectiveType || traits.effectiveType === "4g");
+			if (desktop) this.prepareVoice("intent");
+			if (
+				!this.#serverListens() &&
+				this.#settings.features.deviceEars &&
+				this.#snapshot.canUseMic
+			) {
+				const size =
+					this.#settings.features.deviceEarsModel === "kirinki" ? 250_000_000 : 75_000_000;
+				if (
+					this.#earsCached() ||
+					arrivalDownloadAllowed(traits, size) ||
+					(desktop && this.#settings.features.deviceEarsModel !== "kirinki")
+				)
+					void this.#loadLocalEars();
+			}
+		});
+	}
+
+	get energy(): number | null {
+		const ears = this.#localEars;
+		const hearing = ears?.coming;
+		if (!this.voiceComing && !hearing) return null;
+		const voice = this.voiceComing ? (this.#snapshot.voiceLoad ?? 0.04) : 1;
+		const listener = hearing ? Math.min(0.92, 0.04 + 0.88 * ears.progress) : 1;
+		return Math.min(voice, listener);
+	}
+
 	prepare() {
 		this.#client.prepare();
 		void this.#loadBrain();
@@ -453,11 +506,12 @@ export class WispSession {
 			this.#browserEarsBroken ||
 			this.#serverListens() ||
 			this.#localEars?.ready ||
+			this.#localEars?.coming ||
 			!this.#browserEarsSupported()
 		) {
 			return false;
 		}
-		return !this.#earsCached();
+		return !!this.#localEars || !this.#earsCached();
 	}
 
 	#earsCached(): boolean {
@@ -582,7 +636,6 @@ export class WispSession {
 	async talk(): Promise<void> {
 		const first = this.#snapshot.phase === "closed";
 		this.#endAnnounce();
-		this.#enableSound();
 		if (this.#offline && !this.canListen()) {
 			const explained = this.#offlineExplained;
 			this.#offlineExplained = true;
@@ -594,11 +647,13 @@ export class WispSession {
 			return;
 		}
 		if (this.#snapshot.canUseMic && !this.#consented && !(this.#hooks.consented?.() ?? true)) {
-			void this.#client.ensurePass();
-			this.#set({ phase: "idle", consent: true, typing: false });
-			this.#sayAloud(MOMENTS.askMic, "shy");
+			this.#enableSound(false);
+			if (!this.#serverListens()) void this.#loadLocalEars();
+			this.#set({ phase: "idle", consent: true, typing: false, caption: "", mood: "curious" });
+			void this.#askForConsent();
 			return;
 		}
+		this.#enableSound();
 		this.#set({ consent: false });
 		void this.#client.ensurePass();
 		if (this.#reply?.scripted) this.#dropReply();
@@ -646,8 +701,35 @@ export class WispSession {
 	}
 
 	consent(): Promise<void> {
+		if (this.#snapshot.consent && this.#snapshot.caption !== MIC_CONSENT_LINE)
+			return Promise.resolve();
 		this.#consented = true;
 		return this.talk();
+	}
+
+	async #askForConsent() {
+		const audio = this.#audio;
+		const current = () =>
+			!this.#disposed && this.#snapshot.consent && this.#snapshot.phase !== "closed";
+		if (audio && this.#settings.voice.localSpeaker === "alba" && this.#awaitingVoice()) {
+			const clip = await fetch("/wisp-invitation.mp3", { signal: AbortSignal.timeout(1600) })
+				.then(async (response) =>
+					response.ok ? audio.ctx.decodeAudioData(await response.arrayBuffer()) : null,
+				)
+				.catch(() => null);
+			if (!current()) return;
+			if (clip && !this.#snapshot.muted && !this.#clockStopped) {
+				this.#sayAloud(MIC_CONSENT_LINE, "shy", clip);
+				return;
+			}
+		}
+		if (!this.#canSayAloud() && this.#awaitingVoice()) {
+			this.#startLocal(true);
+			await this.voiceWithin(CONSENT_VOICE_WAIT_MS);
+		}
+		if (!current()) return;
+		if (this.#canSayAloud()) this.#sayAloud(MIC_CONSENT_LINE, "shy");
+		else this.#say(MIC_CONSENT_LINE, { mood: "shy", typing: true });
 	}
 
 	declineMic() {
@@ -660,7 +742,7 @@ export class WispSession {
 			this.#say(MOMENTS.restedMic, {
 				phase: "idle",
 				visitorLine: "",
-				typing: true,
+				typing: false,
 				mood: "neutral",
 			});
 		}
@@ -761,6 +843,10 @@ export class WispSession {
 	}
 
 	showTyping() {
+		if (this.#snapshot.consent) {
+			this.#endAnnounce();
+			this.#dropReply();
+		}
 		if (this.#snapshot.phase === "closed" || this.#snapshot.consent) {
 			this.#say(MOMENTS.typing, { phase: "idle" });
 		}
@@ -820,7 +906,8 @@ export class WispSession {
 		this.#listeners.clear();
 	}
 
-	#enableSound() {
+	#enableSound(playCue = true) {
+		if (playCue) this.#soundAllowed = true;
 		if (audioSupportedHere()) {
 			if (!this.#audio) {
 				this.#audio = this.#createAudio();
@@ -837,7 +924,7 @@ export class WispSession {
 		if (first) this.#set({ voiceOn: true });
 		this.#hello = (this.#audio?.resume() ?? Promise.resolve())
 			.then(() => this.#audio?.soundsReady)
-			.then(() => first && this.chirp("hello"))
+			.then(() => first && playCue && this.chirp("hello"))
 			.catch(() => {});
 	}
 
@@ -1266,7 +1353,7 @@ export class WispSession {
 		if (!event) return;
 		switch (event.type) {
 			case "start":
-				this.#utterance = this.#preroll.slice(-event.preRollFrames);
+				this.#utterance = this.#preroll.slice(-(event.preRollFrames + 6));
 				this.#hearing();
 				return;
 			case "eager": {
@@ -1354,7 +1441,14 @@ export class WispSession {
 		if (stale()) return;
 		if (text !== null) this.#heardWords(text);
 		else if (this.#serverListens()) this.#startTurn({ audio: this.#wav(frames) }, true);
-		else this.#noEars();
+		else if (local?.ready) {
+			this.#set({ phase: "listening", visitorLine: "", mood: "curious" });
+			this.#armListenTimer();
+			this.chirp("hmm");
+		} else if (this.#useBrowserEars()) {
+			this.#stopListening();
+			await this.#listenWithBrowser();
+		} else this.#noEars();
 	}
 
 	#heardWords(text: string) {
@@ -1399,7 +1493,8 @@ export class WispSession {
 			}
 			return true;
 		}
-		if (command !== "stop" && this.#resumeSuspended()) return true;
+		if (command !== "stop" && command !== "sing" && command !== "split" && this.#resumeSuspended())
+			return true;
 		this.#discardSuspended();
 		this.#set({ phase: "listening", visitorLine: "" });
 		this.#armListenTimer();
@@ -1634,7 +1729,13 @@ export class WispSession {
 	#addSentence(
 		reply: Reply,
 		index: number,
-		line: { text: string; mood: WispMood; actions: WispAction[]; mode: SentenceMode },
+		line: {
+			text: string;
+			mood: WispMood;
+			actions: WispAction[];
+			mode: SentenceMode;
+			clip?: AudioBuffer;
+		},
 		voice: WispVoice = "device",
 	) {
 		trace("say", { turn: reply.id, index, mode: line.mode, text: line.text });
@@ -1652,13 +1753,16 @@ export class WispSession {
 				estimateSeconds(toSpeechText(sentence.text), local?.charsPerSecond),
 				local ?? this.#studio,
 			);
-			if (local) this.#speakLocal(reply, sentence);
+			if (line.clip) {
+				sentence.track.push(line.clip);
+				sentence.track.finish();
+			} else if (local) this.#speakLocal(reply, sentence);
 		}
 		this.#advance();
 	}
 
-	#sayAloud(text: string, mood: WispMood): Promise<void> | null {
-		if (!this.#canSayAloud() && !this.#awaitingVoice()) {
+	#sayAloud(text: string, mood: WispMood, clip?: AudioBuffer): Promise<void> | null {
+		if (!clip && !this.#canSayAloud() && !this.#awaitingVoice()) {
 			this.#say(text, { mood });
 			return null;
 		}
@@ -1668,7 +1772,13 @@ export class WispSession {
 		reply.done = true;
 		this.#reply = reply;
 		const over = new Promise<void>((resolve) => (reply.onEnd = resolve));
-		this.#addSentence(reply, 0, { text, mood, actions: [], mode: this.#modeFor("device") });
+		this.#addSentence(reply, 0, {
+			text,
+			mood,
+			actions: [],
+			mode: clip ? "local" : this.#modeFor("device"),
+			clip,
+		});
 		return over;
 	}
 
@@ -1688,7 +1798,8 @@ export class WispSession {
 	#canUseDeviceVoice(rescue = this.#clockStopped): boolean {
 		const spoke = this.#spokeWith;
 		if (!rescue && spoke && spoke !== "device") return false;
-		if (!rescue && spoke !== "device" && this.#pocketPossible()) return false;
+		const invitation = this.#snapshot.consent && this.#device?.ready;
+		if (!rescue && spoke !== "device" && !invitation && this.#pocketPossible()) return false;
 		return !!this.#device && this.#snapshot.voiceOn && this.#settings.voice.fallback === "browser";
 	}
 

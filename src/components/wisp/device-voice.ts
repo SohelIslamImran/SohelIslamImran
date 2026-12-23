@@ -65,6 +65,10 @@ export class DeviceVoice {
 		return !!this.#current;
 	}
 
+	get ready(): boolean {
+		return !!this.#voice;
+	}
+
 	level(now: number): number {
 		if (!this.#current || !this.#startedAt) return 0;
 		const t = (now - this.#startedAt) / 1000;

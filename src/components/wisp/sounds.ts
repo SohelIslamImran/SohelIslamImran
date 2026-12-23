@@ -91,7 +91,12 @@ const note = (step: number) => 784 * 2 ** ((PENTA[step] ?? 0) / 12);
 
 type Random = () => number;
 
-export function recipe(kind: SoundKind, strength = 1, random: Random = Math.random): Recipe {
+export function recipe(
+	kind: SoundKind,
+	strength = 1,
+	random: Random = Math.random,
+	melody?: readonly number[],
+): Recipe {
 	const between = (lo: number, hi: number) => lo + random() * (hi - lo);
 	const s = Math.max(0, Math.min(1, strength));
 	switch (kind) {
@@ -526,7 +531,8 @@ export function recipe(kind: SoundKind, strength = 1, random: Random = Math.rand
 				[3, 2, 1, 0],
 				[1, 2, 4],
 			];
-			const tune = tunes[Math.floor(random() * tunes.length)] ?? tunes[0]!;
+			const tune =
+				melody?.length === 4 ? melody : (tunes[Math.floor(random() * tunes.length)] ?? tunes[0]!);
 			let at = 0;
 			const layers = tune.map((step, i): Coo => {
 				const last = i === tune.length - 1;
@@ -694,7 +700,10 @@ export class WispSounds {
 
 	play(kind: SoundKind, options: PlayOptions = {}): boolean {
 		if (this.#ctx.state !== "running" || this.#volume <= 0) return false;
-		if (!options.preview && !this.gate.allow(kind, performance.now(), !!options.speaking)) {
+		if (
+			!options.preview &&
+			!this.gate.allow(kind, performance.now(), !!options.speaking, !!options.tune)
+		) {
 			return false;
 		}
 		this.render(kind, options);
@@ -705,7 +714,7 @@ export class WispSounds {
 		const ctx = this.#ctx;
 		const moving = SOUND_FAMILY[kind] === "movement";
 		const strength = Math.max(0, Math.min(1, options.strength ?? (moving ? 0.5 : 1)));
-		const { layers, tone, level } = recipe(kind, strength);
+		const { layers, tone, level } = recipe(kind, strength, Math.random, options.tune);
 		const colour = colourForMood(options.mood);
 		const pitch = colour.pitch * jitter(0.05);
 		const time = colour.pace * jitter(0.08);

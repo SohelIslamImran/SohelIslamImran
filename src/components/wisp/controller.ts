@@ -39,7 +39,6 @@ const DOUBLE_TAP_MS = 280;
 const HOW_TO_AFTER_MS = 5500;
 const ACT_GAP_MS = 1200;
 const ACT_RETRY_MS = 700;
-const VOICE_AFTER_DRAW_MS = 600;
 const LINGER_MS = 350;
 const WELCOME_VOICE_WAIT_MS = 4000;
 const WHISPER_MS = 2600;
@@ -163,7 +162,6 @@ export class WispController {
 	#hidingListeners = new Set<() => void>();
 	#idleKey = "";
 	#idleTimer = 0;
-	#voiceTimer = 0;
 	#lingerTimer = 0;
 	#pageTimer = 0;
 	#thought: Thought | null = null;
@@ -222,7 +220,7 @@ export class WispController {
 			onVoiceReady: () => this.#foundVoice(),
 			onCommand: (command) => this.#command(command),
 			hello: () => this.#spokenHello(),
-			consented: () => this.#micGranted || readStored("wisp:voice") === "1",
+			consented: () => readStored("wisp:voice") === "1",
 		});
 	}
 
@@ -294,13 +292,13 @@ export class WispController {
 				outputLevel: () => this.session.outputLevel,
 				inputLevel: () => this.session.inputLevel,
 				mouthShape: () => this.session.mouthShape,
-				voiceLoad: () => this.session.getSnapshot().voiceLoad,
+				voiceLoad: () => this.session.energy,
 				voiceReady: () => this.session.voiceReady,
 				voiceComing: () => this.session.voiceComing,
 				voicing: () => this.session.getSnapshot().voicing,
 				onDrawn: () => {
 					onDrawn?.();
-					this.#prepareVoiceSoon();
+					this.session.warmUp();
 				},
 				onReact: (reaction, detail) => {
 					this.session.react(reaction, detail);
@@ -371,7 +369,6 @@ export class WispController {
 			this.#stopTricks?.();
 			this.#stopTricks = undefined;
 			window.clearTimeout(this.#idleTimer);
-			window.clearTimeout(this.#voiceTimer);
 			window.clearTimeout(this.#lingerTimer);
 			window.clearTimeout(this.#pageTimer);
 			window.clearTimeout(this.#thoughtTimer);
@@ -583,19 +580,11 @@ export class WispController {
 		const { phase, voiceOn } = this.session.getSnapshot();
 		if (!voiceOn) return;
 		this.#life?.react("proud", 2);
-		if (phase === "closed" && !this.#thought) this.#setThought({ line: MOMENTS.foundVoice });
+		if (this.#settings.proactive.intro && phase === "closed" && !this.#thought)
+			this.#setThought({ line: MOMENTS.foundVoice });
 	}
 
-	#prepareVoiceSoon() {
-		window.clearTimeout(this.#voiceTimer);
-		this.#voiceTimer = window.setTimeout(() => {
-			const start = () => this.session.prepareVoice("arrival");
-			if (typeof requestIdleCallback === "function") requestIdleCallback(start, { timeout: 1500 });
-			else start();
-		}, VOICE_AFTER_DRAW_MS);
-	}
-
-	#captions: boolean | undefined;
+	#captions: boolean | null | undefined;
 	#captionListeners = new Set<() => void>();
 
 	subscribeCaptions = (listener: () => void) => {
@@ -606,9 +595,11 @@ export class WispController {
 	getCaptions = (): boolean => {
 		if (this.#captions === undefined) {
 			const stored = readStored("wisp:captions");
-			this.#captions = stored === null ? this.#settings.features.captions : stored === "1";
+			this.#captions = stored === null ? null : stored === "1";
 		}
-		return this.#captions;
+		return (
+			this.#captions ?? (this.session.getSnapshot().typing && this.#settings.features.captions)
+		);
 	};
 
 	toggleCaptions() {
@@ -719,6 +710,13 @@ export class WispController {
 				return this.setCaptions(true);
 			case "captions-off":
 				return this.setCaptions(false);
+			case "split":
+			case "sing":
+				if (commandSwitch(command, allowanceFrom(this.#settings)))
+					return this.#setWhisper(MOMENTS.noPlay);
+				if (command === "split") this.#life?.perform("sneeze");
+				else this.#life?.sing();
+				return;
 			case "stop":
 				this.director.cancel();
 				this.#life?.nod();
@@ -828,6 +826,7 @@ export class WispController {
 
 	#sayWelcome(text: string, thought: Thought) {
 		const still = () => this.#thought === thought && this.session.getSnapshot().phase === "closed";
+		if (!this.session.getSnapshot().voiceOn) return;
 		if (!this.session.voiceReady && !this.session.voiceComing) return;
 		void this.session.probeAutoplay().then(async (allowed) => {
 			if (!allowed || !still()) return;

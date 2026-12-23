@@ -14,6 +14,7 @@ import { ActionBudget, MAX_ACTIONS_PER_REPLY, resolveAction } from "./actions.se
 import { BrainError, foldSystem, guarded, restFor, retryAfterMs } from "./brains.server";
 import {
 	chargeTurn,
+	chatNeurons,
 	holdStudio,
 	markExhausted,
 	planTurn,
@@ -32,6 +33,7 @@ import {
 	WISP_BUDGET,
 	WISP_MODELS,
 	budgetFor,
+	chatModelFor,
 	generationFor,
 	listeningPrompt,
 	mishearingsFor,
@@ -112,7 +114,7 @@ interface FakeAiOptions {
 function fakeAi(options: FakeAiOptions = {}) {
 	const run = vi.fn(async (model: string, inputs: Record<string, unknown>) => {
 		if (model === WISP_MODELS.listen) return { text: options.transcript ?? "Who is Sohel?" };
-		if (model === WISP_MODELS.chat) {
+		if (model === WISP_MODELS.chat || model === WISP_MODELS.chatLlama) {
 			if (options.chatError) throw options.chatError;
 			return sse(options.deltas ?? REPLY, options.usage);
 		}
@@ -217,6 +219,8 @@ function wispEnv(ai: { run: unknown }, overrides: Partial<WispEnvironment> = {})
 		APP_ORIGIN: ORIGIN,
 		CMS_ORIGIN: "https://cms.sohelislamimran.com",
 		ENVIRONMENT: "development",
+		WISP_FREE_AI: "1",
+		WISP_FREE_BACKUPS: "1",
 		WISP_LIMITER: { limit: async () => ({ success: true }) },
 		...overrides,
 	};
@@ -1065,6 +1069,104 @@ function withSettings(value: unknown) {
 }
 
 describe("POST /api/wisp/turn", () => {
+	it("answers from notes and never calls bound or keyed inference without a free opt-in", async () => {
+		const ai = fakeAi();
+		const fetcher = vi.fn(async () => new Response("paid provider should not be called"));
+		const env = wispEnv(ai, {
+			ENVIRONMENT: "preview",
+			WISP_FREE_AI: undefined,
+			WISP_FREE_BACKUPS: undefined,
+			GOOGLE_AI_API_KEY: "google-test-key",
+			GROQ_API_KEY: "groq-test-key",
+			OPENROUTER_API_KEY: "openrouter-test-key",
+		});
+		const { events } = await readTurn(
+			await handleWispTurn(turnRequest(textTurn()), env, {
+				...deps(),
+				fetch: fetcher as unknown as typeof fetch,
+			}),
+		);
+		expect(events.some((event) => event.type === "notes")).toBe(true);
+		expect(events.at(-1)).toEqual({ type: "done", sentences: expect.any(Number) });
+		expect(ai.run).not.toHaveBeenCalled();
+		expect(fetcher).not.toHaveBeenCalled();
+		expect(fakeDb(env).rows.size).toBe(0);
+	});
+
+	it("keeps the notes-only model offline even when hosted opt-ins and keys exist", async () => {
+		const ai = fakeAi();
+		const fetcher = vi.fn(async () => new Response("provider should not be called"));
+		const env = wispEnv(ai, {
+			ENVIRONMENT: "preview",
+			WISP_FREE_AI: "1",
+			WISP_FREE_BACKUPS: "1",
+			GROQ_API_KEY: "groq-test-key",
+		});
+		const { events } = await readTurn(
+			await handleWispTurn(turnRequest(textTurn()), env, {
+				...withSettings({ features: { answerModel: "notes" } }),
+				fetch: fetcher as unknown as typeof fetch,
+			}),
+		);
+		expect(events.some((event) => event.type === "notes")).toBe(true);
+		expect(ai.run).not.toHaveBeenCalled();
+		expect(fetcher).not.toHaveBeenCalled();
+	});
+
+	it("does not inherit keyed backups when only the Workers AI free opt-in is present", async () => {
+		const ai = fakeAi({ chatError: new Error("AiError: 4006: daily free allocation used") });
+		const fetcher = vi.fn(async () => new Response("paid provider should not be called"));
+		const env = wispEnv(ai, {
+			ENVIRONMENT: "preview",
+			WISP_FREE_AI: "1",
+			WISP_FREE_BACKUPS: undefined,
+			GOOGLE_AI_API_KEY: "google-test-key",
+			GROQ_API_KEY: "groq-test-key",
+			OPENROUTER_API_KEY: "openrouter-test-key",
+		});
+		const { events } = await readTurn(
+			await handleWispTurn(turnRequest(textTurn()), env, {
+				...deps(),
+				fetch: fetcher as unknown as typeof fetch,
+			}),
+		);
+		expect(events[0]).toEqual({ type: "notes", reason: "budget" });
+		expect(ai.run.mock.calls.filter(([model]) => model === WISP_MODELS.chat)).toHaveLength(1);
+		expect(fetcher).not.toHaveBeenCalled();
+	});
+
+	it("caps a backups-only visitor at the normal share plus the backup allowance", async () => {
+		const ai = fakeAi();
+		const env = wispEnv(ai, {
+			ENVIRONMENT: "preview",
+			WISP_FREE_AI: undefined,
+			WISP_FREE_BACKUPS: "1",
+			GOOGLE_AI_API_KEY: "google-test-key",
+			GROQ_API_KEY: "groq-test-key",
+			OPENROUTER_API_KEY: "openrouter-test-key",
+		});
+		const backups = fakeBackups({ [STUDIO.url]: streams() });
+		for (let turn = 0; turn < WISP_BUDGET.visitorTurns + WISP_BACKUP_TURNS; turn++) {
+			const d = deps();
+			const response = await handleWispTurn(turnRequest(textTurn()), env, {
+				...d,
+				fetch: backups.fetch,
+			});
+			await response.arrayBuffer();
+			await d.settle();
+		}
+		const callsBeforeRefusal = backups.calls.length;
+		const refused = await readTurn(
+			await handleWispTurn(turnRequest(textTurn()), env, {
+				...deps(),
+				fetch: backups.fetch,
+			}),
+		);
+		expect(refused.events[0]).toEqual({ type: "notes", reason: "budget" });
+		expect(backups.calls).toHaveLength(callsBeforeRefusal);
+		expect(ai.run).not.toHaveBeenCalled();
+	});
+
 	it("streams sentences with validated actions, then settles the day's usage", async () => {
 		const ai = fakeAi({ usage: { prompt_tokens: 6000, completion_tokens: 40 } });
 		const env = wispEnv(ai);
@@ -1305,22 +1407,25 @@ describe("POST /api/wisp/turn", () => {
 		expect(bad.status).toBe(400);
 	});
 
-	it("marks the day spent and answers from the notes when Workers AI reports its allocation is gone", async () => {
-		const ai = fakeAi({
-			chatError: new Error("AiError: 4006: you have used up your daily free allocation"),
-		});
-		const env = wispEnv(ai);
-		const d = deps();
-		const { events } = await readTurn(await handleWispTurn(turnRequest(textTurn()), env, d));
-		await d.settle();
-		expect(events[0]).toEqual({ type: "notes", reason: "budget" });
-		expect(events.some((event) => event.type === "say")).toBe(true);
-		expect(events.at(-1)?.type).toBe("done");
-		expect(fakeDb(env).rows.has("2026-12-03|spent")).toBe(true);
-		await readTurn(await handleWispTurn(turnRequest(textTurn()), env, d));
-		await d.settle();
-		expect(ai.run.mock.calls.filter(([model]) => model === WISP_MODELS.chat)).toHaveLength(1);
-	});
+	it.each(["AiError: 3036", "AiError: 4006: you have used up your daily free allocation"])(
+		"marks the day spent and answers from notes for %s",
+		async (message) => {
+			const ai = fakeAi({
+				chatError: new Error(message),
+			});
+			const env = wispEnv(ai);
+			const d = deps();
+			const { events } = await readTurn(await handleWispTurn(turnRequest(textTurn()), env, d));
+			await d.settle();
+			expect(events[0]).toEqual({ type: "notes", reason: "budget" });
+			expect(events.some((event) => event.type === "say")).toBe(true);
+			expect(events.at(-1)?.type).toBe("done");
+			expect(fakeDb(env).rows.has("2026-12-03|spent")).toBe(true);
+			await readTurn(await handleWispTurn(turnRequest(textTurn()), env, d));
+			await d.settle();
+			expect(ai.run.mock.calls.filter(([model]) => model === WISP_MODELS.chat)).toHaveLength(1);
+		},
+	);
 
 	it("holds the studio voice before speaking, so parallel turns can't both take one share", async () => {
 		const db = new FakeD1();
@@ -2231,6 +2336,16 @@ describe("CMS settings", () => {
 		expect(tight.visitorNeurons).toBeLessThanOrEqual(1_000);
 	});
 
+	it("selects the requested hosted answer model and prices the fast alternative", () => {
+		expect(chatModelFor(readWispSettings({ features: { answerModel: "gemma" } }))).toBe(
+			WISP_MODELS.chat,
+		);
+		expect(chatModelFor(readWispSettings({ features: { answerModel: "llama" } }))).toBe(
+			WISP_MODELS.chatLlama,
+		);
+		expect(chatNeurons(100, 100, "llama")).toBeGreaterThan(chatNeurons(100, 100, "gemma"));
+	});
+
 	it("refuses every turn while Wisp is switched off, before any model runs", async () => {
 		const ai = fakeAi();
 		const response = await handleWispTurn(
@@ -2313,6 +2428,20 @@ describe("CMS settings", () => {
 		);
 		expect(cms.headers.get("Cache-Control")).toBe("no-store");
 		expect(((await cms.json()) as { enabled: boolean }).enabled).toBe(false);
+	});
+
+	it("marks production-style config resting without the free inference opt-ins", async () => {
+		const env = wispEnv(fakeAi(), {
+			ENVIRONMENT: "preview",
+			DB: undefined as unknown as D1Database,
+			WISP_FREE_AI: undefined,
+			WISP_FREE_BACKUPS: undefined,
+			GROQ_API_KEY: "groq-test-key",
+		});
+		const response = await handleWispConfig(new Request(`${ORIGIN}/api/wisp/config`), env);
+		const settings = (await response.json()) as Record<string, unknown>;
+		expect(settings.resting).toBe(true);
+		expect(settings.backupEars).toBeUndefined();
 	});
 
 	it("stays hidden when the published settings can't be read", async () => {

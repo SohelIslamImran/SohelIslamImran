@@ -235,6 +235,35 @@ describe("Creature", () => {
 		expect(c.drainCues()).toEqual([]);
 	});
 
+	it("grows two smaller drops at different times and gathers both again", () => {
+		const c = new Creature(24);
+		const buds = () => c.render(0, 0, 84, colors).buds;
+		c.act("sneeze");
+		run(c, 0.65);
+		expect(buds()[0]).toBeGreaterThan(0);
+		expect(buds()[1]).toBe(0);
+		run(c, 0.65);
+		expect(buds()).toEqual([1, 1]);
+		run(c, 0.8);
+		expect(buds()[0]).toBe(0);
+		expect(buds()[1]).toBeGreaterThan(0);
+		run(c, 0.7);
+		expect(buds()).toEqual([0, 0]);
+	});
+
+	it("keeps the listening silhouette free of extra drops", () => {
+		const c = new Creature(24);
+		c.lit.target = 1;
+		c.level = 0.9;
+		c.setRestingPose("listen");
+		run(c, 0.5);
+		const view = c.render(0, 0, 84, colors);
+		expect(view.ears[0]).toBeGreaterThan(0.9);
+		expect(view.buds).toEqual([0, 0]);
+		expect(view.dotA[3]).toBe(0);
+		expect(view.dotB[3]).toBe(0);
+	});
+
 	it("keeps its body still under reduced motion: only the face acts", () => {
 		const c = new Creature(24);
 		for (let t = 0; t < 0.5; t += 1 / 60) c.step(1 / 60, steady, true);
@@ -245,6 +274,7 @@ describe("Creature", () => {
 		for (let t = 0; t < 1.6; t += 1 / 60) {
 			c.step(1 / 60, steady, true);
 			squash = Math.max(squash, Math.abs(c.squash.value - 1));
+			expect(c.render(0, 0, 84, colors).buds).toEqual([0, 0]);
 			spin = Math.max(spin, Math.abs(c.render(0, 0, 84, colors).spin));
 		}
 		expect(spin).toBeLessThan(1e-6);
