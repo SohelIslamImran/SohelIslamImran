@@ -1,0 +1,29 @@
+# Redline
+
+A portfolio concept in which typography and language are the only material: no 3D, no illustration, no imagery.
+
+## The idea
+
+Sohel's headline, "I follow product problems all the way through the stack", is treated as a sentence that has been under revision since 2020. Every career step is an edit to it, from "I have a phone, a question, and no map yet" to the current line. Visitors scrub through the revisions and watch the sentence edit itself with tracked changes: words are struck through in proofreader red, then the survivors close up and new words well up in their place.
+
+Below it, the whole portfolio continues as one long annotated sentence. Its grammar is the structure and its punctuation is the navigation:
+
+- **Revision scrubber.** Ten revisions, from June 2020 to an unwritten "next", drawn from the career story and experience.
+- **Blame.** Hover any word to see the revision that wrote it, or turn on Blame to weigh every word by its age.
+- **The stack as a staircase.** The capabilities clause descends one layer per line, from the screen to the release, each layer with the tools in brackets that open.
+- **Every bracket opens.** Parentheses and company names expand in place and the sentence reflows around them, word by word.
+- **Sidenotes.** Footnote numbers carry the evidence (dates, counts, a client's words) into the margin on wide screens and inline on phones.
+- **The longest parenthesis.** "A wider view (…)" opens into the five-chapter origin story.
+- **Punctuation rail.** The page's outline is the sentence's own marks: ⁁ : — ; , — , . Each one jumps to its clause.
+- **Contact as the next revision.** The sentence ends with "I follow ___ all the way through the stack." Visitors type their problem as an insertion and press the full stop to send it.
+- **Small discoveries.** "rolled back" rolls back on hover. The name in the corner turns into Bangla, the language Sohel's story was first published in. `?` lists the keys.
+
+## Why it fits
+
+The concept argues his positioning instead of stating it. The revisions show a self-taught career growing one layer at a time. The stack clause shows the principle that a rule shown in the interface is also enforced on the server. Blame and tracked changes are an engineer's own tools turned into storytelling.
+
+## Build
+
+Plain HTML, CSS and JavaScript modules, no framework or build step, about 30 KB before fonts. Newsreader (variable weight and optical size) and IBM Plex Mono load from Google Fonts. Everything degrades: the final sentence and the whole manuscript are in the HTML, reduced motion turns animation off, the scrubber is a keyboard slider, and brackets and notes are keyboard buttons.
+
+Run it with any static server from this folder, for example `python3 -m http.server`.
