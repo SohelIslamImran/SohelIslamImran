@@ -61,6 +61,7 @@ export function buildUI(root: HTMLElement) {
 		{ class: "intro", "aria-labelledby": "intro-name" },
 		el("p", { class: "intro-role" }, person.role),
 		el("h1", { id: "intro-name" }, person.name),
+		el("p", { class: "intro-pitch" }, person.pitch),
 		el("p", { class: "intro-line" }, "There is no map of this place yet. Walk, and you\u2019ll draw one."),
 		el(
 			"div",
@@ -68,25 +69,32 @@ export function buildUI(root: HTMLElement) {
 			el("button", { type: "button", class: "primary", "data-begin": "sound" }, "Begin with sound"),
 			el("button", { type: "button", "data-begin": "quiet" }, "Begin quietly"),
 		),
-		el("button", { type: "button", class: "quiet-link", "data-page": "" }, "Read it as a page instead"),
+		el(
+			"p",
+			{ class: "intro-alt" },
+			el("button", { type: "button", class: "text", "data-page": "" }, "Read it as a page"),
+			el("a", { href: person.resume, ...external(person.resume) }, "R\u00e9sum\u00e9"),
+			el("a", { href: `mailto:${person.email}` }, person.email),
+		),
 		el("p", { class: "intro-resume", hidden: "" }),
 	);
 	const header = el(
 		"header",
-		{ class: "bar" },
+		{ class: "bar", inert: "" },
 		el("p", { class: "who" }, el("strong", {}, person.name), el("span", {}, person.role)),
 		el(
 			"div",
 			{ class: "tools" },
+			el("button", { type: "button", "data-contact": "" }, "Contact"),
+			el("a", { class: "pill", href: person.resume, ...external(person.resume) }, "R\u00e9sum\u00e9"),
 			el("button", { type: "button", "data-atlas": "", "aria-pressed": "false" }, "Atlas", el("kbd", {}, "M")),
 			el("button", { type: "button", "data-sound": "", "aria-pressed": "false" }, "Sound"),
 			el("button", { type: "button", "data-page": "" }, "Page"),
 		),
 	);
-	const panel = el("aside", { class: "panel", "aria-live": "off", hidden: "" });
 	const legendList = el(
 		"ol",
-		{ class: "legend-list" },
+		{ class: "legend-list", id: "places", hidden: "" },
 		...places.map((p) =>
 			el(
 				"li",
@@ -103,21 +111,31 @@ export function buildUI(root: HTMLElement) {
 	);
 	const legend = el(
 		"nav",
-		{ class: "legend", "aria-label": "Atlas legend" },
+		{ class: "legend", "aria-label": "Places on the map", inert: "" },
 		el(
 			"div",
 			{ class: "legend-head" },
 			el("canvas", { class: "mini", width: "176", height: "246", "aria-hidden": "true" }),
-			el("p", { class: "surveyed" }, el("strong", {}, "0%"), " surveyed"),
+			el(
+				"div",
+				{ class: "legend-row" },
+				el("p", { class: "surveyed" }, el("strong", {}, "0 of 7"), " charted"),
+				el(
+					"button",
+					{ type: "button", class: "places-toggle", "aria-expanded": "false", "aria-controls": "places" },
+					"Places",
+				),
+			),
 		),
 		legendList,
 		el(
 			"div",
 			{ class: "legend-foot" },
 			el("button", { type: "button", "data-next": "" }, "Next place", el("kbd", {}, "N")),
-			el("button", { type: "button", class: "quiet-link", "data-reset": "" }, "Erase my map"),
+			el("button", { type: "button", class: "text", "data-reset": "" }, "Erase my map"),
 		),
 	);
+	const panel = el("aside", { class: "panel", role: "region", hidden: "", inert: "" });
 	const hint = el(
 		"p",
 		{ class: "hint", hidden: "" },
@@ -126,9 +144,40 @@ export function buildUI(root: HTMLElement) {
 		el("span", { class: "fine" }, "Scroll to follow the trail"),
 		el("span", { class: "coarse" }, "Tap the ground to walk"),
 		el("span", { class: "coarse" }, "Drag to turn"),
-		el("span", { class: "keys" }, "WASD or arrows · 1\u20137 to travel · M atlas"),
+		el("span", { class: "keys" }, "WASD or arrows \u00b7 1\u20137 to travel \u00b7 M atlas"),
 	);
 	const labels = el("div", { class: "labels", "aria-hidden": "true" });
+	const cartouche = el(
+		"div",
+		{ class: "cartouche", "aria-hidden": "true" },
+		el("p", { class: "c-title" }, "A survey of the work of ", el("em", {}, person.name)),
+		el("p", { class: "c-meta" }),
+		el(
+			"div",
+			{ class: "c-scale" },
+			el("span", { class: "c-bar" }),
+			el("span", {}, "100 paces"),
+			el("span", { class: "c-north" }, "N \u2191"),
+		),
+	);
+	const finale = el(
+		"section",
+		{ class: "finale", hidden: "", "aria-labelledby": "finale-title" },
+		el("h2", { id: "finale-title" }, "Seven places charted."),
+		el(
+			"p",
+			{},
+			"The rest of the map is still being drawn. If you\u2019re building something that has to hold up end to end, I\u2019d like to hear about it.",
+		),
+		el(
+			"p",
+			{ class: "links" },
+			el("a", { href: `mailto:${person.email}` }, "Email me"),
+			el("a", { href: person.resume, ...external(person.resume) }, "R\u00e9sum\u00e9"),
+			el("button", { type: "button", "data-copy": person.email }, "Copy address"),
+		),
+		el("button", { type: "button", class: "text", "data-finale-close": "" }, "Keep exploring"),
+	);
 	const page = el(
 		"article",
 		{ class: "page", hidden: "", "aria-label": "The whole map, as a page" },
@@ -137,13 +186,19 @@ export function buildUI(root: HTMLElement) {
 			{},
 			el("p", { class: "era" }, person.role),
 			el("h1", {}, person.name),
-			el("button", { type: "button", "data-world": "" }, "Back to the world"),
+			el("p", { class: "intro-pitch" }, person.pitch),
+			el(
+				"p",
+				{ class: "links" },
+				el("button", { type: "button", "data-world": "" }, "Back to the world"),
+				el("a", { href: person.resume, ...external(person.resume) }, "R\u00e9sum\u00e9"),
+			),
 		),
 		...places.map((p) => el("section", { id: `page-${p.id}` }, noteBody(p, "h2"))),
 	);
-	const toast = el("p", { class: "toast", hidden: "" });
-	root.append(labels, header, panel, legend, hint, toast, intro, page, live);
-	return { intro, header, panel, legend, legendList, hint, labels, page, live, toast };
+	const toast = el("p", { class: "toast", hidden: "", "aria-hidden": "true" });
+	root.append(intro, header, legend, panel, finale, page, hint, toast, labels, cartouche, live);
+	return { intro, header, panel, legend, legendList, hint, labels, page, live, toast, cartouche, finale };
 }
 
 export type UI = ReturnType<typeof buildUI>;
@@ -152,27 +207,31 @@ export function showPanel(ui: UI, p: Place | null) {
 	if (!p) {
 		ui.panel.hidden = true;
 		ui.panel.dataset.place = "";
-		return;
+		return false;
 	}
-	if (ui.panel.dataset.place === p.id && !ui.panel.hidden) return;
+	if (ui.panel.dataset.place === p.id && !ui.panel.hidden) return false;
+	const body = el("div", { class: "panel-body", tabindex: "0" }, noteBody(p));
 	ui.panel.replaceChildren(
 		el("button", { type: "button", class: "close", "aria-label": "Close field note", "data-close": "" }, "\u00d7"),
-		noteBody(p),
+		body,
+		el("button", { type: "button", class: "expand", "data-expand": "", "aria-expanded": "false" }, "Read the note"),
 	);
+	ui.panel.setAttribute("aria-label", `Field note: ${p.name}`);
+	ui.panel.classList.remove("open");
 	ui.panel.dataset.place = p.id;
 	ui.panel.hidden = false;
+	ui.panel.querySelector(".title")?.setAttribute("tabindex", "-1");
 	ui.panel.classList.remove("rise");
 	void ui.panel.offsetWidth;
 	ui.panel.classList.add("rise");
+	return true;
 }
 
 export function markLegend(ui: UI, id: string, state: "known" | "here" | "unknown") {
 	const b = ui.legendList.querySelector<HTMLButtonElement>(`[data-go="${id}"]`);
 	if (!b) return;
-	const known = state !== "unknown" || b.classList.contains("known");
-	b.className = known ? "known" : "unknown";
-	if (state === "here") b.classList.add("here");
-	b.querySelector(".s")!.textContent = state === "here" ? "you are here" : known ? "charted" : "uncharted";
+	b.className = state === "unknown" ? "unknown" : state === "here" ? "known here" : "known";
+	b.querySelector(".s")!.textContent = state === "here" ? "you are here" : state === "known" ? "charted" : "uncharted";
 	if (state === "here") b.setAttribute("aria-current", "location");
 	else b.removeAttribute("aria-current");
 }

@@ -71,55 +71,114 @@ class Sketch {
 		}
 	}
 
-	build(color: THREE.ColorRepresentation, opacity = 1) {
-		const geometry = new THREE.BufferGeometry();
-		const position = new Float32Array(this.points);
-		geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
+	build(color: THREE.ColorRepresentation, opacity = 1, width = 1.6) {
+		const src = this.points;
+		const segments = src.length / 6;
 		let min = Infinity;
 		let max = -Infinity;
-		for (let i = 1; i < position.length; i += 3) {
-			min = Math.min(min, position[i]!);
-			max = Math.max(max, position[i]!);
+		for (let i = 1; i < src.length; i += 3) {
+			min = Math.min(min, src[i]!);
+			max = Math.max(max, src[i]!);
 		}
-		const along = new Float32Array(position.length / 3);
-		for (let i = 0; i < along.length; i++) along[i] = (position[i * 3 + 1]! - min) / Math.max(0.001, max - min);
+		const span = Math.max(0.001, max - min);
+		const start = new Float32Array(segments * 12);
+		const end = new Float32Array(segments * 12);
+		const side = new Float32Array(segments * 4);
+		const tip = new Float32Array(segments * 4);
+		const along = new Float32Array(segments * 4);
+		const index: number[] = [];
+		for (let k = 0; k < segments; k++) {
+			const a = src.slice(k * 6, k * 6 + 3);
+			const b = src.slice(k * 6 + 3, k * 6 + 6);
+			for (let v = 0; v < 4; v++) {
+				const i = k * 4 + v;
+				start.set(a, i * 3);
+				end.set(b, i * 3);
+				side[i] = v % 2 === 0 ? -1 : 1;
+				tip[i] = v < 2 ? 0 : 1;
+				along[i] = ((v < 2 ? a[1]! : b[1]!) - min) / span;
+			}
+			const o = k * 4;
+			index.push(o, o + 1, o + 2, o + 2, o + 1, o + 3);
+		}
+		const geometry = new THREE.BufferGeometry();
+		geometry.setAttribute("position", new THREE.BufferAttribute(start, 3));
+		geometry.setAttribute("aEnd", new THREE.BufferAttribute(end, 3));
+		geometry.setAttribute("aSide", new THREE.BufferAttribute(side, 1));
+		geometry.setAttribute("aTip", new THREE.BufferAttribute(tip, 1));
 		geometry.setAttribute("along", new THREE.BufferAttribute(along, 1));
+		geometry.setIndex(index);
 		const material = new THREE.ShaderMaterial({
 			uniforms: {
 				...terrainUniforms,
 				uProgress: { value: 0 },
+				uGhost: { value: 0.07 },
 				uColor: { value: new THREE.Color(color) },
 				uOpacity: { value: opacity },
+				uWidth: { value: width },
 			},
 			transparent: true,
 			depthWrite: false,
+			side: THREE.DoubleSide,
 			vertexShader: `
+				attribute vec3 aEnd;
+				attribute float aSide;
+				attribute float aTip;
 				attribute float along;
+				uniform vec2 uRes;
+				uniform float uPixel;
+				uniform float uWidth;
+				uniform float uProgress;
 				varying float vAlong;
+				varying float vSide;
 				varying vec3 vPos;
 				void main() {
 					vAlong = along;
-					vPos = position;
-					gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+					vSide = aSide;
+					vPos = mix(position, aEnd, aTip);
+					vec4 cs = projectionMatrix * viewMatrix * vec4(position, 1.0);
+					vec4 ce = projectionMatrix * viewMatrix * vec4(aEnd, 1.0);
+					if (cs.w < 0.05 || ce.w < 0.05) {
+						gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+						return;
+					}
+					vec2 a = cs.xy / cs.w * uRes;
+					vec2 b = ce.xy / ce.w * uRes;
+					vec2 dir = b - a;
+					dir = length(dir) < 1e-4 ? vec2(1.0, 0.0) : normalize(dir);
+					vec2 nrm = vec2(-dir.y, dir.x);
+					vec4 c = mix(cs, ce, aTip);
+					float drawn = step(along, uProgress * 1.12);
+					c.xy += nrm * aSide * (uWidth * mix(0.55, 1.0, drawn) + 1.0) * uPixel / uRes * c.w;
+					gl_Position = c;
 				}
 			`,
 			fragmentShader: `
 				uniform float uProgress;
+				uniform float uGhost;
 				uniform vec3 uColor;
 				uniform float uOpacity;
+				uniform float uWidth;
 				varying float vAlong;
+				varying float vSide;
 				varying vec3 vPos;
 				${fogChunk}
 				void main() {
-					float p = uProgress * 1.15;
-					if (vAlong > p) discard;
-					float lead = smoothstep(p - 0.08, p, vAlong) * step(uProgress, 0.999);
-					vec3 col = uColor * (1.0 + lead * 2.0);
-					gl_FragColor = vec4(applyFog(col, vPos), uOpacity);
+					float p = uProgress * 1.12;
+					float soft = 1.0 - smoothstep(uWidth / (uWidth + 1.0) - 0.15, 1.0, abs(vSide));
+					float drawn = step(vAlong, p);
+					float lead = smoothstep(p - 0.06, p, vAlong) * step(uProgress, 0.999) * drawn;
+					float alpha = mix(uGhost, uOpacity, drawn) * soft;
+					if (alpha < 0.005) discard;
+					vec3 col = uColor * (1.0 + lead * 2.2);
+					col = mix(col, vec3(0.16, 0.16, 0.18), uAtlas * 0.85);
+					gl_FragColor = vec4(applyFog(col, vPos), alpha);
 				}
 			`,
 		});
-		return new THREE.LineSegments(geometry, material);
+		const mesh = new THREE.Mesh(geometry, material);
+		mesh.frustumCulled = false;
+		return mesh;
 	}
 }
 
@@ -152,7 +211,7 @@ function pointsMaterial(color: THREE.ColorRepresentation, size: number) {
 			uColor: { value: new THREE.Color(color) },
 			uSize: { value: size },
 			uProgress: { value: 0 },
-			uPixel: { value: 1 },
+			uFade: { value: 1 },
 		},
 		transparent: true,
 		depthWrite: false,
@@ -174,6 +233,7 @@ function pointsMaterial(color: THREE.ColorRepresentation, size: number) {
 		fragmentShader: `
 			uniform vec3 uColor;
 			uniform float uProgress;
+			uniform float uFade;
 			uniform float uTime;
 			varying float vSeed;
 			varying vec3 vPos;
@@ -181,8 +241,8 @@ function pointsMaterial(color: THREE.ColorRepresentation, size: number) {
 			void main() {
 				if (vSeed > uProgress) discard;
 				float d = length(gl_PointCoord - 0.5) * 2.0;
-				float a = smoothstep(1.0, 0.0, d);
-				a = a * a * (0.75 + 0.25 * sin(uTime * 2.0 + vSeed * 40.0));
+				float a = 1.0 - smoothstep(0.0, 1.0, d);
+				a = a * a * (0.75 + 0.25 * sin(uTime * 2.0 + vSeed * 40.0)) * uFade;
 				vec3 col = applyFog(uColor * a * 1.4, vPos) * a;
 				gl_FragColor = vec4(col, a);
 			}
@@ -190,21 +250,31 @@ function pointsMaterial(color: THREE.ColorRepresentation, size: number) {
 	});
 }
 
+const stoneMaterial = new THREE.MeshLambertMaterial({ color: 0x1a2028 });
+
+function solid(geometry: THREE.BufferGeometry, x: number, y: number, z: number) {
+	const mesh = new THREE.Mesh(geometry, stoneMaterial);
+	mesh.position.set(x, y, z);
+	return mesh;
+}
+
 export type Landmark = {
 	place: Place;
 	group: THREE.Group;
-	reveal: THREE.ShaderMaterial[];
 	progress: number;
 	discovered: boolean;
-	flag: THREE.Sprite;
-	update: (t: number, dt: number, near: number) => void;
+	revealAt: number;
+	next: boolean;
+	update: (t: number) => void;
 };
+
 
 const ground = (p: Place, dx = 0, dz = 0) => height(p.x + dx, p.z + dz);
 
 function origin(p: Place, s: Sketch, g: THREE.Group, cool: THREE.Sprite[]) {
 	const y = ground(p);
 	s.box([p.x, y + 0.25, p.z], [2.6, 0.5, 1.8]);
+	g.add(solid(new THREE.BoxGeometry(2.6, 0.5, 1.8), p.x, y + 0.25, p.z));
 	const phone = new Sketch();
 	const w = 0.36;
 	const h = 0.72;
@@ -310,6 +380,7 @@ function lanterns(p: Place, _s: Sketch, g: THREE.Group, strings: Sketch) {
 	return { material, update: (progress: number, t: number, still: boolean) => {
 		material.uniforms.uProgress!.value = progress;
 		halo.material.opacity = progress * 0.22;
+		terrainUniforms.uWarm.value.set(p.x, p.z, 16, progress);
 		if (still) return;
 		for (let i = 0; i < count; i++) {
 			pos[i * 3 + 1] = base[i * 3 + 1]! + Math.sin(t * 0.8 + i * 1.7) * 0.25;
@@ -387,7 +458,8 @@ function shores(p: Place, s: Sketch, g: THREE.Group) {
 	return {
 		material,
 		update: (progress: number, t: number) => {
-			material.uniforms.uProgress!.value = progress > 0.98 ? 1 : 0;
+			material.uniforms.uProgress!.value = 1;
+			material.uniforms.uFade!.value = THREE.MathUtils.smoothstep(progress, 0.6, 1);
 			for (let i = 0; i < count; i++) {
 				const dir = i % 2 === 0 ? 1 : -1;
 				let u = (t * 0.07 + i / count) % 1;
@@ -426,7 +498,8 @@ function strataSketch(p: Place, s: Sketch, g: THREE.Group) {
 	return {
 		material,
 		update: (progress: number, t: number) => {
-			material.uniforms.uProgress!.value = progress > 0.98 ? 1 : 0;
+			material.uniforms.uProgress!.value = 1;
+			material.uniforms.uFade!.value = THREE.MathUtils.smoothstep(progress, 0.6, 1);
 			halo.material.opacity = progress * 0.6;
 			for (let i = 0; i < count; i++) {
 				const u = (t * 0.12 + i / count) % 1;
@@ -443,7 +516,7 @@ function strataSketch(p: Place, s: Sketch, g: THREE.Group) {
 	};
 }
 
-function workbench(p: Place, s: Sketch) {
+function workbench(p: Place, s: Sketch, g: THREE.Group) {
 	const spots: [number, number][] = [
 		[-3.2, 1.6],
 		[1.2, -2.8],
@@ -461,6 +534,9 @@ function workbench(p: Place, s: Sketch) {
 				return [x + Math.cos(a) * size * 0.6, y + size * 0.25, z + Math.sin(a) * size * 0.6];
 			});
 			s.poly(corners, true);
+			const stone = solid(new THREE.CylinderGeometry(size * 0.3, size * 0.6, size * 0.5, 6), x, y + size * 0.25, z);
+			stone.rotation.y = -turn;
+			g.add(stone);
 			for (const c of corners) {
 				s.seg([c[0], y, c[2]], c);
 				s.seg(c, [x + (c[0] - x) * 0.5, y + size * 0.5, z + (c[2] - z) * 0.5]);
@@ -519,7 +595,6 @@ export type Marker = { id: string; text: string; x: number; y: number; z: number
 
 export function createLandmarks(scene: THREE.Scene, still: () => boolean) {
 	const markers: Marker[] = [];
-	const updaters: ((t: number, pixel: number) => void)[] = [];
 	const list: Landmark[] = places.map((p) => {
 		const group = new THREE.Group();
 		const s = new Sketch();
@@ -547,7 +622,7 @@ export function createLandmarks(scene: THREE.Scene, still: () => boolean) {
 			for (const side of b.sides)
 				markers.push({
 					id: `${p.id}-${side.label}`,
-					text: side.label === "ios" ? "iOS shore" : "Android shore",
+					text: side.label === "ios" ? "iOS" : "Android",
 					x: side.x,
 					y: height(side.x, side.z) + 10.5,
 					z: side.z,
@@ -562,7 +637,7 @@ export function createLandmarks(scene: THREE.Scene, still: () => boolean) {
 			const names = ["Interface", "API", "Data", "Access", "Infrastructure", "Release"];
 			names.forEach((name, level) => {
 				const ring = strataRing(level);
-				const a = Math.PI * 0.42 - level * 0.16;
+				const a = -Math.PI * 0.62;
 				markers.push({
 					id: `${p.id}-${level}`,
 					text: name,
@@ -575,7 +650,7 @@ export function createLandmarks(scene: THREE.Scene, still: () => boolean) {
 			});
 		}
 		if (p.id === "workbench") {
-			const tops = workbench(p, s);
+			const tops = workbench(p, s, group);
 			["ghosttime", "TailSync", "Android Mac Display"].forEach((name, i) =>
 				markers.push({ id: `${p.id}-${i}`, text: name, ...tops[i]!, parent: p.id, minor: true }),
 			);
@@ -583,47 +658,113 @@ export function createLandmarks(scene: THREE.Scene, still: () => boolean) {
 		if (p.id === "edge") tick = edge(p, s, group);
 		const lines = s.build(p.id === "edge" || p.id === "origin" ? 0xeaf6f1 : ink, 0.95);
 		group.add(lines);
-		reveal.push(lines.material as THREE.ShaderMaterial, ...points);
-		const poleTop = ground(p) + (p.id === "edge" ? 18 : 9);
-		const flag = glow(signal, 2.6, 0.9);
-		flag.position.set(p.x, poleTop, p.z);
-		flag.renderOrder = 2;
-		group.add(flag);
-		const pole = new THREE.Line(
-			new THREE.BufferGeometry().setFromPoints([
-				new THREE.Vector3(p.x, ground(p), p.z),
-				new THREE.Vector3(p.x, poleTop, p.z),
-			]),
-			new THREE.LineBasicMaterial({ color: signal, transparent: true, opacity: 0.7 }),
-		);
-		group.add(pole);
+		const lineMats = [lines.material as THREE.ShaderMaterial, ...reveal];
+		const marker = surveyMarker(p);
+		group.add(marker.group);
 		scene.add(group);
 		const top = p.id === "edge" ? 17 : p.id === "strata" ? 7 : p.id === "two-shores" ? 12 : 7.5;
 		markers.push({ id: p.id, text: p.name, x: p.x, y: ground(p) + top, z: p.z, parent: p.id });
 		const landmark: Landmark = {
 			place: p,
 			group,
-			reveal,
 			progress: 0,
 			discovered: false,
-			flag,
-			update: (t, dt) => {
-				const target = landmark.discovered ? 1 : 0;
-				landmark.progress += (target - landmark.progress) * Math.min(1, dt * (still() ? 30 : 0.55));
-				if (landmark.discovered && landmark.progress > 0.995) landmark.progress = 1;
+			revealAt: -1,
+			next: false,
+			update: (t) => {
+				if (landmark.discovered && landmark.revealAt === -1) landmark.revealAt = t;
+				if (!landmark.discovered) landmark.revealAt = -1;
+				const u = landmark.revealAt === -1 ? 0 : still() ? 1 : Math.min(1, (t - landmark.revealAt) / 2.8);
+				landmark.progress = u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2;
 				const shown = p.id === "origin" ? Math.max(0.35, landmark.progress) : landmark.progress;
-				for (const m of reveal) if (!points.includes(m)) m.uniforms.uProgress!.value = shown;
-				flag.material.opacity = landmark.discovered ? 0 : 0.6 + 0.4 * Math.sin(t * 2.4 + p.x);
-				(pole.material as THREE.LineBasicMaterial).opacity = landmark.discovered ? 0 : 0.55;
+				for (const m of lineMats) m.uniforms.uProgress!.value = shown;
+				marker.update(t, landmark.discovered ? 0 : 1, landmark.next && !landmark.discovered);
 				tick(shown, t, still());
 			},
 		};
-		updaters.push((_, pixel) => {
-			for (const m of points) m.uniforms.uPixel!.value = pixel;
-		});
 		return landmark;
 	});
-	return { list, markers, setPixel: (pixel: number) => updaters.forEach((u) => u(0, pixel)) };
+	return {
+		list,
+		markers,
+		setNext: (id: string | null) => {
+			for (const l of list) l.next = l.place.id === id;
+		},
+	};
+}
+
+function surveyMarker(p: Place) {
+	const group = new THREE.Group();
+	const off = p.id === "edge" ? 4 : p.id === "strata" ? 0 : 2.4;
+	const x = p.x + off;
+	const z = p.z + off * 0.6;
+	const y = height(x, z);
+	const legs = new THREE.BufferGeometry().setFromPoints(
+		[0, 1, 2].flatMap((i) => {
+			const a = (i / 3) * Math.PI * 2;
+			return [new THREE.Vector3(x + Math.cos(a) * 0.7, y, z + Math.sin(a) * 0.7), new THREE.Vector3(x, y + 1.6, z)];
+		}).concat([new THREE.Vector3(x, y + 1.6, z), new THREE.Vector3(x, y + 3.4, z)]),
+	);
+	const lineMaterial = new THREE.LineBasicMaterial({ color: signal, transparent: true, opacity: 0.85 });
+	group.add(new THREE.LineSegments(legs, lineMaterial));
+	const pennantShape = new THREE.BufferGeometry().setFromPoints([
+		new THREE.Vector3(0, 0, 0),
+		new THREE.Vector3(1.1, -0.28, 0),
+		new THREE.Vector3(0, -0.56, 0),
+	]);
+	const pennant = new THREE.Mesh(
+		pennantShape,
+		new THREE.MeshBasicMaterial({ color: signal, side: THREE.DoubleSide, transparent: true, opacity: 0.95 }),
+	);
+	pennant.position.set(x, y + 3.4, z);
+	group.add(pennant);
+	const light = glow(signal, 1.8, 0.8);
+	light.position.set(x, y + 3.5, z);
+	group.add(light);
+	const beamGeometry = new THREE.PlaneGeometry(0.6, 60);
+	beamGeometry.translate(0, 30, 0);
+	const beam = new THREE.Mesh(
+		beamGeometry,
+		new THREE.ShaderMaterial({
+			transparent: true,
+			depthWrite: false,
+			blending: THREE.AdditiveBlending,
+			side: THREE.DoubleSide,
+			uniforms: { uOpacity: { value: 0 } },
+			vertexShader: `
+				varying vec2 vUv;
+				void main() {
+					vUv = uv;
+					gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+				}
+			`,
+			fragmentShader: `
+				uniform float uOpacity;
+				varying vec2 vUv;
+				void main() {
+					float a = (1.0 - vUv.y) * smoothstep(0.0, 0.5, 0.5 - abs(vUv.x - 0.5)) * uOpacity;
+					gl_FragColor = vec4(vec3(1.0, 0.35, 0.24) * a, 1.0);
+				}
+			`,
+		}),
+	);
+	beam.position.set(x, y + 3.4, z);
+	group.add(beam);
+	return {
+		group,
+		update: (t: number, visible: number, next: boolean) => {
+			group.visible = visible > 0;
+			pennant.rotation.y = Math.sin(t * 1.7 + p.x) * 0.5;
+			light.material.opacity = 0.55 + 0.3 * Math.sin(t * 2.4 + p.x);
+			beam.quaternion.copy(beamFacing);
+			(beam.material as THREE.ShaderMaterial).uniforms.uOpacity!.value = next ? 0.5 : 0;
+		},
+	};
+}
+
+const beamFacing = new THREE.Quaternion();
+export function faceBeams(camera: THREE.Camera) {
+	beamFacing.setFromEuler(new THREE.Euler(0, Math.atan2(camera.position.x, camera.position.z), 0));
 }
 
 export function createSky(scene: THREE.Scene) {
@@ -648,7 +789,7 @@ export function createSky(scene: THREE.Scene) {
 				float up = clamp(vDir.y, -0.2, 1.0);
 				vec3 zenith = mix(vec3(0.012, 0.016, 0.03), vec3(0.2, 0.27, 0.44), uDawn * uDawn);
 				vec3 col = mix(uSky, zenith, smoothstep(0.0, 0.55, up));
-				float toward = pow(max(dot(normalize(vec3(vDir.x, 0.0, vDir.z)), vec3(0.0, 0.0, -1.0)), 0.0), 3.0);
+				float toward = pow(max(dot(normalize(vec3(vDir.x, 1e-4, vDir.z)), vec3(0.0, 0.0, -1.0)), 0.0), 3.0);
 				float low = pow(1.0 - smoothstep(-0.05, 0.4, up), 2.0);
 				col = mix(col, vec3(0.98, 0.7, 0.55), toward * low * uDawn * uDawn * 0.85);
 				vec3 sunDir = normalize(vec3(0.0, mix(-0.12, 0.06, uDawn), -1.0));
@@ -678,7 +819,7 @@ export function createSky(scene: THREE.Scene) {
 	starGeometry.setAttribute("position", new THREE.BufferAttribute(pos, 3));
 	starGeometry.setAttribute("seed", new THREE.BufferAttribute(seed, 1));
 	const starMaterial = new THREE.ShaderMaterial({
-		uniforms: { ...terrainUniforms, uPixel: { value: 1 } },
+		uniforms: terrainUniforms,
 		transparent: true,
 		depthWrite: false,
 		blending: THREE.AdditiveBlending,
@@ -699,7 +840,7 @@ export function createSky(scene: THREE.Scene) {
 			varying float vSeed;
 			void main() {
 				float d = length(gl_PointCoord - 0.5);
-				float a = smoothstep(0.5, 0.0, d) * (0.5 + 0.5 * sin(uTime * (0.6 + vSeed * 2.0) + vSeed * 60.0));
+				float a = (1.0 - smoothstep(0.0, 0.5, d)) * (0.5 + 0.5 * sin(uTime * (0.6 + vSeed * 2.0) + vSeed * 60.0));
 				gl_FragColor = vec4(vec3(0.85, 0.92, 1.0) * a * (1.0 - uDawn * 0.92), 1.0);
 			}
 		`,
@@ -708,11 +849,7 @@ export function createSky(scene: THREE.Scene) {
 	stars.frustumCulled = false;
 	stars.renderOrder = -1;
 	scene.add(stars);
-	return {
-		setPixel: (pixel: number) => {
-			starMaterial.uniforms.uPixel!.value = pixel;
-		},
-	};
+	return stars;
 }
 
 export function createLamp(scene: THREE.Scene) {

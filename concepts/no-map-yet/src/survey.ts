@@ -38,6 +38,7 @@ export class Survey {
 	private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 	private readonly brush: THREE.ShaderMaterial;
 	private readonly copy: THREE.ShaderMaterial;
+	private readonly box: THREE.ShaderMaterial;
 	private readonly quad: THREE.Mesh;
 	private readonly land: Uint8Array;
 	private landCount = 0;
@@ -53,8 +54,8 @@ export class Survey {
 					varying vec2 vUv;
 					void main() {
 						float d = length(vUv);
-						float survey = smoothstep(1.0, 0.45, d);
-						float trail = smoothstep(1.0, 0.0, d);
+						float survey = 1.0 - smoothstep(0.45, 1.0, d);
+						float trail = 1.0 - smoothstep(0.0, 1.0, d);
 						gl_FragColor = uMode < 0.5 ? vec4(survey, 0.0, 0.0, 0.0) : vec4(0.0, trail, 0.0, 0.0);
 					}
 				`,
@@ -70,6 +71,32 @@ export class Survey {
 				uniform sampler2D uMap;
 				varying vec2 vUv;
 				void main() { gl_FragColor = texture2D(uMap, vUv); }
+			`,
+			depthTest: false,
+			depthWrite: false,
+			blending: THREE.NoBlending,
+		});
+		this.box = new THREE.ShaderMaterial({
+			uniforms: { uMap: { value: null } },
+			vertexShader: `
+				varying vec2 vUv;
+				void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+			`,
+			fragmentShader: `
+				uniform sampler2D uMap;
+				varying vec2 vUv;
+				void main() {
+					vec4 sum = vec4(0.0);
+					vec4 peak = vec4(0.0);
+					for (int i = 0; i < 4; i++) {
+						for (int j = 0; j < 4; j++) {
+							vec4 c = texture2D(uMap, vUv + (vec2(float(i), float(j)) - 1.5) / ${size.toFixed(1)});
+							sum += c;
+							peak = max(peak, c);
+						}
+					}
+					gl_FragColor = vec4(sum.r / 16.0, peak.g, 0.0, 1.0);
+				}
 			`,
 			depthTest: false,
 			depthWrite: false,
@@ -119,18 +146,32 @@ export class Survey {
 		this.renderer.autoClear = autoClear;
 	}
 
-	read() {
+	private reduceTo() {
 		const previous = this.renderer.getRenderTarget();
-		this.quad.material = this.copy;
-		this.copy.uniforms.uMap!.value = this.target.texture;
+		this.quad.material = this.box;
+		this.box.uniforms.uMap!.value = this.target.texture;
 		this.renderer.setRenderTarget(this.reduce);
 		this.renderer.render(this.scene, this.camera);
-		this.renderer.readRenderTargetPixels(this.reduce, 0, 0, small, small, this.snapshot);
 		this.renderer.setRenderTarget(previous);
 		this.quad.material = this.brush;
+	}
+
+	private count() {
 		let seen = 0;
 		for (let k = 0; k < small * small; k++) if (this.land[k] && this.snapshot[k * 4]! > 110) seen++;
 		this.fraction = seen / this.landCount;
+	}
+
+	read() {
+		this.reduceTo();
+		this.renderer.readRenderTargetPixels(this.reduce, 0, 0, small, small, this.snapshot);
+		this.count();
+	}
+
+	async readAsync() {
+		this.reduceTo();
+		await this.renderer.readRenderTargetPixelsAsync(this.reduce, 0, 0, small, small, this.snapshot);
+		this.count();
 	}
 
 	serialize() {

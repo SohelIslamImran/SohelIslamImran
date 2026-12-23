@@ -82,7 +82,7 @@ export function height(x: number, z: number) {
 		if (p.id === "strata") continue;
 		const d = Math.hypot(x - p.x, z - p.z);
 		const pad = p.id === "edge" ? 3 : fbm(p.x * 0.018, p.z * 0.018) * 7 * 0.5 + 0.8;
-		h = mix(h, pad, smooth(p.radius * 0.75, p.radius * 0.25, d));
+		h = mix(h, pad + (h - pad) * 0.18, smooth(p.radius * 0.75, p.radius * 0.25, d));
 	}
 	const dr = Math.abs(z - riverZ(x));
 	h = mix(h, -4.6, smooth(7.5, 2.5, dr));
@@ -98,7 +98,8 @@ export function height(x: number, z: number) {
 	}
 	const side = Math.min(1.7, Math.max(0, Math.abs(x) - 66) / 30);
 	const back = Math.min(1.7, Math.max(0, z - 22) / 30);
-	h += side * side * 22 + back * back * 22;
+	const ridge = 0.65 + 0.7 * noise(x * 0.03 + 40, z * 0.03);
+	h += (side * side * 22 + back * back * 22) * ridge;
 	h = mix(h, seaY - 6, smooth(cliffZ + 1, cliffZ - 7, z));
 	return h;
 }
@@ -120,86 +121,129 @@ export const terrainUniforms = {
 	uSky: { value: new THREE.Color() },
 	uCam: { value: new THREE.Vector3() },
 	uPulse: { value: new THREE.Vector4(0, 0, -100, 0) },
+	uWarm: { value: new THREE.Vector4(0, 0, 1, 0) },
+	uRes: { value: new THREE.Vector2(1, 1) },
+	uPixel: { value: 1 },
 };
 
-export function createTerrain() {
-	const sizeX = 440;
-	const sizeZ = 400;
-	const geometry = new THREE.PlaneGeometry(sizeX, sizeZ, 330, 300);
+const terrainVertex = `
+	varying vec3 vPos;
+	varying vec3 vN;
+	void main() {
+		vPos = position;
+		vN = normal;
+		gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+	}
+`;
+
+const terrainFragment = `
+	uniform sampler2D uSurvey;
+	uniform vec4 uRect;
+	uniform vec3 uLamp;
+	uniform float uTime;
+	uniform float uDawn;
+	uniform vec4 uPulse;
+	uniform vec4 uWarm;
+	varying vec3 vPos;
+	varying vec3 vN;
+	${fogChunk}
+	float hash(vec2 p) {
+		p = fract(p * vec2(123.34, 456.21));
+		p += dot(p, p + 45.32);
+		return fract(p.x * p.y);
+	}
+	float vnoise(vec2 p) {
+		vec2 i = floor(p);
+		vec2 f = fract(p);
+		vec2 u = f * f * (3.0 - 2.0 * f);
+		return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+	}
+	float line(float v, float width) {
+		float fw = fwidth(v);
+		float w = max(fw * width, 1e-4);
+		float l = 1.0 - smoothstep(0.0, w, abs(fract(v + 0.5) - 0.5));
+		return l * smoothstep(0.0015, 0.008, fw) * (1.0 - smoothstep(0.25, 0.6, fw));
+	}
+	void main() {
+		vec2 uv = (vPos.xz - uRect.xy) / uRect.zw;
+		float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+		vec4 s = texture2D(uSurvey, clamp(uv, 0.0, 1.0)) * inside;
+		float bleed = vnoise(vPos.xz * 0.35) * 0.6 + vnoise(vPos.xz * 1.7) * 0.4;
+		float surveyed = smoothstep(0.42, 0.62, s.r + (bleed - 0.5) * 0.45);
+		float edge = surveyed * (1.0 - smoothstep(0.62, 0.95, s.r + (bleed - 0.5) * 0.45));
+		float trail = smoothstep(0.4, 0.9, s.g);
+		vec3 n = normalize(vN);
+		float d = distance(vPos.xz, uLamp.xz);
+		float lamp = exp(-d * d / 180.0);
+		vec3 toLamp = normalize(uLamp + vec3(0.0, 2.5, 0.0) - vPos);
+		float ndl = max(dot(n, toLamp), 0.0);
+		vec3 moonDir = normalize(vec3(-0.35, 0.7, -0.6));
+		float moon = max(dot(n, moonDir), 0.0);
+		float dawn2 = uDawn * uDawn;
+		vec3 night = vec3(0.016, 0.02, 0.028) + moon * vec3(0.018, 0.024, 0.04);
+		vec3 day = vec3(0.09, 0.075, 0.085) + moon * vec3(0.2, 0.15, 0.13);
+		vec3 col = mix(night, day, dawn2 * 0.85);
+		col += vec3(0.5, 0.68, 0.86) * ndl * lamp * 0.26;
+		float wd = distance(vPos.xz, uWarm.xy);
+		col += vec3(1.0, 0.62, 0.3) * exp(-wd * wd / (uWarm.z * uWarm.z)) * uWarm.w * 0.22 * (0.4 + 0.6 * max(n.y, 0.0));
+		float minor = line(vPos.y, 1.2);
+		float major = line(vPos.y / 5.0, 2.2);
+		float slope = 1.0 - n.y;
+		float hatch = line((vPos.x + vPos.z) * 0.9, 1.0) * smoothstep(0.3, 0.65, slope);
+		vec2 g = abs(fract(vPos.xz / 20.0 + 0.5) - 0.5) / fwidth(vPos.xz / 20.0);
+		float grid = 1.0 - smoothstep(0.0, 1.0, min(g.x, g.y));
+		vec3 ink = mix(vec3(0.8, 0.91, 0.87), vec3(0.95, 0.88, 0.8), dawn2 * 0.6);
+		float seen = max(surveyed, lamp * 0.85);
+		col += ink * 0.022 * surveyed;
+		col += ink * (minor * 0.36 + major * 0.75 + hatch * 0.14) * seen;
+		col += ink * edge * 0.18;
+		col += ink * grid * 0.08 * surveyed;
+		col = mix(col, vec3(1.0, 0.36, 0.25), trail * 0.75 * (0.5 + 0.5 * surveyed));
+		float age = uTime - uPulse.z;
+		float q = (distance(vPos.xz, uPulse.xy) - age * 34.0) / 1.6;
+		float ring = exp(-q * q) * (1.0 - smoothstep(0.0, 3.2, age)) * uPulse.w;
+		col += ink * ring * 0.9;
+		vec3 paper = vec3(0.91, 0.885, 0.82) * (0.94 + 0.06 * vnoise(vPos.xz * 2.3)) * (0.88 + 0.12 * moon);
+		vec3 sepia = vec3(0.17, 0.17, 0.19);
+		vec3 chart = paper;
+		chart = mix(chart, sepia, minor * 0.45 + major * 0.8 + hatch * 0.25 + grid * 0.18);
+		chart = mix(chart, vec3(0.86, 0.27, 0.18), trail * 0.85);
+		chart = mix(chart, sepia, edge * 0.5);
+		vec3 blank = vec3(0.03, 0.036, 0.046) + grid * 0.025 + moon * 0.012;
+		vec3 atlas = mix(blank, chart, surveyed);
+		col = mix(col, atlas, uAtlas);
+		gl_FragColor = vec4(applyFog(col, vPos), 1.0);
+	}
+`;
+
+function terrainGeometry(sizeX: number, sizeZ: number, segX: number, segZ: number, cz: number, drop: boolean) {
+	const geometry = new THREE.PlaneGeometry(sizeX, sizeZ, segX, segZ);
 	geometry.rotateX(-Math.PI / 2);
-	geometry.translate(0, 0, world.minZ + sizeZ / 2 - 20);
+	geometry.translate(0, 0, cz);
 	const pos = geometry.attributes.position as THREE.BufferAttribute;
-	for (let i = 0; i < pos.count; i++) pos.setY(i, height(pos.getX(i), pos.getZ(i)));
+	for (let i = 0; i < pos.count; i++) {
+		const x = pos.getX(i);
+		const z = pos.getZ(i);
+		const inner = drop && Math.abs(x) < 214 && z > -254 && z < 134;
+		pos.setY(i, height(x, z) - (inner ? 4 : 0));
+	}
 	geometry.computeVertexNormals();
+	return geometry;
+}
+
+export function createTerrain() {
 	const material = new THREE.ShaderMaterial({
 		uniforms: terrainUniforms,
-		vertexShader: `
-			varying vec3 vPos;
-			varying vec3 vN;
-			void main() {
-				vPos = position;
-				vN = normal;
-				gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
-			}
-		`,
-		fragmentShader: `
-			uniform sampler2D uSurvey;
-			uniform vec4 uRect;
-			uniform vec3 uLamp;
-			uniform float uTime;
-			uniform float uDawn;
-			uniform vec4 uPulse;
-			varying vec3 vPos;
-			varying vec3 vN;
-			${fogChunk}
-			float line(float v, float width) {
-				float fw = fwidth(v);
-				float w = max(fw * width, 1e-4);
-				float l = 1.0 - smoothstep(0.0, w, abs(fract(v + 0.5) - 0.5));
-				return l * smoothstep(0.0015, 0.008, fw) * (1.0 - smoothstep(0.25, 0.6, fw));
-			}
-			void main() {
-				vec2 uv = (vPos.xz - uRect.xy) / uRect.zw;
-				vec4 s = texture2D(uSurvey, uv);
-				float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
-				s *= inside;
-				float surveyed = smoothstep(0.05, 0.9, s.r);
-				float trail = smoothstep(0.35, 0.95, s.g);
-				vec3 n = normalize(vN);
-				float d = distance(vPos.xz, uLamp.xz);
-				float lamp = exp(-d * d / 180.0);
-				vec3 toLamp = normalize(uLamp + vec3(0.0, 2.5, 0.0) - vPos);
-				float ndl = max(dot(n, toLamp), 0.0);
-				vec3 moonDir = normalize(vec3(-0.35, 0.7, -0.6));
-				float moon = max(dot(n, moonDir), 0.0);
-				vec3 night = vec3(0.016, 0.02, 0.028) + moon * vec3(0.018, 0.024, 0.04);
-				vec3 day = vec3(0.07, 0.06, 0.07) + moon * vec3(0.16, 0.12, 0.11);
-				vec3 col = mix(night, day, uDawn * uDawn * 0.8);
-				col += vec3(0.5, 0.68, 0.86) * ndl * lamp * 0.26;
-				float minor = line(vPos.y, 1.2);
-				float major = line(vPos.y / 5.0, 1.8);
-				float slope = 1.0 - n.y;
-				float hatch = line((vPos.x + vPos.z) * 0.9, 1.0) * smoothstep(0.35, 0.7, slope);
-				vec2 g = abs(fract(vPos.xz / 20.0 + 0.5) - 0.5) / fwidth(vPos.xz / 20.0);
-				float grid = 1.0 - smoothstep(0.0, 1.0, min(g.x, g.y));
-				vec3 ink = mix(vec3(0.78, 0.89, 0.86), vec3(0.32, 0.27, 0.3), uDawn * 0.55);
-				float seen = max(surveyed * (0.5 + 0.2 * uAtlas), lamp);
-				col += ink * (minor * 0.3 + major * 0.55 + hatch * 0.12) * seen;
-				col += ink * grid * 0.1 * max(surveyed, uAtlas * 0.6);
-				col = mix(col, vec3(1.0, 0.33, 0.24), trail * (0.55 + 0.25 * uAtlas) * (0.6 + 0.4 * surveyed));
-				float age = uTime - uPulse.z;
-				float r = age * 34.0;
-				float ring = exp(-pow((distance(vPos.xz, uPulse.xy) - r) / 1.6, 2.0)) * smoothstep(3.2, 0.0, age) * uPulse.w;
-				col += ink * ring * 0.9;
-				col *= 1.0 - uAtlas * (1.0 - surveyed) * 0.75;
-				gl_FragColor = vec4(applyFog(col, vPos), 1.0);
-			}
-		`,
-		extensions: { derivatives: true } as never,
+		vertexShader: terrainVertex,
+		fragmentShader: terrainFragment,
 	});
-	const mesh = new THREE.Mesh(geometry, material);
-	mesh.frustumCulled = false;
-	return mesh;
+	const near = new THREE.Mesh(terrainGeometry(440, 400, 330, 300, -60, false), material);
+	const far = new THREE.Mesh(terrainGeometry(1800, 1500, 90, 75, -60, true), material);
+	near.frustumCulled = false;
+	far.frustumCulled = false;
+	const group = new THREE.Group();
+	group.add(far, near);
+	return group;
 }
 
 export function createWater() {
@@ -258,7 +302,8 @@ export function createSea() {
 			void main() {
 				float w = sin(vPos.z * 0.9 + uTime * 0.8 + sin(vPos.x * 0.21 + vPos.z * 0.05) * 3.0) * sin(vPos.x * 0.13 - uTime * 0.3) * 0.5 + 0.5;
 				w *= 1.0 - uAtlas;
-				float path = exp(-pow(vPos.x - uCam.x * 0.2, 2.0) / (2000.0 + 8000.0 * uDawn));
+				float px = vPos.x - uCam.x * 0.2;
+				float path = exp(-px * px / (2000.0 + 8000.0 * uDawn));
 				vec3 sun = mix(vec3(0.5, 0.6, 0.8), vec3(1.0, 0.62, 0.42), uDawn);
 				vec3 col = mix(vec3(0.008, 0.012, 0.022), vec3(0.16, 0.12, 0.17), uDawn);
 				col += sun * path * smoothstep(0.7, 1.0, w) * (0.08 + 0.5 * uDawn);
