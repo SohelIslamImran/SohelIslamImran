@@ -23,26 +23,28 @@
     <span class="bangla" lang="bn" aria-hidden="true">সোহেল ইসলাম ইমরান</span>
   </button>
   <span class="hint" id="name-hint" role="tooltip">The same name, in Bangla</span>
-  <nav class="mast-links" aria-label="Elsewhere">
-    <a href="https://sohelislamimran.com/resume">Résumé</a>
-    <a href="https://github.com/SohelIslamImran">GitHub</a>
-    <button type="button" class="keys-open" id="keys-open" aria-haspopup="dialog">Keys</button>
+  <span class="role">Lead Full Stack Engineer, Dhaka</span>
+  <nav class="mast-links" aria-label="Page">
+    <a href="#work">Work</a>
+    <a href="#contact">Contact</a>
+    <button type="button" id="plain" aria-pressed="false" title="Open every bracket and note">Open all</button>
+    <a class="wide-only" href="https://sohelislamimran.com/resume">Résumé</a>
+    <button type="button" class="keys-open wide-only" id="keys-open" aria-haspopup="dialog">Keys</button>
   </nav>
 </header>
 
 <main>
-  <section class="revision" id="revision" aria-labelledby="sentence" data-mark="⁁" data-label="The sentence">
-    <div class="rev-meta" aria-hidden="true">
-      <span class="rev-id" id="rev-id">rev 09</span>
-      <span class="rev-date" id="rev-date">Mar 2026</span>
+  <section class="revision" id="revision" aria-labelledby="sentence" data-mark="¶" data-label="The sentence">
+    <div class="rev-head">
+      <p class="rev-meta" aria-hidden="true"><span class="rev-id" id="rev-id">rev 09</span> <span class="rev-date" id="rev-date">Mar 2026</span></p>
+      <p class="rev-note" id="rev-note" data-k="8">Lead Full Stack Engineer. Architecture, application security, and the delivery system behind them.</p>
     </div>
-    <h1 class="sentence" id="sentence">I follow product problems all the way through the stack.</h1>
-    <p class="rev-note" id="rev-note">Lead Full Stack Engineer. Architecture, application security, and the delivery system behind them.</p>
+    <h1 class="sentence" id="sentence"><span class="sr-only">I follow product problems all the way through the stack.</span><span class="sentence-v" id="sentence-v" aria-hidden="true">I follow product problems all the way through the stack.</span></h1>
     <p class="sr-only" aria-live="polite" id="rev-live"></p>
 
     <div class="scrub" id="scrub">
       <div class="scrub-head">
-        <p class="scrub-caption">This sentence has been revised since 2020. Drag through the years, or hover a word to see when it was written.</p>
+        <p class="scrub-caption">This sentence has been revised since 2020. Drag through the years and watch it edit itself, or point at a word to see when it was first written.</p>
         <div class="scrub-tools">
           <button type="button" class="tool" id="play" aria-pressed="false">Replay</button>
           <button type="button" class="tool" id="blame" aria-pressed="false">Blame</button>
@@ -69,13 +71,13 @@
         <li class="layer" style="--d:1">through <em>the API</em>, where the same rule is enforced <span class="paren" role="button" tabindex="0" aria-expanded="false" aria-controls="a-l2"><span class="glyph" aria-hidden="true">(</span><span class="sr-only">tools for the API</span></span><span class="aside tools" id="a-l2" hidden>TypeScript, Elysia, Bun</span><span class="close-glyph" aria-hidden="true">)</span>,</li>
         <li class="layer" style="--d:2">into <em>the data</em>, where it is kept <span class="paren" role="button" tabindex="0" aria-expanded="false" aria-controls="a-l3"><span class="glyph" aria-hidden="true">(</span><span class="sr-only">tools for the data</span></span><span class="aside tools" id="a-l3" hidden>PostgreSQL, Drizzle, Redis</span><span class="close-glyph" aria-hidden="true">)</span>,</li>
         <li class="layer" style="--d:3">past <em>the access rules</em>, where it is trusted <span class="paren" role="button" tabindex="0" aria-expanded="false" aria-controls="a-l4"><span class="glyph" aria-hidden="true">(</span><span class="sr-only">tools for access</span></span><span class="aside tools" id="a-l4" hidden>role-aware authorization, enterprise sign-in, service authentication, secret scanning</span><span class="close-glyph" aria-hidden="true">)</span>,</li>
-        <li class="layer" style="--d:4">down to <em>the infrastructure and the release</em>, where it is shipped and, when it has to be, <span class="rollback" tabindex="0" aria-label="rolled back">rolled back</span> <span class="paren" role="button" tabindex="0" aria-expanded="false" aria-controls="a-l5"><span class="glyph" aria-hidden="true">(</span><span class="sr-only">tools for delivery</span></span><span class="aside tools" id="a-l5" hidden>AWS, Terraform, Docker, GitHub Actions, Playwright, Cloudflare</span><span class="close-glyph" aria-hidden="true">)</span>;</li>
+        <li class="layer" style="--d:4">down to <em>the infrastructure and the release</em>, where it is shipped and, when it has to be, <span class="rollback"><span class="sr-only">rolled back</span><span class="rollback-v" aria-hidden="true">rolled back</span></span> <span class="paren" role="button" tabindex="0" aria-expanded="false" aria-controls="a-l5"><span class="glyph" aria-hidden="true">(</span><span class="sr-only">tools for delivery</span></span><span class="aside tools" id="a-l5" hidden>AWS, Terraform, Docker, GitHub Actions, Playwright, Cloudflare</span><span class="close-glyph" aria-hidden="true">)</span>;</li>
       </ol>
-      <p class="stack-hint">Every pair of brackets on this page opens. Try one.</p>
+      <p class="stack-hint">Every bracket on this page opens.</p>
     </section>
 
     <section class="clause" id="work" data-mark=";" data-label="Work">
-      <p><span class="lede">I have done that</span> at <span class="paren named" role="button" tabindex="0" aria-expanded="false" aria-controls="a-kuno">Kuno</span><span class="aside long" id="a-kuno" hidden><span class="when">2023 to now</span>, first on mobile, then full stack, and since March 2026 as lead, where I built onboarding, learning paths, peer matching and sessions end to end, added enterprise sign-in, account linking and English–French localization, and now harden authorization, external-service trust and private-data boundaries across whole workflows, along with release coordination, rollback and deployment identity on AWS and Terraform</span>, a B2B learning platform where one product serves learners, company admins and operators, each with different rules<span class="ref"><span class="mark" role="button" tabindex="0" aria-expanded="false" aria-controls="n2">2</span><span class="note" id="n2" role="note"><b>2</b> The codebase is private, so this stays general. The hard part is carrying each role’s rules through the whole system, not guarding one screen.</span></span>; at <span class="paren named" role="button" tabindex="0" aria-expanded="false" aria-controls="a-tilleli">Tilleli</span><span class="aside long" id="a-tilleli" hidden><span class="when">2021 to 2024</span>, a US-based startup, where I built features on Firebase, integrated Stripe, RevenueCat, Algolia search and Google Maps, and ran EAS builds, over-the-air updates and both store releases</span>, where I joined as an unpaid React Native intern and stayed nearly three years building a social events app<span class="ref"><span class="mark" role="button" tabindex="0" aria-expanded="false" aria-controls="n3">3</span><span class="note" id="n3" role="note"><b>3</b> The client’s 2022 recommendation called me “the most creative and capable developer we had.”</span></span>; and, for one summer, at <span class="paren named" role="button" tabindex="0" aria-expanded="false" aria-controls="a-bug">Bugfixers</span><span class="aside long" id="a-bug" hidden><span class="when">2021</span>, an agency contract taken alongside the unpaid internship</span>, building a learning app and its admin dashboard from Figma designs;</p>
+      <p><span class="lede">I have done that</span> at <span class="paren named" role="button" tabindex="0" aria-expanded="false" aria-controls="a-kuno">Kuno</span><span class="yr">2023–now</span><span class="aside long" id="a-kuno" hidden><span class="when">2023 to now</span>, first on mobile, then full stack, and since March 2026 as lead, where I built onboarding, learning paths, peer matching and sessions end to end, added enterprise sign-in, account linking and English–French localization, and now harden authorization, external-service trust and private-data boundaries across whole workflows, along with release coordination, rollback and deployment identity on AWS and Terraform</span>, a B2B learning platform where one product serves learners, company admins and operators, each with different rules<span class="ref"><span class="mark" role="button" tabindex="0" aria-expanded="false" aria-controls="n2">2</span><span class="note" id="n2" role="note"><b>2</b> The codebase is private, so this stays general. The hard part is carrying each role’s rules through the whole system, not guarding one screen.</span></span>; at <span class="paren named" role="button" tabindex="0" aria-expanded="false" aria-controls="a-tilleli">Tilleli</span><span class="yr">2021–24</span><span class="aside long" id="a-tilleli" hidden><span class="when">2021 to 2024</span>, a US-based startup, where I built features on Firebase, integrated Stripe, RevenueCat, Algolia search and Google Maps, and ran EAS builds, over-the-air updates and both store releases</span>, where I joined as an unpaid React Native intern and stayed nearly three years building a social events app<span class="ref"><span class="mark" role="button" tabindex="0" aria-expanded="false" aria-controls="n3">3</span><span class="note" id="n3" role="note"><b>3</b> The client’s 2022 recommendation called me “the most creative and capable developer we had.”</span></span>; and, for one summer, at <span class="paren named" role="button" tabindex="0" aria-expanded="false" aria-controls="a-bug">Bugfixers</span><span class="yr">2021</span><span class="aside long" id="a-bug" hidden><span class="when">2021</span>, an agency contract taken alongside the unpaid internship</span>, building a learning app and its admin dashboard from Figma designs;</p>
     </section>
 
     <section class="clause" id="open" data-mark="," data-label="Open source">
@@ -96,11 +98,12 @@
         <p class="suggest-line">
           <span>I follow</span>
           <label class="ins-field"><span class="sr-only">Your product problem</span><input id="problem" name="problem" type="text" maxlength="80" placeholder="your product problem" spellcheck="false" enterkeyhint="send"></label>
-          <span>all the way through the stack</span><button class="stop" id="stop" type="submit" aria-label="Send this suggestion by email"><span aria-hidden="true">.</span></button>
+          <span>all the way through</span>
+          <span class="tail">the stack<button class="stop" id="stop" type="submit" aria-label="Send this suggestion by email"><span aria-hidden="true">.</span></button></span>
         </p>
         <p class="suggest-out" id="suggest-out" aria-live="polite">Press the full stop to send it, or write to <a href="mailto:sohelislamimran@gmail.com">sohelislamimran@gmail.com</a> <button type="button" class="tool small" id="copy">Copy address</button></p>
       </form>
-      <p class="elsewhere">Also on <a href="https://www.linkedin.com/in/sohelislamimran/">LinkedIn</a>, <a href="https://github.com/SohelIslamImran">GitHub</a>, <a href="https://stackoverflow.com/users/17672428/sohel-islam-imran">Stack Overflow</a> and <a href="https://www.npmjs.com/~sohelislamimran">npm</a>. I usually reply within two working days.</p>
+      <p class="elsewhere">Also on <a href="https://www.linkedin.com/in/sohelislamimran/">LinkedIn</a>, <a href="https://github.com/SohelIslamImran">GitHub</a>, <a href="https://stackoverflow.com/users/17672428/sohel-islam-imran">Stack Overflow</a> and <a href="https://www.npmjs.com/~sohelislamimran">npm</a>. The <a href="https://sohelislamimran.com/resume">résumé</a> has the plain version. I usually reply within two working days.</p>
     </section>
   </article>
 </main>
@@ -120,7 +123,8 @@
     <div><dt><kbd>(</kbd></dt><dd>Open every bracket in view</dd></div>
     <div><dt><kbd>.</kbd></dt><dd>Go to the end of the sentence</dd></div>
   </dl>
-  <form method="dialog"><button class="tool" type="submit">Close</button></form>
+  <p class="keys-note">Single-key shortcuts only work when nothing on the page has focus.</p>
+  <div class="keys-actions"><button class="tool" type="button" id="keys-toggle" aria-pressed="true">Single-key shortcuts: on</button><form method="dialog"><button class="tool" type="submit">Close</button></form></div>
 </dialog>
 
 <script type="module" src="app.js"></script>
