@@ -4,7 +4,7 @@ window.SCREENLIGHT = {
 		{
 			id: "cold", mark: "Cold open", len: 11,
 			slate: "INT. A HOME IN DHAKA — NIGHT — 2020",
-			note: "Every frame here is drawn live on a canvas. There are no video files and no images: the whole film is lighter than a single photo.",
+			note: "Every frame is drawn live on a canvas: no video files and no images, about 85 KB of code in all. The screens are reconstructions; the facts in the captions are real.",
 			caps: [
 				{ a: .1, b: .42, cls: "k", html: "Dhaka,<br>2020." },
 				{ a: .3, b: .62, cls: "lo", html: "I passed my school exams. College was out of reach for the moment. I had no computer and no coding background." },
@@ -56,9 +56,9 @@ window.SCREENLIGHT = {
 		{
 			id: "oss", mark: "Open source", len: 13,
 			slate: "INT. TWO PLATFORMS, ONE API — 2024 TO NOW",
-			note: "The counter stops at the real npm figure for the week of Oct 5–11, 2026. Facts in the captions are real; the screens around them are reconstructions.",
+			note: "checkForUpdate() is the module’s real entry point. The counter stops at the real npm figure for the week of Oct 5–11, 2026.",
 			caps: [
-				{ a: .04, b: .3, cls: "k", html: "expo-in-app-<br>updates." },
+				{ a: .04, b: .3, cls: "k long", html: "expo\u2011in\u2011app\u2011updates." },
 				{ a: .12, b: .44, cls: "lo", html: "Android has Play's update flows. iOS has nothing like it. One small API covers both. I wrote the Kotlin and the Swift, and I still maintain it." },
 				{ a: .5, b: .97, cls: "stat lo", html: "<b aria-hidden=\"true\" data-count=\"72220\">0</b><span class=\"sr\">72,220 </span>npm downloads in one week of October 2026 · 301 GitHub stars" }
 			]

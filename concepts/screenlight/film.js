@@ -329,8 +329,8 @@
 		ctx.restore();
 		if (lineW > 0 && open < 1) glow(fx, fy, k * 40 * lineW, WHITE, 0.6 * (1 - open));
 		const famA = sm(0.06, 0.14, p) * (1 - sm(0.36, 0.46, p));
-		const base = Math.min(H, fy + h * 0.5 * push + k * 34);
-		const fs = k * (land ? 0.78 : 0.62);
+		const base = land ? Math.min(H, fy + h * 0.5 * push + k * 34) : fy + h * 0.5 * push + k * 16;
+		const fs = k * (land ? 0.78 : 0.42);
 		figure(fx - k * 25, base + k * 2, fs * 1.08, famA);
 		figure(fx + k * 25, base + k * 3, fs * 1.02, famA);
 		figure(fx + mix(0, -k * 4, sm(0.36, 0.5, p)), base + mix(k * 4, k * 8, sm(0.36, 0.5, p)), fs * 0.92, sm(0.06, 0.14, p));
@@ -340,7 +340,10 @@
 	const job = (p, now) => {
 		const w = k * 26, h = k * 54;
 		const sway = still ? 0 : Math.sin(now / 2400) * k * 0.6;
-		glow(fx, fy, k * 110, COOL, 0.15 * sm(0.0, 0.08, p));
+		const mapT = sm(0.3, 0.36, p) * (1 - sm(0.5, 0.56, p)), paidT = sm(0.64, 0.7, p);
+		glow(fx, fy, k * 110, COOL, 0.15 * sm(0.0, 0.08, p) * (1 - mapT) * (1 - paidT));
+		glow(fx, fy, k * 110, REC, 0.12 * mapT);
+		glow(fx, fy, k * 110, "47,184,166", 0.16 * paidT);
 		ctx.save();
 		ctx.translate(fx, fy + h * 0.6);
 		ctx.scale(1, 0.15);
@@ -430,9 +433,9 @@
 	const stack = (p, now) => {
 		const zoom = mix(2.2, 1, eo(sm(0.0, 0.3, p)));
 		const spread = mix(0, k * (land ? 10.5 : 9), eo(sm(0.06, 0.34, p)));
-		const a = k * (land ? 26 : 30), b = a * 0.42;
+		const a = k * (land ? 26 : 25), b = a * 0.42;
 		const tilt = pointerS[0] * k * 1.6;
-		const sx = land ? fx - k * 10 : fx;
+		const sx = land ? fx - k * 10 : fx - k * 12;
 		const ys = layers.map((_, i) => fy + (i - 2.5) * spread);
 		const top = ys[0] - k * 16, bot = ys[5] + k * 16;
 		while (beams.length && now - beams[0] > 1600) beams.shift();
@@ -459,12 +462,12 @@
 			if (lab > 0) {
 				const lx = cx + a + k * 3;
 				const ly = cy - (land ? k * 1.1 : 0);
-				font(k * (land ? 1.6 : 1.9), 500, "mono");
-				text(layers[i][0], lx, ly, lit > 0.5 ? `rgb(${WHITE})` : `rgb(${COOL})`, lab * (0.45 + lit * 0.55));
+				font(Math.max(12, k * (land ? 1.6 : 1.9)), 500, "mono");
+				text(layers[i][0], lx, ly, lit > 0.5 ? `rgb(${WHITE})` : `rgb(${COOL})`, lab * (0.65 + lit * 0.35));
 				if (lit > 0.5) text("✓", cx + a + k * 0.8, ly, `rgb(${REC})`, lab * lit);
 				if (land) {
-					font(k * 1.45, 400);
-					text(layers[i][1], lx, cy + k * 1.3, `rgb(${COOL})`, lab * (0.25 + lit * 0.6));
+					font(Math.max(12, k * 1.45), 400);
+					text(layers[i][1], lx, cy + k * 1.3, `rgb(${COOL})`, lab * (0.55 + lit * 0.45));
 				}
 			}
 		}
@@ -482,13 +485,13 @@
 		});
 		const ra = sm(0.4, 0.46, p) * (1 - sm(0.8, 0.86, p));
 		if (ra > 0) {
-			font(k * (land ? 1.5 : 1.8), 500, "mono");
-			text(fit("Rule: a company's admin sees only their own people", W * 0.9), sx, top - k * 2, `rgb(${REC})`, ra, "center");
+			font(Math.max(12, k * (land ? 1.5 : 1.8)), 500, "mono");
+			text(fit(land ? "Example rule: a company's admin sees only their own people" : "Example: admins see only their own company", W * 0.92), land ? sx : fx, top - k * 2, `rgb(${REC})`, ra, "center");
 		}
 		ctx.restore();
 		if (!land && deepest >= 0 && p > 0.44) {
-			font(k * 2.4, 400);
-			text(layers[deepest][1], fx, top - k * 6, `rgb(${WHITE})`, 0.85, "center");
+			font(Math.max(13, k * 2.4), 400);
+			text(layers[deepest][1], fx, top - k * 2 - 22, `rgb(${WHITE})`, 0.85, "center");
 		}
 	};
 
@@ -500,7 +503,7 @@
 		glow(rx, cy, k * 50, COOL, 0.13 * a0);
 		const codeY = cy - h / 2 - k * 9;
 		const ca = sm(0.08, 0.16, p);
-		font(k * 2, 500, "mono");
+		font(Math.max(13, k * 2), 500, "mono");
 		text("checkForUpdate()", fx, codeY, `rgb(${WHITE})`, ca, "center");
 		const link = sm(0.14, 0.24, p);
 		ctx.strokeStyle = `rgba(${REC},${0.7 * link})`;
@@ -561,14 +564,17 @@
 				ctx.fillStyle = "#9097a1"; ctx.fillRect(-w / 2 + k * 12.5, -h / 2 + k * 10.5, w * 0.25, k * 0.9);
 				rr(w / 2 - k * 9.5, -h / 2 + k * 12.5, k * 7.5, k * 3, k * 1.5); ctx.fillStyle = "#2b6cff"; ctx.fill();
 				font(k * 1.2, 700); text("UPDATE", w / 2 - k * 5.75, -h / 2 + k * 14, "#fff", store, "center");
+				font(k * 1.5, 700); text("What's New", -w / 2 + k * 2, -h / 2 + k * 20, "#111", store);
+				ctx.fillStyle = "#b5bac2";
+				for (let i = 0; i < 4; i++) ctx.fillRect(-w / 2 + k * 2, -h / 2 + k * (23 + i * 2.4), (w - k * 4) * (0.95 - i * 0.15), k * 0.8);
 				ctx.globalAlpha = 1;
 			}
 		});
 		ctx.restore();
-		font(k * 1.4, 500, "mono");
+		font(Math.max(12, k * 1.4), 500, "mono");
 		const la = sm(0.1, 0.2, p) * 0.75;
-		text("Android · Kotlin", lx, cy + h / 2 + k * 5, `rgb(${COOL})`, la, "center");
-		text("iOS · Swift", rx, cy + h / 2 + k * 5, `rgb(${COOL})`, la, "center");
+		text(land ? "Android · Kotlin" : "Kotlin", lx, cy + h / 2 + k * 5, `rgb(${COOL})`, la, "center");
+		text(land ? "iOS · Swift" : "Swift", rx, cy + h / 2 + k * 5, `rgb(${COOL})`, la, "center");
 	};
 
 	const reelScene = (p, now) => {
@@ -588,12 +594,15 @@
 	const city = (() => {
 		const r = seeded(2020);
 		const pts = [];
-		while (pts.length < 1600) {
+		while (pts.length < 2600) {
 			const ang = r() * Math.PI * 2, d = Math.sqrt(-2 * Math.log(r() + 1e-6)) * 0.22;
 			const x = Math.cos(ang) * d * 1.2, y = Math.sin(ang) * d;
 			const river = 0.16 + Math.sin(x * 7) * 0.05;
 			if (Math.abs(y - river) < 0.025) continue;
-			pts.push([x, y, r(), r() > 0.72]);
+			const street = r() < 0.55;
+			const sxq = street && r() < 0.5 ? Math.round(x / 0.035) * 0.035 : x;
+			const syq = street && sxq === x ? Math.round(y / 0.03) * 0.03 + Math.sin(x * 9) * 0.006 : y;
+			pts.push([sxq, syq, r(), r() > 0.72]);
 		}
 		return pts;
 	})();
@@ -619,7 +628,7 @@
 		const pulse = still ? 1 : 0.85 + 0.15 * Math.sin(now / 700);
 		glow(cx, cy, k * mix(30, 14, point), COOL, (0.25 + 0.3 * point) * pulse);
 		glow(cx, cy, k * 2.4, WHITE, point);
-		font(k * 1.4, 500, "mono");
+		font(Math.max(12, k * 1.4), 500, "mono");
 		text("Dhaka · 23.81° N, 90.41° E", cx + k * 3, cy + k * 3, `rgb(${COOL})`, sm(0.5, 0.6, p) * 0.8);
 		const run = eo(sm(0.52, 0.92, p));
 		if (run > 0) {
@@ -783,8 +792,8 @@
 		e.stopPropagation();
 		const i = frames.indexOf(document.activeElement);
 		const next = frames[cl(i + (e.key === "ArrowRight" ? 1 : -1), 0, frames.length - 1)];
-		next.focus();
-		next.scrollIntoView({ inline: "start", block: "nearest", behavior: still ? "auto" : "smooth" });
+		next.focus({ preventScroll: true });
+		strip.scrollTo({ left: next.offsetLeft - strip.offsetLeft - innerWidth * 0.07, behavior: still ? "auto" : "smooth" });
 	});
 
 	const shot = $("shot");
@@ -892,7 +901,7 @@
 		lastScene = -1;
 		dirty = true;
 	};
-	cc.addEventListener("click", () => setCommentary(!commentary));
+	cc.addEventListener("click", (e) => { setCommentary(!commentary); if (e.detail > 0) cc.blur(); });
 
 	const stage = $("stage"), hud = $("hud");
 	const reading = (on) => {
@@ -916,8 +925,9 @@
 		if (shot.open) return;
 		if (root.classList.contains("reading")) { if (e.key === "Escape") reading(false); return; }
 		const el = e.target;
-		const free = el === document.body || el === document.documentElement || el === track || el === playBtn || el === canvas;
 		const key = e.key.toLowerCase();
+		const inHud = hud.contains(el) && key !== " " && key !== "enter";
+		const free = inHud || el === document.body || el === document.documentElement || el === track || el === playBtn || el === canvas;
 		if (["pageup", "pagedown", "home", "end", "arrowup", "arrowdown"].includes(key)) stop();
 		if (!free) return;
 		if (key === " ") { e.preventDefault(); setPlay(playing ? 0 : 1); }
@@ -1013,7 +1023,7 @@
 			c.el.style.visibility = o > 0 ? "visible" : "hidden";
 			c.el.style.opacity = o.toFixed(3);
 			c.el.style.translate = `0 ${((1 - o) * 14).toFixed(1)}px`;
-			c.el.style.filter = o < 0.99 && !still ? `blur(${((1 - o) * 8).toFixed(1)}px) brightness(${(1 + (1 - o) * 1.5).toFixed(2)})` : "none";
+			c.el.style.filter = o > 0.02 && o < 0.98 && !still ? `blur(${((1 - o) * 6).toFixed(1)}px)` : "none";
 		}
 
 		const isReel = s.id === "reel";
@@ -1034,13 +1044,14 @@
 			const endH = end.offsetHeight;
 			const bar = hud.offsetHeight;
 			const to = bar + (H - 2 * bar - endH) / 2 - (h - endH);
-			credits.style.transform = `translateY(${mix(H, to, sm(0.02, 0.8, p)).toFixed(1)}px)`;
+			credits.style.transform = `translateY(${mix(H * 0.45, to, sm(0.0, 0.8, p)).toFixed(1)}px)`;
 			credits.style.opacity = sm(0.01, 0.05, p).toFixed(3);
 		}
 
 		if (si !== lastScene) {
 			lastScene = si;
 			slate.textContent = s.slate;
+			if (location.hash.slice(1) !== s.id && (si > 0 || location.hash)) { try { history.replaceState(null, "", `#${s.id}`); } catch {} }
 			markEls.forEach((m, i) => m.classList.toggle("on", i === si));
 			if (commentary) { note.innerHTML = `<b>Director's commentary · ${s.mark}</b>`; note.append(s.note); }
 			track.setAttribute("aria-valuetext", `${s.mark}, scene ${si + 1} of ${scenes.length}`);
