@@ -402,6 +402,25 @@ function ConsentAsk({ leaving, onDecline }: { leaving: boolean; onDecline: () =>
 	);
 }
 
+function MicrophoneControl({ micOn, onEars }: { micOn: boolean; onEars: () => void }) {
+	return (
+		<button
+			type="button"
+			className="wisp-presence__control"
+			aria-pressed={micOn}
+			aria-label={micOn ? "Stop listening" : "Talk to Wisp"}
+			title={micOn ? "Stop listening" : "Talk"}
+			onClick={onEars}
+		>
+			<svg viewBox="0 0 16 16" aria-hidden="true">
+				<rect x="5.5" y="1.75" width="5" height="8" rx="2.5" />
+				<path d="M3.25 7.5a4.75 4.75 0 0 0 9.5 0M8 12.25v2" />
+				{micOn ? null : <path d="M2.5 2.5l11 11" />}
+			</svg>
+		</button>
+	);
+}
+
 function Controls({
 	snapshot,
 	captions,
@@ -434,22 +453,7 @@ function Controls({
 					Type instead
 				</button>
 			) : null}
-			{canUseMic && !consent ? (
-				<button
-					type="button"
-					className="wisp-presence__control"
-					aria-pressed={micOn}
-					aria-label={micOn ? "Stop listening" : "Talk to Wisp"}
-					title={micOn ? "Stop listening" : "Talk"}
-					onClick={onEars}
-				>
-					<svg viewBox="0 0 16 16" aria-hidden="true">
-						<rect x="5.5" y="1.75" width="5" height="8" rx="2.5" />
-						<path d="M3.25 7.5a4.75 4.75 0 0 0 9.5 0M8 12.25v2" />
-						{micOn ? null : <path d="M2.5 2.5l11 11" />}
-					</svg>
-				</button>
-			) : null}
+			{canUseMic && !consent ? <MicrophoneControl micOn={micOn} onEars={onEars} /> : null}
 			<button
 				type="button"
 				className="wisp-presence__control"
