@@ -1,0 +1,13 @@
+{
+	"extends": "../../tsconfig.json",
+	"compilerOptions": {
+		"types": ["vite/client"]
+	},
+	"include": [
+		"src/**/*.ts",
+		"vite.config.ts",
+		"../../src/lib/wisp/*.ts",
+		"../../src/components/wisp/renderer.ts"
+	],
+	"exclude": ["../../src/**/*.test.ts"]
+}
