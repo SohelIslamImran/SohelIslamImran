@@ -59,7 +59,7 @@ export function buildUI(root: HTMLElement) {
 	const intro = el(
 		"section",
 		{ class: "intro", "aria-labelledby": "intro-name" },
-		el("p", { class: "intro-role" }, person.role),
+		el("p", { class: "intro-role" }, `${person.role} at Kuno \u00b7 maintainer of expo-in-app-updates`),
 		el("h1", { id: "intro-name" }, person.name),
 		el("p", { class: "intro-pitch" }, person.pitch),
 		el("p", { class: "intro-line" }, "There is no map of this place yet. Walk, and you\u2019ll draw one."),
@@ -87,7 +87,7 @@ export function buildUI(root: HTMLElement) {
 			{ class: "tools" },
 			el("button", { type: "button", "data-contact": "" }, "Contact"),
 			el("a", { class: "pill", href: person.resume, ...external(person.resume) }, "R\u00e9sum\u00e9"),
-			el("button", { type: "button", "data-atlas": "", "aria-pressed": "false" }, "Atlas", el("kbd", {}, "M")),
+			el("button", { type: "button", "data-atlas": "", "aria-pressed": "false", "aria-keyshortcuts": "M" }, "Atlas", el("kbd", { "aria-hidden": "true" }, "M")),
 			el("button", { type: "button", "data-sound": "", "aria-pressed": "false" }, "Sound"),
 			el("button", { type: "button", "data-page": "" }, "Page"),
 		),
@@ -131,7 +131,7 @@ export function buildUI(root: HTMLElement) {
 		el(
 			"div",
 			{ class: "legend-foot" },
-			el("button", { type: "button", "data-next": "" }, "Next place", el("kbd", {}, "N")),
+			el("button", { type: "button", "data-next": "", "aria-keyshortcuts": "N" }, "Next place", el("kbd", { "aria-hidden": "true" }, "N")),
 			el("button", { type: "button", class: "text", "data-reset": "" }, "Erase my map"),
 		),
 	);
@@ -163,11 +163,11 @@ export function buildUI(root: HTMLElement) {
 	const finale = el(
 		"section",
 		{ class: "finale", hidden: "", "aria-labelledby": "finale-title" },
-		el("h2", { id: "finale-title" }, "Seven places charted."),
+		el("h2", { id: "finale-title" }, "That\u2019s the map so far."),
 		el(
 			"p",
 			{},
-			"The rest of the map is still being drawn. If you\u2019re building something that has to hold up end to end, I\u2019d like to hear about it.",
+			"From a phone and a question to a lead role in five years, and the land past this beacon is still blank. If you\u2019re building something that has to hold up end to end, I\u2019d like to help survey it.",
 		),
 		el(
 			"p",

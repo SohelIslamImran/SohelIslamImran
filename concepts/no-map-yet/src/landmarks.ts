@@ -145,7 +145,7 @@ class Sketch {
 					vec2 a = cs.xy / cs.w * uRes;
 					vec2 b = ce.xy / ce.w * uRes;
 					vec2 dir = b - a;
-					dir = length(dir) < 1e-4 ? vec2(1.0, 0.0) : normalize(dir);
+					dir = dot(dir, dir) < 1e-8 ? vec2(1.0, 0.0) : normalize(dir);
 					vec2 nrm = vec2(-dir.y, dir.x);
 					vec4 c = mix(cs, ce, aTip);
 					float drawn = step(along, uProgress * 1.12);
@@ -226,7 +226,7 @@ function pointsMaterial(color: THREE.ColorRepresentation, size: number) {
 				vSeed = seed;
 				vPos = position;
 				vec4 mv = viewMatrix * vec4(position, 1.0);
-				gl_PointSize = uSize * uPixel * 260.0 / -mv.z;
+				gl_PointSize = min(uSize * uPixel * 260.0 / -mv.z, 48.0 * uPixel);
 				gl_Position = projectionMatrix * mv;
 			}
 		`,
@@ -300,17 +300,15 @@ function origin(p: Place, s: Sketch, g: THREE.Group, cool: THREE.Sprite[]) {
 	halo.position.set(cx, cy, p.z + 0.2);
 	g.add(halo);
 	cool.push(halo);
-	for (let i = 0; i < 9; i++) {
-		const a = (i / 9) * Math.PI * 2 + 0.3;
-		const x = p.x + Math.cos(a) * 6.5;
-		const z = p.z + Math.sin(a) * 6.5;
-		const b = height(x, z);
-		s.seg([x, b, z], [x, b + 1.4, z]);
-		s.poly([
-			[x, b + 1.4, z],
-			[x + 0.45, b + 1.22, z],
-			[x, b + 1.05, z],
-		]);
+	s.draped([p.x, 0, p.z], 5.2, 0.08, 72);
+	s.draped([p.x, 0, p.z], 5.6, 0.08, 72);
+	for (let i = 0; i < 4; i++) {
+		const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+		const x0 = p.x + Math.cos(a) * 5.6;
+		const z0 = p.z + Math.sin(a) * 5.6;
+		const x1 = p.x + Math.cos(a) * 7.2;
+		const z1 = p.z + Math.sin(a) * 7.2;
+		s.seg([x0, height(x0, z0) + 0.08, z0], [x1, height(x1, z1) + 0.08, z1]);
 	}
 	return (progress: number) => {
 		(screen.material as THREE.MeshBasicMaterial).opacity = 0.25 + progress * 0.65;
@@ -365,7 +363,17 @@ function lanterns(p: Place, _s: Sketch, g: THREE.Group, strings: Sketch) {
 		base.set([x, y, z], i * 3);
 		pos.set([x, y, z], i * 3);
 		seed[i] = (i + 0.5) / count;
-		if (i % 2 === 0) strings.seg([x, height(x, z), z], [x, y - 0.25, z]);
+	}
+	for (let i = 0; i + 5 < count; i += 3) {
+		const a: V = [base[i * 3]!, base[i * 3 + 1]! + 0.3, base[i * 3 + 2]!];
+		const b: V = [base[(i + 5) * 3]!, base[(i + 5) * 3 + 1]! + 0.3, base[(i + 5) * 3 + 2]!];
+		let prev = a;
+		for (let k = 1; k <= 6; k++) {
+			const u = k / 6;
+			const next: V = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * 0.7, a[2] + (b[2] - a[2]) * u];
+			strings.seg(prev, next);
+			prev = next;
+		}
 	}
 	const geometry = new THREE.BufferGeometry();
 	geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3));
@@ -441,9 +449,23 @@ function shores(p: Place, s: Sketch, g: THREE.Group) {
 		{ z: riverZ(p.x) + 22, label: "android" },
 		{ z: riverZ(p.x) - 22, label: "ios" },
 	];
-	for (const side of sides) {
-		const x = p.x + 7;
-		s.tower([x, height(x, side.z), side.z], 1.6, 0.5, 9, 5);
+	const android = sides[0]!;
+	const ios = sides[1]!;
+	const ax = p.x + 7;
+	s.tower([ax, height(ax, android.z), android.z], 1.6, 0.5, 9, 5);
+	const ib = height(ax, ios.z);
+	for (let ring = 0; ring <= 6; ring++) {
+		const phi = (ring / 6) * Math.PI * 0.5;
+		s.circle([ax, ib + Math.sin(phi) * 4.6, ios.z], Math.cos(phi) * 4.6 + 0.001, 48);
+	}
+	for (let m = 0; m < 8; m++) {
+		const theta = (m / 8) * Math.PI * 2;
+		const arc: V[] = [];
+		for (let i = 0; i <= 12; i++) {
+			const phi = (i / 12) * Math.PI * 0.5;
+			arc.push([ax + Math.cos(theta) * Math.cos(phi) * 4.6, ib + Math.sin(phi) * 4.6, ios.z + Math.sin(theta) * Math.cos(phi) * 4.6]);
+		}
+		s.poly(arc);
 	}
 	const count = 18;
 	const pos = new Float32Array(count * 3);
@@ -534,8 +556,10 @@ function workbench(p: Place, s: Sketch, g: THREE.Group) {
 				return [x + Math.cos(a) * size * 0.6, y + size * 0.25, z + Math.sin(a) * size * 0.6];
 			});
 			s.poly(corners, true);
-			const stone = solid(new THREE.CylinderGeometry(size * 0.3, size * 0.6, size * 0.5, 6), x, y + size * 0.25, z);
-			stone.rotation.y = -turn;
+			const stoneGeometry = new THREE.IcosahedronGeometry(size * 0.55, 0);
+			stoneGeometry.scale(1, 0.42, 0.85);
+			const stone = solid(stoneGeometry, x, y + size * 0.22, z);
+			stone.rotation.set(0.12 * Math.sin(k + index), -turn, 0.1 * Math.cos(k * 2 + index));
 			g.add(stone);
 			for (const c of corners) {
 				s.seg([c[0], y, c[2]], c);
@@ -565,19 +589,26 @@ function edge(p: Place, s: Sketch, g: THREE.Group) {
 			depthWrite: false,
 			blending: THREE.AdditiveBlending,
 			side: THREE.DoubleSide,
-			uniforms: { uOpacity: { value: 0 } },
+			uniforms: { uOpacity: { value: 0 }, uAtlas: terrainUniforms.uAtlas },
 			vertexShader: `
 				varying float vT;
+				varying float vFacing;
 				void main() {
-					vT = clamp(-position.z / 70.0, 0.0, 1.0);
-					gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+					vT = clamp(position.z / 70.0, 0.0, 1.0);
+					vec4 world = modelMatrix * vec4(position, 1.0);
+					vec3 n = normalize(mat3(modelMatrix) * normal);
+					vFacing = abs(dot(n, normalize(cameraPosition - world.xyz)));
+					gl_Position = projectionMatrix * viewMatrix * world;
 				}
 			`,
 			fragmentShader: `
 				uniform float uOpacity;
+				uniform float uAtlas;
 				varying float vT;
+				varying float vFacing;
 				void main() {
-					gl_FragColor = vec4(vec3(1.0, 0.95, 0.85) * (1.0 - vT) * uOpacity, 1.0);
+					float fade = (1.0 - vT) * (1.0 - vT) * vFacing * vFacing * (1.0 - uAtlas);
+					gl_FragColor = vec4(vec3(1.0, 0.95, 0.85) * fade * uOpacity, 1.0);
 				}
 			`,
 		}),
@@ -586,7 +617,7 @@ function edge(p: Place, s: Sketch, g: THREE.Group) {
 	g.add(beam);
 	return (progress: number, t: number, still: boolean) => {
 		lamp.material.opacity = progress;
-		(beam.material as THREE.ShaderMaterial).uniforms.uOpacity!.value = progress > 0.98 ? 0.07 : 0;
+		(beam.material as THREE.ShaderMaterial).uniforms.uOpacity!.value = progress > 0.98 ? 0.16 : 0;
 		beam.rotation.y = still ? Math.PI * 0.9 : Math.PI + Math.sin(t * 0.25) * 1.1;
 	};
 }
@@ -624,7 +655,7 @@ export function createLandmarks(scene: THREE.Scene, still: () => boolean) {
 					id: `${p.id}-${side.label}`,
 					text: side.label === "ios" ? "iOS" : "Android",
 					x: side.x,
-					y: height(side.x, side.z) + 10.5,
+					y: height(side.x, side.z) + (side.label === "ios" ? 6.5 : 10.5),
 					z: side.z,
 					parent: p.id,
 					minor: true,
@@ -651,7 +682,7 @@ export function createLandmarks(scene: THREE.Scene, still: () => boolean) {
 		}
 		if (p.id === "workbench") {
 			const tops = workbench(p, s, group);
-			["ghosttime", "TailSync", "Android Mac Display"].forEach((name, i) =>
+			["GPhotos", "ghosttime", "Android Mac Display"].forEach((name, i) =>
 				markers.push({ id: `${p.id}-${i}`, text: name, ...tops[i]!, parent: p.id, minor: true }),
 			);
 		}
@@ -662,7 +693,7 @@ export function createLandmarks(scene: THREE.Scene, still: () => boolean) {
 		const marker = surveyMarker(p);
 		group.add(marker.group);
 		scene.add(group);
-		const top = p.id === "edge" ? 17 : p.id === "strata" ? 7 : p.id === "two-shores" ? 12 : 7.5;
+		const top = p.id === "edge" ? 17 : p.id === "strata" ? 14 : p.id === "two-shores" ? 12 : 7.5;
 		markers.push({ id: p.id, text: p.name, x: p.x, y: ground(p) + top, z: p.z, parent: p.id });
 		const landmark: Landmark = {
 			place: p,
@@ -705,8 +736,13 @@ function surveyMarker(p: Place) {
 			return [new THREE.Vector3(x + Math.cos(a) * 0.7, y, z + Math.sin(a) * 0.7), new THREE.Vector3(x, y + 1.6, z)];
 		}).concat([new THREE.Vector3(x, y + 1.6, z), new THREE.Vector3(x, y + 3.4, z)]),
 	);
-	const lineMaterial = new THREE.LineBasicMaterial({ color: signal, transparent: true, opacity: 0.85 });
-	group.add(new THREE.LineSegments(legs, lineMaterial));
+	const tripod = new Sketch();
+	const lp = legs.attributes.position as THREE.BufferAttribute;
+	for (let i = 0; i < lp.count; i += 2)
+		tripod.seg([lp.getX(i), lp.getY(i), lp.getZ(i)], [lp.getX(i + 1), lp.getY(i + 1), lp.getZ(i + 1)]);
+	const tripodMesh = tripod.build(signal, 0.9, 1.3);
+	(tripodMesh.material as THREE.ShaderMaterial).uniforms.uProgress!.value = 1;
+	group.add(tripodMesh);
 	const pennantShape = new THREE.BufferGeometry().setFromPoints([
 		new THREE.Vector3(0, 0, 0),
 		new THREE.Vector3(1.1, -0.28, 0),
@@ -735,7 +771,11 @@ function surveyMarker(p: Place) {
 				varying vec2 vUv;
 				void main() {
 					vUv = uv;
-					gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+					vec3 base = (modelMatrix * vec4(0.0, position.y, 0.0, 1.0)).xyz;
+					vec3 toCam = cameraPosition - base;
+					toCam.y = 0.0;
+					vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), normalize(toCam + vec3(1e-4, 0.0, 0.0))));
+					gl_Position = projectionMatrix * viewMatrix * vec4(base + right * position.x, 1.0);
 				}
 			`,
 			fragmentShader: `
@@ -753,18 +793,17 @@ function surveyMarker(p: Place) {
 	return {
 		group,
 		update: (t: number, visible: number, next: boolean) => {
-			group.visible = visible > 0;
+			group.visible = visible > 0 && markersShown;
 			pennant.rotation.y = Math.sin(t * 1.7 + p.x) * 0.5;
 			light.material.opacity = 0.55 + 0.3 * Math.sin(t * 2.4 + p.x);
-			beam.quaternion.copy(beamFacing);
 			(beam.material as THREE.ShaderMaterial).uniforms.uOpacity!.value = next ? 0.5 : 0;
 		},
 	};
 }
 
-const beamFacing = new THREE.Quaternion();
-export function faceBeams(camera: THREE.Camera) {
-	beamFacing.setFromEuler(new THREE.Euler(0, Math.atan2(camera.position.x, camera.position.z), 0));
+let markersShown = false;
+export function showMarkers(on: boolean) {
+	markersShown = on;
 }
 
 export function createSky(scene: THREE.Scene) {
@@ -789,12 +828,17 @@ export function createSky(scene: THREE.Scene) {
 				float up = clamp(vDir.y, -0.2, 1.0);
 				vec3 zenith = mix(vec3(0.012, 0.016, 0.03), vec3(0.2, 0.27, 0.44), uDawn * uDawn);
 				vec3 col = mix(uSky, zenith, smoothstep(0.0, 0.55, up));
-				float toward = pow(max(dot(normalize(vec3(vDir.x, 1e-4, vDir.z)), vec3(0.0, 0.0, -1.0)), 0.0), 3.0);
-				float low = pow(1.0 - smoothstep(-0.05, 0.4, up), 2.0);
+				float facing = max(dot(normalize(vec3(vDir.x, 1e-4, vDir.z)), vec3(0.0, 0.0, -1.0)), 0.0);
+				float toward = facing * facing * facing;
+				float lowBase = 1.0 - smoothstep(-0.05, 0.4, up);
+				float low = lowBase * lowBase;
+				float haze = 1.0 - smoothstep(0.0, 0.06, abs(up - 0.005));
+				col = mix(col, uSky * 1.15 + vec3(0.03, 0.03, 0.04), haze * 0.6);
 				col = mix(col, vec3(0.98, 0.7, 0.55), toward * low * uDawn * uDawn * 0.85);
 				vec3 sunDir = normalize(vec3(0.0, mix(-0.12, 0.06, uDawn), -1.0));
 				float s = max(dot(normalize(vDir), sunDir), 0.0);
 				col += vec3(1.0, 0.6, 0.4) * pow(s, 28.0) * uDawn * uDawn * 0.7;
+				col += vec3(1.0, 0.78, 0.55) * pow(s, 300.0) * smoothstep(0.6, 1.0, uDawn) * 0.8;
 				col += vec3(0.08, 0.1, 0.16) * (1.0 - smoothstep(0.0, 0.18, up)) * (1.0 - uDawn);
 				col += vec3(1.0, 0.85, 0.6) * smoothstep(0.9993, 0.9997, s) * smoothstep(0.75, 1.0, uDawn);
 				gl_FragColor = vec4(col, 1.0);
@@ -802,7 +846,7 @@ export function createSky(scene: THREE.Scene) {
 		`,
 	});
 	const sky = new THREE.Mesh(geometry, material);
-	sky.renderOrder = -1;
+	sky.renderOrder = 50;
 	scene.add(sky);
 	const count = 1800;
 	const pos = new Float32Array(count * 3);

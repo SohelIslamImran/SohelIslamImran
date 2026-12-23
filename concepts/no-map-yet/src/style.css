@@ -265,6 +265,7 @@ kbd {
 	font-size: 20px;
 	line-height: 1;
 	border-color: transparent;
+	z-index: 2;
 }
 
 .era {
@@ -473,7 +474,7 @@ kbd {
 
 .legend-list .s {
 	font-size: 11px;
-	color: var(--ink-3);
+	color: var(--ink-2);
 }
 
 .legend-list .unknown .n {
@@ -657,7 +658,11 @@ kbd {
 	color: var(--ink-2);
 }
 
-.intro-alt a {
+.intro-alt a,
+.intro-alt button {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
 	color: var(--ink-2);
 }
 
@@ -744,6 +749,14 @@ html.page-mode body {
 .page section {
 	padding: 36px 0;
 	border-top: 1px solid var(--line);
+}
+
+.atlas-on .who {
+	padding: 6px 12px 8px;
+	margin: -6px -12px -8px;
+	border-radius: 12px;
+	background: rgba(7, 9, 13, 0.72);
+	backdrop-filter: blur(8px);
 }
 
 .atlas-on .world {
@@ -953,7 +966,7 @@ html.page-mode body {
 	.legend-foot kbd,
 	.tools kbd,
 	.tools [data-sound],
-	.tools .pill {
+	.tools [data-page] {
 		display: none;
 	}
 

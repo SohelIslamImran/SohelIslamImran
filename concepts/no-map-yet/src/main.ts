@@ -2,7 +2,7 @@ import * as THREE from "three";
 import "./style.css";
 import { Sound } from "./audio";
 import { places, trailOrder, type Place } from "./content";
-import { createLamp, createLandmarks, createSky, faceBeams, type Landmark } from "./landmarks";
+import { createLamp, createLandmarks, createSky, showMarkers, type Landmark } from "./landmarks";
 import { reducedMotion } from "./shared";
 import { Survey, snapshotSize } from "./survey";
 import { bounds, createSea, createTerrain, createWater, height, terrainUniforms, world } from "./terrain";
@@ -106,7 +106,7 @@ function start() {
 	let begun = false;
 	let atlas = 0;
 	let atlasOn = false;
-	let dawn = found.size / places.length;
+	let dawn = trailOrder.filter((id) => found.has(id)).length / trailOrder.length;
 	let here: Landmark | null = null;
 	let dismissed: string | null = null;
 	let pinned: string | null = null;
@@ -118,7 +118,7 @@ function start() {
 	let moves = 0;
 	let viewShift = 0;
 	let finaleAt = -1;
-	let finaleShown = found.size === places.length;
+	let finaleShown = trailOrder.every((id) => found.has(id));
 	let lost = false;
 	let soundWanted = false;
 	let resetArmed = 0;
@@ -248,7 +248,15 @@ function start() {
 	}
 
 	function paint(force = false) {
-		if (!force && Math.hypot(me.x - lastPaint.x, me.z - lastPaint.z) < 0.6) return;
+		const gap = Math.hypot(me.x - lastPaint.x, me.z - lastPaint.z);
+		if (!force && gap < 0.6) return;
+		if (Number.isFinite(gap) && gap > 0.8 && gap < 30) {
+			const steps = Math.ceil(gap / 0.7);
+			for (let i = 1; i < steps; i++) {
+				const u = i / steps;
+				survey.paint(lastPaint.x + (me.x - lastPaint.x) * u, lastPaint.z + (me.z - lastPaint.z) * u, 17, begun);
+			}
+		}
 		survey.paint(me.x, me.z, 17, begun);
 		lastPaint = { x: me.x, z: me.z };
 		dirty = true;
@@ -264,7 +272,7 @@ function start() {
 		const count = found.size;
 		const total = places.length;
 		if (count < total) toast(`Charted: ${l.place.name} \u00b7 ${count} of ${total}`);
-		if (count === total && !finaleShown) {
+		if (trailOrder.every((id) => found.has(id)) && !finaleShown) {
 			finaleShown = true;
 			finaleAt = terrainUniforms.uTime.value + 3.2;
 		}
@@ -377,7 +385,7 @@ function start() {
 		const target = e.target as HTMLElement;
 		if (target.closest("input,textarea")) return;
 		const k = e.key.toLowerCase();
-		const onControl = !!target.closest("button,a,[tabindex]");
+		const onControl = !!target.closest(".legend-list,.panel-body");
 		if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "q", "e"].includes(k)) {
 			if (onControl && k.startsWith("arrow")) return;
 			keys.add(k);
@@ -390,7 +398,10 @@ function start() {
 		if (k === "m") setAtlas(!atlasOn);
 		if (k === "n") nextPlace(true);
 		if (k === "escape") {
-			if (!ui.finale.hidden) closeFinale();
+			if (ui.legendList.contains(target)) {
+				setPlaces(false);
+				ui.legend.querySelector<HTMLElement>(".places-toggle")!.focus();
+			} else if (!ui.finale.hidden) closeFinale();
 			else if (atlasOn) setAtlas(false);
 			else if (!ui.panel.hidden) closePanel();
 		}
@@ -402,13 +413,15 @@ function start() {
 
 	function closePanel() {
 		const hadFocus = ui.panel.contains(document.activeElement);
+		const fromContact = pinned === "edge";
 		dismissed = ui.panel.dataset.place ?? null;
 		pinned = null;
 		showPanel(ui, null);
 		if (hadFocus) {
 			const current = ui.legend.querySelector<HTMLElement>("[aria-current]");
 			const toggle = ui.legend.querySelector<HTMLElement>(".places-toggle")!;
-			(current && !ui.legendList.hidden ? current : toggle).focus({ preventScroll: true });
+			const contact = ui.header.querySelector<HTMLElement>("[data-contact]")!;
+			(fromContact ? contact : current && !ui.legendList.hidden ? current : toggle).focus({ preventScroll: true });
 		}
 	}
 
@@ -440,7 +453,9 @@ function start() {
 		if (t.closest("[data-expand]")) {
 			const open = !ui.panel.classList.contains("open");
 			ui.panel.classList.toggle("open", open);
-			t.closest("[data-expand]")!.setAttribute("aria-expanded", String(open));
+			const toggle = t.closest("[data-expand]")!;
+			toggle.setAttribute("aria-expanded", String(open));
+			toggle.textContent = open ? "Show less" : "Read the note";
 		}
 		if (t.closest("[data-world]")) {
 			setPage(false);
@@ -453,8 +468,15 @@ function start() {
 		if (copy)
 			navigator.clipboard
 				.writeText(copy.dataset.copy!)
-				.then(() => toast("Address copied."))
-				.catch(() => toast(copy.dataset.copy!));
+				.then(() => {
+					copy.textContent = "Copied";
+					announce("Address copied.");
+					setTimeout(() => (copy.textContent = "Copy address"), 2500);
+				})
+				.catch(() => {
+					toast(copy.dataset.copy!);
+					announce(`Email address: ${copy.dataset.copy}`);
+				});
 		const reset = t.closest<HTMLElement>("[data-reset]");
 		if (reset) {
 			if (performance.now() - resetArmed > 4000) {
@@ -488,6 +510,7 @@ function start() {
 		const begin = t.closest<HTMLElement>("[data-begin]");
 		if (begin) {
 			begun = true;
+			showMarkers(true);
 			ui.intro.classList.add("leaving");
 			setTimeout(() => (ui.intro.hidden = true), still() ? 0 : 900);
 			document.body.classList.add("begun");
@@ -583,6 +606,15 @@ function start() {
 		if (lastMask) survey.restore(lastMask);
 	});
 
+	const panelSize = { w: 0, h: 0 };
+	let legendWidth = 0;
+	const sizes = new ResizeObserver(() => {
+		panelSize.w = ui.panel.offsetWidth;
+		panelSize.h = ui.panel.offsetHeight;
+		legendWidth = ui.legend.offsetWidth;
+	});
+	sizes.observe(ui.panel);
+	sizes.observe(ui.legend);
 	const camPos = new THREE.Vector3(0, 30, 60);
 	const camLook = new THREE.Vector3(0, 0, -20);
 	const wantPos = new THREE.Vector3();
@@ -598,6 +630,7 @@ function start() {
 	let frames = 0;
 	let frameTime = 0;
 	let warm = 0;
+	let best = Infinity;
 	let saveTimer = 0;
 	let miniTimer = 0;
 	let surveyTimer = 0;
@@ -678,7 +711,7 @@ function start() {
 		const moving = Math.hypot(me.vx, me.vz);
 		if (begun) paint();
 		if (begun && !begunAt) begunAt = t;
-		if (begunAt && (moves >= 3 || t - begunAt > 12 || found.size === places.length)) ui.hint.classList.add("gone");
+		if (begunAt && (moves >= 1 || t - begunAt > 10 || finaleShown)) ui.hint.classList.add("gone");
 
 		const gy = height(me.x, me.z);
 		const bob = still() ? 0 : Math.sin(t * 2.2) * 0.12;
@@ -711,7 +744,7 @@ function start() {
 			}
 		}
 
-		const target = found.size / places.length;
+		const target = trailOrder.filter((id) => found.has(id)).length / trailOrder.length;
 		dawn += (target - dawn) * Math.min(1, dt * 0.3);
 		terrainUniforms.uDawn.value = dawn;
 		terrainUniforms.uSky.value.copy(skyNight).lerp(skyDawn, dawn * dawn);
@@ -723,7 +756,7 @@ function start() {
 			if (here) dismissed = here.place.id;
 			ui.finale.querySelector<HTMLElement>("h2")!.setAttribute("tabindex", "-1");
 			ui.finale.querySelector<HTMLElement>("h2")!.focus({ preventScroll: true });
-			announce("Seven places charted. The rest of the map is still being drawn.");
+			announce("That\u2019s the map so far. The land past this beacon is still blank.");
 		}
 		const rise = finaleAt > 0 && !still() ? Math.min(1, Math.max(0, (t - finaleAt + 3.2) / 6)) : 0;
 
@@ -748,7 +781,7 @@ function start() {
 		}
 		const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
 		const atlasHeight = Math.max(150 / tanHalf, 112 / (tanHalf * camera.aspect)) * 1.04;
-		atlasPos.set(0, atlasHeight, -96 + atlasHeight * 0.1);
+		atlasPos.set(0, atlasHeight, -96 + atlasHeight * 0.015);
 		const ease = atlas * atlas * (3 - 2 * atlas);
 		const arc = Math.sin(ease * Math.PI) * 40;
 		wantPos.lerp(atlasPos, ease);
@@ -761,15 +794,14 @@ function start() {
 		camera.lookAt(camLook);
 		const panelOpen = !ui.panel.hidden && atlas < 0.5;
 		const wide = innerWidth > 760;
-		const shiftX = panelOpen && wide ? Math.max(0, (ui.panel.offsetWidth - ui.legend.offsetWidth) / 2 + 20) : 0;
-		const shiftY = panelOpen && !wide ? Math.min(innerHeight * 0.22, ui.panel.offsetHeight / 2) : 0;
+		const shiftX = panelOpen && wide ? Math.max(0, (panelSize.w - legendWidth) / 2 + 20) : 0;
+		const shiftY = panelOpen && !wide ? Math.min(innerHeight * 0.22, panelSize.h / 2) : 0;
 		const ks = still() ? 1 : 1 - Math.exp(-dt * 3);
 		viewShift += (shiftX + shiftY - viewShift) * ks;
 		if (Math.abs(viewShift) > 0.5)
 			camera.setViewOffset(innerWidth, innerHeight, wide ? viewShift : 0, wide ? 0 : viewShift, innerWidth, innerHeight);
 		else camera.clearViewOffset();
 		terrainUniforms.uCam.value.copy(camera.position);
-		faceBeams(camera);
 
 		for (const l of marks.list) l.update(t);
 
@@ -800,7 +832,10 @@ function start() {
 			reading = true;
 			survey
 				.readAsync()
-				.then(drawMask)
+				.then(() => {
+					drawMask();
+					lastMask = survey.serialize();
+				})
 				.catch(() => {})
 				.finally(() => (reading = false));
 		}
@@ -819,7 +854,8 @@ function start() {
 			frameTime += dt;
 			if (frames === 90) {
 				const avg = frameTime / frames;
-				if (avg > 0.026 && pixel > 0.75) pixel = Math.max(0.75, pixel - 0.25);
+				best = Math.min(best, avg);
+				if (avg > 0.026 && avg > best * 1.3 && pixel > 0.75) pixel = Math.max(0.75, pixel - 0.25);
 				else if (avg < 0.012 && pixel < maxPixel) pixel = Math.min(maxPixel, pixel + 0.25);
 				if (renderer.getPixelRatio() !== pixel) {
 					renderer.setPixelRatio(pixel);

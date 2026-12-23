@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { bounds, cliffZ, world } from "./terrain";
 
 const size = 512;
-const small = 128;
+const small = 256;
 
 const quadVertex = `
 	uniform vec4 uBrush;
@@ -88,14 +88,14 @@ export class Survey {
 				void main() {
 					vec4 sum = vec4(0.0);
 					vec4 peak = vec4(0.0);
-					for (int i = 0; i < 4; i++) {
-						for (int j = 0; j < 4; j++) {
-							vec4 c = texture2D(uMap, vUv + (vec2(float(i), float(j)) - 1.5) / ${size.toFixed(1)});
+					for (int i = 0; i < 2; i++) {
+						for (int j = 0; j < 2; j++) {
+							vec4 c = texture2D(uMap, vUv + (vec2(float(i), float(j)) - 0.5) / ${size.toFixed(1)});
 							sum += c;
 							peak = max(peak, c);
 						}
 					}
-					gl_FragColor = vec4(sum.r / 16.0, peak.g, 0.0, 1.0);
+					gl_FragColor = vec4(sum.r / 4.0, peak.g, 0.0, 1.0);
 				}
 			`,
 			depthTest: false,
@@ -121,8 +121,10 @@ export class Survey {
 	clear() {
 		const previous = this.renderer.getRenderTarget();
 		this.renderer.setRenderTarget(this.target);
+		const alpha = this.renderer.getClearAlpha();
 		this.renderer.setClearColor(0x000000, 0);
 		this.renderer.clear();
+		this.renderer.setClearAlpha(alpha);
 		this.renderer.setRenderTarget(previous);
 		this.snapshot.fill(0);
 		this.fraction = 0;
