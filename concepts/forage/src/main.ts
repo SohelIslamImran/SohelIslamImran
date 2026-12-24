@@ -1099,7 +1099,7 @@ function boot() {
 	};
 	if (reduced) {
 		fetch("./specimens/index.json")
-			.then((r) => r.json() as Promise<Baked[]>)
+			.then((r) => (r.ok ? (r.json() as Promise<Baked[]>) : []))
 			.then((list) => {
 				baked = list;
 			})
