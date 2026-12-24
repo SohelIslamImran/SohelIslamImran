@@ -101,7 +101,7 @@ export function buildUI(root: HTMLElement) {
 				{},
 				el(
 					"button",
-					{ type: "button", "data-go": p.id, class: "unknown" },
+					{ type: "button", "data-go": p.id, class: p.optional ? "unknown optional" : "unknown" },
 					el("span", { class: "k" }, p.key),
 					el("span", { class: "n" }, p.name),
 					el("span", { class: "s" }, p.optional ? "off the trail" : "uncharted"),

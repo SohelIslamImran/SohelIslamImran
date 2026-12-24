@@ -43,7 +43,7 @@ export const places: Place[] = [
 		view: 0,
 		title: "In 2020 I had no computer. Now I lead full-stack product work.",
 		body: [
-			"I'm Lead Full Stack Engineer at Kuno, a professional-development platform, and I maintain expo-in-app-updates, a React Native module other teams ship in their apps. I've worked remotely since 2021, with teams in New Jersey and Paris.",
+			"I build B2B platforms and mobile apps end to end: interface, API, data, access and release. Today I lead that work at Kuno, a professional-development platform, and in the open I maintain expo-in-app-updates, a React Native module other teams ship in their apps. I've worked remotely since 2021, with teams in New Jersey and Paris.",
 			"It started in 2020 with a phone, a question, and no map: no computer, no coding background, only a sense that the internet could be a place to build a living. This land is that path, drawn as you walk it.",
 		],
 		figures: [
