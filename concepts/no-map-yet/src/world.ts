@@ -160,6 +160,10 @@ export function start() {
 		const p = byId.get(id);
 		if (!p) return;
 		if (atlasOn) setAtlas(false);
+		if (!ui.finale.hidden || finaleAt > 0) {
+			ui.finale.hidden = true;
+			finaleAt = -1;
+		}
 		dismissed = null;
 		pinned = null;
 		focusNote = byKey;
@@ -381,7 +385,10 @@ export function start() {
 		}
 		if (e.metaKey || e.ctrlKey || e.altKey) return;
 		if (k === "m") setAtlas(!atlasOn);
-		if (k === "n") nextPlace(true);
+		if (k === "n") {
+			takeOver();
+			nextPlace(true);
+		}
 		if (k === "escape") {
 			if (ui.legendList.contains(target)) {
 				setPlaces(false);
@@ -391,7 +398,10 @@ export function start() {
 			else if (!ui.panel.hidden) closePanel();
 		}
 		const p = places.find((q) => q.key === e.key);
-		if (p) travel(p.id, true);
+		if (p) {
+			takeOver();
+			travel(p.id, true);
+		}
 	});
 	addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
 	addEventListener("blur", () => keys.clear());
@@ -440,7 +450,10 @@ export function start() {
 			if (coarse) setPlaces(false);
 		}
 		if (t.closest(".places-toggle")) setPlaces(ui.legendList.hidden);
-		if (t.closest("[data-next]")) nextPlace(e.detail === 0);
+		if (t.closest("[data-next]")) {
+			takeOver();
+			nextPlace(e.detail === 0);
+		}
 		if (t.closest("[data-guide]")) setGuided(!guided, true);
 		if (t.closest("[data-atlas]")) setAtlas(!atlasOn);
 		if (t.closest("[data-sound]")) setSound(!sound.on);
