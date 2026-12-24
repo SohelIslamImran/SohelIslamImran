@@ -1004,7 +1004,22 @@ html.page-mode body {
 		max-height: 22vh;
 	}
 
-	.legend:not(.open) .legend-links {
+	.legend {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.legend-links {
+		order: -1;
+		margin: 0 0 6px;
+	}
+
+	.legend-links .text {
+		white-space: normal;
+		text-align: left;
+	}
+
+	.legend:not(.open) .legend-links [data-reset] {
 		display: none;
 	}
 

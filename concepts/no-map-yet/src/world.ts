@@ -52,7 +52,7 @@ export function start() {
 	scene.add(trail.mesh);
 	if (saved.trail) trail.restore(saved.trail);
 
-	type Target = { x: number; z: number; fast: boolean; follow?: boolean; place?: string; view?: number; byKey?: boolean };
+	type Target = { x: number; z: number; fast: boolean; follow?: boolean; place?: string; view?: number; byKey?: boolean; until?: number };
 	const me = {
 		x: saved.x ?? 0,
 		z: saved.z ?? 6,
@@ -77,6 +77,9 @@ export function start() {
 	let userTurned = 0;
 	let paintedSinceRender = true;
 	let forceRender = true;
+	const placed: { l: number; r: number; t: number; b: number }[] = [];
+	const labelSizes = new Map<string, { w: number; h: number }>();
+	let cartoucheBox: { l: number; r: number; t: number; b: number } | null = null;
 	let moves = 0;
 	let viewShift = 0;
 	let finaleAt = -1;
@@ -104,6 +107,8 @@ export function start() {
 
 	function resize() {
 		forceRender = true;
+		cartoucheBox = null;
+		labelSizes.clear();
 		const w = innerWidth;
 		const h = innerHeight;
 		renderer.setSize(w, h, false);
@@ -164,7 +169,7 @@ export function start() {
 			ui.finale.hidden = true;
 			finaleAt = -1;
 		}
-		dismissed = null;
+		dismissed = here && here.place.id !== p.id ? here.place.id : null;
 		pinned = null;
 		focusNote = byKey;
 		const a = stand(p);
@@ -177,7 +182,8 @@ export function start() {
 			paint(true);
 		} else {
 			const d = Math.hypot(a.x - me.x, a.z - me.z);
-			me.target = { ...a, fast: d > 24, place: p.id, view: p.view, byKey };
+			const seconds = d > 24 ? 5 : d / 10 + 3;
+			me.target = { ...a, fast: d > 24, place: p.id, view: p.view, byKey, until: performance.now() + seconds * 1500 };
 		}
 		moves++;
 		announce(`Travelling to ${p.name}.`);
@@ -228,9 +234,9 @@ export function start() {
 	}
 
 	function paint(force = false) {
-		paintedSinceRender = true;
 		const gap = Math.hypot(me.x - lastPaint.x, me.z - lastPaint.z);
 		if (!force && gap < 0.6) return;
+		paintedSinceRender = true;
 		if (Number.isFinite(gap) && gap > 0.8 && gap < 30) {
 			const steps = Math.ceil(gap / 0.7);
 			for (let i = 1; i < steps; i++) {
@@ -457,7 +463,15 @@ export function start() {
 		if (t.closest("[data-guide]")) setGuided(!guided, true);
 		if (t.closest("[data-atlas]")) setAtlas(!atlasOn);
 		if (t.closest("[data-sound]")) setSound(!sound.on);
-		if (t.closest("[data-page]")) setPage(true);
+		if (t.closest("[data-page]")) {
+			setPage(true);
+			const at = here && begun ? ui.page.querySelector<HTMLElement>(`#page-${here.place.id} .title`) : null;
+			if (at) {
+				at.setAttribute("tabindex", "-1");
+				at.scrollIntoView({ block: "start" });
+				at.focus({ preventScroll: true });
+			}
+		}
 		if (t.closest("[data-contact]")) {
 			pinned = "edge";
 			dismissed = null;
@@ -699,7 +713,7 @@ export function start() {
 
 	function step() {
 		clock.update();
-		const dt = Math.min(0.05, clock.getDelta());
+		const dt = Math.min(0.1, clock.getDelta());
 		const t = clock.getElapsed();
 		if (lost || document.documentElement.classList.contains("page-mode")) return;
 		terrainUniforms.uTime.value = t;
@@ -724,6 +738,12 @@ export function start() {
 			dx = (fx * iz - fz * ix) / len;
 			dz = (fz * iz + fx * ix) / len;
 		} else if (me.target) {
+			if (me.target.until && performance.now() > me.target.until) {
+				me.x = me.target.x;
+				me.z = me.target.z;
+				me.vx = me.vz = 0;
+				paint(true);
+			}
 			const tx = me.target.x - me.x;
 			const tz = me.target.z - me.z;
 			const d = Math.hypot(tx, tz);
@@ -791,6 +811,7 @@ export function start() {
 
 		const target = trailOrder.filter((id) => found.has(id)).length / trailOrder.length;
 		dawn += (target - dawn) * Math.min(1, dt * 0.3);
+		const dawning = Math.abs(target - dawn) > 0.002;
 		const bright = dawn > 0.45;
 		if (bright !== wasBright) {
 			wasBright = bright;
@@ -890,6 +911,14 @@ export function start() {
 
 		const w = innerWidth;
 		const h = innerHeight;
+		placed.length = 0;
+		if (atlas > 0.5) {
+			if (!cartoucheBox) {
+				const r = ui.cartouche.getBoundingClientRect();
+				cartoucheBox = { l: r.left, r: r.right, t: r.top, b: r.bottom };
+			}
+			placed.push(cartoucheBox);
+		} else cartoucheBox = null;
 		for (const m of marks.markers) {
 			const node = labelNodes.get(m.id)!;
 			const parent = marksById.get(m.parent)!;
@@ -902,7 +931,22 @@ export function start() {
 				continue;
 			}
 			node.classList.add("on");
-			node.style.transform = `translate(${((project.x + 1) / 2) * w}px, ${sy}px) translate(-50%, -100%)`;
+			const sx = ((project.x + 1) / 2) * w;
+			let y = sy;
+			if (atlas > 0.5 && !m.minor) {
+				let size = labelSizes.get(m.id);
+				if (!size) {
+					size = { w: node.offsetWidth, h: node.offsetHeight };
+					labelSizes.set(m.id, size);
+				}
+				const hit = (top: number) =>
+					placed.some((b) => sx - size.w / 2 < b.r && sx + size.w / 2 > b.l && top < b.b && top + size.h > b.t);
+				const tries = [0, size.h + 2, -(size.h + 2), 2 * (size.h + 2)];
+				const free = tries.find((o) => !hit(y - size.h + o)) ?? 0;
+				y += free;
+				placed.push({ l: sx - size.w / 2, r: sx + size.w / 2, t: y - size.h, b: y });
+			}
+			node.style.transform = `translate(${sx}px, ${y}px) translate(-50%, -100%)`;
 		}
 
 		const changed =
@@ -913,11 +957,11 @@ export function start() {
 			t - terrainUniforms.uPulse.value.z < 3.4 ||
 			marks.list.some((l) => l.revealAt !== -1 && l.progress < 1) ||
 			paintedSinceRender ||
+			dawning ||
 			Math.abs(viewShift - lastShift) > 0.05;
 		if (changed) idleFrames = 0;
 		else idleFrames++;
-		const idleRender = still() ? false : idleFrames % 4 === 0;
-		if (changed || idleFrames < 30 || idleRender || forceRender) {
+		if (changed || idleFrames < 20 || forceRender) {
 			renderer.render(scene, camera);
 			lastCamPos.copy(camera.position);
 			lastCamQuat.copy(camera.quaternion);
@@ -1000,6 +1044,7 @@ export function start() {
 			renderer,
 			travel,
 			setAtlas,
+			frames: () => renderer.info.render.frame,
 			state: () => ({ ...me, found: [...found], dawn, survey: survey.fraction, here: here?.place.id ?? null, guided }),
 			begin: () => ui.intro.querySelector<HTMLElement>("[data-begin=quiet]")!.click(),
 			teleport: (x: number, z: number) => {
