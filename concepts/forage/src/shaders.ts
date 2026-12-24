@@ -28,15 +28,21 @@ uniform vec3 uLight;
 uniform float uLightR;
 uniform float uCap;
 uniform float uScouts;
+uniform float uChemo;
+uniform float uRim;
+uniform float uFedLevel;
 out vec4 o;
 ${hash}
 float sense(vec2 p, float a) {
 	vec2 q = p + vec2(cos(a), sin(a)) * uSO;
-	float t = min(texture(uTrail, q / uSim).r, uCap);
+	vec4 f = texture(uTrail, (q + 0.5) / uSim);
+	float t = min(f.r, uCap) + uChemo * log(1.0 + f.a);
 	vec2 d = q - uLight.xy;
 	t -= uLight.z * exp(-dot(d, d) / (uLightR * uLightR));
 	vec2 c = q - vec2(uSim * 0.5);
-	if (dot(c, c) > uRadius * uRadius) t -= 1e4;
+	float rc = length(c);
+	t -= uRim * smoothstep(uRadius - 16.0, uRadius, rc);
+	if (rc > uRadius) t -= 1e4;
 	return t;
 }
 void main() {
@@ -45,11 +51,13 @@ void main() {
 	vec2 p = s.xy;
 	float a = s.z;
 	float r = rand(uvec3(cell, uFrame));
-	float jitter = mix(0.85, 1.15, s.w);
+	float id = fract(s.w);
+	float hunger = floor(s.w);
+	float jitter = mix(0.85, 1.15, id);
 	float f = sense(p, a);
 	float l = sense(p, a + uSA);
 	float rr = sense(p, a - uSA);
-	if (s.w < uScouts) {
+	if (id < uScouts) {
 		a += (r - 0.5) * 0.25;
 	} else if (f > l && f > rr) {
 	} else if (f < l && f < rr) {
@@ -68,7 +76,9 @@ void main() {
 		np = p;
 		a = atan(-c.y, -c.x) + (r - 0.5) * 2.4;
 	}
-	o = vec4(np, a, s.w);
+	float chemo = texture(uTrail, (np + 0.5) / uSim).a;
+	hunger = chemo > uFedLevel ? 0.0 : min(hunger + 1.0, 2000.0);
+	o = vec4(np, a, hunger + id);
 }
 `;
 
@@ -78,10 +88,14 @@ precision highp int;
 uniform sampler2D uState;
 uniform int uWidth;
 uniform float uSim;
+uniform float uStarve;
+out float vAmount;
 void main() {
 	ivec2 c = ivec2(gl_VertexID % uWidth, gl_VertexID / uWidth);
 	vec4 s = texelFetch(uState, c, 0);
-	gl_Position = vec4(s.xy / uSim * 2.0 - 1.0, 0.0, 1.0);
+	float hunger = floor(s.w);
+	vAmount = mix(1.0, uStarve, smoothstep(240.0, 900.0, hunger));
+	gl_Position = vec4((s.xy + 0.5) / uSim * 2.0 - 1.0, 0.0, 1.0);
 	gl_PointSize = 1.0;
 }
 `;
@@ -89,8 +103,9 @@ void main() {
 export const depositFrag = `#version 300 es
 precision highp float;
 uniform float uDeposit;
+in float vAmount;
 out vec4 o;
-void main() { o = vec4(uDeposit, 0.0, 1.0, 0.0); }
+void main() { o = vec4(uDeposit * vAmount, 0.0, 1.0, 0.0); }
 `;
 
 export const diffuseFrag = `#version 300 es
@@ -101,6 +116,11 @@ uniform float uRadius;
 uniform float uDecay;
 uniform float uDiffuse;
 uniform float uFoodGain;
+uniform float uChemoDecay;
+uniform float uLocal;
+uniform float uVeinDecay;
+uniform vec3 uLight;
+uniform float uLightR;
 uniform vec4 uFood[40];
 uniform int uFoodCount;
 out vec4 o;
@@ -116,19 +136,29 @@ void main() {
 		for (int x = -1; x <= 1; x++)
 			sum += texture(uTrail, uv + vec2(x, y) * px);
 	sum /= 9.0;
+	float wide = 0.0;
+	for (int y = -1; y <= 1; y++)
+		for (int x = -1; x <= 1; x++)
+			wide += texture(uTrail, uv + vec2(x, y) * px * 4.0).a;
+	wide /= 9.0;
 	float trail = mix(here.r, sum.r, uDiffuse) * (1.0 - uDecay);
 	float food = 0.0;
 	for (int i = 0; i < 40; i++) {
 		if (i >= uFoodCount) break;
 		vec4 f = uFood[i];
 		vec2 d = p - f.xy;
-		food += f.z * exp(-dot(d, d) / (f.w * f.w));
+		float dd = dot(d, d);
+		if (dd > 16.0 * f.w * f.w) continue;
+		food += f.z * exp(-dd / (f.w * f.w));
 	}
-	trail += food * uFoodGain;
-	float vein = mix(here.g, min(here.r, 40.0), 0.018) * 0.9995;
+	float chemo = mix(here.a, wide, 0.9) * (1.0 - uChemoDecay) + food * uFoodGain;
+	trail += food * uFoodGain * uLocal;
+	vec2 dl = p - uLight.xy;
+	float glare = uLight.z * exp(-dot(dl, dl) / (uLightR * uLightR));
+	float vein = mix(here.g, min(here.r, 40.0), 0.018) * (1.0 - uVeinDecay) * (1.0 - 0.004 * glare);
+	trail *= 1.0 - 0.02 * glare;
 	float swarm = sum.b * 0.82;
-	float fed = mix(here.a, min(here.b, 4.0), 0.03);
-	o = vec4(trail, vein, swarm, fed);
+	o = vec4(trail, vein, swarm, chemo);
 }
 `;
 
@@ -180,7 +210,7 @@ float vnoise(vec2 p) {
 }
 float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vnoise(p); p *= 2.03; a *= 0.5; } return s; }
 
-vec4 field(vec2 sp) { return texture(uTrail, sp / uSim); }
+vec4 field(vec2 sp) { return texture(uTrail, (sp + 0.5) / uSim); }
 
 void main() {
 	vec2 frag = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
@@ -206,11 +236,13 @@ void main() {
 	agar *= 1.0 - 0.12 * smoothstep(0.55, 1.0, rr);
 	agar += (h21(frag) - 0.5) * 0.02;
 
+	agar *= 1.0 - 0.07 * smoothstep(0.5, 4.0, log(1.0 + t.a));
 	for (int i = 0; i < 40; i++) {
 		if (i >= uFoodCount) break;
 		vec4 f = uFood[i];
 		vec4 look = uFoodLook[i];
 		vec2 d = sp - f.xy;
+		if (dot(d, d) > 4.0 * look.z * look.z + 400.0) continue;
 		float ang = look.x;
 		vec2 q = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * d;
 		q.x *= 0.72;
@@ -255,8 +287,8 @@ void main() {
 		float h = clamp(dot(sp - a, ab) / dot(ab, ab), 0.0, 1.0);
 		float dline = length(sp - a - ab * h);
 		float along = exp(-pow((h - uPulseT) * 7.0, 2.0));
-		float band = exp(-dline * dline / 900.0);
-		c += vec3(1.0, 0.95, 0.75) * along * band * 0.55 * (0.3 + 0.7 * smoothstep(0.05, 0.4, vein + swarm));
+		float band = exp(-dline * dline / (uRadius * uRadius * 0.012));
+		c += vec3(1.0, 0.93, 0.7) * along * band * 0.9 * smoothstep(0.2, 0.6, vein);
 	}
 
 	vec2 dl = sp - uLight.xy;

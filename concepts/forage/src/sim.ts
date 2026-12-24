@@ -2,7 +2,7 @@ import { agentFrag, depositFrag, depositVert, diffuseFrag, probeFrag, quadVert, 
 
 export type Food = { x: number; y: number; strength: number; radius: number; angle: number; seed: number; size: number; alpha: number };
 
-export type SimOptions = { simSize: number; agentSide: number };
+export type SimOptions = { simSize: number; agentSide: number; preserve: boolean };
 
 type Program = { program: WebGLProgram; uniforms: Map<string, WebGLUniformLocation> };
 
@@ -17,7 +17,7 @@ export class Physarum {
 	frame = 0;
 	light = { x: -1e4, y: -1e4, strength: 0 };
 	lightRadius = 40;
-	params = { sensorAngle: 0.7, sensorOffset: 10, rotate: 0.7, step: 1.3, deposit: 1.6, decay: 0.12, foodGain: 3.2, cap: 6, diffuse: 0.6, reach: 1, scouts: 0.04 };
+	params = { sensorAngle: 0.7, sensorOffset: 10, rotate: 0.7, step: 1.3, deposit: 1.6, decay: 0.12, foodGain: 3.2, cap: 6, diffuse: 0.6, reach: 1, scouts: 0.04, chemo: 0.25, local: 1, rim: 4, fedLevel: 6, chemoDecay: 0.002, veinDecay: 0.0005, starve: 1 };
 	plate = { x: 0, y: 0, r: 1 };
 	pulse: { a: [number, number]; b: [number, number]; t: number } | null = null;
 	reveal = 0;
@@ -37,7 +37,7 @@ export class Physarum {
 	private probePixels = new Uint8Array(40 * 4);
 
 	constructor(canvas: HTMLCanvasElement, options: SimOptions) {
-		const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+		const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, preserveDrawingBuffer: options.preserve, powerPreference: "high-performance" });
 		if (!gl) throw new Error("webgl2");
 		if (!gl.getExtension("EXT_color_buffer_float")) throw new Error("float targets");
 		this.gl = gl;
@@ -69,7 +69,7 @@ export class Physarum {
 			data[i * 4] = c + Math.cos(a) * r;
 			data[i * 4 + 1] = c + Math.sin(a) * r;
 			data[i * 4 + 2] = Math.random() < outward ? a : Math.random() * Math.PI * 2;
-			data[i * 4 + 3] = Math.random();
+			data[i * 4 + 3] = Math.random() * 0.999;
 		}
 		gl.bindTexture(gl.TEXTURE_2D, this.agents[0]!.texture);
 		gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.agentSide, this.agentSide, gl.RGBA, gl.FLOAT, data);
@@ -112,6 +112,9 @@ export class Physarum {
 		gl.uniform1f(u.get("uLightR")!, this.lightRadius);
 		gl.uniform1f(u.get("uCap")!, this.params.cap);
 		gl.uniform1f(u.get("uScouts")!, this.params.scouts);
+		gl.uniform1f(u.get("uChemo")!, this.params.chemo);
+		gl.uniform1f(u.get("uRim")!, this.params.rim * this.unit);
+		gl.uniform1f(u.get("uFedLevel")!, this.params.fedLevel);
 		this.drawQuad();
 		this.agents.reverse();
 
@@ -123,6 +126,7 @@ export class Physarum {
 		gl.uniform1i(d.get("uWidth")!, this.agentSide);
 		gl.uniform1f(d.get("uSim")!, this.simSize);
 		gl.uniform1f(d.get("uDeposit")!, this.params.deposit);
+		gl.uniform1f(d.get("uStarve")!, this.params.starve);
 		gl.enable(gl.BLEND);
 		gl.blendFunc(gl.ONE, gl.ONE);
 		gl.bindVertexArray(this.empty);
@@ -136,6 +140,11 @@ export class Physarum {
 		gl.uniform1f(f.get("uRadius")!, this.radius);
 		gl.uniform1f(f.get("uDecay")!, this.params.decay);
 		gl.uniform1f(f.get("uDiffuse")!, this.params.diffuse);
+		gl.uniform1f(f.get("uChemoDecay")!, this.params.chemoDecay);
+		gl.uniform1f(f.get("uLocal")!, this.params.local);
+		gl.uniform1f(f.get("uVeinDecay")!, this.params.veinDecay);
+		gl.uniform3f(f.get("uLight")!, this.light.x, this.light.y, this.light.strength);
+		gl.uniform1f(f.get("uLightR")!, this.lightRadius);
 		gl.uniform1f(f.get("uFoodGain")!, this.params.foodGain);
 		gl.uniform4fv(f.get("uFood[0]")!, this.foodData);
 		gl.uniform1i(f.get("uFoodCount")!, this.foodCount);

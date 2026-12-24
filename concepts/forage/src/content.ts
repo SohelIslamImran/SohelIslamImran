@@ -4,12 +4,14 @@ export type Specimen = {
 	id: string;
 	no: string;
 	name: string;
+	sub: string;
 	kicker: string;
 	title: string;
 	body: string[];
 	facts?: { value: string; label: string }[];
 	quote?: string;
 	links?: Link[];
+	across?: { title: string; text: string }[];
 	x: number;
 	y: number;
 	weight: number;
@@ -20,6 +22,7 @@ export const person = {
 	name: "Sohel Islam Imran",
 	role: "Lead Full Stack Engineer",
 	line: "I follow product problems all the way through the stack.",
+	proof: "Leading full-stack work on a B2B learning platform. Creator of expo-in-app-updates, at 72k npm downloads a week. Five years shipping web and mobile software.",
 	email: "sohelislamimran@gmail.com",
 };
 
@@ -28,6 +31,7 @@ export const specimens: Specimen[] = [
 		id: "origin",
 		no: "00",
 		name: "A first computer",
+		sub: "2020 · where it started",
 		kicker: "Inoculation · November 2020",
 		title: "My family made a bet before there was any proof.",
 		body: [
@@ -37,45 +41,46 @@ export const specimens: Specimen[] = [
 		quote: "Watch it twice. Build it once. Then change it.",
 		x: 0,
 		y: 0,
-		weight: 0.7,
+		weight: 0.45,
 		kind: "origin",
 	},
 	{
 		id: "stackoverflow",
 		no: "01",
-		name: "Stack Overflow",
+		name: "Stack Overflow answers",
+		sub: "280k people reached",
 		kicker: "Since 2021 · Answers",
 		title: "Helping other learners was how I learned.",
 		body: [
 			"The habit from the course never stopped. I answer questions on React Native, Expo, Firebase and React, usually the ones I had to dig through documentation and source to solve myself.",
 		],
 		facts: [{ value: "280k", label: "people reached by my answers" }],
-		links: [
-			{ label: "Profile", href: "https://stackoverflow.com/users/17672428/sohel-islam-imran" },
-		],
-		x: -0.34,
-		y: 0.2,
-		weight: 0.45,
+		links: [{ label: "Profile", href: "https://stackoverflow.com/users/17672428/sohel-islam-imran" }],
+		x: -0.44,
+		y: 0.3,
+		weight: 0.35,
 		kind: "open",
 	},
 	{
 		id: "bugfixers",
 		no: "02",
 		name: "Bugfixers",
+		sub: "2021 · frontend contract",
 		kicker: "2021 · Frontend contract",
 		title: "A paid contract beside an unpaid internship.",
 		body: [
 			"Three months building the Future Track Learning web app and its admin dashboard from Figma designs: React views against REST APIs, charts, and a rich-text editor for administrators.",
 		],
-		x: 0.2,
-		y: -0.36,
-		weight: 0.3,
+		x: 0.22,
+		y: -0.48,
+		weight: 0.18,
 		kind: "work",
 	},
 	{
 		id: "tilleli",
 		no: "03",
 		name: "Tilleli events app",
+		sub: "2021–2024 · React Native",
 		kicker: "2021 – 2024 · React Native developer",
 		title: "An unpaid internship was still a door.",
 		body: [
@@ -83,15 +88,16 @@ export const specimens: Specimen[] = [
 			"The work grew from screens into Firebase auth and functions, Stripe and RevenueCat payments, Algolia search, Google Maps and Places, EAS builds, over-the-air updates and store releases. Most of it I learned from documentation, mistakes, and not letting go of a problem until it was fixed.",
 		],
 		quote: "“The most creative and capable developer we had.” — the client, 2022",
-		x: 0.42,
-		y: -0.08,
-		weight: 0.75,
+		x: 0.52,
+		y: -0.06,
+		weight: 0.65,
 		kind: "work",
 	},
 	{
 		id: "expo",
 		no: "04",
 		name: "expo-in-app-updates",
+		sub: "72k npm downloads a week",
 		kicker: "2024 – now · Creator and maintainer",
 		title: "One small API over two very different platforms.",
 		body: [
@@ -106,15 +112,16 @@ export const specimens: Specimen[] = [
 			{ label: "npm", href: "https://www.npmjs.com/package/expo-in-app-updates" },
 			{ label: "Source", href: "https://github.com/SohelIslamImran/expo-in-app-updates" },
 		],
-		x: -0.46,
+		x: -0.5,
 		y: -0.34,
-		weight: 0.95,
+		weight: 0.9,
 		kind: "open",
 	},
 	{
 		id: "platform",
 		no: "05",
 		name: "B2B learning platform",
+		sub: "2023–now · lead full-stack",
 		kicker: "2023 – now · Lead Full Stack Engineer",
 		title: "One product, three kinds of people, one set of rules.",
 		body: [
@@ -126,71 +133,22 @@ export const specimens: Specimen[] = [
 			{ value: "Jan 2025", label: "full stack" },
 			{ value: "Mar 2026", label: "lead" },
 		],
-		x: 0.16,
-		y: 0.42,
+		across: [
+			{ title: "Product", text: "Onboarding, learning paths, peer matching and sessions, end to end in React, Elysia on Bun, Drizzle, PostgreSQL and Redis." },
+			{ title: "Access", text: "Role-aware authorization across whole workflows, enterprise sign-in and account linking, and service authentication." },
+			{ title: "Delivery", text: "Release coordination, rollback, AWS and Terraform deployment identity, CI, and Playwright end-to-end tests." },
+			{ title: "Mobile", text: "React Native and Expo through to store release, and native modules in Kotlin and Swift." },
+		],
+		x: 0.2,
+		y: 0.52,
 		weight: 1,
 		kind: "work",
 	},
 	{
-		id: "product",
-		no: "06",
-		name: "Product engineering",
-		kicker: "Craft",
-		title: "Features that hold up end to end.",
-		body: [
-			"Interface state, API contracts, validation, persistence, caching, and the tests that protect them. Onboarding, learning paths, peer matching and sessions, built across React, Elysia on Bun, Drizzle, PostgreSQL and Redis.",
-		],
-		x: -0.12,
-		y: 0.68,
-		weight: 0.4,
-		kind: "craft",
-	},
-	{
-		id: "security",
-		no: "07",
-		name: "Access and security",
-		kicker: "Craft",
-		title: "A rule in the interface is also enforced on the server.",
-		body: [
-			"Role-aware authorization applied across whole workflows rather than at one UI gate. Enterprise sign-in and account linking, service authentication, external-service trust, and keeping private data where it belongs.",
-		],
-		x: 0.44,
-		y: 0.62,
-		weight: 0.4,
-		kind: "craft",
-	},
-	{
-		id: "delivery",
-		no: "08",
-		name: "Delivery",
-		kicker: "Craft",
-		title: "Shipping should stay routine.",
-		body: [
-			"Release coordination, rollback, AWS and Terraform deployment identity, CI on GitHub Actions, Playwright end-to-end tests, and the operator tooling around them.",
-		],
-		x: 0.68,
-		y: 0.3,
-		weight: 0.4,
-		kind: "craft",
-	},
-	{
-		id: "mobile",
-		no: "09",
-		name: "Mobile and native",
-		kicker: "Craft",
-		title: "Where JavaScript meets the platform.",
-		body: [
-			"React Native and Expo apps through to store release, and native modules in Kotlin and Swift when the platforms disagree about how something should work.",
-		],
-		x: 0.72,
-		y: -0.2,
-		weight: 0.4,
-		kind: "craft",
-	},
-	{
 		id: "crumbs",
-		no: "10",
-		name: "Side experiments",
+		no: "06",
+		name: "Side projects",
+		sub: "ghosttime, TailSync and more",
 		kicker: "Small things, built to learn",
 		title: "Crumbs. It visits, then moves on.",
 		body: [
@@ -201,31 +159,33 @@ export const specimens: Specimen[] = [
 			{ label: "TailSync", href: "https://github.com/SohelIslamImran/TailSync" },
 			{ label: "Android Mac Display", href: "https://github.com/SohelIslamImran/AndroidMacDisplay" },
 		],
-		x: -0.74,
-		y: 0.1,
-		weight: 0.18,
+		x: -0.8,
+		y: 0.04,
+		weight: 0.14,
 		kind: "crumb",
 	},
 	{
 		id: "plate",
-		no: "11",
-		name: "This plate",
+		no: "07",
+		name: "This portfolio",
+		sub: "WebGL2, no libraries",
 		kicker: "How this page works",
 		title: "No brain, four rules, and your light.",
 		body: [
-			"Each agent senses the trail ahead, left and right, turns toward the strongest, steps, and leaves a little trail behind. Food releases attractant; light is subtracted. Nothing else is programmed: the network you see is not drawn, it is negotiated.",
+			"Each agent senses the trail ahead, left and right, turns toward the strongest, steps, and leaves a little trail behind. Food releases a slow attractant; light is subtracted; agents that go too long without food leave fainter trails, so dead ends fade. Nothing else is programmed: the network you see is not drawn, it is negotiated.",
 			"It runs in WebGL2 fragment shaders with no libraries, and costs nothing to serve. The production portfolio is TanStack Start on Cloudflare Workers, with an owner-only CMS publishing revisioned content from D1.",
 		],
 		links: [{ label: "Source", href: "https://github.com/SohelIslamImran/SohelIslamImran" }],
-		x: -0.26,
-		y: -0.74,
-		weight: 0.3,
+		x: -0.2,
+		y: -0.8,
+		weight: 0.2,
 		kind: "craft",
 	},
 	{
 		id: "edge",
-		no: "12",
-		name: "The edge of the map",
+		no: "08",
+		name: "Contact",
+		sub: "Email · GitHub · LinkedIn",
 		kicker: "Contact · UTC+6",
 		title: "Building something that has to hold up end to end?",
 		body: [
@@ -239,9 +199,9 @@ export const specimens: Specimen[] = [
 			{ label: "LinkedIn", href: "https://www.linkedin.com/in/sohelislamimran/" },
 			{ label: "Résumé", href: "https://sohelislamimran.com/resume" },
 		],
-		x: 0.56,
-		y: -0.66,
-		weight: 0.6,
+		x: 0.6,
+		y: -0.62,
+		weight: 0.45,
 		kind: "edge",
 	},
 ];
@@ -252,16 +212,15 @@ export const veins: [string, string][] = [
 	["origin", "tilleli"],
 	["origin", "platform"],
 	["tilleli", "expo"],
-	["tilleli", "mobile"],
+	["tilleli", "platform"],
 	["tilleli", "edge"],
-	["platform", "product"],
-	["platform", "security"],
-	["platform", "delivery"],
+	["platform", "edge"],
 	["expo", "crumbs"],
 	["expo", "plate"],
 	["stackoverflow", "crumbs"],
+	["stackoverflow", "expo"],
 	["bugfixers", "plate"],
-	["delivery", "edge"],
+	["bugfixers", "tilleli"],
 ];
 
 export const tokyo: [string, number, number][] = [
@@ -289,4 +248,21 @@ export const tokyo: [string, number, number][] = [
 	["Narita", 0.76, -0.12],
 	["Tsukuba", 0.46, -0.66],
 	["Kisarazu", 0.36, 0.56],
+];
+
+export const rail: string[][] = [
+	["Fujisawa", "Ofuna", "Yokohama", "Kawasaki", "Shinagawa", "Tokyo"],
+	["Ofuna", "Yokosuka"],
+	["Tokyo", "Shinjuku", "Kokubunji", "Tachikawa", "Hachioji"],
+	["Hachioji", "Machida", "Yokohama"],
+	["Tachikawa", "Kawasaki"],
+	["Shinjuku", "Ikebukuro", "Omiya"],
+	["Tokyo", "Ueno", "Omiya"],
+	["Omiya", "Kawagoe"],
+	["Ikebukuro", "Kawagoe"],
+	["Ueno", "Kasukabe"],
+	["Ueno", "Matsudo", "Kashiwa", "Tsukuba"],
+	["Tokyo", "Funabashi", "Chiba", "Narita"],
+	["Chiba", "Kisarazu"],
+	["Kokubunji", "Omiya", "Matsudo", "Funabashi"],
 ];

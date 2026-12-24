@@ -4,62 +4,77 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Forage — Sohel Islam Imran</title>
-<meta name="claude:search" content="An interactive portfolio for a full-stack engineer, shown as a live slime-mould simulation in a petri dish. A simulated organism grows from the centre and finds pieces of work placed on the agar as oat flakes; visitors cast light to steer it, drop food, and open each piece as a specimen card. Warm agar, amber veins and lab-notebook labels on a dark bench. Also a generative art piece and a nod to the Tokyo rail network experiment.">
+<meta name="claude:search" content="An interactive portfolio for a full-stack engineer, shown as a live slime-mould simulation in a petri dish. A simulated organism grows from the centre and finds pieces of work placed on the agar as oat flakes, then prunes its network; visitors cast light to steer it, drop food, and open each piece as a specimen card. Warm agar, amber veins and figure-plate annotations on a dark bench. Also a generative art piece and a nod to the Tokyo rail network experiment.">
 <meta name="description" content="Sohel Islam Imran, Lead Full Stack Engineer. A portfolio grown by a simulated slime mould that forages for the work.">
 <meta name="theme-color" content="#14120e">
+<link rel="preload" href="./fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+<a class="skip" href="#text">Skip to the plain-text portfolio</a>
 <canvas id="plate" aria-hidden="true"></canvas>
-<div id="labels" aria-label="Work on the plate"></div>
+<svg id="leaders" aria-hidden="true"></svg>
+<svg id="rail" aria-hidden="true"></svg>
 
 <header class="masthead">
 	<h1><span id="name">Sohel Islam Imran</span><span class="role">Lead Full Stack Engineer</span></h1>
 	<p class="line">I follow product problems all the way through the stack.</p>
-	<p class="fig"><span>Fig. 1</span> <i>Physarum polycephalum</i> has no brain, yet it finds efficient routes between food. Here, the food is my work.</p>
+	<p class="proof">Leading full-stack work on a B2B learning platform. Creator of expo-in-app-updates, at 72k npm downloads a week. Five years shipping web and mobile software.</p>
+	<p class="reach"><a href="mailto:sohelislamimran@gmail.com">sohelislamimran@gmail.com</a><a href="https://sohelislamimran.com/resume" target="_blank" rel="noopener">Résumé</a><a href="https://github.com/SohelIslamImran" target="_blank" rel="noopener">GitHub</a></p>
+	<p class="sr-only">The page shows a live simulation of a slime mould growing across a petri dish toward nine pieces of work. Each piece is a button below; the plain-text version has everything.</p>
 </header>
 
-<aside class="log" aria-live="polite" aria-label="Specimen log">
+<div id="labels" role="group" aria-label="Work on the dish"></div>
+<ol id="legend" aria-label="Work on the dish"></ol>
+
+<aside class="log" aria-label="Specimen log">
 	<p class="log-title">Specimen log</p>
-	<p id="log-clock" class="log-clock">t + 00.0 h</p>
-	<p><span id="log-agents"></span> · <span id="log-tally">0 / 13 reached</span></p>
-	<ol id="log-events"></ol>
+	<p id="log-clock" class="log-clock" aria-hidden="true">t + 00.0 h</p>
+	<p><span id="log-agents"></span> · <span id="log-tally">0 / 9 reached</span></p>
+	<ol id="log-events" aria-hidden="true"></ol>
 </aside>
+<p id="announce" class="sr-only" aria-live="polite"></p>
 
 <footer class="bench">
-	<p id="hint" class="hint in"></p>
+	<p id="hint" class="hint"></p>
 	<div class="controls">
+		<button id="btn-text" type="button">Plain text</button>
 		<button id="btn-map" type="button" aria-expanded="false" aria-controls="map">Map <kbd>M</kbd></button>
 		<button id="btn-regrow" type="button">Regrow</button>
 	</div>
+	<p class="fig"><span>Fig. 1</span> <i>Physarum polycephalum</i> has no brain, yet it finds efficient routes between food. Here, the food is my work. Bigger work is bigger food.</p>
 </footer>
 
 <div id="tokyo-banner" class="tokyo" hidden>
-	<p>Tokyo, after Tero et al., <i>Science</i>, 2010. Oat flakes sit where the cities are. Wait, and compare it with the real rail map.</p>
+	<p>Greater Tokyo, after Tero et al., <i>Science</i>, 2010. Oat flakes sit roughly where the cities are.</p>
+	<button id="btn-rail" type="button" aria-pressed="false" hidden>Compare with rail</button>
 	<button id="btn-back" type="button">Back to the work</button>
 </div>
 
 <section id="card" class="card" role="dialog" aria-modal="false" hidden></section>
 
-<section id="map" class="map" role="dialog" aria-label="Map of the work" hidden>
+<section id="map" class="map" role="dialog" aria-modal="true" aria-labelledby="map-title" hidden>
 	<div class="map-inner">
 		<header><p class="kicker">Route map</p><button id="map-close" type="button">Close</button></header>
-		<h2>Every route it has found</h2>
+		<h2 id="map-title">Every route it has found</h2>
 		<div class="map-body">
-			<svg viewBox="0 0 100 100" aria-hidden="true"></svg>
+			<canvas class="map-shot" aria-hidden="true"></canvas>
 			<ol class="map-stations"></ol>
 		</div>
-		<p class="note">In 2010, researchers put oat flakes in the pattern of the cities around Tokyo. Physarum grew a network close in cost, efficiency and resilience to the real rail system. <button id="btn-tokyo" type="button">Grow Tokyo</button></p>
+		<p class="note">In 2010, researchers placed oat flakes in the pattern of the cities around Tokyo. <i>Physarum</i> grew a network close in cost, efficiency and resilience to the real rail system. <button id="btn-tokyo" type="button">Grow Tokyo</button></p>
 	</div>
 </section>
+
+<article id="text" class="text" tabindex="-1" aria-labelledby="text-title">
+	<!--TEXT-->
+</article>
 
 <div id="intro" class="intro" aria-hidden="true">
 	<p class="intro-mark">Forage</p>
 	<p class="intro-sub">A portfolio that has to be found</p>
 </div>
 
-<noscript><p class="fallback">Forage is a live simulation and needs JavaScript. The plain portfolio is at <a href="https://sohelislamimran.com">sohelislamimran.com</a>.</p></noscript>
-<p class="fallback gl">This browser cannot run the simulation. The plain portfolio is at <a href="https://sohelislamimran.com">sohelislamimran.com</a>.</p>
+<noscript><style>.text{position:static!important;clip:auto!important;width:auto!important;height:auto!important;overflow:visible!important}html,body{overflow:auto!important}#plate,.masthead,.log,.bench,#intro{display:none!important}</style></noscript>
 <script type="module" src="./main.js"></script>
 </body>
 </html>
