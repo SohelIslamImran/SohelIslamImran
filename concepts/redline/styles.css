@@ -78,6 +78,9 @@ main { overflow-x: clip }
 .rev-date { color: var(--mute) }
 .rev-note { margin: 0; font-style: italic; color: var(--ink-2); font-size: clamp(1rem, .95rem + .3vw, 1.2rem); line-height: 1.45; min-height: 2.9em; transition: opacity .3s }
 .rev-note.out { opacity: 0 }
+.pinned { margin: 0 0 .35rem; font: 500 .8rem/1.3 var(--mono); color: var(--ink) }
+.sentence-v { transition: opacity .3s }
+.sentence-v.reset { opacity: 0 }
 .sentence { margin: 0; font: inherit }
 .sentence-v {
   display: flex; flex-wrap: wrap; align-content: flex-end;
@@ -100,7 +103,7 @@ main { overflow-x: clip }
 .sentence-v .pen path { fill: none; stroke: var(--red); stroke-width: .055em; stroke-linecap: round; stroke-dasharray: 2000; stroke-dashoffset: 2000; vector-effect: non-scaling-stroke }
 .sentence-v .w.ins .c { opacity: 0 }
 .sentence-v .w.ins .c.on { opacity: 1 }
-.nib { position: absolute; left: 0; top: 0; width: .05em; height: 1em; background: var(--red); opacity: 0; pointer-events: none; transition: transform .09s linear, opacity .2s; will-change: transform }
+.nib { position: absolute; left: 0; top: 0; width: .05em; height: 1em; background: var(--red); opacity: 0; pointer-events: none; transition: opacity .2s; will-change: transform }
 .nib::after { content: "⁁"; position: absolute; left: 50%; top: .86em; translate: -50% 0; font-size: .34em; line-height: 1; color: var(--red); font-weight: 500 }
 .nib.on { opacity: 1 }
 .sentence-v .w.ins { color: var(--ink) }

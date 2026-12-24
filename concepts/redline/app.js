@@ -153,6 +153,7 @@ function hero($, still, store, shortcutTarget) {
         chars += p.cs.length;
       }
       p.w = p.el.getBoundingClientRect().width;
+      if (p.cuts) p.sp = Math.max(0, p.w - p.cuts[p.cuts.length - 1]);
       if (p.path) { p.len = Math.ceil(p.w * 1.1 + 4); p.path.style.strokeDasharray = `${p.len} ${p.len}`; }
     });
     parts.dels = dels;
@@ -199,8 +200,8 @@ function hero($, still, store, shortcutTarget) {
     const D = parts.dels, C = parts.chars;
     const strokeT = clamp(t / .36) * (D * .6 + .4);
     const fade = clamp((t - .36) / .1);
-    const shut = ease(clamp((t - .4) / .14));
-    const typed = clamp((t - .56) / .42) * C;
+    const shut = ease(clamp((t - .47) / .11));
+    const typed = clamp((t - .6) / .38) * C;
     let at = null;
     parts.forEach((q) => {
       const s = q.el.style;
@@ -213,7 +214,7 @@ function hero($, still, store, shortcutTarget) {
       } else if (q.kind === "ins") {
         const k = Math.round(clamp(typed - q.from, 0, q.cs.length));
         q.cs.forEach((c, i) => c.classList.toggle("on", i < k));
-        s.width = `${k === q.cs.length ? q.w : k ? q.cuts[k - 1] : 0}px`;
+        s.width = `${k === q.cs.length ? q.w : k ? Math.min(q.w, q.cuts[k - 1] + q.sp) : 0}px`;
         if (k > 0 && k <= q.cs.length && typed - q.from < q.cs.length + .5) at = [q.el, k ? q.cuts[k - 1] : 0];
       }
     });
@@ -289,10 +290,17 @@ function hero($, still, store, shortcutTarget) {
         live.textContent = `${REVS[CURRENT].date}. ${REVS[CURRENT].text}`;
         return;
       }
-      animate(Math.round(pos) + 1, 1000, () => { if (script) script.t = setTimeout(forward, 240); });
+      animate(Math.round(pos) + 1, 1700, () => { if (script) script.t = setTimeout(forward, 900); });
     };
-    if (rewind) animate(0, 1800, () => { if (script) script.t = setTimeout(forward, 650); });
-    else { render(0); script.t = setTimeout(forward, 650); }
+    if (rewind && !still()) {
+      sentence.classList.add("reset");
+      script.t = setTimeout(() => {
+        if (!script) return;
+        render(0);
+        sentence.classList.remove("reset");
+        script.t = setTimeout(forward, 1100);
+      }, 320);
+    } else { render(0); script.t = setTimeout(forward, 1100); }
   };
 
   playBtn.addEventListener("click", () => {
