@@ -1016,10 +1016,18 @@ html.page-mode body {
 		display: none;
 	}
 
-	.legend-foot [data-next] {
+	.legend-foot {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 6px;
+	}
+
+	.legend-foot [data-next],
+	.legend-foot [data-guide] {
 		width: 100%;
 		font-size: 12px;
 		padding: 0.3em;
+		min-height: 36px;
 	}
 
 	.legend-foot kbd,

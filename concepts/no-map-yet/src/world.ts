@@ -987,7 +987,7 @@ export function start() {
 			renderer,
 			travel,
 			setAtlas,
-			state: () => ({ ...me, found: [...found], dawn, survey: survey.fraction, here: here?.place.id ?? null }),
+			state: () => ({ ...me, found: [...found], dawn, survey: survey.fraction, here: here?.place.id ?? null, guided }),
 			begin: () => ui.intro.querySelector<HTMLElement>("[data-begin=quiet]")!.click(),
 			teleport: (x: number, z: number) => {
 				me.x = x;
