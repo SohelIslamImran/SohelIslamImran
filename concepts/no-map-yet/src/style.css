@@ -481,7 +481,11 @@ kbd {
 	color: var(--ink-3);
 }
 
-.legend-list .unknown .s {
+.legend-list .optional .s {
+	color: var(--ink-3);
+}
+
+.legend-list .unknown:not(.optional) .s {
 	color: var(--signal);
 	opacity: 0.8;
 }
@@ -574,7 +578,7 @@ kbd {
 .toast {
 	position: fixed;
 	z-index: 13;
-	top: calc(var(--pad) + 64px);
+	bottom: calc(var(--pad) + 8px);
 	left: 50%;
 	translate: -50% 0;
 	margin: 0;
@@ -751,6 +755,16 @@ html.page-mode body {
 	border-top: 1px solid var(--line);
 }
 
+.bright .bar::before {
+	content: "";
+	position: fixed;
+	inset: 0 0 auto;
+	height: 120px;
+	z-index: -1;
+	pointer-events: none;
+	background: linear-gradient(rgba(7, 9, 13, 0.6), rgba(7, 9, 13, 0));
+}
+
 .atlas-on .who {
 	padding: 6px 12px 8px;
 	margin: -6px -12px -8px;
@@ -844,6 +858,22 @@ html.page-mode body {
 	animation: rise 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+.legend-more {
+	display: none;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+.legend-more button {
+	flex: 1;
+	min-height: 44px;
+	font-size: 13px;
+}
+
+.finale p {
+	text-wrap: balance;
+}
+
 .finale h2 {
 	margin: 0 0 8px;
 	font: 400 clamp(30px, 4vw, 42px) / 1.05 var(--serif);
@@ -915,9 +945,6 @@ html.page-mode body {
 		min-height: 40px;
 	}
 
-	.panel.open .expand {
-		display: none;
-	}
 
 	.title {
 		font-size: 26px;
@@ -953,7 +980,15 @@ html.page-mode body {
 		max-height: 22vh;
 	}
 
-	[data-reset] {
+	.legend:not(.open) [data-reset] {
+		display: none;
+	}
+
+	.legend.open .legend-more {
+		display: flex;
+	}
+
+	.panel:not([hidden]) ~ .toast {
 		display: none;
 	}
 

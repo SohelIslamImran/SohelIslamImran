@@ -41,7 +41,7 @@ export const places: Place[] = [
 		radius: 9,
 		stand: [0, 6],
 		view: 0,
-		title: "Five years ago I had no computer. Now I lead full-stack work on a B2B platform.",
+		title: "In 2020 I had no computer. Now I lead full-stack product work.",
 		body: [
 			"I'm Lead Full Stack Engineer at Kuno, a professional-development platform, and I maintain expo-in-app-updates, a React Native module other teams ship in their apps. I've worked remotely since 2021, with teams in New Jersey and Paris.",
 			"It started in 2020 with a phone, a question, and no map: no computer, no coding background, only a sense that the internet could be a place to build a living. This land is that path, drawn as you walk it.",
@@ -94,7 +94,7 @@ export const places: Place[] = [
 			"EAS builds, over-the-air updates, App Store and Google Play releases",
 		],
 		tags: ["React Native", "Expo", "Firebase", "Stripe", "TypeScript"],
-		note: "From the client's 2022 LinkedIn recommendation: \u201cthe most creative and capable developer we had.\u201d",
+		note: "\u201cThe most creative and capable developer we had.\u201d Gary Zlobinskiy, Tilleli client, on LinkedIn, Nov 2022",
 	},
 	{
 		id: "two-shores",
@@ -128,7 +128,7 @@ export const places: Place[] = [
 		era: "Dec 2023 to now",
 		x: -16,
 		z: -146,
-		radius: 24,
+		radius: 29,
 		stand: [0, 25],
 		view: 0,
 		title: "A rule shown in the interface should hold all the way down.",
@@ -141,7 +141,7 @@ export const places: Place[] = [
 			"API: typed TypeScript services, enterprise sign-in, English and French",
 			"Data: PostgreSQL and Redis",
 			"Access: authorization carried through whole workflows, private data kept where it belongs",
-			"Infrastructure: AWS and Terraform deployment identity",
+			"Infrastructure: AWS and Terraform, for who and what may deploy, and where",
 			"Release: coordination, rollback, and the tests that make shipping routine",
 		],
 		tags: ["TypeScript", "React", "PostgreSQL", "Redis", "AWS", "Terraform"],
@@ -162,7 +162,7 @@ export const places: Place[] = [
 		points: [
 			"GPhotos: a 6 MB native Mac app, with an iPhone and iPad companion, that backs up to Google Photos and deletes nothing until Google confirms the upload. Unofficial; not affiliated with Google.",
 			"ghosttime: an npm CLI that recreates a Ghostty-style terminal animation, 92 GitHub stars in Dec 2026",
-			"Android Mac Display: an Android phone as a second Mac display over USB, an AI-assisted prototype",
+			"Android Mac Display: mirrors a Mac's screen to an Android phone over USB, an AI-assisted prototype",
 		],
 		links: [
 			{ label: "GPhotos", href: "https://github.com/SohelIslamImran/GPhotos" },
@@ -184,7 +184,7 @@ export const places: Place[] = [
 		title: "Building something that has to hold up end to end?",
 		body: [
 			"What I want next is a wider view: products that have to hold up in production, tools other developers rely on, and helping newer engineers the way other people once helped me.",
-			"I live in Dhaka and work remotely. I'm glad to talk about product engineering, React Native, or open source, and I usually reply within two working days.",
+			"I live in Dhaka and work remotely. I'm glad to talk about product engineering, React Native, or open source.",
 		],
 		links: [
 			{ label: "Email", href: "mailto:sohelislamimran@gmail.com" },

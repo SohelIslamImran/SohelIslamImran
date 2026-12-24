@@ -51,7 +51,7 @@ if (!hasWebGL()) {
 	ui.page.querySelector("[data-world]")?.remove();
 	ui.page.prepend(el("p", { class: "note" }, "This browser can\u2019t draw the 3D world, so here is the whole map as a page."));
 } else {
-	start();
+	requestAnimationFrame(() => setTimeout(start));
 }
 
 function start() {
@@ -199,6 +199,7 @@ function start() {
 		if (atlasOn) setAtlas(false);
 		dismissed = null;
 		pinned = null;
+		focusNote = byKey;
 		const a = stand(p);
 		if (still()) {
 			me.x = a.x;
@@ -206,7 +207,6 @@ function start() {
 			me.vx = me.vz = 0;
 			me.target = null;
 			me.yaw = me.yawTarget = p.view;
-			focusNote = byKey;
 			paint(true);
 		} else {
 			const d = Math.hypot(a.x - me.x, a.z - me.z);
@@ -244,7 +244,7 @@ function start() {
 	function setSound(on: boolean) {
 		soundWanted = on;
 		sound.set(on);
-		ui.header.querySelector("[data-sound]")!.setAttribute("aria-pressed", String(on));
+		for (const b of document.querySelectorAll("[data-sound]")) b.setAttribute("aria-pressed", String(on));
 	}
 
 	function paint(force = false) {
@@ -352,6 +352,7 @@ function start() {
 		}
 		drag = null;
 	});
+	canvas.addEventListener("pointercancel", () => (drag = null));
 	canvas.addEventListener(
 		"wheel",
 		(e) => {
@@ -384,11 +385,13 @@ function start() {
 		if (!begun || document.documentElement.classList.contains("page-mode")) return;
 		const target = e.target as HTMLElement;
 		if (target.closest("input,textarea")) return;
+		if (e.metaKey || e.ctrlKey || e.altKey) return;
 		const k = e.key.toLowerCase();
 		const onControl = !!target.closest(".legend-list,.panel-body");
 		if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "q", "e"].includes(k)) {
 			if (onControl && k.startsWith("arrow")) return;
 			keys.add(k);
+			focusNote = false;
 			me.target = null;
 			moves++;
 			pinned = null;
@@ -481,7 +484,7 @@ function start() {
 		if (reset) {
 			if (performance.now() - resetArmed > 4000) {
 				resetArmed = performance.now();
-				reset.textContent = "Click again to erase";
+				reset.textContent = "Press again to erase";
 				setTimeout(() => (reset.textContent = "Erase my map"), 4000);
 				return;
 			}
@@ -496,10 +499,18 @@ function start() {
 				markLegend(ui, l.place.id, "unknown");
 			}
 			me.x = 0;
-			me.z = 6;
+			me.z = byId.get("origin")!.radius + 2;
+			me.vx = me.vz = 0;
+			me.yaw = me.yawTarget = 0;
 			me.target = null;
 			here = null;
+			pinned = null;
+			dismissed = null;
+			focusNote = false;
 			finaleShown = false;
+			finaleAt = -1;
+			ui.finale.hidden = true;
+			history.replaceState(null, "", location.pathname + location.search);
 			dawn = 0;
 			try {
 				localStorage.removeItem(storeKey);
@@ -603,7 +614,7 @@ function start() {
 	canvas.addEventListener("webglcontextrestored", () => {
 		lost = false;
 		survey.clear();
-		if (lastMask) survey.restore(lastMask);
+		survey.restore(survey.serialize());
 	});
 
 	const panelSize = { w: 0, h: 0 };
@@ -631,6 +642,7 @@ function start() {
 	let frameTime = 0;
 	let warm = 0;
 	let best = Infinity;
+	let wasBright = false;
 	let saveTimer = 0;
 	let miniTimer = 0;
 	let surveyTimer = 0;
@@ -684,7 +696,6 @@ function start() {
 			const d = Math.hypot(tx, tz);
 			if (d < 0.35) {
 				if (me.target.view !== undefined) me.yawTarget = me.target.view;
-				if (me.target.byKey) focusNote = true;
 				me.target = null;
 			} else {
 				const cruise = me.target.follow ? Math.min(45, d * 2.4) : me.target.fast ? Math.min(60, Math.max(14, d / 2.4)) : 10;
@@ -734,8 +745,9 @@ function start() {
 		if (begun && nearest !== here && !(me.target?.fast && !nearest)) arrive(nearest);
 		if (begun) {
 			const shownId = pinned ?? (here && dismissed !== here.place.id && !atlasOn ? here.place.id : null);
+			const hadFocus = ui.panel.contains(document.activeElement);
 			const opened = showPanel(ui, shownId ? byId.get(shownId)! : null);
-			if (opened && focusNote) ui.panel.querySelector<HTMLElement>(".title")?.focus({ preventScroll: true });
+			if (opened && (focusNote || hadFocus)) ui.panel.querySelector<HTMLElement>(".title")?.focus({ preventScroll: true });
 			if (opened) focusNote = false;
 			const next = nextUncharted();
 			if (next !== lastNext) {
@@ -746,6 +758,11 @@ function start() {
 
 		const target = trailOrder.filter((id) => found.has(id)).length / trailOrder.length;
 		dawn += (target - dawn) * Math.min(1, dt * 0.3);
+		const bright = dawn > 0.45;
+		if (bright !== wasBright) {
+			wasBright = bright;
+			document.body.classList.toggle("bright", bright);
+		}
 		terrainUniforms.uDawn.value = dawn;
 		terrainUniforms.uSky.value.copy(skyNight).lerp(skyDawn, dawn * dawn);
 		sound.frame(moving, dawn);
@@ -762,6 +779,7 @@ function start() {
 
 		atlas += ((atlasOn ? 1 : 0) - atlas) * (still() ? 1 : 1 - Math.exp(-dt * 2.2));
 		terrainUniforms.uAtlas.value = atlas;
+		terrainUniforms.uClear.value = rise * rise * (3 - 2 * rise) * 0.75;
 		const portrait = innerWidth < innerHeight;
 		const dist = portrait ? 19 : 15;
 		wantPos.set(me.x + Math.sin(me.yaw) * dist, gy + 8.5, me.z + Math.cos(me.yaw) * dist);
@@ -774,8 +792,8 @@ function start() {
 		}
 		if (rise > 0) {
 			const e = rise * rise * (3 - 2 * rise);
-			finalePos.set(me.x, gy + 26, me.z + 30);
-			finaleLook.set(me.x, gy + 6, me.z - 120);
+			finalePos.set(0, gy + 62, me.z + 140);
+			finaleLook.set(0, gy - 6, me.z - 40);
 			wantPos.lerp(finalePos, e);
 			wantLook.lerp(finaleLook, e);
 		}
@@ -834,7 +852,6 @@ function start() {
 				.readAsync()
 				.then(() => {
 					drawMask();
-					lastMask = survey.serialize();
 				})
 				.catch(() => {})
 				.finally(() => (reading = false));

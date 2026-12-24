@@ -104,7 +104,7 @@ export function buildUI(root: HTMLElement) {
 					{ type: "button", "data-go": p.id, class: "unknown" },
 					el("span", { class: "k" }, p.key),
 					el("span", { class: "n" }, p.name),
-					el("span", { class: "s" }, "uncharted"),
+					el("span", { class: "s" }, p.optional ? "off the trail" : "uncharted"),
 				),
 			),
 		),
@@ -128,6 +128,12 @@ export function buildUI(root: HTMLElement) {
 			),
 		),
 		legendList,
+		el(
+			"div",
+			{ class: "legend-more" },
+			el("button", { type: "button", "data-sound": "", "aria-pressed": "false" }, "Sound"),
+			el("button", { type: "button", "data-page": "" }, "Read as a page"),
+		),
 		el(
 			"div",
 			{ class: "legend-foot" },
@@ -192,6 +198,7 @@ export function buildUI(root: HTMLElement) {
 				{ class: "links" },
 				el("button", { type: "button", "data-world": "" }, "Back to the world"),
 				el("a", { href: person.resume, ...external(person.resume) }, "R\u00e9sum\u00e9"),
+				el("a", { href: `mailto:${person.email}` }, "Email"),
 			),
 		),
 		...places.map((p) => el("section", { id: `page-${p.id}` }, noteBody(p, "h2"))),
@@ -227,11 +234,15 @@ export function showPanel(ui: UI, p: Place | null) {
 	return true;
 }
 
+const optionalIds = new Set(places.filter((p) => p.optional).map((p) => p.id));
+
 export function markLegend(ui: UI, id: string, state: "known" | "here" | "unknown") {
 	const b = ui.legendList.querySelector<HTMLButtonElement>(`[data-go="${id}"]`);
 	if (!b) return;
-	b.className = state === "unknown" ? "unknown" : state === "here" ? "known here" : "known";
-	b.querySelector(".s")!.textContent = state === "here" ? "you are here" : state === "known" ? "charted" : "uncharted";
+	const optional = optionalIds.has(id);
+	b.className = state === "unknown" ? (optional ? "unknown optional" : "unknown") : state === "here" ? "known here" : "known";
+	b.querySelector(".s")!.textContent =
+		state === "here" ? "you are here" : state === "known" ? "charted" : optional ? "off the trail" : "uncharted";
 	if (state === "here") b.setAttribute("aria-current", "location");
 	else b.removeAttribute("aria-current");
 }

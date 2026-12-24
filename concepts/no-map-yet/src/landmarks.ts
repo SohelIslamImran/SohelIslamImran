@@ -544,31 +544,43 @@ function workbench(p: Place, s: Sketch, g: THREE.Group) {
 		[1.2, -2.8],
 		[3.6, 2.4],
 	];
-	return spots.map(([dx, dz], index) => {
+	const stones: THREE.Mesh[] = [];
+	const tops = spots.map(([dx, dz], index) => {
 		const x = p.x + dx;
 		const z = p.z + dz;
 		let y = height(x, z);
-		for (let k = 0; k < 4 + index; k++) {
-			const size = 1.4 - k * 0.22;
-			const turn = k * 0.7;
-			const corners: V[] = [0, 1, 2, 3, 4, 5].map((c) => {
-				const a = turn + (c / 6) * Math.PI * 2;
-				return [x + Math.cos(a) * size * 0.6, y + size * 0.25, z + Math.sin(a) * size * 0.6];
+		for (let k = 0; k < 3 + (index % 2); k++) {
+			const size = 1.5 - k * 0.3;
+			const turn = k * 1.3 + index;
+			const ox = Math.sin(k * 2.1 + index) * 0.18;
+			const oz = Math.cos(k * 1.7 + index) * 0.18;
+			const corners: V[] = [0, 1, 2, 3, 4, 5, 6].map((c) => {
+				const a = turn + (c / 7) * Math.PI * 2;
+				const r = size * (0.52 + 0.1 * Math.sin(c * 2.3 + k));
+				return [x + ox + Math.cos(a) * r, y + size * 0.2, z + oz + Math.sin(a) * r * 0.85];
 			});
 			s.poly(corners, true);
 			const stoneGeometry = new THREE.IcosahedronGeometry(size * 0.55, 0);
-			stoneGeometry.scale(1, 0.42, 0.85);
-			const stone = solid(stoneGeometry, x, y + size * 0.22, z);
+			stoneGeometry.scale(1, 0.4, 0.85);
+			const stone = solid(stoneGeometry, x + ox, y + size * 0.2, z + oz);
 			stone.rotation.set(0.12 * Math.sin(k + index), -turn, 0.1 * Math.cos(k * 2 + index));
+			stone.visible = false;
+			stones.push(stone);
 			g.add(stone);
-			for (const c of corners) {
-				s.seg([c[0], y, c[2]], c);
-				s.seg(c, [x + (c[0] - x) * 0.5, y + size * 0.5, z + (c[2] - z) * 0.5]);
-			}
-			y += size * 0.5;
+			y += size * 0.42;
 		}
-		return { x, z, y: y + 0.4 };
+		const light = glow(warm, 2.4, 0);
+		light.position.set(x, y + 0.3, z);
+		g.add(light);
+		return { x, z, y: y + 0.4, light };
 	});
+	return {
+		tops,
+		update: (progress: number) => {
+			for (const stone of stones) stone.visible = progress > 0.05;
+			for (const top of tops) top.light.material.opacity = progress * 0.5;
+		},
+	};
 }
 
 function edge(p: Place, s: Sketch, g: THREE.Group) {
@@ -681,10 +693,12 @@ export function createLandmarks(scene: THREE.Scene, still: () => boolean) {
 			});
 		}
 		if (p.id === "workbench") {
-			const tops = workbench(p, s, group);
-			["GPhotos", "ghosttime", "Android Mac Display"].forEach((name, i) =>
-				markers.push({ id: `${p.id}-${i}`, text: name, ...tops[i]!, parent: p.id, minor: true }),
-			);
+			const bench = workbench(p, s, group);
+			tick = bench.update;
+			["GPhotos", "ghosttime", "Android Mac Display"].forEach((name, i) => {
+				const top = bench.tops[i]!;
+				markers.push({ id: `${p.id}-${i}`, text: name, x: top.x, y: top.y, z: top.z, parent: p.id, minor: true });
+			});
 		}
 		if (p.id === "edge") tick = edge(p, s, group);
 		const lines = s.build(p.id === "edge" || p.id === "origin" ? 0xeaf6f1 : ink, 0.95);
@@ -693,7 +707,7 @@ export function createLandmarks(scene: THREE.Scene, still: () => boolean) {
 		const marker = surveyMarker(p);
 		group.add(marker.group);
 		scene.add(group);
-		const top = p.id === "edge" ? 17 : p.id === "strata" ? 14 : p.id === "two-shores" ? 12 : 7.5;
+		const top = p.id === "edge" ? 17 : p.id === "strata" ? 20 : p.id === "two-shores" ? 12 : 7.5;
 		markers.push({ id: p.id, text: p.name, x: p.x, y: ground(p) + top, z: p.z, parent: p.id });
 		const landmark: Landmark = {
 			place: p,
@@ -757,8 +771,8 @@ function surveyMarker(p: Place) {
 	const light = glow(signal, 1.8, 0.8);
 	light.position.set(x, y + 3.5, z);
 	group.add(light);
-	const beamGeometry = new THREE.PlaneGeometry(0.6, 60);
-	beamGeometry.translate(0, 30, 0);
+	const beamGeometry = new THREE.PlaneGeometry(0.6, 26);
+	beamGeometry.translate(0, 13, 0);
 	const beam = new THREE.Mesh(
 		beamGeometry,
 		new THREE.ShaderMaterial({
@@ -769,9 +783,12 @@ function surveyMarker(p: Place) {
 			uniforms: { uOpacity: { value: 0 } },
 			vertexShader: `
 				varying vec2 vUv;
+				varying float vNear;
 				void main() {
 					vUv = uv;
 					vec3 base = (modelMatrix * vec4(0.0, position.y, 0.0, 1.0)).xyz;
+					vec3 foot = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+					vNear = smoothstep(10.0, 30.0, distance(cameraPosition.xz, foot.xz));
 					vec3 toCam = cameraPosition - base;
 					toCam.y = 0.0;
 					vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), normalize(toCam + vec3(1e-4, 0.0, 0.0))));
@@ -781,8 +798,9 @@ function surveyMarker(p: Place) {
 			fragmentShader: `
 				uniform float uOpacity;
 				varying vec2 vUv;
+				varying float vNear;
 				void main() {
-					float a = (1.0 - vUv.y) * smoothstep(0.0, 0.5, 0.5 - abs(vUv.x - 0.5)) * uOpacity;
+					float a = (1.0 - vUv.y) * smoothstep(0.0, 0.5, 0.5 - abs(vUv.x - 0.5)) * uOpacity * vNear;
 					gl_FragColor = vec4(vec3(1.0, 0.35, 0.24) * a, 1.0);
 				}
 			`,
@@ -837,7 +855,7 @@ export function createSky(scene: THREE.Scene) {
 				col = mix(col, vec3(0.98, 0.7, 0.55), toward * low * uDawn * uDawn * 0.85);
 				vec3 sunDir = normalize(vec3(0.0, mix(-0.12, 0.06, uDawn), -1.0));
 				float s = max(dot(normalize(vDir), sunDir), 0.0);
-				col += vec3(1.0, 0.6, 0.4) * pow(s, 28.0) * uDawn * uDawn * 0.7;
+				col += vec3(1.0, 0.6, 0.4) * pow(s, 28.0) * uDawn * uDawn * 0.35;
 				col += vec3(1.0, 0.78, 0.55) * pow(s, 300.0) * smoothstep(0.6, 1.0, uDawn) * 0.8;
 				col += vec3(0.08, 0.1, 0.16) * (1.0 - smoothstep(0.0, 0.18, up)) * (1.0 - uDawn);
 				col += vec3(1.0, 0.85, 0.6) * smoothstep(0.9993, 0.9997, s) * smoothstep(0.75, 1.0, uDawn);

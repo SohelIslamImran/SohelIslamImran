@@ -2,9 +2,10 @@ export const fogChunk = `
 	uniform vec3 uSky;
 	uniform vec3 uCam;
 	uniform float uAtlas;
+	uniform float uClear;
 	vec3 applyFog(vec3 col, vec3 p) {
 		float d = distance(p, uCam);
-		float density = mix(0.0062, 0.0006, uAtlas);
+		float density = mix(0.0062, 0.0006, max(uAtlas, uClear));
 		float f = 1.0 - exp(-d * d * density * density);
 		return mix(col, uSky, clamp(f, 0.0, 1.0));
 	}

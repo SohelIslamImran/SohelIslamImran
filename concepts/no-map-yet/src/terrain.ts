@@ -127,6 +127,7 @@ export const terrainUniforms = {
 	uTime: { value: 0 },
 	uDawn: { value: 0 },
 	uAtlas: { value: 0 },
+	uClear: { value: 0 },
 	uSky: { value: new THREE.Color() },
 	uCam: { value: new THREE.Vector3() },
 	uPulse: { value: new THREE.Vector4(0, 0, -100, 0) },
