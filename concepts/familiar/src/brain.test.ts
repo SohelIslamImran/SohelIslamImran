@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { IDEAS, think } from "./brain";
 import { MEMORIES } from "./memories";
 
-const FALLBACK = /not in my memories|Nothing down here/u;
+const FALLBACK = /not in my memories|Nothing down here|I don.t keep that one/u;
 
 const answered = (q: string) => {
 	const r = think(q);
@@ -89,7 +89,7 @@ describe("Wisp's answers", () => {
 		["does he know typescript", "Yes."],
 		["does he know kubernetes", "isn't in anything he's published"],
 		["Does he know Next.js?", "isn't in anything he's published"],
-		["Does he do system design?", "isn't in anything he's published"],
+		["Does he do system design?", "design work"],
 		["Does he work in US hours?", "UTC+6"],
 		["What does he do outside work?", "outside work"],
 		["Is he senior?", "since March 2026"],
@@ -145,5 +145,29 @@ describe("Wisp's answers", () => {
 		const said = think(q).lines.join(" ");
 		expect(said).toContain(phrase);
 		expect(said).not.toContain("not in my memories");
+	});
+	test.each([
+		["Has he done system design?", "design work"],
+		["Has he done architecture?", "design work"],
+		["Tell me about a hard bug", "crash-safe"],
+		["What's the worst bug he fixed?", "crash-safe"],
+		["What has he built with TypeScript?", "Kuno"],
+		["Built with TypeScript", "expo-import-cost"],
+		["What has he built with Swift?", "SDM"],
+		["What's his biggest weakness?", "won't invent one"],
+		["xyzzy plugh", "résumé"],
+	])("gap: %s", (q, phrase) => {
+		const r = think(q);
+		expect(r.lines.join(" ")).toContain(phrase);
+		expect(r.memory?.id).not.toBe("bugfixers");
+		for (const idea of r.ideas ?? []) expect(answered(idea)).toBe(true);
+	});
+
+	test("no answer is a bare refusal", () => {
+		for (const q of ["xyzzy", "what's his favourite colour", "how tall is he"]) {
+			const r = think(q);
+			expect(r.lines.join(" ")).toContain("résumé");
+			expect(r.ideas).toContain(IDEAS.resume);
+		}
 	});
 });

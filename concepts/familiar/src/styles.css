@@ -1095,11 +1095,17 @@ html[data-ready] .corner {
 .corner a:first-child {
 	color: var(--ink);
 }
-.corner a:hover,
-.corner a:focus-visible {
+.corner a:hover {
 	color: var(--ink);
 	border-color: var(--accent);
-	outline: none;
+}
+.corner a:focus-visible,
+.skip:focus-visible {
+	color: var(--ink);
+	outline: 2px solid #f6fcf2;
+	outline-offset: 4px;
+	border-radius: 6px;
+	box-shadow: 0 0 0 7px hsl(52 100% 70% / 0.4);
 }
 .surface__proof {
 	margin: 0;

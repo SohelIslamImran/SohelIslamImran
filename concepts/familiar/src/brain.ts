@@ -150,12 +150,55 @@ const KNOWN = new Map<string, string>([
 ]);
 
 const UNKNOWN =
-	/\b(kubernetes|k8s|graphql|python|django|flask|next\.?\s?js|nextjs|vue|angular|svelte|java|golang|rust|php|laravel|ruby|rails|c#|\.net|dotnet|mongo\w*|mysql|kafka|spark|azure|gcp|google cloud|flutter|dart|unity|blockchain|web3|solidity|system design)\b/u;
+	/\b(kubernetes|k8s|graphql|python|django|flask|next\.?\s?js|nextjs|vue|angular|svelte|java|golang|rust|php|laravel|ruby|rails|c#|\.net|dotnet|mongo\w*|mysql|kafka|spark|azure|gcp|google cloud|flutter|dart|unity|blockchain|web3|solidity)\b/u;
 
 const ask =
 	/\b(know|knows|use|uses|used|work with|worked with|experience with|familiar with|any|can he|does he)\b/u;
 
+const HOME: Record<string, string> = {
+	sdm: "native",
+	gphotos: "native",
+	ghosttime: "experiments",
+	tailsync: "experiments",
+	"android-mac-display": "experiments",
+	"expo-import-cost": "experiments",
+};
+
+const BUILT =
+	/\b(built|build|made|make|projects?|apps?|shipped|written|wrote)\b.*\b(with|in|using|on)\b/u;
+
+function builtWith(text: string): Reply | undefined {
+	if (!BUILT.test(text)) return undefined;
+	const flat = ` ${text.replaceAll(/[^\p{L}\p{N}]+/gu, " ")} `;
+	const tags = [...new Set(CONTENT.projects.flatMap((p) => p.tags))]
+		.map((t) => [t, tech(t)] as const)
+		.filter(([, t]) => t.length > 1 && flat.includes(` ${t} `))
+		.sort((a, b) => b[1].length - a[1].length);
+	const tag = tags[0]?.[0];
+	if (!tag) return undefined;
+	const made = CONTENT.projects.filter((p) => p.id !== "rizq" && p.tags.includes(tag));
+	if (!made.length) return undefined;
+	const names = made.map((p) => p.title);
+	const list =
+		names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "");
+	return {
+		lines: [`With ${tag}: ${list}.`, "Ask about any of them and I'll fetch it."],
+		face: "proud",
+		ideas: [
+			...new Set(
+				made
+					.map((p) =>
+						p.id === "portfolio" ? "Tell me about this site" : memory(HOME[p.id] ?? p.id)?.title,
+					)
+					.filter((t): t is string => !!t),
+			),
+		].slice(0, 3),
+	};
+}
+
 function skill(text: string): Reply | undefined {
+	const built = builtWith(text);
+	if (built) return built;
 	const unknown = UNKNOWN.exec(text)?.[1];
 	if (unknown && ask.test(text)) {
 		return {
@@ -198,6 +241,48 @@ const GENERIC = new Set([
 const capability = (id: string) => CONTENT.capabilities.find((c) => c.id === id);
 
 const RULES: Rule[] = [
+	{
+		test: /\b(weakness\w*|weak spots?|shortcomings?|flaws?|improve on|areas? (to|for) (improve|growth))\b/u,
+		reply: () => ({
+			lines: [
+				"He hasn't published one, and I won't invent one for him.",
+				`That's a good one to ask him: ${EMAIL}. The résumé shows what he's strongest at.`,
+			],
+			face: "shy",
+			action: { kind: "contact" },
+			ideas: [IDEAS.resume],
+		}),
+	},
+	{
+		test: /\b(system design|architect\w*|scal(e|ing|ability|able)|distributed|design (a |the )?systems?)\b/u,
+		reply: () => ({
+			lines: [
+				"Nothing he's published is labelled system design. What is on record is design work across a whole product.",
+				"Company sign-in tied to roles, each company's data kept apart and checked on the server, schemas designed around how the business works, and infrastructure as code with a rollback path.",
+			],
+			face: "thinking",
+			ideas: ["Security at every layer", IDEAS.resume],
+		}),
+	},
+	{
+		test: /\b(bugs?|debug\w*|crash\w*|incidents?|outages?|fire ?fight\w*)\b/u,
+		reply: () => {
+			const m = memory("native");
+			return m
+				? {
+						lines: [
+							"The one he tells: iOS can suspend an app at any moment, so his download manager writes crash-safe journals and resumes from the last saved byte.",
+							"At Kuno the harder bugs are the quiet ones: a hidden button means nothing if the API still accepts the request.",
+						],
+						face: "thinking",
+						ideas: ["Apps for iPhone and Mac", "Security at every layer", IDEAS.resume],
+					}
+				: {
+						lines: ["Crash-safe downloads, and permissions checked on the server."],
+						face: "thinking",
+					};
+		},
+	},
 	{
 		test: /\b(interview|schedule|book (a )?(call|meeting|chat)|set up a call|hop on a call|meet him)\b/u,
 		reply: () => ({
@@ -664,14 +749,11 @@ export function think(input: string, seen: ReadonlySet<string> = new Set(), name
 
 	return {
 		lines: [
-			pick([
-				"That one's not in my memories. I only know what he's published.",
-				"Nothing down here about that, and I'd rather not make it up.",
-			]),
-			"Try his work, how he started, or ask for the résumé.",
+			"I don't keep that one, and I'd rather not guess.",
+			`Everything he's published is on the résumé, and he answers ${EMAIL} himself.`,
 		],
 		face: "thinking",
-		ideas: [IDEAS.what, IDEAS.best, IDEAS.reach, IDEAS.resume],
+		ideas: [IDEAS.resume, IDEAS.what, IDEAS.best],
 	};
 }
 

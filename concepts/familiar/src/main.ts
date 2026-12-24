@@ -133,9 +133,23 @@ export function start() {
 					e.stopPropagation();
 					fetchMemory(m, e.detail === 0);
 				});
-				b.addEventListener("pointerenter", () => (hovered = m));
+				const light = b.querySelector<HTMLElement>(".memory__light");
+				const hold = (still: boolean) => {
+					const state = still ? "paused" : "";
+					b.style.animationPlayState = state;
+					if (light) light.style.animationPlayState = state;
+				};
+				b.addEventListener("pointerenter", () => {
+					hovered = m;
+					hold(true);
+				});
 				b.addEventListener("pointerleave", () => {
 					if (hovered === m) hovered = undefined;
+					if (document.activeElement !== b) hold(false);
+				});
+				b.addEventListener("focus", () => hold(true));
+				b.addEventListener("blur", () => {
+					if (hovered !== m) hold(false);
 				});
 				const surface = m.id === "now" ? document.querySelector(".surface") : null;
 				if (surface) b.dataset.surface = "";
@@ -903,6 +917,7 @@ export function start() {
 	}
 
 	let staticObstacles: { r: Rect; k: number; doc: boolean }[] = [];
+	let railLeft = Number.POSITIVE_INFINITY;
 	function measureObstacles() {
 		const sy = window.scrollY;
 		const list: { r: Rect; k: number; doc: boolean }[] = [];
@@ -927,7 +942,8 @@ export function start() {
 		add(document.querySelector(".surface__proof"), 1.5, 8);
 		add(document.querySelector(".seabed__quote"), 2, 12);
 		add(document.querySelector(".seabed__sign"), 3, 12);
-		add(gauge, 2, 12, false);
+		add(gauge, 8, 16, false);
+		railLeft = gauge.getBoundingClientRect().left || vw;
 		add(corner, 2, 8, false);
 		for (const el of document.querySelectorAll(".stratum__caption")) add(el, 1.5, 8);
 		staticObstacles = list;
@@ -981,7 +997,7 @@ export function start() {
 		} else {
 			const gap = Math.max(R * 3.2, 70);
 			const fit = (x: number, y: number): Rect => ({
-				x: clamp(x, 16, vw - pw - 16),
+				x: clamp(x, 16, Math.min(vw - 16, railLeft - 16) - pw),
 				y: clamp(y, 16, vh - ph - 16),
 				w: pw,
 				h: ph,
@@ -1543,11 +1559,24 @@ export function start() {
 	let deepOpen = bond.trust >= 0.3;
 	for (const m of MEMORIES) if (m.deep) orbs.get(m.id)?.toggleAttribute("data-open", deepOpen);
 
+	let idleTick = 0;
 	function frame(now: number) {
 		if (document.hidden) return;
-		const dt = Math.min(0.05, (now - last) / 1000);
+		if (
+			reduced &&
+			now - lastMotion > 1500 &&
+			!body.moving &&
+			mode !== "fetching" &&
+			Math.abs(scrollSpeed) < 0.5 &&
+			++idleTick % 10 !== 0
+		) {
+			schedule();
+			return;
+		}
+		const elapsed = (now - last) / 1000;
+		const dt = Math.min(0.05, elapsed);
 		last = now;
-		time += dt;
+		time += Math.min(0.5, elapsed);
 		frameNo++;
 		scrollSpeed *= Math.exp(-dt * 6);
 		const layerNow = whichLayer();
