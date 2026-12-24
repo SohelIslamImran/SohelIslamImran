@@ -7,7 +7,10 @@
 		"src/**/*.ts",
 		"vite.config.ts",
 		"../../src/lib/wisp/*.ts",
-		"../../src/components/wisp/renderer.ts"
+		"../../src/components/wisp/renderer.ts",
+		"../../src/components/wisp/device-voice.ts",
+		"../../src/components/wisp/local-ears.ts",
+		"../../src/components/wisp/local-voice.ts"
 	],
 	"exclude": ["../../src/**/*.test.ts", "src/**/*.test.ts"]
 }

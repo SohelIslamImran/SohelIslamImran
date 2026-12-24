@@ -100,6 +100,23 @@ export function bestMemory(
 	return score >= 1.9 ? best : undefined;
 }
 
+function closest(text: string): Memory | undefined {
+	const ws = words(text).filter((w) => w.length > 3);
+	let best: Memory | undefined;
+	let score = 0;
+	for (const m of MEMORIES) {
+		const hay = normalize([m.title, ...m.lines, ...m.tags, ...m.words].join(" "));
+		let s = 0;
+		for (const w of ws) if (hay.includes(w.slice(0, Math.max(4, w.length - 2)))) s += 1;
+		s += m.weight * 0.05;
+		if (s > score) {
+			score = s;
+			best = m;
+		}
+	}
+	return score >= 1 ? best : undefined;
+}
+
 const memory = (id: string) => MEMORIES.find((m) => m.id === id);
 
 function reply(m: Memory): Reply {
@@ -178,7 +195,84 @@ const GENERIC = new Set([
 	"work",
 ]);
 
+const capability = (id: string) => CONTENT.capabilities.find((c) => c.id === id);
+
 const RULES: Rule[] = [
+	{
+		test: /\b(interview|schedule|book (a )?(call|meeting|chat)|set up a call|hop on a call|meet him)\b/u,
+		reply: () => ({
+			lines: [`Email ${EMAIL} with a time or a link. He reads it himself.`],
+			face: "happy",
+			action: { kind: "contact" },
+		}),
+	},
+	{
+		test: /\b(leaving|why (is he |would he )?(leave|looking|move)|next role|looking for|ideal (role|job|team)|what kind of (role|team|company))\b/u,
+		reply: () => ({
+			lines: [
+				"He's most useful where a product has to be trusted: B2B platforms that hold customer data, iOS and Android apps, and software that needs care long after launch.",
+				"If you're hiring, he'd like to hear what the team will own and where it's stuck.",
+				`Anything about why he'd move is his to say: ${EMAIL}.`,
+			],
+			face: "thinking",
+			action: { kind: "contact" },
+		}),
+	},
+	{
+		test: /\b(test\w*|quality|code review\w*|reviews? code|ci ?\/? ?cd|ci|deploy\w*|releases?|rollbacks?|devops)\b/u,
+		reply: () => ({
+			lines: [
+				`${capability("delivery")?.title ?? "Releases you can undo"}. He helps set up automated checks, infrastructure as code and a rollback path, so releasing is routine and a mistake doesn't have to stay live.`,
+				`At Kuno that means API-contract and end-to-end tests with Playwright, CI checks, and reviewing AI agents' code like his own.`,
+			],
+			face: "thinking",
+			ideas: [IDEAS.stack, IDEAS.resume],
+		}),
+	},
+	{
+		test: /\b(databases?|sql|postgres\w*|schema|migrations?|redis|data model\w*)\b/u,
+		reply: () => ({
+			lines: [
+				"PostgreSQL and Redis. He designs schemas around how the business works, reviews each migration for its effect on live data, and adds caching or background jobs where a feature needs them.",
+			],
+			face: "thinking",
+			ideas: ["Security at every layer", IDEAS.resume],
+		}),
+	},
+	{
+		test: /\b(front ?end|back ?end|full ?stack|apis?|server side|ui)\b.*\?|^(does|can|is) he (do |write |build )?(front ?end|back ?end|full ?stack)/u,
+		reply: () => ({
+			lines: [
+				"Both ends. He builds a feature's screen, API, data change and tests together, so it can be reviewed in one place.",
+				STACK_LINES[0]!,
+			],
+			face: "proud",
+			ideas: [IDEAS.best, IDEAS.resume],
+		}),
+	},
+	{
+		test: /\b(communicat\w*|soft skills|english|explain\w*|teamwork|team player|collaborat\w*)\b/u,
+		reply: () => ({
+			lines: [
+				"He learned to explain fixes in plain words answering other learners, and still answers strangers on Stack Overflow.",
+				CONTENT.testimonials[0]
+					? `His client at Tilleli put it this way: \u201c${CONTENT.testimonials[0].quote}\u201d`
+					: "",
+			].filter(Boolean),
+			face: "proud",
+			ideas: [IDEAS.best, IDEAS.resume],
+		}),
+	},
+	{
+		test: /\b(industr\w*|domains?|sectors?|startups?|kinds? of (companies|products))\b/u,
+		reply: () => ({
+			lines: [
+				"B2B learning at Kuno, where each company's data stays its own. Events and ticketing at Tilleli, a US startup. Plus his own apps and open source.",
+			],
+			face: "neutral",
+			ideas: ["What's Kuno?", "Tell me about Tilleli"],
+		}),
+	},
 	{
 		test: /\b(open to (new )?(roles?|work|offers|opportunit\w*)|looking for (a )?(job|role|work)|is he available|available for|full ?time|part ?time|freelanc\w*|contract work)\b/u,
 		reply: () => ({
@@ -339,7 +433,7 @@ const RULES: Rule[] = [
 		}),
 	},
 	{
-		test: /\b(manage|manager|management|mentor\w*|team lead|leadership|can he lead|does he lead|lead a team)\b/u,
+		test: /\b(manag\w*|mentor\w*|coach\w*|team ?lead\w*|tech lead|leadership|lead(s|ing)? (a |the )?(team|people|engineers|developers)|led (a |the )?(team|people|engineers|developers|projects?)|(has|did) he (ever )?le(a)?d|team size|how big (was|is) (his|the) team|direct reports|reports to him|people manager|run (a |the )?team)\b/u,
 		reply: () => ({
 			lines: [
 				"At Kuno he leads full-stack work and helps set how the team builds, tests and ships: CI checks, contract and end-to-end tests, guidance for AI agents.",
@@ -515,7 +609,7 @@ export function think(input: string, seen: ReadonlySet<string> = new Set(), name
 	if (/^(hi|hello|hey)\b/u.test(text) && name) {
 		return { lines: [`Hello again, ${name}.`], face: "happy", ideas: OPENING_IDEAS };
 	}
-	if (/\bkuno\b/u.test(text)) {
+	if (/\bkuno\b/u.test(text) && !/\b(leav\w*|why|quit)\b/u.test(text)) {
 		const m = memory(/\b(mobile|app)\b/u.test(text) ? "kuno-mobile" : "kuno");
 		if (m) return reply(m);
 	}
@@ -552,6 +646,21 @@ export function think(input: string, seen: ReadonlySet<string> = new Set(), name
 		};
 	}
 	if (direct) return reply(direct);
+
+	const loose = closest(text);
+	if (loose) {
+		return {
+			lines: [
+				"I don't have that exactly. The nearest memory I keep is this one.",
+				(loose.lines[0] ?? "").startsWith(loose.title)
+					? (loose.lines[0] ?? "")
+					: `${loose.title}: ${loose.lines[0] ?? ""}`,
+				"The résumé has the rest, or ask him directly.",
+			],
+			face: "thinking",
+			ideas: [`Tell me about ${loose.title}`, IDEAS.resume, IDEAS.reach],
+		};
+	}
 
 	return {
 		lines: [

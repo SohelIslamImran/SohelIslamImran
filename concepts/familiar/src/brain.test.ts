@@ -110,4 +110,40 @@ describe("Wisp's answers", () => {
 			}
 		}
 	});
+	test.each([
+		["Has he led a team?", "leads full-stack work"],
+		["Did he manage people?", "managing people is his to answer"],
+		["How big was his team?", "leads full-stack work"],
+		["Has he mentored anyone?", "leads full-stack work"],
+		["Is he a tech lead?", "leads full-stack work"],
+		["How senior is he?", "since March 2026"],
+		["What's his current role?", "Kuno"],
+		["Why is he leaving Kuno?", "his to say"],
+		["What's his notice period?", "For dates, ask him"],
+		["What are his salary expectations?", "conversation for him"],
+		["Can he work US hours?", "UTC+6"],
+		["Is he willing to relocate?", "relocation are his to answer"],
+		["Does he need visa sponsorship?", "Visas"],
+		["What's his biggest achievement?", "npm downloads"],
+		["How does he approach testing?", "Playwright"],
+		["How does he handle code review?", "reviewing AI agents' code"],
+		["What's his experience with AWS?", "Yes."],
+		["Has he built mobile apps?", "iOS and Android"],
+		["Does he write backend code?", "API"],
+		["What databases has he used?", "PostgreSQL"],
+		["Does he do frontend?", "Both ends"],
+		["How does he use AI in his work?", "AI"],
+		["Has he worked with startups?", "Tilleli"],
+		["What industries has he worked in?", "B2B learning"],
+		["Does he have open source contributions?", "github.com/SohelIslamImran"],
+		["How do I schedule an interview?", "sohelislamimran@gmail.com"],
+		["Is he a good communicator?", "plain words"],
+		["What's he looking for in his next role?", "most useful"],
+		["Does he know Rust?", "isn't in anything he's published"],
+		["Tell me about a time he failed", "nearest memory"],
+	])("recruiter: %s", (q, phrase) => {
+		const said = think(q).lines.join(" ");
+		expect(said).toContain(phrase);
+		expect(said).not.toContain("not in my memories");
+	});
 });

@@ -7,6 +7,7 @@ import { Bond } from "./bond";
 import { IDEAS, OPENING_IDEAS, think, TOUR, type Action, type Reply } from "./brain";
 import { CONTENT, EMAIL, MEMORIES, STRATA, type Layer, type Memory } from "./memories";
 import { renderSheet } from "./sheet";
+import { icon } from "./icons";
 import { Ears, Mouth } from "./voice";
 import { World } from "./world";
 
@@ -88,8 +89,19 @@ export function start() {
 	) {
 		const side = (i + (s.layer.length % 2)) % 2 === 0 ? -1 : 1;
 		const jitter = Math.sin((i + 1) * 12.9898 + s.label.length * 78.233) * 0.5 + 0.5;
-		const x = narrow() ? 46 + side * (17 + jitter * 5) : 50 + side * (12 + jitter * 22);
-		const y = (s.layer === "now" ? 30 : 36) + ((i + 0.5) / n) * (s.layer === "now" ? 40 : 56);
+		const surface = m.id === "now";
+		const x = surface
+			? narrow()
+				? 75
+				: 76
+			: narrow()
+				? 46 + side * (17 + jitter * 5)
+				: 50 + side * (12 + jitter * 22);
+		const y = surface
+			? narrow()
+				? 27
+				: 62
+			: (s.layer === "now" ? 30 : 36) + ((i + 0.5) / n) * (s.layer === "now" ? 40 : 56);
 		const size = Math.round((narrow() ? 74 : 96) * m.weight);
 		b.style.cssText = `--x:${x.toFixed(1)};--y:${y.toFixed(1)};--size:${size};--h:${m.hue};--d:${jitter.toFixed(2)}`;
 	}
@@ -116,7 +128,7 @@ export function start() {
 				if (bond.seen.has(m.id)) b.dataset.seen = "";
 				placeOrb(b, m, i, mems.length, s);
 				b.setAttribute("aria-label", `Ask Wisp about ${m.title}, ${m.when}`);
-				b.innerHTML = `<span class="memory__light" aria-hidden="true"></span><span class="memory__label" aria-hidden="true"><span class="memory__title">${m.title}</span><span class="memory__when">${m.when}</span></span>`;
+				b.innerHTML = `<span class="memory__light" aria-hidden="true">${icon(m.id)}</span><span class="memory__label" aria-hidden="true"><span class="memory__title">${m.title}</span><span class="memory__when">${m.when}</span></span>`;
 				b.addEventListener("click", (e) => {
 					e.stopPropagation();
 					fetchMemory(m, e.detail === 0);
@@ -125,7 +137,9 @@ export function start() {
 				b.addEventListener("pointerleave", () => {
 					if (hovered === m) hovered = undefined;
 				});
-				section.append(b);
+				const surface = m.id === "now" ? document.querySelector(".surface") : null;
+				if (surface) b.dataset.surface = "";
+				(surface ?? section).append(b);
 				orbs.set(m.id, b);
 			});
 			sea.append(section);
@@ -176,6 +190,13 @@ export function start() {
 	}
 
 	buildSea();
+
+	const settleLayout = new ResizeObserver(() => {
+		if (!begunLayout) return;
+		relayout();
+		measureObstacles();
+	});
+	let begunLayout = false;
 
 	const world = World.create(waterCanvas);
 	let waterLost = false;
@@ -1169,7 +1190,7 @@ export function start() {
 		const p = press;
 		press = undefined;
 		if (p.listening) {
-			ears.stop();
+			void ears.stop();
 			return;
 		}
 		if (p.held) {
@@ -1225,7 +1246,7 @@ export function start() {
 
 	function listen() {
 		if (!Ears.supported) {
-			tell({ lines: ["My ears don't work in this browser. Type to me instead."], face: "sad" });
+			tell({ lines: ["I can't reach a microphone here. Type to me instead."], face: "sad" });
 			openWhisper();
 			return;
 		}
@@ -1237,7 +1258,7 @@ export function start() {
 			delete whisper.dataset.listening;
 			input.placeholder = "Ask Wisp anything…";
 		};
-		ears.start(
+		void ears.start(
 			(text) => {
 				input.value = text;
 			},
@@ -1249,9 +1270,16 @@ export function start() {
 					ask(text);
 				}
 			},
-			() => {
+			(why) => {
 				done();
-				tell({ lines: ["I couldn't hear you here. Type to me instead?"], face: "sad" });
+				tell({
+					lines: [
+						why === "microphone"
+							? "I can't reach a microphone here. Type to me instead?"
+							: "My ears listen on your device, and they aren't here yet. Type to me instead?",
+					],
+					face: "sad",
+				});
 			},
 		);
 	}
@@ -1601,6 +1629,9 @@ export function start() {
 
 	thought.dataset.state = "closed";
 	const begin = () => {
+		begunLayout = true;
+		settleLayout.observe(document.querySelector(".surface") ?? sea);
+		settleLayout.observe(sea);
 		relayout();
 		measureObstacles();
 		world?.resize(vw, vh, window.devicePixelRatio || 1);
