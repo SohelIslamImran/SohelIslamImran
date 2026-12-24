@@ -139,7 +139,7 @@ html.paused #slate::before { animation: none; opacity: .35; box-shadow: none; }
 .cap.open .e { font: 500 13px/1.5 var(--mono); color: var(--dim); letter-spacing: .03em; margin-bottom: 18px; }
 .cap.open .e b { display: block; font: 700 clamp(22px, 2.3vw, 34px)/1.1 var(--display); font-variation-settings: "wdth" 108; color: var(--ink); letter-spacing: 0; margin-bottom: 6px; }
 .cap.open .t {
-	font-size: clamp(52px, 7.6vw, 132px); font-weight: 900; line-height: .88;
+	font-size: clamp(52px, 6vw, 116px); font-weight: 900; line-height: .88;
 	font-variation-settings: "wdth" 125; letter-spacing: -.02em; white-space: nowrap;
 }
 .cap.open .t .wisp { display: inline-block; }
