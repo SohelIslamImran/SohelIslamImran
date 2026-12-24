@@ -43,6 +43,7 @@ const fresh = REVS.map((r, k) => (k === 0 ? new Set() : new Set(match(words(REVS
 function start() {
   const $ = (id) => document.getElementById(id);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (!reduced.matches) document.documentElement.classList.add("motion");
   const still = () => reduced.matches;
   const store = {
     get: (k) => { try { return window.sessionStorage.getItem(k) ?? window.localStorage.getItem(k); } catch { return null; } },
@@ -113,18 +114,56 @@ function hero($, still, store, shortcutTarget) {
     shown = `c${k}`;
   };
 
+  const nib = document.createElement("span");
+  nib.className = "nib";
+  const SVG = "http://www.w3.org/2000/svg";
+  const pen = (seed) => {
+    const svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("class", "pen");
+    svg.setAttribute("viewBox", "0 0 100 12");
+    svg.setAttribute("preserveAspectRatio", "none");
+    const path = document.createElementNS(SVG, "path");
+    const r = (n) => (Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453) % 1;
+    const y = (n) => (6 + r(n) * 2.6).toFixed(2);
+    path.setAttribute("d", `M-2 ${y(1)} C 22 ${y(2)}, 38 ${y(3)}, 52 ${y(4)} S 84 ${y(5)}, 102 ${y(6)}`);
+    path.setAttribute("pathLength", "100");
+    svg.append(path);
+    return svg;
+  };
+
   const buildPair = (a) => {
     const ops = match(words(REVS[a].text), words(REVS[a + 1].text));
     parts = ops.map((o, i) => ({ ...o, el: span(o.text, i === ops.length - 1) }));
-    sentence.replaceChildren(...parts.map((p) => p.el));
-    parts.forEach((p) => {
+    sentence.replaceChildren(...parts.map((p) => p.el), nib);
+    let chars = 0, dels = 0;
+    parts.forEach((p, i) => {
       p.el.classList.add(p.kind);
       if (p.kind === "ins" && REVS[a + 1].future) p.el.classList.add("future");
+      if (p.kind === "del") {
+        p.path = pen(a * 31 + i).firstChild;
+        p.el.append(p.path.parentNode);
+        p.idx = dels++;
+      }
+      if (p.kind === "ins") {
+        const t = p.el.firstChild;
+        t.textContent = "";
+        p.cs = [...p.text].map((ch) => { const c = document.createElement("span"); c.className = "c"; c.textContent = ch; t.append(c); return c; });
+        p.cuts = p.cs.map((c) => c.offsetLeft + c.offsetWidth);
+        p.from = chars;
+        chars += p.cs.length;
+      }
       p.w = p.el.getBoundingClientRect().width;
+      if (p.path) { p.len = Math.ceil(p.w * 1.1 + 4); p.path.style.strokeDasharray = `${p.len} ${p.len}`; }
     });
-    const ins = parts.filter((p) => p.kind === "ins");
-    ins.forEach((p, i) => { p.order = ins.length > 1 ? i / (ins.length - 1) : 0; });
+    parts.dels = dels;
+    parts.chars = chars;
     shown = `p${a}`;
+  };
+
+  const place = (el, x) => {
+    const box = sentence.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    nib.style.transform = `translate(${(r.left - box.left + x).toFixed(1)}px, ${(r.top - box.top).toFixed(1)}px)`;
   };
 
   const meta = (k) => {
@@ -157,27 +196,36 @@ function hero($, still, store, shortcutTarget) {
     settled = -1;
     if (shown !== `p${a}`) buildPair(a);
     sentence.classList.remove("blaming");
-    const strike = ease(clamp(t / .3));
-    const fade = clamp((t - .3) / .16);
-    const shut = ease(clamp((t - .4) / .2));
-    let typing = null;
+    const D = parts.dels, C = parts.chars;
+    const strokeT = clamp(t / .36) * (D * .6 + .4);
+    const fade = clamp((t - .36) / .1);
+    const shut = ease(clamp((t - .4) / .14));
+    const typed = clamp((t - .56) / .42) * C;
+    let at = null;
     parts.forEach((q) => {
       const s = q.el.style;
       if (q.kind === "del") {
-        s.setProperty("--strike", strike);
+        const p = clamp(strokeT - q.idx * .6);
+        q.path.style.strokeDashoffset = q.len * (1 - ease(p));
         s.opacity = 1 - fade;
         s.width = `${q.w * (1 - shut)}px`;
+        if (p > 0 && p < 1) at = [q.el, q.w * ease(p)];
       } else if (q.kind === "ins") {
-        const local = clamp((t - .52 - q.order * .16) / .3);
-        const open = ease(clamp(local / .6));
-        const ink = ease(clamp((local - .45) / .55));
-        s.width = `${q.w * open}px`;
-        s.opacity = ink;
-        s.transform = `translateY(${(1 - ink) * .28}em)`;
-        if (local > 0 && local < 1 && !typing) typing = q.el;
+        const k = Math.round(clamp(typed - q.from, 0, q.cs.length));
+        q.cs.forEach((c, i) => c.classList.toggle("on", i < k));
+        s.width = `${k === q.cs.length ? q.w : k ? q.cuts[k - 1] : 0}px`;
+        if (k > 0 && k <= q.cs.length && typed - q.from < q.cs.length + .5) at = [q.el, k ? q.cuts[k - 1] : 0];
       }
     });
-    parts.forEach((q) => q.el.classList.toggle("typing", q.el === typing));
+    if (!at) {
+      const next = parts.find((q) => q.kind === "ins" && Math.round(typed - q.from) < q.cs.length);
+      const last = [...parts].reverse().find((q) => q.kind === "del");
+      if (t >= .36 && next) at = [next.el, 0];
+      else if (t < .36 && parts.find((q) => q.kind === "del")) at = [parts.find((q) => q.kind === "del").el, 0];
+      else if (last) at = [last.el, 0];
+    }
+    nib.classList.toggle("on", !!at && t > .01 && t < .99);
+    if (at) place(at[0], at[1]);
   };
 
   const measureBox = () => {
@@ -354,12 +402,17 @@ function hero($, still, store, shortcutTarget) {
     new ResizeObserver(measureBox).observe(sentence.parentElement);
     fonts.then(measureBox);
     if (still() || saved || store.get("redline-seen")) return;
-    setTimeout(() => { if (!announce) ticks.classList.add("hint"); }, 4000);
+    setTimeout(() => {
+      const r = $("revision").getBoundingClientRect();
+      if (announce || dragging || tween || r.bottom < window.innerHeight * .6 || document.hidden) { if (!announce) ticks.classList.add("hint"); return; }
+      store.local("redline-seen", "1");
+      replay(true);
+    }, 3200);
   });
 }
 
 function manuscript($, still, store, shortcutTarget, setKeys, keysOn) {
-  const SKIP = ".note, .mark, .glyph, .sr-only, .when, .yr, .essay";
+  const SKIP = ".note, .mark, .glyph, .sr-only, .when, .yr, .essay, .redo";
   const wrap = (root) => {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode: (n) => (n.parentElement.closest(SKIP) || !n.data.trim() ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
@@ -578,6 +631,28 @@ function manuscript($, still, store, shortcutTarget, setKeys, keysOn) {
     seen.unobserve(en.target);
   }), { threshold: .35 });
   clauses.forEach((c) => seen.observe(c));
+  const redone = new IntersectionObserver((entries) => entries.forEach((en) => {
+    if (!en.isIntersecting) return;
+    en.target.classList.add("seen");
+    redone.unobserve(en.target);
+  }), { rootMargin: "0px 0px -15% 0px" });
+  document.querySelectorAll(".redo ins").forEach((ins) => {
+    const text = ins.textContent;
+    ins.textContent = "";
+    const said = document.createElement("span");
+    said.className = "sr-only";
+    said.textContent = text;
+    ins.append(said);
+    [...text].forEach((ch, i) => {
+      const c = document.createElement("span");
+      c.className = "k";
+      c.setAttribute("aria-hidden", "true");
+      c.style.setProperty("--i", String(i));
+      c.textContent = ch;
+      ins.append(c);
+    });
+    redone.observe(ins.closest(".redo"));
+  });
   const keysToggle = $("keys-toggle");
   const syncKeys = () => {
     keysToggle.setAttribute("aria-pressed", String(keysOn()));

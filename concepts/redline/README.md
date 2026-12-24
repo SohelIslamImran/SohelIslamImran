@@ -25,10 +25,10 @@ The concept argues his positioning instead of stating it. The revisions show a s
 
 ## Build
 
-Plain HTML, CSS and JavaScript modules, no framework or build step, about 70 KB of source before fonts. Newsreader (variable weight and optical size) and IBM Plex Mono load from Google Fonts. Everything degrades: the final sentence and the whole manuscript are in the HTML, reduced motion turns animation off, the scrubber is a keyboard slider, and brackets and notes are keyboard buttons.
+Plain HTML, CSS and JavaScript modules, no framework or build step, about 70 KB of source before fonts. Newsreader (variable weight and optical size), IBM Plex Mono and a few Noto Serif Bengali glyphs for the name are self-hosted as subset woff2 files in `fonts/` (OFL), so the page needs no third-party requests. Everything degrades: the final sentence and the whole manuscript are in the HTML, reduced motion turns animation off, the scrubber is a keyboard slider, and brackets and notes are keyboard buttons.
 
 Run it with any static server from this folder, for example `python3 -m http.server`.
 
 ## Critique
 
-Two rounds of three independent reviewers each (art direction, UX and accessibility, motion and engineering; then an Awwwards-style juror, a hiring manager with an editor, and a QA and accessibility auditor), with a refinement pass after each. Their reports are kept with the project's media, outside the repository.
+Two rounds of three independent reviewers each (art direction, UX and accessibility, motion and engineering; then an Awwwards-style juror, a hiring manager with an editor, and a QA and accessibility auditor), with a refinement pass after each. A third round of three critics asked for a performative edit (a nib travels to each word, draws a hand-wobbled strike, the line closes up and the new word types in), a one-time replay on the first visit, small revisions in the lead clauses below the fold, a proof line under the hero, a Blame ramp from ink to red, a docked rail on phones and 24 px targets; all of these are in. Their reports are kept with the project's media, outside the repository.
