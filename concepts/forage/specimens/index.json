@@ -1,0 +1,406 @@
+[
+	{
+		"no": 1774,
+		"mode": "work",
+		"reached": {
+			"origin": 0.5,
+			"platform": 4.3,
+			"expo": 4.6,
+			"tilleli": 5.3,
+			"stackoverflow": 6.3,
+			"crumbs": 6.6,
+			"plate": 14.3,
+			"edge": 11.3
+		},
+		"edges": [
+			[
+				"expo",
+				"crumbs"
+			],
+			[
+				"tilleli",
+				"edge"
+			],
+			[
+				"origin",
+				"platform"
+			],
+			[
+				"stackoverflow",
+				"crumbs"
+			],
+			[
+				"expo",
+				"plate"
+			],
+			[
+				"origin",
+				"stackoverflow"
+			],
+			[
+				"origin",
+				"tilleli"
+			],
+			[
+				"origin",
+				"expo"
+			],
+			[
+				"origin",
+				"edge"
+			],
+			[
+				"origin",
+				"plate"
+			],
+			[
+				"stackoverflow",
+				"edge"
+			]
+		],
+		"at": 23,
+		"stamp": [
+			0.5,
+			-0.05
+		],
+		"file": "work-1774.jpg"
+	},
+	{
+		"no": 42,
+		"mode": "work",
+		"reached": {
+			"origin": 0.5,
+			"platform": 4.0,
+			"expo": 5.0,
+			"tilleli": 4.6,
+			"stackoverflow": 5.0,
+			"crumbs": 10.0,
+			"plate": 17.0,
+			"edge": 18.6
+		},
+		"edges": [
+			[
+				"expo",
+				"crumbs"
+			],
+			[
+				"stackoverflow",
+				"crumbs"
+			],
+			[
+				"expo",
+				"plate"
+			],
+			[
+				"origin",
+				"platform"
+			],
+			[
+				"origin",
+				"stackoverflow"
+			],
+			[
+				"origin",
+				"tilleli"
+			],
+			[
+				"origin",
+				"expo"
+			],
+			[
+				"platform",
+				"tilleli"
+			],
+			[
+				"origin",
+				"edge"
+			],
+			[
+				"stackoverflow",
+				"edge"
+			]
+		],
+		"at": 32.4,
+		"stamp": [
+			-0.36,
+			0.75
+		],
+		"file": "work-0042.jpg"
+	},
+	{
+		"no": 3,
+		"mode": "work",
+		"reached": {
+			"origin": 0.5,
+			"platform": 4.0,
+			"expo": 5.3,
+			"tilleli": 6.0,
+			"stackoverflow": 9.6,
+			"crumbs": 19.0,
+			"plate": 26,
+			"edge": 12.0
+		},
+		"edges": [
+			[
+				"expo",
+				"crumbs"
+			],
+			[
+				"tilleli",
+				"edge"
+			],
+			[
+				"stackoverflow",
+				"crumbs"
+			],
+			[
+				"origin",
+				"platform"
+			],
+			[
+				"expo",
+				"plate"
+			],
+			[
+				"origin",
+				"stackoverflow"
+			],
+			[
+				"origin",
+				"tilleli"
+			],
+			[
+				"origin",
+				"expo"
+			],
+			[
+				"platform",
+				"tilleli"
+			]
+		],
+		"at": 29.0,
+		"stamp": [
+			0.0,
+			0.35
+		],
+		"file": "work-0003.jpg"
+	},
+	{
+		"no": 2010,
+		"mode": "tokyo",
+		"reached": {
+			"tokyo-0": 0.5,
+			"tokyo-1": 1.0,
+			"tokyo-2": 1.0,
+			"tokyo-3": 1.0,
+			"tokyo-4": 1.0,
+			"tokyo-5": 2.0,
+			"tokyo-6": 2.6,
+			"tokyo-7": 5.0,
+			"tokyo-8": 8.3,
+			"tokyo-9": 7.6,
+			"tokyo-10": 7.6,
+			"tokyo-11": 16.6,
+			"tokyo-12": 5.3,
+			"tokyo-13": 2.3,
+			"tokyo-14": 4.0,
+			"tokyo-15": 4.0,
+			"tokyo-16": 5.6,
+			"tokyo-17": 4.0,
+			"tokyo-18": 2.0,
+			"tokyo-19": 3.0,
+			"tokyo-20": 4.3,
+			"tokyo-21": 8.6,
+			"tokyo-22": 12.3,
+			"tokyo-23": 16.3
+		},
+		"edges": [
+			[
+				"tokyo-0",
+				"tokyo-3"
+			],
+			[
+				"tokyo-0",
+				"tokyo-1"
+			],
+			[
+				"tokyo-1",
+				"tokyo-2"
+			],
+			[
+				"tokyo-0",
+				"tokyo-4"
+			],
+			[
+				"tokyo-12",
+				"tokyo-13"
+			],
+			[
+				"tokyo-7",
+				"tokyo-9"
+			],
+			[
+				"tokyo-2",
+				"tokyo-3"
+			],
+			[
+				"tokyo-0",
+				"tokyo-2"
+			],
+			[
+				"tokyo-4",
+				"tokyo-5"
+			],
+			[
+				"tokyo-17",
+				"tokyo-18"
+			],
+			[
+				"tokyo-5",
+				"tokyo-6"
+			],
+			[
+				"tokyo-3",
+				"tokyo-18"
+			],
+			[
+				"tokyo-1",
+				"tokyo-4"
+			],
+			[
+				"tokyo-7",
+				"tokyo-8"
+			],
+			[
+				"tokyo-6",
+				"tokyo-7"
+			],
+			[
+				"tokyo-11",
+				"tokyo-12"
+			],
+			[
+				"tokyo-14",
+				"tokyo-15"
+			],
+			[
+				"tokyo-18",
+				"tokyo-19"
+			],
+			[
+				"tokyo-14",
+				"tokyo-16"
+			],
+			[
+				"tokyo-1",
+				"tokyo-13"
+			],
+			[
+				"tokyo-19",
+				"tokyo-20"
+			],
+			[
+				"tokyo-2",
+				"tokyo-14"
+			],
+			[
+				"tokyo-16",
+				"tokyo-17"
+			],
+			[
+				"tokyo-10",
+				"tokyo-13"
+			],
+			[
+				"tokyo-13",
+				"tokyo-15"
+			],
+			[
+				"tokyo-6",
+				"tokyo-10"
+			],
+			[
+				"tokyo-17",
+				"tokyo-19"
+			],
+			[
+				"tokyo-16",
+				"tokyo-18"
+			],
+			[
+				"tokyo-2",
+				"tokyo-13"
+			],
+			[
+				"tokyo-0",
+				"tokyo-19"
+			],
+			[
+				"tokyo-6",
+				"tokyo-8"
+			],
+			[
+				"tokyo-10",
+				"tokyo-11"
+			],
+			[
+				"tokyo-12",
+				"tokyo-15"
+			],
+			[
+				"tokyo-16",
+				"tokyo-22"
+			],
+			[
+				"tokyo-17",
+				"tokyo-22"
+			],
+			[
+				"tokyo-5",
+				"tokyo-10"
+			],
+			[
+				"tokyo-20",
+				"tokyo-23"
+			],
+			[
+				"tokyo-20",
+				"tokyo-21"
+			],
+			[
+				"tokyo-8",
+				"tokyo-9"
+			],
+			[
+				"tokyo-8",
+				"tokyo-23"
+			],
+			[
+				"tokyo-17",
+				"tokyo-21"
+			],
+			[
+				"tokyo-4",
+				"tokyo-20"
+			],
+			[
+				"tokyo-9",
+				"tokyo-10"
+			],
+			[
+				"tokyo-19",
+				"tokyo-21"
+			],
+			[
+				"tokyo-21",
+				"tokyo-22"
+			]
+		],
+		"at": 16.6,
+		"stamp": [
+			-0.36,
+			0.75
+		],
+		"file": "tokyo-2010.jpg"
+	}
+]

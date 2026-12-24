@@ -40,6 +40,7 @@ function boot() {
 	const masthead = $(".masthead");
 	const logBox = $(".log");
 	const railSvg = document.querySelector<SVGSVGElement>("#rail")!;
+	const still = $<HTMLImageElement>("#still");
 
 	const params = new URLSearchParams(location.search);
 	const capture = params.has("capture");
@@ -131,6 +132,8 @@ function boot() {
 	let pulse: { from: Node; to: Node; start: number; path: boolean } | null = null;
 	let allReachedAt: number | null = null;
 	let announcedWhole = false;
+	let connectedHours = 0;
+	let history: { h: number; r: Uint8Array }[] = [];
 	let snapshotPending = false;
 	let pregrowing = 0;
 
@@ -196,6 +199,14 @@ function boot() {
 			b.type = "button";
 			b.dataset.id = node.id;
 			b.append(el("span", "no", node.no), el("span", "name", node.label), el("span", "sub", node.sub));
+			if (mode === "work") {
+				const dots = Math.max(1, Math.round(node.weight * 5));
+				const impact = el("span", "impact");
+				const bar = el("span", "", "●".repeat(dots) + "○".repeat(5 - dots));
+				bar.setAttribute("aria-hidden", "true");
+				impact.append(el("span", "", "impact"), bar, el("span", "sr-only", `impact ${dots} of 5`));
+				b.append(impact);
+			}
 			b.addEventListener("click", (e) => {
 				e.stopPropagation();
 				if (mode === "tokyo") return feed(node);
@@ -268,6 +279,7 @@ function boot() {
 		node.el?.classList.add("reached");
 		legend.querySelector(`[data-id="${node.id}"]`)?.classList.add("reached");
 		addLog(`${fmtHours(node.reachedAt)} h`, mode === "work" ? `connected No. ${node.no} ${node.label}` : `connected ${node.label}`);
+		say(mode === "work" ? `The organism has connected No. ${node.no}, ${node.label}.` : `${node.label} is connected.`);
 		if (mode === "work" && nodes.filter((n) => n.reachedAt !== null).length >= 3) setHint(1);
 	}
 
@@ -310,6 +322,7 @@ function boot() {
 		if (!map.hidden) toggleMap(false, true);
 		if (from && !reduced) pulse = { from, to: node, start: now, path: routeBetween(from, node) };
 		openId = id;
+		focusStart = now;
 		lastInput = now;
 		const linked = linkedTo(id);
 		const neighbours = linked.list.sort((a, b) => Number(a.no) - Number(b.no));
@@ -411,6 +424,58 @@ function boot() {
 		snapshotPending = true;
 	}
 
+	const replay = $<HTMLInputElement>("#replay");
+	const replayT = $("#replay-t");
+
+	function syncReplay() {
+		const label = replay.closest("label")!;
+		label.hidden = history.length < 2;
+		replay.max = String(history.length);
+		replay.value = replay.max;
+		replayT.textContent = "now";
+	}
+
+	replay.addEventListener("input", () => {
+		const k = Number(replay.value);
+		if (k >= history.length) {
+			replayT.textContent = "now";
+			snapshotPending = true;
+			return;
+		}
+		const frame = history[k]!;
+		replayT.textContent = `t + ${fmtHours(frame.h)} h`;
+		drawReplay(frame.r);
+	});
+
+	function drawReplay(r: Uint8Array) {
+		const shot = map.querySelector<HTMLCanvasElement>("canvas")!;
+		const size = 720;
+		const ctx = shot.getContext("2d")!;
+		const image = new ImageData(netSize, netSize);
+		for (let i = 0; i < r.length; i++) {
+			const v = Math.min(1, r[i]! / 160);
+			image.data.set([224 - v * 40, 210 - v * 100, 172 - v * 160, 255], i * 4);
+		}
+		const tile = document.createElement("canvas");
+		tile.width = netSize;
+		tile.height = netSize;
+		tile.getContext("2d")!.putImageData(image, 0, 0);
+		const cell = simSize / netSize;
+		const span = (sim.radius * 2 * 1.04) / cell;
+		const from = netSize / 2 - span / 2;
+		ctx.clearRect(0, 0, size, size);
+		ctx.save();
+		ctx.beginPath();
+		ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+		ctx.clip();
+		ctx.fillStyle = "#14120e";
+		ctx.fillRect(0, 0, size, size);
+		ctx.imageSmoothingEnabled = true;
+		ctx.drawImage(tile, from, from, span, span, 0, 0, size, size);
+		ctx.restore();
+		drawStations(ctx, size);
+	}
+
 	function drawSnapshot() {
 		const shot = map.querySelector<HTMLCanvasElement>("canvas")!;
 		const size = 720;
@@ -425,6 +490,10 @@ function boot() {
 		ctx.clip();
 		ctx.drawImage(canvas, view.x * dpr - r, view.y * dpr - r, r * 2, r * 2, 0, 0, size, size);
 		ctx.restore();
+		drawStations(ctx, size);
+	}
+
+	function drawStations(ctx: CanvasRenderingContext2D, size: number) {
 		ctx.font = "600 20px 'Geist Mono', monospace";
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
@@ -449,6 +518,7 @@ function boot() {
 			mapReturn = document.activeElement as HTMLElement | null;
 			if (openId) closeCard();
 			renderMapList();
+			syncReplay();
 			setInert(true, map);
 			$("#map-close").focus();
 			hintStage = Math.max(hintStage, 3);
@@ -474,6 +544,7 @@ function boot() {
 		streak.clear();
 		network = null;
 		netPixels = null;
+		history = [];
 		announcedWhole = false;
 		allReachedAt = null;
 		sim.params.scouts = baseScouts;
@@ -493,10 +564,51 @@ function boot() {
 		$("#btn-rail").setAttribute("aria-pressed", "false");
 		buildLabels();
 		layout();
+		still.hidden = true;
 		if (reduced) {
 			sim.reveal = 1;
-			pregrowing = 1400;
+			if (!showBaked()) pregrowing = 1400;
+		} else pregrowing = 140;
+	}
+
+	type Baked = { no: number; mode: "work" | "tokyo"; file: string; reached: Record<string, number>; edges: [string, string][]; at: number; stamp: [number, number] };
+	let baked: Baked[] = [];
+	let bakedTurn = 0;
+
+	function showBaked() {
+		const list = baked.filter((b) => b.mode === mode);
+		if (list.length === 0) return false;
+		const b = list[bakedTurn++ % list.length]!;
+		specimenNo = b.no;
+		still.src = `./specimens/${b.file}`;
+		still.hidden = false;
+		for (const n of nodes) {
+			const h = b.reached[n.id];
+			if (h === undefined || h < 0) continue;
+			n.reachedAt = h;
+			n.el?.classList.add("reached");
+			legend.querySelector(`[data-id="${n.id}"]`)?.classList.add("reached");
 		}
+		const index = (id: string) => nodes.findIndex((n) => n.id === id);
+		network = { connected: nodes.map(() => true), edges: b.edges.map(([x, y]) => [index(x), index(y)] as [number, number]).filter(([x, y]) => x >= 0 && y >= 0), cells: 0 };
+		tally.textContent = `${nodes.length} / ${nodes.length} connected`;
+		addLog(`${fmtHours(b.at)} h`, mode === "work" ? "every piece of work connected" : "every city connected");
+		allReachedAt = now;
+		announcedWhole = true;
+		stamped = true;
+		if (mode === "work") {
+			const stamp = $("#stamp");
+			stamp.querySelector(".stamp-no")!.textContent = `Specimen No. ${String(b.no).padStart(4, "0")}`;
+			stamp.querySelector(".stamp-t")!.textContent = `all work connected · t + ${fmtHours(b.at)} h`;
+			stampAt = b.stamp;
+			stamp.hidden = false;
+		} else {
+			$("#btn-rail").hidden = false;
+			railSvg.classList.add("on");
+			$("#btn-rail").setAttribute("aria-pressed", "true");
+			drawRail();
+		}
+		return true;
 	}
 
 	const streak = new Map<string, number>();
@@ -516,6 +628,11 @@ function boot() {
 		const pixels = sim.readNetwork(wait);
 		if (!pixels) return;
 		netPixels = pixels;
+		if (mode === "work" && hours() - (history.at(-1)?.h ?? -9) >= 1.5 && history.length < 60) {
+			const r = new Uint8Array(netSize * netSize);
+			for (let i = 0; i < r.length; i++) r[i] = pixels[i * 4]!;
+			history.push({ h: hours(), r });
+		}
 		const origin = Math.max(0, nodes.findIndex((n) => n.id === "origin" || n.label === "Tokyo"));
 		network = analyse(pixels, sites(), origin, threshold);
 		const net = network;
@@ -533,6 +650,7 @@ function boot() {
 		const whole = nodes.every((n) => n.reachedAt !== null && !n.thin);
 		if (whole && allReachedAt === null) {
 			allReachedAt = now;
+			connectedHours = hours();
 			if (!announcedWhole) {
 				announcedWhole = true;
 				addLog(`${fmtHours(hours())} h`, mode === "work" ? "every piece of work connected" : "every city connected");
@@ -696,7 +814,14 @@ function boot() {
 		const n = openId ? workNodes.find((w) => w.id === openId) : undefined;
 		if (!n || mode !== "work") return "";
 		const [x, y] = toScreen(n.x, n.y);
-		return `<circle class="ring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(flakeScreen(n.weight) + 10).toFixed(1)}"/>`;
+		if (!still.hidden) return `<circle class="ring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(flakeScreen(n.weight) + 10).toFixed(1)}"/>`;
+		const r = lensRadius();
+		const caption = compact ? "" : `<text x="${x.toFixed(1)}" y="${(y + r + 20).toFixed(1)}" text-anchor="middle">No. ${n.no} · ×2.5</text>`;
+		return `<g class="lens"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r + 3).toFixed(1)}"/>${caption}</g>`;
+	}
+
+	function lensRadius() {
+		return compact ? Math.min(64, view.r * 0.36) : Math.min(118, view.r * 0.34);
 	}
 
 	canvas.addEventListener("pointermove", (e) => {
@@ -806,6 +931,12 @@ function boot() {
 	let rate = small ? 60 : 120;
 	let acc = 0;
 	let slow = 0;
+	let frameCount = 0;
+	let budget: number[] = [];
+	let lastDraw = 0;
+	let lastPlaced = "";
+	let focusStart = 0;
+	let lensOpen = 0;
 	const start = last;
 	let clockMs = 0;
 
@@ -835,7 +966,7 @@ function boot() {
 			if (mode === "work") {
 				const stamp = $("#stamp");
 				stamp.querySelector(".stamp-no")!.textContent = `Specimen No. ${String(specimenNo).padStart(4, "0")}`;
-				stamp.querySelector(".stamp-t")!.textContent = `all work connected · t + ${fmtHours(hours())} h`;
+				stamp.querySelector(".stamp-t")!.textContent = `all work connected · t + ${fmtHours(connectedHours)} h`;
 				stampAt = clearSpot();
 				stamp.hidden = false;
 				addLog(`${fmtHours(hours())} h`, `specimen fixed · No. ${String(specimenNo).padStart(4, "0")}`);
@@ -852,9 +983,10 @@ function boot() {
 			sim.params.starve = 1 - p * 0.75;
 		}
 
+		const frozen = !still.hidden;
 		crumbs = crumbs.filter((c) => now - c.born < 45000);
 		sim.setFood(food());
-		if (pregrowing > 0) {
+		if (pregrowing > 0 && !frozen) {
 			const batch = Math.min(pregrowing, capture ? 200 : 60);
 			for (let i = 0; i < batch; i++) {
 				sim.step();
@@ -862,16 +994,28 @@ function boot() {
 			}
 			pregrowing -= batch;
 		}
-		const idle = allReachedAt !== null && now - lastInput > 40000;
+		const idle = stamped && now - lastInput > 12000 && !openId && !pulse;
 		const pace = reduced || idle ? 20 : rate;
 		if (elapsed > 200) acc += (dt / 1000) * pace;
 		acc = Math.min(acc, 6);
 		const steps = Math.min(Math.floor(acc), 4);
 		acc -= steps;
-		for (let i = 0; i < steps; i++) sim.step();
-		if (++probeTick % 10 === 0) probe();
+		if (!frozen) {
+			for (let i = 0; i < steps; i++) sim.step();
+			if (++probeTick % 10 === 0) probe();
+		}
 
-		if (!capture) {
+		if (!capture && frameCount < 40) {
+			if (++frameCount > 6) budget.push(dt);
+			if (budget.length === 12) {
+				const mean = budget.reduce((a, b) => a + b, 0) / budget.length;
+				budget = [];
+				if (mean > 24 && sim.active > agentSide * 0.5) {
+					sim.active = Math.round(sim.active * 0.7);
+					agentsOut.textContent = `${(sim.active * sim.active).toLocaleString("en")} agents`;
+				}
+			}
+		} else if (!capture) {
 			slow = slow * 0.96 + (dt > 26 ? 0.04 : 0);
 			if (slow > 0.6) {
 				slow = 0;
@@ -881,6 +1025,20 @@ function boot() {
 					layout();
 				}
 			}
+		}
+
+		const lensNode = openId && mode === "work" ? workNodes.find((w) => w.id === openId) : undefined;
+		lensOpen += ((lensNode && !frozen ? 1 : 0) - lensOpen) * (reduced ? 1 : 1 - Math.exp(-dt / 140));
+		if (lensNode && lensOpen > 0.01) {
+			const [lx, ly] = toScreen(lensNode.x, lensNode.y);
+			const r = lensRadius() * lensOpen;
+			sim.lens = { x: lx * dpr, y: ly * dpr, r: r * dpr, ux: lensNode.x, uy: lensNode.y, span: lensRadius() / (view.r * 2.5) };
+			const [fx, fy] = simUnits(lensNode.x, lensNode.y);
+			const ft = ((now - focusStart) % 5200) / 2400;
+			sim.focus = { x: fx, y: fy, t: reduced ? 0 : ft };
+		} else {
+			sim.lens = { x: 0, y: 0, r: 0, ux: 0, uy: 0, span: 0.2 };
+			sim.focus = { x: 0, y: 0, t: 0 };
 		}
 
 		if (pulse) {
@@ -893,7 +1051,12 @@ function boot() {
 			}
 		}
 
+		if (draw && idle && now - lastDraw < 160) draw = false;
+		const placed = `${view.x.toFixed(1)},${view.y.toFixed(1)},${view.r.toFixed(1)},${canvas.width}`;
+		if (draw && frozen && placed === lastPlaced && !snapshotPending) draw = false;
+		if (draw) lastPlaced = placed;
 		if (draw) {
+			lastDraw = now;
 			sim.render(canvas.width, canvas.height, t / 1000);
 			if (snapshotPending) {
 				snapshotPending = false;
@@ -902,6 +1065,12 @@ function boot() {
 			positionLabels();
 			if (railSvg.classList.contains("on")) drawRail();
 			const stamp = $("#stamp");
+			if (!still.hidden) {
+				const size = view.r * 2;
+				still.style.width = `${size.toFixed(1)}px`;
+				still.style.height = `${size.toFixed(1)}px`;
+				still.style.transform = `translate(${(view.x - view.r).toFixed(1)}px, ${(view.y - view.r).toFixed(1)}px)`;
+			}
 			if (!stamp.hidden) stamp.style.transform = `translate(${(view.x + view.r * stampAt[0]).toFixed(1)}px, ${(view.y + view.r * stampAt[1]).toFixed(1)}px)`;
 			clock.textContent = `t + ${fmtHours(hours())} h`;
 		}
@@ -923,11 +1092,25 @@ function boot() {
 	$("#name").textContent = person.name;
 	agentsOut.textContent = `${(agentSide * agentSide).toLocaleString("en")} agents`;
 	layout();
-	setMode("work");
-	if (capture) advance(1);
-	else requestAnimationFrame((next) => frame(next));
+	const begin = () => {
+		setMode("work");
+		if (capture) advance(1);
+		else requestAnimationFrame((next) => frame(next));
+	};
+	if (reduced) {
+		fetch("./specimens/index.json")
+			.then((r) => r.json() as Promise<Baked[]>)
+			.then((list) => {
+				baked = list;
+			})
+			.catch(() => {
+				baked = [];
+			})
+			.finally(begin);
+	} else begin();
 
-	Object.assign(window, { forage: { sim, nodes: () => nodes, network: () => network, openCard, closeCard, toggleMap, setMode, advance, point, layout } });
+	const bake = () => ({ no: specimenNo, mode, reached: Object.fromEntries(nodes.map((n) => [n.id, n.reachedAt ?? -1])), edges: (network?.edges ?? []).map(([a, b]) => [nodes[a]!.id, nodes[b]!.id]), at: allReachedAt === null ? -1 : connectedHours, stamp: stampAt, view: { ...view } });
+	Object.assign(window, { forage: { sim, nodes: () => nodes, network: () => network, openCard, closeCard, toggleMap, setMode, advance, point, layout, bake } });
 }
 
 if (typeof window !== "undefined") boot();

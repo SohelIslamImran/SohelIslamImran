@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { cp, mkdir, rm } from "node:fs/promises";
 
 const out = "dist";
@@ -27,4 +28,5 @@ const fonts: [string, string][] = [
 	["@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2", "geist-mono.woff2"],
 ];
 await Promise.all(fonts.map(([from, to]) => cp(`node_modules/${from}`, `${out}/fonts/${to}`)));
+if (existsSync("specimens")) await cp("specimens", `${out}/specimens`, { recursive: true });
 console.log("built", result.outputs.map((o) => o.path));

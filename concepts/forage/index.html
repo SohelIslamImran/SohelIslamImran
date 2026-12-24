@@ -13,17 +13,19 @@
 <body>
 <a class="skip" href="#text">Skip to the plain-text portfolio</a>
 <canvas id="plate" aria-hidden="true"></canvas>
+<img id="still" class="still" alt="" hidden>
 <svg id="leaders" aria-hidden="true"></svg>
 <svg id="rail" aria-hidden="true"></svg>
 
 <header class="masthead">
 	<h1><span id="name">Sohel Islam Imran</span><span class="role">Lead Full Stack Engineer</span></h1>
 	<p class="line">I follow product problems all the way through the stack.</p>
-	<p class="proof">Leading full-stack work on a B2B learning platform, from access rules to releases. Creator of expo-in-app-updates, at 72k npm downloads a week. Five years shipping web and mobile software.</p>
+	<p class="proof">Leading full-stack work on a B2B learning platform, from access rules to releases. Creator of expo-in-app-updates, at 79k npm downloads a week. Five years shipping web and mobile software.</p>
 	<p class="reach"><a href="mailto:sohelislamimran@gmail.com">sohelislamimran@gmail.com</a><a href="https://sohelislamimran.com/resume" target="_blank" rel="noopener">Résumé</a><a href="https://github.com/SohelIslamImran" target="_blank" rel="noopener">GitHub</a></p>
 	<p class="sr-only">The page shows a live simulation of a slime mould growing across a petri dish toward eight pieces of work. Each piece is a button below; the plain-text version has everything.</p>
 </header>
 
+<main aria-label="The dish and the work on it">
 <div id="labels" role="group" aria-label="Work on the dish"></div>
 <ol id="legend" aria-label="All work"></ol>
 
@@ -51,13 +53,17 @@
 </div>
 
 <section id="card" class="card" role="dialog" aria-modal="false" hidden></section>
+</main>
 
 <section id="map" class="map" role="dialog" aria-modal="true" aria-labelledby="map-title" hidden>
 	<div class="map-inner">
 		<header><p class="kicker">Route map</p><button id="map-close" type="button">Close</button></header>
 		<h2 id="map-title">Every route it has found</h2>
 		<div class="map-body">
-			<canvas class="map-shot" aria-hidden="true"></canvas>
+			<div class="map-left">
+				<canvas class="map-shot" aria-hidden="true"></canvas>
+				<label class="replay"><span>Replay growth</span><input id="replay" type="range" min="0" max="1" value="1" step="1"><output id="replay-t" aria-live="off"></output></label>
+			</div>
 			<ol class="map-stations"></ol>
 		</div>
 		<p class="note">In 2010, researchers placed oat flakes in the pattern of the cities around Tokyo. <i>Physarum</i> grew a network close in cost, efficiency and resilience to the real rail system. <button id="btn-tokyo" type="button">Grow Tokyo</button></p>

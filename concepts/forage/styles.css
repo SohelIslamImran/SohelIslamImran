@@ -52,6 +52,7 @@ a { color: inherit; }
 .skip:focus { top: 8px; }
 
 #plate { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+.still { position: fixed; left: 0; top: 0; border-radius: 50%; pointer-events: none; }
 #leaders, #rail { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 #leaders g { stroke: rgba(239, 232, 216, 0.28); fill: none; transition: stroke 600ms; }
 #leaders path { stroke-width: 1; }
@@ -108,6 +109,10 @@ kbd { font-family: var(--mono); font-size: 10px; opacity: 0.55; margin-left: 4px
 }
 .label .no { font-family: var(--mono); font-size: 10.5px; color: var(--ink-2); grid-row: 1; }
 .label .name { font-family: var(--serif); font-size: 19px; line-height: 1.1; grid-row: 1; }
+.label .impact { position: absolute; top: 100%; left: 4px; right: 4px; display: flex; gap: 6px; font-family: var(--mono); font-size: 10px; color: var(--cad); opacity: 0; transform: translateY(-3px); transition: opacity 250ms, transform 250ms; pointer-events: none; }
+.label[data-side="left"] .impact { justify-content: flex-end; }
+.label:hover .impact, .label:focus-visible .impact { opacity: 1; transform: none; }
+.label .impact span:first-child { color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.08em; }
 .label .sub { grid-column: 2; font-family: var(--mono); font-size: 10.5px; color: var(--ink-2); margin-top: 3px; }
 .label[data-side="left"] { translate: -100% 0; text-align: right; }
 .label[data-side="left"] .no { grid-column: 2; }
@@ -168,6 +173,11 @@ html[data-mode="tokyo"] .label.reached { opacity: 0.95; }
 .map .kicker { font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cad); margin: 0; }
 .map h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(32px, 4vw, 52px); margin: 10px 0 24px; line-height: 1; }
 .map-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.map-left { display: grid; gap: 14px; }
+.replay { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.replay input { accent-color: var(--cad); min-height: 44px; width: 100%; }
+.replay output { min-width: 9ch; text-align: right; color: var(--ink); }
+.replay[hidden] { display: none; }
 .map-shot { width: 100%; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 1px rgba(239, 232, 216, 0.15); }
 .map-stations { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .map-stations button { width: 100%; min-height: 44px; display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: baseline; text-align: left; background: none; border: 0; border-bottom: 1px solid rgba(239, 232, 216, 0.08); padding: 11px 4px; cursor: pointer; }
@@ -197,7 +207,7 @@ html[data-mode="tokyo"] .label.reached { opacity: 0.95; }
 .no-gl, .no-gl body { overflow: auto; height: auto; }
 .no-gl #text { display: block !important; position: static; width: auto; height: auto; clip: auto; overflow: visible; padding: 40px var(--pad); }
 .no-gl #plate, .no-gl .log, .no-gl .bench, .no-gl #text-close { display: none; }
-.no-gl .masthead { position: static; width: auto; padding: var(--pad); }
+.no-gl .masthead, .no-gl #labels, .no-gl #legend, .no-gl #stamp { display: none; }
 
 @media (max-width: 1100px) {
 	.log ol { display: none; }
@@ -229,6 +239,7 @@ html[data-mode="tokyo"].compact #legend { display: none; }
 .compact .tokyo { bottom: calc(var(--pad) + 60px); flex-wrap: wrap; }
 .compact .map-body { grid-template-columns: 1fr; }
 .compact .map-shot { max-width: 320px; justify-self: center; }
+.compact .map-left { justify-items: stretch; }
 @media (max-height: 760px) {
 	.compact .proof { display: none; }
 }
@@ -243,6 +254,8 @@ html[data-mode="tokyo"].compact #legend { display: none; }
 }
 
 @media (hover: none) { kbd { display: none; } }
+#leaders .lens circle { fill: none; stroke: rgba(255, 217, 90, 0.85); stroke-width: 1.5; }
+#leaders .lens text { fill: #3a260a; font-size: 10.5px; font-weight: 600; }
 #leaders .ring { fill: none; stroke: var(--lemon); stroke-width: 1.5; stroke-dasharray: 3 4; animation: spin 14s linear infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .card-open:not(.compact) .masthead .proof, .card-open:not(.compact) .masthead .reach, .card-open:not(.compact) .log, .card-open:not(.compact) .bench .hint { opacity: 0; transition: opacity 400ms; }

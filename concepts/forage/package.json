@@ -4,6 +4,7 @@
 	"type": "module",
 	"scripts": {
 		"build": "bun build.ts",
+		"bake": "bun bake.ts",
 		"serve": "bun serve.ts"
 	},
 	"dependencies": {

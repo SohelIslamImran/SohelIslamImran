@@ -22,7 +22,7 @@ export const person = {
 	name: "Sohel Islam Imran",
 	role: "Lead Full Stack Engineer",
 	line: "I follow product problems all the way through the stack.",
-	proof: "Leading full-stack work on a B2B learning platform, from access rules to releases. Creator of expo-in-app-updates, at 72k npm downloads a week. Five years shipping web and mobile software.",
+	proof: "Leading full-stack work on a B2B learning platform, from access rules to releases. Creator of expo-in-app-updates, at 79k npm downloads a week. Five years shipping web and mobile software.",
 	email: "sohelislamimran@gmail.com",
 };
 
@@ -75,15 +75,15 @@ export const specimens: Specimen[] = [
 		id: "expo",
 		no: "02",
 		name: "expo-in-app-updates",
-		sub: "72k npm downloads a week",
+		sub: "79k npm downloads a week",
 		kicker: "2024 – now · Creator and maintainer",
 		title: "One small API over two very different platforms.",
 		body: [
 			"Android has Play Core's flexible and immediate update flows with progress events. iOS has nothing equivalent, so the module checks the store version and hands off to the App Store. I wrote both native sides, in Kotlin and Swift, and still maintain it.",
 		],
 		facts: [
-			{ value: "72,220", label: "npm downloads, week of Oct 5–11, 2026" },
-			{ value: "301", label: "GitHub stars, Oct 2026" },
+			{ value: "79,185", label: "npm downloads, Oct 19–25, 2026" },
+			{ value: "302", label: "GitHub stars, Oct 27, 2026" },
 			{ value: "New Arch", label: "compatible, React Native Directory" },
 		],
 		links: [

@@ -17,12 +17,15 @@ export class Physarum {
 	readonly radius: number;
 	readonly unit: number;
 	frame = 0;
+	active: number;
 	light = { x: -1e4, y: -1e4, strength: 0 };
 	lightRadius = 40;
 	params = { sensorAngle: 0.7, sensorOffset: 10, rotate: 0.7, step: 1.3, deposit: 1.6, decay: 0.12, foodGain: 3.2, cap: 6, diffuse: 0.6, reach: 1, scouts: 0.04, chemo: 0.25, local: 0, rim: 4, chemoCap: 80, chemoDecay: 0.002, veinDecay: 0.0005, starve: 1, crowd: 0.04, crowdAt: 40, satedFrom: 40, satedTo: 240, veinScale: 20 };
 	plate = { x: 0, y: 0, r: 1 };
 	pulse: { a: [number, number]; b: [number, number]; t: number; path: boolean } | null = null;
 	reveal = 0;
+	lens = { x: 0, y: 0, r: 0, ux: 0, uy: 0, span: 0.2 };
+	focus = { x: 0, y: 0, t: 0 };
 	scout = { x: 0, y: 0, pull: 0 };
 	private agentProgram: Program;
 	private depositProgram: Program;
@@ -49,6 +52,7 @@ export class Physarum {
 		this.gl = gl;
 		this.simSize = options.simSize;
 		this.agentSide = options.agentSide;
+		this.active = options.agentSide;
 		this.radius = this.simSize * 0.485;
 		this.unit = this.simSize / 1024;
 		this.agentProgram = this.compile(quadVert, agentFrag);
@@ -114,7 +118,7 @@ export class Physarum {
 		const [trailA, trailB] = this.trails as [Target, Target];
 		gl.disable(gl.BLEND);
 
-		this.use(this.agentProgram, agentB, this.agentSide, this.agentSide);
+		this.use(this.agentProgram, agentB, this.active, this.active);
 		this.bindTexture(this.agentProgram, "uState", agentA.texture, 0);
 		this.bindTexture(this.agentProgram, "uTrail", trailA.texture, 1);
 		const u = this.agentProgram.uniforms;
@@ -146,14 +150,14 @@ export class Physarum {
 		gl.useProgram(this.depositProgram.program);
 		this.bindTexture(this.depositProgram, "uState", agentB.texture, 0);
 		const d = this.depositProgram.uniforms;
-		gl.uniform1i(d.get("uWidth")!, this.agentSide);
+		gl.uniform1i(d.get("uWidth")!, this.active);
 		gl.uniform1f(d.get("uSim")!, this.simSize);
 		gl.uniform1f(d.get("uDeposit")!, this.params.deposit);
 		gl.uniform1f(d.get("uStarve")!, this.params.starve);
 		gl.enable(gl.BLEND);
 		gl.blendFunc(gl.ONE, gl.ONE);
 		gl.bindVertexArray(this.empty);
-		gl.drawArrays(gl.POINTS, 0, this.agentSide * this.agentSide);
+		gl.drawArrays(gl.POINTS, 0, this.active * this.active);
 		gl.disable(gl.BLEND);
 
 		this.use(this.diffuseProgram, trailB, this.simSize, this.simSize);
@@ -228,6 +232,9 @@ export class Physarum {
 		gl.uniform4fv(u.get("uFoodLook[0]")!, this.lookData);
 		gl.uniform1i(u.get("uFoodCount")!, this.foodCount);
 		gl.uniform1f(u.get("uReveal")!, this.reveal);
+		gl.uniform4f(u.get("uLens")!, this.lens.x, this.lens.y, this.lens.r, 0);
+		gl.uniform3f(u.get("uLensAt")!, this.lens.ux, this.lens.uy, this.lens.span);
+		gl.uniform3f(u.get("uFocus")!, this.focus.x, this.focus.y, this.focus.t);
 		this.bindTexture(this.renderProgram, "uPath", this.path, 1);
 		gl.uniform1f(u.get("uPathOn")!, this.pulse?.path ? 1 : 0);
 		if (this.pulse) {

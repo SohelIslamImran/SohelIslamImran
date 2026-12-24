@@ -225,6 +225,9 @@ uniform vec4 uPulse;
 uniform float uPulseT;
 uniform sampler2D uPath;
 uniform float uPathOn;
+uniform vec4 uLens;
+uniform vec3 uLensAt;
+uniform vec3 uFocus;
 uniform float uReveal;
 out vec4 o;
 
@@ -241,10 +244,16 @@ vec4 field(vec2 sp) { return texture(uTrail, (sp + 0.5) / uSim); }
 void main() {
 	vec2 frag = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
 	vec2 rel = (frag - uPlate.xy) / uPlate.z;
+	float pxr = 1.0 / uPlate.z;
+	float lensD = uLens.z > 0.0 ? length(frag - uLens.xy) / uLens.z : 2.0;
+	bool lens = lensD < 1.0;
+	if (lens) {
+		rel = uLensAt.xy + (frag - uLens.xy) / uLens.z * uLensAt.z;
+		pxr = uLensAt.z / uLens.z;
+	}
 	float rr = length(rel);
 	vec3 bench = mix(vec3(0.085, 0.078, 0.066), vec3(0.04, 0.037, 0.032), smoothstep(0.0, 1.6, length((frag / uRes - 0.5) * vec2(uRes.x / uRes.y, 1.0))));
 	bench += (h21(frag + uTime) - 0.5) * 0.012;
-	float pxr = 1.0 / uPlate.z;
 	float rimOuter = 1.035;
 	float glassMask = smoothstep(rimOuter + pxr, rimOuter - pxr, rr);
 	float agarMask = smoothstep(1.0 + pxr * 1.5, 1.0 - pxr * 1.5, rr);
@@ -332,6 +341,12 @@ void main() {
 		c += vec3(1.0, 0.93, 0.7) * along * band * 0.9 * smoothstep(0.2, 0.6, vein);
 	}
 
+	if (uFocus.z > 0.0 && uFocus.z < 1.0) {
+		float fd = length(sp - uFocus.xy) / uRadius;
+		float front = uFocus.z * 0.9;
+		c += vec3(1.0, 0.9, 0.6) * exp(-pow((fd - front) * 16.0, 2.0)) * (1.0 - uFocus.z) * 0.6 * smoothstep(0.25, 0.7, vein);
+	}
+
 	vec2 dl = sp - uLight.xy;
 	float lamp = exp(-dot(dl, dl) / (uLightR * uLightR * 2.5)) * clamp(uLight.z / 6.0, 0.0, 1.0);
 	c += vec3(1.0, 0.97, 0.88) * lamp * 0.16;
@@ -347,6 +362,13 @@ void main() {
 	col += rimHi * 0.32;
 	float spot = exp(-pow(length(rel - vec2(-0.55, -0.62)) * 7.0, 2.0)) * agarMask;
 	col += spot * 0.05;
+	if (uLens.z > 0.0) {
+		float edge = smoothstep(0.9, 1.0, lensD) * step(lensD, 1.0);
+		col = mix(col, col * 0.72, edge);
+		col += exp(-pow((lensD - 0.985) * 70.0, 2.0)) * 0.22;
+		float halo = smoothstep(1.12, 1.0, lensD) * step(1.0, lensD);
+		col *= 1.0 - halo * 0.35;
+	}
 	o = vec4(pow(col, vec3(0.95)), 1.0);
 }
 `;

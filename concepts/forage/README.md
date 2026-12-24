@@ -33,12 +33,15 @@ stack.
 - Move across the agar: the cursor is a lamp, and the organism shies away
   from light, as the real one does.
 - Click empty agar to drop an oat flake. It will reroute to eat it.
-- Click any label to open its specimen card. Content is never gated: an
+- Hover or focus a label to see the impact its flake stands for.
+- Click any label to open its specimen card. A ×2.5 lens opens over its flake
+  on the dish and its veins pulse outward. Content is never gated: an
   unreached piece opens too, and the organism is fed toward it.
 - In a card, "Follow a vein" lists the work this piece is actually joined to
   in the grown network, and a pulse runs along the real route between them.
   Before anything is joined, the card shows related work instead.
-- Map (or `M`) shows a snapshot of the real network, with all work listed.
+- Map (or `M`) shows a snapshot of the real network, with all work listed,
+  and a slider replays how it grew.
 - Plain text (or the skip link) opens the whole portfolio as a readable page.
 - Hidden: the map's footnote regrows the dish as Greater Tokyo; when every
   city is connected, simplified major rail lines are drawn over it.
@@ -72,7 +75,13 @@ stack.
   the resolution. It slows down when idle and reloads after a lost context.
 - The render pass lights the vein field as a height map, so tubes look wet
   and raised on the agar.
-- Reduced motion pre-grows the network and slows it to a crawl.
+- The page pre-warms a few steps so the first frame already branches.
+- Reduced motion runs no simulation: it shows one of the specimens grown at
+  build time by `bun run bake` (headless Chromium, `?capture`), with their
+  real connection graph from `specimens/index.json`.
+- Once the plate is stamped and nobody is interacting, it renders a few
+  times a second and wakes on input. The first frames decide how many agents
+  a device can afford before resolution is ever lowered.
 - Without WebGL2 a plain link to the production portfolio is shown.
 
 ## Develop
@@ -80,10 +89,13 @@ stack.
 ```
 bun install
 bun run build
+bun run bake
+bun run build
 bun run serve
 ```
 
-`?capture` stops the frame loop so `forage.advance(frames)` can step it for
+`bun run bake` needs a Chromium for Playwright; set `FORAGE_CHROMIUM` to its
+path if Playwright's own is not installed. `?capture` stops the frame loop so `forage.advance(frames)` can step it for
 screenshots and recordings. `?agents=256&sim=768` and the simulation
 parameters (`decay`, `cap`, `sensorOffset`, `scouts`, …) can be set from the
 query string while tuning.
