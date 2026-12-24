@@ -574,12 +574,14 @@ function boot() {
 	type Baked = { no: number; mode: "work" | "tokyo"; file: string; reached: Record<string, number>; edges: [string, string][]; at: number; stamp: [number, number] };
 	let baked: Baked[] = [];
 	let bakedTurn = 0;
+	let stillHours = 0;
 
 	function showBaked() {
 		const list = baked.filter((b) => b.mode === mode);
 		if (list.length === 0) return false;
 		const b = list[bakedTurn++ % list.length]!;
 		specimenNo = b.no;
+		stillHours = b.at;
 		still.src = `./specimens/${b.file}`;
 		still.hidden = false;
 		for (const n of nodes) {
@@ -1072,7 +1074,7 @@ function boot() {
 				still.style.transform = `translate(${(view.x - view.r).toFixed(1)}px, ${(view.y - view.r).toFixed(1)}px)`;
 			}
 			if (!stamp.hidden) stamp.style.transform = `translate(${(view.x + view.r * stampAt[0]).toFixed(1)}px, ${(view.y + view.r * stampAt[1]).toFixed(1)}px)`;
-			clock.textContent = `t + ${fmtHours(hours())} h`;
+			clock.textContent = `t + ${fmtHours(frozen ? stillHours : hours())} h`;
 		}
 		if (!capture) requestAnimationFrame((next) => frame(next));
 	}
