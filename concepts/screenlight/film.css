@@ -48,6 +48,7 @@ a { color: inherit; }
 	animation: grain .5s steps(4) infinite;
 }
 html.gl #stage::after { display: none; }
+html.paused.idle #stage::after { animation-play-state: paused; }
 @keyframes grain {
 	25% { background-position: -61px 37px; }
 	50% { background-position: 83px -29px; }

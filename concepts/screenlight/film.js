@@ -11,7 +11,18 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 	const canvas = $("film");
 	const src = document.createElement("canvas");
 	let gl = null;
-	if (!/[?&]nogl\b/.test(location.search)) {
+	const softwareGL = () => {
+		try {
+			const probe = document.createElement("canvas").getContext("webgl");
+			if (!probe) return true;
+			const info = probe.getExtension("WEBGL_debug_renderer_info");
+			const name = info ? String(probe.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+			probe.getExtension("WEBGL_lose_context")?.loseContext();
+			return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+		} catch { return true; }
+	};
+	const forceGL = /[?&]gl\b/.test(location.search);
+	if (!/[?&]nogl\b/.test(location.search) && (forceGL || !softwareGL())) {
 		try { gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true }); } catch { gl = null; }
 	}
 	const ctx = gl ? src.getContext("2d", { alpha: false }) : canvas.getContext("2d");
@@ -60,12 +71,11 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 	const HEAD = "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 v;uniform sampler2D s;";
 	const FS_BRIGHT = `${HEAD}void main(){vec3 c=texture2D(s,v).rgb;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.5,1.,l),1.);}`;
 	const FS_BLUR = `${HEAD}uniform vec2 d;void main(){vec3 c=texture2D(s,v).rgb*.227;c+=(texture2D(s,v+d*1.385).rgb+texture2D(s,v-d*1.385).rgb)*.316;c+=(texture2D(s,v+d*3.231).rgb+texture2D(s,v-d*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}`;
-	const FS_COMP = `${HEAD}uniform sampler2D b;uniform vec2 res;uniform float time;uniform float grain;uniform float bloom;uniform int n;uniform vec4 L[6];uniform vec4 C[6];
+	const FS_COMP = `${HEAD}uniform sampler2D b;uniform sampler2D nt;uniform vec2 res;uniform float time;uniform float grain;uniform float bloom;uniform int n;uniform vec4 L[6];uniform vec4 C[6];
 float h(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
-float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
 void main(){float m=min(res.x,res.y);vec2 q=v*res/m;vec3 c=texture2D(s,v).rgb;float lum=dot(c,vec3(.299,.587,.114));vec3 sp=vec3(0.);
 for(int i=0;i<6;i++){if(i>=n)break;vec2 e=abs(q-L[i].xy)-L[i].zw;vec2 d=max(e,0.);float sd=length(d)+min(max(e.x,e.y),0.);float below=step(q.y,L[i].y-L[i].w);d.y*=mix(1.3,.7,below);float r=.32*length(L[i].zw)+.06;sp+=C[i].rgb*C[i].a*smoothstep(-.05,.01,sd)/(1.+dot(d,d)/(r*r));}
-float surf=.7+.45*(nz(q*5.)*.55+nz(q*21.)*.45);float dk=1.-lum;c+=sp*surf*dk*dk*.3;c+=texture2D(b,v).rgb*bloom;
+float surf=.7+.45*(texture2D(nt,q*1.7).r*.55+texture2D(nt,q*6.3).r*.45);float dk=1.-lum;c+=sp*surf*dk*dk*.3;c+=texture2D(b,v).rgb*bloom;
 float vg=smoothstep(.3,1.,length((v-.5)*res)/length(.5*res));c*=1.-.68*vg;c+=(h(v*res+fract(time)*913.)-.5)*grain;gl_FragColor=vec4(c,1.);}`;
 
 	const makeGL = (g) => {
@@ -105,6 +115,16 @@ float vg=smoothstep(.3,1.,length((v-.5)*res)/length(.5*res));c*=1.-.68*vg;c+=(h(
 			return t;
 		};
 		const scene = texture();
+		const noise = g.createTexture();
+		g.bindTexture(g.TEXTURE_2D, noise);
+		const nr = seeded(99), nd = new Uint8Array(64 * 64);
+		for (let i = 0; i < nd.length; i++) nd[i] = nr() * 255;
+		g.pixelStorei(g.UNPACK_ALIGNMENT, 1);
+		g.texImage2D(g.TEXTURE_2D, 0, g.LUMINANCE, 64, 64, 0, g.LUMINANCE, g.UNSIGNED_BYTE, nd);
+		g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+		g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+		g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT);
+		g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT);
 		let fbs = [], bw = 1, bh = 1;
 		const resize = () => {
 			for (const f of fbs) { g.deleteTexture(f.t); g.deleteFramebuffer(f.f); }
@@ -149,6 +169,9 @@ float vg=smoothstep(.3,1.,length((v-.5)*res)/length(.5*res));c*=1.-.68*vg;c+=(h(
 				g.activeTexture(g.TEXTURE1);
 				g.bindTexture(g.TEXTURE_2D, fbs[0].t);
 				g.uniform1i(comp.u.b, 1);
+				g.activeTexture(g.TEXTURE2);
+				g.bindTexture(g.TEXTURE_2D, noise);
+				g.uniform1i(comp.u.nt, 2);
 				g.uniform2f(comp.u.res, canvas.width, canvas.height);
 				g.uniform1f(comp.u.time, still ? 0 : time);
 				g.uniform1f(comp.u.grain, 0.055);
@@ -323,7 +346,7 @@ float vg=smoothstep(.3,1.,length((v-.5)*res)/length(.5*res));c*=1.-.68*vg;c+=(h(
 			font(k * 1.75, 500);
 			const typed = q.slice(0, n);
 			text(typed, left + k * 1.8, -h / 2 + k * 7.3, ink);
-			const blink = still || Math.floor(now / 500) % 2 === 0;
+			const blink = still || blinkOn;
 			if (p < 0.4 && blink) {
 				const tw = ctx.measureText(typed).width;
 				ctx.fillStyle = "#1f6f4a"; ctx.fillRect(left + k * 1.9 + tw, -h / 2 + k * 6.2, 1.5, k * 2.2);
@@ -556,6 +579,7 @@ float vg=smoothstep(.3,1.,length((v-.5)*res)/length(.5*res));c*=1.-.68*vg;c+=(h(
 		["Release", "Tested on the way out, easy to roll back"]
 	];
 	const beams = [];
+	let blinkOn = true;
 	let pointer = [0, 0], pointerS = [0, 0];
 	const ossGeo = () => {
 		const w = k * 22, h = k * 46, gap = k * (land ? 16 : 14);
@@ -585,7 +609,8 @@ float vg=smoothstep(.3,1.,length((v-.5)*res)/length(.5*res));c*=1.-.68*vg;c+=(h(
 		while (beams.length && now - beams[0] > 1600) beams.shift();
 		const runs = [sm(0.44, 0.78, p), ...beams.map((bm) => cl((now - bm) / 1500))];
 		const heads = runs.map((r) => mix(top, bot, r));
-		glow(sx, fy, k * 90, COOL, 0.08);
+		glow(sx, fy, k * 90, COOL, 0.16);
+		light(sx - k * 5, fy - k * 5, k * 10, k * 10, [150, 180, 240], 0.55 * others);
 		let deepest = -1;
 		for (let i = layers.length - 1; i >= 0; i--) {
 			const cy = ys[i], cx = cxs[i];
@@ -597,10 +622,10 @@ float vg=smoothstep(.3,1.,length((v-.5)*res)/length(.5*res));c*=1.-.68*vg;c+=(h(
 			ctx.globalAlpha = vis;
 			quad(pts);
 			const solid = i === 0 ? 1 - tipIn : i === 5 ? tipOut : 0;
-			ctx.fillStyle = `rgba(${COOL},${(0.035 + lit * 0.1) * (i === 5 ? 1 - tipOut : 1)})`;
+			ctx.fillStyle = `rgba(${COOL},${(0.07 + lit * 0.12) * (i === 5 ? 1 - tipOut : 1)})`;
 			ctx.fill();
 			if (solid > 0 && i === 0) { ctx.fillStyle = `rgba(14,17,22,${solid})`; ctx.fill(); }
-			ctx.strokeStyle = `rgba(${COOL},${(0.22 + lit * 0.6) * (i === 5 ? 1 - tipOut : 1)})`;
+			ctx.strokeStyle = `rgba(${COOL},${(0.38 + lit * 0.55) * (i === 5 ? 1 - tipOut : 1)})`;
 			ctx.lineWidth = 1;
 			ctx.stroke();
 			ctx.globalAlpha = 1;
@@ -901,7 +926,7 @@ float vg=smoothstep(.3,1.,length((v-.5)*res)/length(.5*res));c*=1.-.68*vg;c+=(h(
 		const poly = hull([lamp, [x0, y0], [x0 + sw, y0], [x0 + sw, y0 + sh], [x0, y0 + sh]]);
 		ctx.beginPath(); poly.forEach(([x, y], j) => (j ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
 		const bg = ctx.createLinearGradient(lamp[0], lamp[1], cx, cy);
-		bg.addColorStop(0, `rgba(${WHITE},${0.16 * a * flick})`);
+		bg.addColorStop(0, `rgba(${WHITE},${0.24 * a * flick})`);
 		bg.addColorStop(1, `rgba(${col},${0.03 * a})`);
 		ctx.fillStyle = bg; ctx.fill();
 		glow(lamp[0], lamp[1], k * 12, WHITE, 0.55 * a * flick);
@@ -917,7 +942,7 @@ float vg=smoothstep(.3,1.,length((v-.5)*res)/length(.5*res));c*=1.-.68*vg;c+=(h(
 		art[shot.art](sw, sh);
 		ctx.fillStyle = `rgba(4,5,6,${1 - a * flick * 0.98})`; ctx.fillRect(0, 0, sw, sh);
 		ctx.restore();
-		light(x0, y0, sw, sh, shot.light, 1.05 * a);
+		light(x0, y0, sw, sh, shot.light, 1.35 * a);
 		light(lamp[0] - k, lamp[1] - k, k * 2, k * 2, [240, 244, 255], 0.5 * a);
 		drawDust(mix(lamp[0], cx, 0.5), mix(lamp[1], cy, 0.5), Math.max(sw, sh) * 0.7, now, 0.45 * a);
 		label(`SHOT ${String(i + 1).padStart(2, "0")} / ${String(D.shots.length).padStart(2, "0")}`, x0, y0 - k * 3, `rgb(${COOL})`, k * 1.3, 0.8 * a);
@@ -1040,7 +1065,7 @@ float vg=smoothstep(.3,1.,length((v-.5)*res)/length(.5*res));c*=1.-.68*vg;c+=(h(
 			el.innerHTML = c.html;
 			el.style.visibility = "hidden";
 			capsLayer.append(el);
-			caps.push({ el, si, a: c.a, b: c.b, o: -1, count: el.querySelector("[data-count]") });
+			caps.push({ el, si, a: c.a, b: c.b, o: -1, start: null, count: el.querySelector("[data-count]") });
 		}
 	});
 
@@ -1125,7 +1150,7 @@ float vg=smoothstep(.3,1.,length((v-.5)*res)/length(.5*res));c*=1.-.68*vg;c+=(h(
 	const sceneAt = (t) => { let i = 0; while (i < scenes.length - 1 && t >= scenes[i + 1].start) i++; return i; };
 	const target = () => scrollY / pxPerUnit();
 	const toTime = (t) => { window.scrollTo(0, cl(t / total) * maxScroll()); shown = target(); dirty = true; };
-	const restPoint = (s) => s.start + s.len * (s.id === "credits" ? 0.85 : s.id === "reel" ? 0.04 : s.id === "cold" ? 0.02 : 0.5);
+	const restPoint = (s) => s.start + s.len * (s.id === "credits" ? 0.85 : s.id === "reel" ? 0.04 : s.id === "cold" ? 0.02 : s.id === "oss" ? 0.62 : 0.5);
 	const cutTo = (i) => {
 		stop();
 		flash = performance.now();
@@ -1247,7 +1272,7 @@ float vg=smoothstep(.3,1.,length((v-.5)*res)/length(.5*res));c*=1.-.68*vg;c+=(h(
 	});
 
 	stage.addEventListener("pointermove", (e) => { pointer = [(e.clientX / W) * 2 - 1, (e.clientY / H) * 2 - 1]; });
-	const sendRule = () => { if (scenes[sceneAt(shown)].id === "stack") { beams.push(performance.now()); dirty = true; } };
+	const sendRule = () => { if (scenes[sceneAt(shown)].id === "stack") { beams.push(anim); dirty = true; } };
 	canvas.addEventListener("click", sendRule);
 	const ruleBtn = $("rule");
 	ruleBtn.addEventListener("click", sendRule);
@@ -1270,11 +1295,12 @@ float vg=smoothstep(.3,1.,length((v-.5)*res)/length(.5*res));c*=1.-.68*vg;c+=(h(
 	const fill = $("fill");
 	const slate = $("slate");
 	const pad = (n) => String(Math.floor(n)).padStart(2, "0");
-	let last = performance.now(), lastPct = -1, odd = false, noteH = -1;
+	let last = performance.now(), lastPct = -1, odd = false, noteH = -1, anim = 0, lastMove = 0;
 	reduceQuery.addEventListener("change", () => { still = reduceQuery.matches; dirty = true; });
 
+	let running = false, blinkTimer = 0;
+	const wake = () => { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
 	const frame = (now) => {
-		requestAnimationFrame(frame);
 		const dt = Math.min(0.1, (now - last) / 1000);
 		last = now;
 		if (playing) {
@@ -1289,17 +1315,32 @@ float vg=smoothstep(.3,1.,length((v-.5)*res)/length(.5*res));c*=1.-.68*vg;c+=(h(
 		}
 		pointerS = [mix(pointerS[0], pointer[0], 1 - Math.exp(-dt * 4)), mix(pointerS[1], pointer[1], 1 - Math.exp(-dt * 4))];
 		const tgt = cl(target(), 0, total);
-		shown = still || playing ? tgt : mix(shown, tgt, 1 - Math.exp(-dt * 9));
+		shown = still || playing || Math.abs(tgt - shown) > 2 ? tgt : mix(shown, tgt, 1 - Math.exp(-dt * 9));
 		const easing = Math.abs(shown - tgt) > 0.0005;
 		if (!easing) shown = tgt;
 		const t = Math.min(shown, total - 0.0001);
 		const si = sceneAt(t);
 		const s = scenes[si];
 		const p = (t - s.start) / s.len;
-		const flashing = flash > 0 && now - flash < 280;
-		const live = !still || beams.length > 0;
+		const flashing = flash > 0 && now - flash < 140;
+		const counting = caps.some((c) => c.count && c.start !== null && now - c.start < 1500);
+		const moving = dirty || easing || playing || flashing || beams.length > 0 || counting;
+		if (moving) lastMove = now;
+		const settling = !still && now - lastMove < 1500;
+		if (moving || settling) anim += dt * 1000;
+		const idle = !moving && !settling;
+		if (idle !== root.classList.contains("idle")) root.classList.toggle("idle", idle);
+		const blinkNow = s.id === "cold" && p < 0.4 && !still && Math.floor(now / 500) % 2 === 0;
+		const blinkChange = blinkNow !== blinkOn && s.id === "cold" && p < 0.4 && !still;
+		blinkOn = blinkNow || still;
 		odd = !odd;
-		if (!(dirty || easing || playing || flashing || (live && (odd || beams.length > 0)))) return;
+		if (idle) {
+			running = false;
+			clearTimeout(blinkTimer);
+			if (s.id === "cold" && p < 0.4 && !still) blinkTimer = setTimeout(() => { dirty = true; wake(); }, 500 - (now % 500) + 5);
+			if (!(dirty || blinkChange)) return;
+		} else requestAnimationFrame(frame);
+		if (!(moving || (settling && odd) || blinkChange)) return;
 		dirty = false;
 
 		lights = [];
@@ -1309,23 +1350,24 @@ float vg=smoothstep(.3,1.,length((v-.5)*res)/length(.5*res));c*=1.-.68*vg;c+=(h(
 		ctx.fillRect(0, 0, W, H);
 		const cam = camAt(si, p);
 		ctx.setTransform(dpr * cam.s, 0, 0, dpr * cam.s, dpr * (W / 2 - cam.x * cam.s), dpr * (H / 2 - cam.y * cam.s));
-		defs[s.id].draw(p, now);
+		defs[s.id].draw(p, anim);
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 		ctx.globalAlpha = 1;
 		if (!still) {
-			const inDip = si === 0 || s.prevChain ? 0 : 1 - sm(0, 0.045, p);
-			const outDip = s.chain ? 0 : sm(0.955, 1, p);
+			const dw = Math.min(0.045, 0.6 / s.len);
+			const inDip = si === 0 || s.prevChain ? 0 : 1 - sm(0, dw, p);
+			const outDip = s.chain ? 0 : sm(1 - dw, 1, p);
 			let dip = Math.max(inDip, outDip);
-			if (flashing) dip = Math.max(dip, 1 - (now - flash) / 280);
+			if (flashing) dip = Math.max(dip, 0.6 * (1 - (now - flash) / 140));
 			if (dip > 0) { ctx.fillStyle = `rgba(4,5,6,${dip})`; ctx.fillRect(0, 0, W, H); }
 			const bridgeOut = s.chain ? sm(0.96, 1, p) : 0;
 			if (bridgeOut > 0) { ctx.fillStyle = `rgba(${defs[s.id].out.join(",")},${bridgeOut})`; ctx.fillRect(0, 0, W, H); }
 			const bridgeIn = s.prevChain && !flashing ? 1 - sm(0, 0.04, p) : 0;
 			if (bridgeIn > 0) { ctx.fillStyle = `rgba(${defs[scenes[si - 1].id].out.join(",")},${bridgeIn})`; ctx.fillRect(0, 0, W, H); }
 		} else if (flashing) {
-			ctx.fillStyle = `rgba(4,5,6,${1 - (now - flash) / 280})`; ctx.fillRect(0, 0, W, H);
+			ctx.fillStyle = `rgba(4,5,6,${0.6 * (1 - (now - flash) / 140)})`; ctx.fillRect(0, 0, W, H);
 		}
-		if (fxgl) fxgl.render(lights, now / 1000);
+		if (fxgl) fxgl.render(lights, anim / 1000);
 		else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(vignette, 0, 0); }
 
 		for (const c of caps) {
@@ -1334,8 +1376,13 @@ float vg=smoothstep(.3,1.,length((v-.5)*res)/length(.5*res));c*=1.-.68*vg;c+=(h(
 				const fade = still ? 0.001 : 0.05;
 				o = (c.a <= 0 ? 1 : sm(c.a, c.a + fade, p)) * (1 - sm(c.b - fade, c.b, p));
 			}
-			if (c.count && c.si === si && o > 0) {
-				c.count.textContent = Math.round(+c.count.dataset.count * eo(sm(c.a + 0.02, c.a + 0.3, p))).toLocaleString("en-US");
+			if (c.count) {
+				const final = +c.count.dataset.count;
+				if (o <= 0) c.start = null;
+				else if (c.start === null) c.start = still ? now - 1500 : now;
+				const shownN = c.start === null ? 0 : Math.round(final * eo(cl((now - c.start) / 1400)));
+				const txt = shownN.toLocaleString("en-US");
+				if (c.count.textContent !== txt) c.count.textContent = txt;
 			}
 			if (Math.abs(o - c.o) < 0.004) continue;
 			c.o = o;
@@ -1397,6 +1444,9 @@ float vg=smoothstep(.3,1.,length((v-.5)*res)/length(.5*res));c*=1.-.68*vg;c+=(h(
 	jumpHash();
 	shown = target();
 	document.fonts?.ready.then(() => { dirty = true; });
-	requestAnimationFrame(frame);
-	window.screenlight = { seek: (t) => toTime(t), total, gl: Boolean(fxgl), scenes: scenes.map((s) => ({ id: s.id, start: s.start, len: s.len })) };
+	for (const ev of ["scroll", "wheel", "pointermove", "pointerdown", "touchstart", "keydown", "resize", "focusin", "hashchange"]) addEventListener(ev, wake, { passive: true });
+	reduceQuery.addEventListener("change", wake);
+	document.fonts?.ready.then(wake);
+	wake();
+	window.screenlight = { seek: (t) => { toTime(t); wake(); }, total, gl: Boolean(fxgl), scenes: scenes.map((s) => ({ id: s.id, start: s.start, len: s.len })) };
 }
