@@ -34,12 +34,16 @@ uniform float uChemoCap;
 uniform vec4 uFood[40];
 uniform int uFoodCount;
 uniform vec3 uTarget;
+uniform float uCrowd;
+uniform float uCrowdAt;
+uniform vec2 uSated;
 out vec4 o;
 ${hash}
-float sense(vec2 p, float a) {
+float sense(vec2 p, float a, float appetite) {
 	vec2 q = p + vec2(cos(a), sin(a)) * uSO;
 	vec4 f = texture(uTrail, (q + 0.5) / uSim);
-	float t = min(f.r, uCap) + uChemo * log(1.0 + min(f.a, uChemoCap));
+	float t = min(f.r, uCap) + appetite * uChemo * log(1.0 + min(f.a, uChemoCap));
+	t -= uCrowd * max(0.0, f.b - uCrowdAt);
 	vec2 d = q - uLight.xy;
 	t -= uLight.z * exp(-dot(d, d) / (uLightR * uLightR));
 	vec2 c = q - vec2(uSim * 0.5);
@@ -54,18 +58,22 @@ void main() {
 	vec2 p = s.xy;
 	float a = s.z;
 	float r = rand(uvec3(cell, uFrame));
+	float r2 = rand(uvec3(cell, uFrame + 7919u));
+	float r3 = rand(uvec3(cell.yx, uFrame * 3u + 17u));
 	float id = fract(s.w);
 	float hunger = floor(s.w);
 	float jitter = mix(0.85, 1.15, id);
-	float f = sense(p, a);
-	float l = sense(p, a + uSA);
-	float rr = sense(p, a - uSA);
+	float appetite = smoothstep(uSated.x, uSated.y, hunger);
+	float f = sense(p, a, appetite);
+	float l = sense(p, a + uSA, appetite);
+	float rr = sense(p, a - uSA, appetite);
 	if (id < uScouts) {
 		a += (r - 0.5) * 0.25;
 		if (uTarget.z > 0.0) {
 			vec2 to = uTarget.xy - p;
 			float want = atan(to.y, to.x);
-			a += sin(want - a) * 0.05 * uTarget.z;
+			float near = smoothstep(uSim * 0.04, uSim * 0.3, length(to));
+			a += sin(want - a) * 0.05 * uTarget.z * mix(0.3, 1.0, near) * step(id, uScouts * 0.6);
 		}
 	} else if (f > l && f > rr) {
 	} else if (f < l && f < rr) {
@@ -77,12 +85,12 @@ void main() {
 	}
 	vec2 dl = p - uLight.xy;
 	float glare = uLight.z * exp(-dot(dl, dl) / (uLightR * uLightR * 0.6));
-	if (glare > 2.0 && r < 0.2) a = atan(dl.y, dl.x) + (r - 0.1) * 3.0;
+	if (glare > 2.0 && r2 < 0.2) a = atan(dl.y, dl.x) + (r2 - 0.1) * 3.0;
 	vec2 np = p + vec2(cos(a), sin(a)) * uSS * jitter;
 	vec2 c = np - vec2(uSim * 0.5);
 	if (dot(c, c) > (uRadius - 1.0) * (uRadius - 1.0)) {
 		np = p;
-		a = atan(-c.y, -c.x) + (r - 0.5) * 2.4;
+		a = atan(-c.y, -c.x) + (r2 - 0.5) * 2.4;
 	}
 	bool fed = false;
 	for (int i = 0; i < 40; i++) {
@@ -92,7 +100,7 @@ void main() {
 		vec2 d = np - fd.xy;
 		if (dot(d, d) < fd.w * fd.w * 2.25) { fed = true; break; }
 	}
-	if (fed && hunger < 1.0 && r < 0.25) a += (r - 0.125) * 12.0;
+	if (fed && hunger < 1.0 && r3 < 0.25) a += (r3 - 0.125) * 12.0;
 	hunger = fed ? 0.0 : min(hunger + 1.0, 2000.0);
 	o = vec4(np, a, hunger + id);
 }
@@ -178,25 +186,25 @@ void main() {
 }
 `;
 
-export const probeFrag = `#version 300 es
+export const netFrag = `#version 300 es
 precision highp float;
 uniform sampler2D uTrail;
 uniform float uSim;
-uniform vec4 uFood[40];
+uniform float uNet;
+uniform float uScale;
 out vec4 o;
 void main() {
-	int i = int(gl_FragCoord.x);
-	vec2 p = uFood[i].xy;
-	float r = uFood[i].w;
-	float swarm = 0.0;
+	float block = uSim / uNet;
+	vec2 base = floor(gl_FragCoord.xy) * block;
 	float vein = 0.0;
-	for (int y = -2; y <= 2; y++)
-		for (int x = -2; x <= 2; x++) {
-			vec4 t = texture(uTrail, (p + vec2(x, y) * r * 0.5) / uSim);
-			swarm += t.b;
-			vein += t.g;
+	float swarm = 0.0;
+	for (int y = 0; y < 3; y++)
+		for (int x = 0; x < 3; x++) {
+			vec4 t = texture(uTrail, (base + (vec2(x, y) + 0.5) * block / 3.0) / uSim);
+			vein = max(vein, t.g);
+			swarm = max(swarm, t.b);
 		}
-	o = vec4(clamp(swarm / 25.0 / 8.0, 0.0, 1.0), clamp(vein / 25.0 / 20.0, 0.0, 1.0), 0.0, 1.0);
+	o = vec4(clamp(vein / uScale, 0.0, 1.0), clamp(swarm / 400.0, 0.0, 1.0), 0.0, 1.0);
 }
 `;
 
@@ -215,6 +223,8 @@ uniform vec4 uFoodLook[40];
 uniform int uFoodCount;
 uniform vec4 uPulse;
 uniform float uPulseT;
+uniform sampler2D uPath;
+uniform float uPathOn;
 uniform float uReveal;
 out vec4 o;
 
@@ -258,6 +268,8 @@ void main() {
 	agar += (h21(frag) - 0.5) * 0.02;
 
 	agar *= 1.0 - 0.07 * smoothstep(0.5, 4.0, log(1.0 + t.a));
+	float fm = 0.0;
+	vec3 fc = vec3(0.0);
 	for (int i = 0; i < 40; i++) {
 		if (i >= uFoodCount) break;
 		vec4 f = uFood[i];
@@ -276,7 +288,8 @@ void main() {
 		oat *= 1.0 - edge * 0.25;
 		float ring = smoothstep(1.5, 1.05, dist) * (1.0 - flake) * look.w * 0.18;
 		agar = mix(agar, agar * 0.82, ring);
-		agar = mix(agar, oat, flake);
+		fc = mix(fc, oat, flake);
+		fm = max(fm, flake);
 	}
 
 	float fresh = 1.0 - exp(-t.r * 0.09);
@@ -301,8 +314,15 @@ void main() {
 
 	float stream = 0.5 + 0.5 * sin(t.g * 0.35 - uTime * 2.2);
 	c += vec3(0.08, 0.05, 0.0) * stream * smoothstep(0.3, 0.9, vein);
+	vec3 flakeCol = fc / max(fm, 1e-3);
+	flakeCol = mix(flakeCol, flakeCol * vec3(1.0, 0.86, 0.55), clamp(swarm * 0.6 + vein * 0.3, 0.0, 0.7));
+	c = mix(c, flakeCol, fm * 0.92);
 
-	if (uPulse.x > -1.0) {
+	if (uPathOn > 0.5) {
+		vec2 pv = texture(uPath, sp / uSim).rg;
+		float along = exp(-pow((pv.g - uPulseT) * 6.0, 2.0));
+		c += vec3(1.0, 0.9, 0.62) * along * smoothstep(0.2, 0.9, pv.r) * 0.55 * smoothstep(0.25, 0.7, vein);
+	} else if (uPulse.x > -1.0) {
 		vec2 a = uPulse.xy, b = uPulse.zw;
 		vec2 ab = b - a;
 		float h = clamp(dot(sp - a, ab) / dot(ab, ab), 0.0, 1.0);

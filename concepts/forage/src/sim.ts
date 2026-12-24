@@ -1,8 +1,10 @@
-import { agentFrag, depositFrag, depositVert, diffuseFrag, probeFrag, quadVert, renderFrag } from "./shaders";
+import { agentFrag, depositFrag, depositVert, diffuseFrag, netFrag, quadVert, renderFrag } from "./shaders";
 
 export type Food = { x: number; y: number; strength: number; radius: number; angle: number; seed: number; size: number; alpha: number };
 
 export type SimOptions = { simSize: number; agentSide: number; preserve: boolean };
+
+export const netSize = 192;
 
 type Program = { program: WebGLProgram; uniforms: Map<string, WebGLUniformLocation> };
 
@@ -17,25 +19,28 @@ export class Physarum {
 	frame = 0;
 	light = { x: -1e4, y: -1e4, strength: 0 };
 	lightRadius = 40;
-	params = { sensorAngle: 0.7, sensorOffset: 10, rotate: 0.7, step: 1.3, deposit: 1.6, decay: 0.12, foodGain: 3.2, cap: 6, diffuse: 0.6, reach: 1, scouts: 0.04, chemo: 0.25, local: 1, rim: 4, chemoCap: 80, chemoDecay: 0.002, veinDecay: 0.0005, starve: 1 };
+	params = { sensorAngle: 0.7, sensorOffset: 10, rotate: 0.7, step: 1.3, deposit: 1.6, decay: 0.12, foodGain: 3.2, cap: 6, diffuse: 0.6, reach: 1, scouts: 0.04, chemo: 0.25, local: 0, rim: 4, chemoCap: 80, chemoDecay: 0.002, veinDecay: 0.0005, starve: 1, crowd: 0.04, crowdAt: 40, satedFrom: 40, satedTo: 240, veinScale: 20 };
 	plate = { x: 0, y: 0, r: 1 };
-	pulse: { a: [number, number]; b: [number, number]; t: number } | null = null;
+	pulse: { a: [number, number]; b: [number, number]; t: number; path: boolean } | null = null;
 	reveal = 0;
 	scout = { x: 0, y: 0, pull: 0 };
 	private agentProgram: Program;
 	private depositProgram: Program;
 	private diffuseProgram: Program;
-	private probeProgram: Program;
+	private netProgram: Program;
 	private renderProgram: Program;
 	private agents: Target[];
 	private trails: Target[];
-	private probe: Target;
+	private net: Target;
+	private path: WebGLTexture;
+	private pbo: WebGLBuffer;
+	private fence: WebGLSync | null = null;
+	private netPixels = new Uint8Array(netSize * netSize * 4);
 	private quad: WebGLVertexArrayObject;
 	private empty: WebGLVertexArrayObject;
 	private foodData = new Float32Array(160);
 	private lookData = new Float32Array(160);
 	private foodCount = 0;
-	private probePixels = new Uint8Array(40 * 4);
 
 	constructor(canvas: HTMLCanvasElement, options: SimOptions) {
 		const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, preserveDrawingBuffer: options.preserve, powerPreference: "high-performance" });
@@ -49,13 +54,24 @@ export class Physarum {
 		this.agentProgram = this.compile(quadVert, agentFrag);
 		this.depositProgram = this.compile(depositVert, depositFrag);
 		this.diffuseProgram = this.compile(quadVert, diffuseFrag);
-		this.probeProgram = this.compile(quadVert, probeFrag);
+		this.netProgram = this.compile(quadVert, netFrag);
 		this.renderProgram = this.compile(quadVert, renderFrag);
 		this.quad = this.makeQuad();
 		this.empty = gl.createVertexArray()!;
 		this.agents = [0, 1].map(() => this.target(this.agentSide, this.agentSide, gl.RGBA32F, gl.FLOAT, gl.NEAREST));
 		this.trails = [0, 1].map(() => this.target(this.simSize, this.simSize, gl.RGBA16F, gl.HALF_FLOAT, gl.LINEAR));
-		this.probe = this.target(40, 1, gl.RGBA8, gl.UNSIGNED_BYTE, gl.NEAREST);
+		this.net = this.target(netSize, netSize, gl.RGBA8, gl.UNSIGNED_BYTE, gl.NEAREST);
+		this.pbo = gl.createBuffer()!;
+		gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
+		gl.bufferData(gl.PIXEL_PACK_BUFFER, this.netPixels.byteLength, gl.STREAM_READ);
+		gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+		this.path = gl.createTexture()!;
+		gl.bindTexture(gl.TEXTURE_2D, this.path);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, netSize, netSize, 0, gl.RG, gl.UNSIGNED_BYTE, null);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 		this.seed();
 	}
 
@@ -70,7 +86,7 @@ export class Physarum {
 			data[i * 4] = c + Math.cos(a) * r;
 			data[i * 4 + 1] = c + Math.sin(a) * r;
 			data[i * 4 + 2] = random() < outward ? a : random() * Math.PI * 2;
-			data[i * 4 + 3] = random() * 0.999;
+			data[i * 4 + 3] = Math.floor(random() * 300) + random() * 0.999;
 		}
 		gl.bindTexture(gl.TEXTURE_2D, this.agents[0]!.texture);
 		gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.agentSide, this.agentSide, gl.RGBA, gl.FLOAT, data);
@@ -119,6 +135,9 @@ export class Physarum {
 		gl.uniform4fv(u.get("uFood[0]")!, this.foodData);
 		gl.uniform1i(u.get("uFoodCount")!, this.foodCount);
 		gl.uniform3f(u.get("uTarget")!, this.scout.x, this.scout.y, this.scout.pull);
+		gl.uniform1f(u.get("uCrowd")!, this.params.crowd);
+		gl.uniform1f(u.get("uCrowdAt")!, this.params.crowdAt);
+		gl.uniform2f(u.get("uSated")!, this.params.satedFrom, this.params.satedTo);
 		this.drawQuad();
 		this.agents.reverse();
 
@@ -157,17 +176,38 @@ export class Physarum {
 		this.frame++;
 	}
 
-	readProbe(): { swarm: number; vein: number }[] {
+	readNetwork(wait: boolean): Uint8Array | null {
 		const gl = this.gl;
-		this.use(this.probeProgram, this.probe, 40, 1);
-		this.bindTexture(this.probeProgram, "uTrail", this.trails[0]!.texture, 0);
-		gl.uniform1f(this.probeProgram.uniforms.get("uSim")!, this.simSize);
-		gl.uniform4fv(this.probeProgram.uniforms.get("uFood[0]")!, this.foodData);
+		if (this.fence) {
+			const status = gl.clientWaitSync(this.fence, 0, 0);
+			if (!wait && status === gl.TIMEOUT_EXPIRED) return null;
+			gl.deleteSync(this.fence);
+			this.fence = null;
+			gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
+			gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.netPixels);
+			gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+			return this.netPixels;
+		}
+		this.use(this.netProgram, this.net, netSize, netSize);
+		this.bindTexture(this.netProgram, "uTrail", this.trails[0]!.texture, 0);
+		const u = this.netProgram.uniforms;
+		gl.uniform1f(u.get("uSim")!, this.simSize);
+		gl.uniform1f(u.get("uNet")!, netSize);
+		gl.uniform1f(u.get("uScale")!, this.params.veinScale);
 		this.drawQuad();
-		gl.readPixels(0, 0, 40, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.probePixels);
-		const out: { swarm: number; vein: number }[] = [];
-		for (let i = 0; i < this.foodCount; i++) out.push({ swarm: this.probePixels[i * 4]! / 255, vein: this.probePixels[i * 4 + 1]! / 255 });
-		return out;
+		gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
+		gl.readPixels(0, 0, netSize, netSize, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+		gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+		this.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+		gl.flush();
+		return wait ? this.readNetwork(true) : null;
+	}
+
+	setPath(data: Uint8Array) {
+		const gl = this.gl;
+		gl.bindTexture(gl.TEXTURE_2D, this.path);
+		gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+		gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, netSize, netSize, gl.RG, gl.UNSIGNED_BYTE, data);
 	}
 
 	render(width: number, height: number, time: number) {
@@ -188,11 +228,14 @@ export class Physarum {
 		gl.uniform4fv(u.get("uFoodLook[0]")!, this.lookData);
 		gl.uniform1i(u.get("uFoodCount")!, this.foodCount);
 		gl.uniform1f(u.get("uReveal")!, this.reveal);
+		this.bindTexture(this.renderProgram, "uPath", this.path, 1);
+		gl.uniform1f(u.get("uPathOn")!, this.pulse?.path ? 1 : 0);
 		if (this.pulse) {
 			gl.uniform4f(u.get("uPulse")!, this.pulse.a[0], this.pulse.a[1], this.pulse.b[0], this.pulse.b[1]);
 			gl.uniform1f(u.get("uPulseT")!, this.pulse.t);
 		} else {
 			gl.uniform4f(u.get("uPulse")!, -2, -2, -2, -2);
+			gl.uniform1f(u.get("uPulseT")!, 0);
 		}
 		this.drawQuad();
 	}

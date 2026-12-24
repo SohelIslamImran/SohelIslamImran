@@ -1,5 +1,6 @@
 import { person, rail, specimens, tokyo, veins, type Specimen } from "./content";
-import { Physarum, type Food } from "./sim";
+import { analyse, route, type Network, type Site } from "./network";
+import { Physarum, netSize, type Food } from "./sim";
 
 type Node = {
 	id: string;
@@ -72,6 +73,7 @@ function boot() {
 	const fromHash = /^#specimen-(\d{1,4})$/.exec(location.hash);
 	let specimenNo = fromHash ? Number(fromHash[1]) : 1 + Math.floor(Math.random() * 9999);
 	let stamped = false;
+	let stampAt: [number, number] = [-0.36, 0.75];
 
 	const rand = (seed: number) => {
 		const x = Math.sin(seed * 9301.13) * 43758.5453;
@@ -126,8 +128,9 @@ function boot() {
 	let pointer = { x: -1e4, y: -1e4, inside: false };
 	let lightLevel = 0;
 	let hintStage = -1;
-	let pulse: { from: Node; to: Node; start: number } | null = null;
+	let pulse: { from: Node; to: Node; start: number; path: boolean } | null = null;
 	let allReachedAt: number | null = null;
+	let announcedWhole = false;
 	let snapshotPending = false;
 	let pregrowing = 0;
 
@@ -136,7 +139,7 @@ function boot() {
 	const toUnit = (sx: number, sy: number) => [(sx - view.x) / view.r, (sy - view.y) / view.r] as [number, number];
 	const hours = () => sim.frame / 60;
 	const fmtHours = (h: number) => h.toFixed(1).padStart(4, "0");
-	const flakeSize = (weight: number) => 6 + weight * 13;
+	const flakeSize = (weight: number) => 8 + weight * 18;
 	const flakeScreen = (weight: number) => (flakeSize(weight) * view.r) / 1024 / 0.485;
 
 	function layout() {
@@ -173,6 +176,7 @@ function boot() {
 		}
 		document.documentElement.classList.toggle("card-open", openId !== null);
 		labels.toggleAttribute("aria-hidden", compact);
+		if (!compact) labels.toggleAttribute("inert", openId !== null);
 		for (const b of labels.querySelectorAll("button")) b.tabIndex = compact ? -1 : 0;
 		if (view.r === 1) Object.assign(view, plateTarget);
 	}
@@ -263,27 +267,19 @@ function boot() {
 		node.reachedAt = hours();
 		node.el?.classList.add("reached");
 		legend.querySelector(`[data-id="${node.id}"]`)?.classList.add("reached");
-		addLog(`${fmtHours(node.reachedAt)} h`, mode === "work" ? `reached No. ${node.no} ${node.label}` : `reached ${node.label}`);
-		const count = nodes.filter((n) => n.reachedAt !== null).length;
-		tally.textContent = `${count} / ${nodes.length} reached`;
-		if (mode === "work" && count >= 2) setHint(1);
-		if (count === nodes.length) {
-			allReachedAt = now;
-			addLog(`${fmtHours(hours())} h`, mode === "work" ? "all work connected · pruning" : "every city connected");
-			say(mode === "work" ? "The organism has reached every piece of work." : "Every city is connected.");
-			if (mode === "tokyo") $("#btn-rail").hidden = false;
-		}
+		addLog(`${fmtHours(node.reachedAt)} h`, mode === "work" ? `connected No. ${node.no} ${node.label}` : `connected ${node.label}`);
+		if (mode === "work" && nodes.filter((n) => n.reachedAt !== null).length >= 3) setHint(1);
 	}
 
 	const hints = touch
 		? [
-				"Inoculated at No. 00, a first computer. It has no brain. Give it a moment.",
+				"A slime mould is growing from No. 00. Each oat flake is a piece of my work, sized by impact.",
 				"Drag across the agar: it shies away from light.",
 				"Tap the agar to drop an oat flake. Tap a number to read it.",
 				"Open the map to see every route it has found.",
 			]
 		: [
-				"Inoculated at No. 00, a first computer. It has no brain. Give it a moment.",
+				"A slime mould, Physarum, is growing from No. 00. Each oat flake is a piece of my work, sized by impact.",
 				"Move across the agar: your cursor is a lamp, and it shies away from light.",
 				"Click the agar to drop an oat flake. Click any label to read it.",
 				"Open the map to see every route it has found.",
@@ -296,6 +292,7 @@ function boot() {
 		setTimeout(() => {
 			hint.textContent = hints[stage]!;
 			hint.classList.add("in");
+			if (compact) setTimeout(() => hint.classList.remove("in"), 6000);
 		}, 60);
 	}
 
@@ -311,13 +308,11 @@ function boot() {
 		const s = node?.specimen;
 		if (!node || !s) return;
 		if (!map.hidden) toggleMap(false, true);
-		if (from && !reduced) pulse = { from, to: node, start: now };
+		if (from && !reduced) pulse = { from, to: node, start: now, path: routeBetween(from, node) };
 		openId = id;
 		lastInput = now;
-		const neighbours = veins
-			.filter(([a, b]) => a === id || b === id)
-			.map(([a, b]) => workNodes.find((n) => n.id === (a === id ? b : a))!)
-			.sort((a, b) => Number(a.no) - Number(b.no));
+		const linked = linkedTo(id);
+		const neighbours = linked.list.sort((a, b) => Number(a.no) - Number(b.no));
 		const inner = el("div", "card-inner");
 		const head = el("header", "card-head");
 		head.append(el("span", "", `No. ${s.no}`), el("span", "", node.reachedAt !== null ? `reached t + ${fmtHours(node.reachedAt)} h` : "the organism is on its way"));
@@ -364,8 +359,8 @@ function boot() {
 			inner.append(p);
 		}
 		const nav = el("nav", "follow");
-		nav.setAttribute("aria-label", "Follow a vein to related work");
-		nav.append(el("p", "label-sm", "Follow a vein"));
+		nav.setAttribute("aria-label", linked.grown ? "Follow a vein to connected work" : "Related work");
+		nav.append(el("p", "label-sm", linked.grown ? "Follow a vein" : "Related work, not yet connected"));
 		for (const n of neighbours) {
 			const b = el("button");
 			b.type = "button";
@@ -477,6 +472,9 @@ function boot() {
 		for (const n of nodes) n.reachedAt = null;
 		crumbs = [];
 		streak.clear();
+		network = null;
+		netPixels = null;
+		announcedWhole = false;
 		allReachedAt = null;
 		sim.params.scouts = baseScouts;
 		sim.params.starve = 1;
@@ -487,7 +485,7 @@ function boot() {
 		$("#stamp").hidden = true;
 		log.replaceChildren();
 		addLog("00.0 h", next === "work" ? "inoculated at No. 00" : "inoculated at Tokyo");
-		tally.textContent = `0 / ${nodes.length} reached`;
+		tally.textContent = `0 / ${nodes.length} connected`;
 		$("#tokyo-banner").hidden = next !== "tokyo";
 		$("#btn-rail").hidden = true;
 		railSvg.classList.remove("on");
@@ -502,25 +500,104 @@ function boot() {
 	}
 
 	const streak = new Map<string, number>();
+	let network: Network | null = null;
+	let netPixels: Uint8Array | null = null;
+	const threshold = Number(params.get("threshold")) || 26;
 
-	function probe() {
-		const result = sim.readProbe();
+	function sites(): Site[] {
+		const cell = simSize / netSize;
+		return nodes.map((n) => {
+			const [x, y] = simUnits(n.x, n.y);
+			return { x: x / cell, y: y / cell, r: ((flakeSize(n.weight) * simSize) / 1024 / cell) * 1.25 };
+		});
+	}
+
+	function probe(wait = capture) {
+		const pixels = sim.readNetwork(wait);
+		if (!pixels) return;
+		netPixels = pixels;
+		const origin = Math.max(0, nodes.findIndex((n) => n.id === "origin" || n.label === "Tokyo"));
+		network = analyse(pixels, sites(), origin, threshold);
+		const net = network;
 		nodes.forEach((n, i) => {
-			const r = result[i];
-			if (!r) return;
+			const on = net.connected[i]!;
 			if (n.reachedAt !== null) {
-				n.thin = r.vein < 0.1;
+				n.thin = !on;
 				return;
 			}
-			const run = r.vein > 0.25 || r.swarm > 0.5 ? (streak.get(n.id) ?? 0) + 1 : 0;
+			const run = on ? (streak.get(n.id) ?? 0) + 1 : 0;
 			streak.set(n.id, run);
-			if (run >= 3) markReached(n);
+			if (run >= 2) markReached(n);
 		});
-		const waiting = nodes.filter((n) => n.reachedAt === null || n.thin).sort((a, b) => b.weight - a.weight)[0];
+		tally.textContent = `${nodes.filter((n) => n.reachedAt !== null && !n.thin).length} / ${nodes.length} connected`;
+		const whole = nodes.every((n) => n.reachedAt !== null && !n.thin);
+		if (whole && allReachedAt === null) {
+			allReachedAt = now;
+			if (!announcedWhole) {
+				announcedWhole = true;
+				addLog(`${fmtHours(hours())} h`, mode === "work" ? "every piece of work connected" : "every city connected");
+				say(mode === "work" ? "The organism has connected every piece of work." : "Every city is connected.");
+				if (mode === "tokyo") $("#btn-rail").hidden = false;
+			}
+		} else if (!whole && allReachedAt !== null && !stamped) {
+			allReachedAt = null;
+			sim.params.scouts = baseScouts;
+			sim.params.starve = 1;
+		}
+		const linked = nodes.filter((n, i) => net.connected[i]);
+		const waiting = nodes
+			.filter((n, i) => !net.connected[i])
+			.map((n) => ({ n, d: Math.min(...linked.map((m) => Math.hypot(m.x - n.x, m.y - n.y))) - n.weight * 0.2 }))
+			.sort((a, b) => a.d - b.d)[0];
 		if (waiting && hours() > 2) {
-			const [tx, ty] = simUnits(waiting.x, waiting.y);
+			const [tx, ty] = simUnits(waiting.n.x, waiting.n.y);
 			sim.scout = { x: tx, y: ty, pull: 1 };
 		} else sim.scout = { x: 0, y: 0, pull: 0 };
+	}
+
+	function clearSpot(): [number, number] {
+		const fallback: [number, number] = [-0.36, 0.75];
+		if (!netPixels) return fallback;
+		const cell = simSize / netSize;
+		const toCell = (u: number) => (simSize / 2 + u * sim.radius) / cell;
+		const hw = Math.min(0.5, 125 / view.r);
+		const hh = Math.min(0.15, 30 / view.r);
+		let best = fallback;
+		let score = Infinity;
+		for (let uy = -0.8; uy <= 0.8; uy += 0.05) {
+			for (let ux = -0.5; ux <= 0.5; ux += 0.05) {
+				if (Math.hypot(Math.abs(ux) + hw, Math.abs(uy) + hh) > 0.94) continue;
+				let sum = 0;
+				for (let y = Math.floor(toCell(uy - hh)); y <= Math.ceil(toCell(uy + hh)); y++) {
+					for (let x = Math.floor(toCell(ux - hw)); x <= Math.ceil(toCell(ux + hw)); x += 1) sum += netPixels[(y * netSize + x) * 4]!;
+				}
+				for (const n of nodes) if (Math.abs(n.x - ux) < hw + 0.05 && Math.abs(n.y - uy) < hh + 0.05) sum += 4000;
+				if (sum < score) {
+					score = sum;
+					best = [ux, uy];
+				}
+			}
+		}
+		return best;
+	}
+
+	function routeBetween(from: Node, to: Node) {
+		if (!netPixels) return false;
+		const list = sites();
+		const path = route(netPixels, list, nodes.indexOf(from), nodes.indexOf(to), threshold);
+		if (!path) return false;
+		sim.setPath(path);
+		return true;
+	}
+
+	function linkedTo(id: string) {
+		const i = nodes.findIndex((n) => n.id === id);
+		const grown = (network?.edges ?? []).filter(([a, b]) => a === i || b === i).map(([a, b]) => nodes[a === i ? b : a]!);
+		if (grown.length > 0) return { list: grown, grown: true };
+		return {
+			list: veins.filter(([a, b]) => a === id || b === id).map(([a, b]) => workNodes.find((n) => n.id === (a === id ? b : a))!),
+			grown: false,
+		};
 	}
 
 	type Slot = { n: Node; y: number; h: number };
@@ -575,7 +652,7 @@ function boot() {
 		const parts: string[] = [];
 		const gap = 46;
 		for (const [side, list] of [["left", left], ["right", right]] as const) {
-			for (const item of list) {
+			list.forEach((item, k) => {
 				const n = item.n;
 				const [fx, fy] = toScreen(n.x, n.y);
 				const lx = side === "left" ? view.x - view.r - gap : view.x + view.r + gap;
@@ -586,12 +663,27 @@ function boot() {
 				const off = flakeScreen(n.weight) + 4;
 				const sx = fx + Math.cos(ang) * off;
 				const sy = fy + Math.sin(ang) * off;
-				const rx = view.x + Math.cos(ang) * view.r * 1.05;
-				const ry = view.y + Math.sin(ang) * view.r * 1.05;
+				const R = view.r * 1.05 + 4 + k * 4;
+				const ix = view.x + Math.cos(ang) * view.r * 1.0;
+				const iy = view.y + Math.sin(ang) * view.r * 1.0;
+				const rx = view.x + Math.cos(ang) * R;
+				const ry = view.y + Math.sin(ang) * R;
+				const dy = Math.max(-R * 0.97, Math.min(R * 0.97, ly - view.y));
+				const ex = view.x + (side === "left" ? -1 : 1) * Math.sqrt(R * R - dy * dy);
+				const ey = view.y + dy;
+				const end = Math.atan2(ey - view.y, ex - view.x);
+				let turn = end - ang;
+				while (turn > Math.PI) turn -= Math.PI * 2;
+				while (turn < -Math.PI) turn += Math.PI * 2;
 				const edge = side === "left" ? lx + 6 : lx - 6;
-				const cls = `${n.reachedAt !== null ? "on" : ""}${openId === n.id ? " active" : ""}`;
-				parts.push(`<g class="${cls}"><polyline points="${sx.toFixed(1)},${sy.toFixed(1)} ${rx.toFixed(1)},${ry.toFixed(1)} ${edge.toFixed(1)},${ly.toFixed(1)}"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="1.8"/></g>`);
-			}
+				const tx = sx + Math.cos(ang) * 9;
+				const ty = sy + Math.sin(ang) * 9 + 3.5;
+				const anchor = Math.cos(ang) < -0.3 ? "end" : Math.cos(ang) > 0.3 ? "start" : "middle";
+				const cls = `${n.reachedAt !== null && !n.thin ? "on" : ""}${openId === n.id ? " active" : ""}`;
+				const f = (v: number) => v.toFixed(1);
+				const d = `M${f(ix)},${f(iy)} L${f(rx)},${f(ry)} A${f(R)},${f(R)} 0 0 ${turn > 0 ? 1 : 0} ${f(ex)},${f(ey)} L${f(edge)},${f(ly)}`;
+				parts.push(`<g class="${cls}"><circle cx="${f(sx)}" cy="${f(sy)}" r="1.8"/><text x="${f(tx)}" y="${f(ty)}" text-anchor="${anchor}">${n.no}</text><path d="${d}"/></g>`);
+			});
 		}
 		const key = parts.join("") + activeRing();
 		if (key !== leaderKey) {
@@ -623,7 +715,6 @@ function boot() {
 	});
 	canvas.addEventListener("click", (e) => {
 		lastInput = now;
-		intro.classList.add("gone");
 		const [ux, uy] = toUnit(e.clientX, e.clientY);
 		const d = Math.hypot(ux, uy);
 		if (d > 0.97) {
@@ -646,7 +737,6 @@ function boot() {
 
 	addEventListener("keydown", (e) => {
 		lastInput = now;
-		intro.classList.add("gone");
 		if (e.key === "Escape") {
 			if (document.documentElement.classList.contains("reading")) $("#text-close").click();
 			else if (!map.hidden) toggleMap(false);
@@ -717,7 +807,6 @@ function boot() {
 	let acc = 0;
 	let slow = 0;
 	const start = last;
-	const intro = $("#intro");
 	let clockMs = 0;
 
 	function frame(t: number, draw = true) {
@@ -739,15 +828,15 @@ function boot() {
 
 		const elapsed = t - start;
 		if (!reduced) sim.reveal = Math.min(1, Math.max(0, (elapsed - 100) / 900));
-		if (elapsed > 1700) intro.classList.add("gone");
 		if (hintStage < 0 && elapsed > 1200) setHint(0);
 
-		if (allReachedAt !== null && !stamped && now - allReachedAt > 9000) {
+		if (allReachedAt !== null && !stamped && now - allReachedAt > 3000) {
 			stamped = true;
 			if (mode === "work") {
 				const stamp = $("#stamp");
 				stamp.querySelector(".stamp-no")!.textContent = `Specimen No. ${String(specimenNo).padStart(4, "0")}`;
-				stamp.querySelector(".stamp-t")!.textContent = `fixed at t + ${fmtHours(hours())} h · every piece of work connected`;
+				stamp.querySelector(".stamp-t")!.textContent = `all work connected · t + ${fmtHours(hours())} h`;
+				stampAt = clearSpot();
 				stamp.hidden = false;
 				addLog(`${fmtHours(hours())} h`, `specimen fixed · No. ${String(specimenNo).padStart(4, "0")}`);
 			} else {
@@ -758,7 +847,7 @@ function boot() {
 			}
 		}
 		if (allReachedAt !== null) {
-			const p = Math.min(1, (now - allReachedAt) / 8000);
+			const p = Math.min(1, Math.max(0, now - allReachedAt - 3000) / 8000);
 			sim.params.scouts = baseScouts * (1 - p * 0.9);
 			sim.params.starve = 1 - p * 0.75;
 		}
@@ -769,7 +858,7 @@ function boot() {
 			const batch = Math.min(pregrowing, capture ? 200 : 60);
 			for (let i = 0; i < batch; i++) {
 				sim.step();
-				if (i % 30 === 0) probe();
+				if (i % 30 === 0) probe(true);
 			}
 			pregrowing -= batch;
 		}
@@ -780,7 +869,7 @@ function boot() {
 		const steps = Math.min(Math.floor(acc), 4);
 		acc -= steps;
 		for (let i = 0; i < steps; i++) sim.step();
-		if (++probeTick % 12 === 0) probe();
+		if (++probeTick % 10 === 0) probe();
 
 		if (!capture) {
 			slow = slow * 0.96 + (dt > 26 ? 0.04 : 0);
@@ -800,7 +889,7 @@ function boot() {
 				pulse = null;
 				sim.pulse = null;
 			} else {
-				sim.pulse = { a: simUnits(pulse.from.x, pulse.from.y), b: simUnits(pulse.to.x, pulse.to.y), t: p * p * (3 - 2 * p) };
+				sim.pulse = { a: simUnits(pulse.from.x, pulse.from.y), b: simUnits(pulse.to.x, pulse.to.y), t: p * p * (3 - 2 * p), path: pulse.path };
 			}
 		}
 
@@ -813,7 +902,7 @@ function boot() {
 			positionLabels();
 			if (railSvg.classList.contains("on")) drawRail();
 			const stamp = $("#stamp");
-			if (!stamp.hidden) stamp.style.transform = `translate(${(view.x - view.r * 0.36).toFixed(1)}px, ${(view.y + view.r * 0.75).toFixed(1)}px)`;
+			if (!stamp.hidden) stamp.style.transform = `translate(${(view.x + view.r * stampAt[0]).toFixed(1)}px, ${(view.y + view.r * stampAt[1]).toFixed(1)}px)`;
 			clock.textContent = `t + ${fmtHours(hours())} h`;
 		}
 		if (!capture) requestAnimationFrame((next) => frame(next));
@@ -835,11 +924,10 @@ function boot() {
 	agentsOut.textContent = `${(agentSide * agentSide).toLocaleString("en")} agents`;
 	layout();
 	setMode("work");
-	if (reduced) intro.classList.add("gone");
 	if (capture) advance(1);
 	else requestAnimationFrame((next) => frame(next));
 
-	Object.assign(window, { forage: { sim, nodes: () => nodes, openCard, closeCard, toggleMap, setMode, advance, point, layout } });
+	Object.assign(window, { forage: { sim, nodes: () => nodes, network: () => network, openCard, closeCard, toggleMap, setMode, advance, point, layout } });
 }
 
 if (typeof window !== "undefined") boot();

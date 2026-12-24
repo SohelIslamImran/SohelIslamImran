@@ -12,11 +12,12 @@ the others wither, and ends up with an efficient transport network. In 2010,
 researchers placed flakes where the cities around Tokyo are, and it grew
 something close to the real rail system.
 
-Here the oat flakes are Sohel's work. The page opens on a petri dish with the
-organism inoculated at No. 00, "A first computer". It grows outward and finds
-each piece of work on its own; when a vein reaches a flake, the label appears
-and the specimen log records when. Bigger work is bigger food, so the network
-ends up thickest where the impact is.
+Here the oat flakes are Sohel's work: eight pieces, led by the B2B platform he
+leads and expo-in-app-updates, each sized by impact. The page opens on a petri dish
+with the organism inoculated at No. 00. It grows outward, finds each piece of
+work on its own, and the specimen log records when each one joins the
+network. Once every piece is connected it prunes its dead ends, and what remains is a transport network
+between the work. The plate is then stamped with a specimen number.
 
 The metaphor is the career: started with nothing but a phone, explored
 widely, kept what worked, and followed problems all the way through the
@@ -24,16 +25,25 @@ stack.
 
 ## How a visitor uses it
 
-- Watch: it grows by itself and reaches everything in under a minute.
+- Read: name, role, a proof line and contact are on the first screen. Every
+  piece of work is numbered on the dish and labelled in the margin from the
+  start, with its leader line starting at the rim.
+- Watch: it grows by itself and usually connects everything within half a
+  minute.
 - Move across the agar: the cursor is a lamp, and the organism shies away
   from light, as the real one does.
 - Click empty agar to drop an oat flake. It will reroute to eat it.
 - Click any label to open its specimen card. Content is never gated: an
   unreached piece opens too, and the organism is fed toward it.
-- In a card, "Follow a vein" moves to a connected piece of work, with a pulse
-  running along the vein between them.
-- Map (or `M`) shows every route found so far, with all work listed.
-- Hidden: the map's footnote can regrow the dish as Greater Tokyo.
+- In a card, "Follow a vein" lists the work this piece is actually joined to
+  in the grown network, and a pulse runs along the real route between them.
+  Before anything is joined, the card shows related work instead.
+- Map (or `M`) shows a snapshot of the real network, with all work listed.
+- Plain text (or the skip link) opens the whole portfolio as a readable page.
+- Hidden: the map's footnote regrows the dish as Greater Tokyo; when every
+  city is connected, simplified major rail lines are drawn over it.
+- On phones the dish sits above a numbered legend, and cards open as a
+  sheet below the dish.
 
 ## Engineering
 
@@ -42,8 +52,24 @@ stack.
   shader; agents deposit as additive points into an RGBA16F trail map, which a
   second pass diffuses and decays and into which food releases attractant.
 - The trail map has four channels: fresh trail, a slow vein average used for
-  rendering thick tubes, agent density for detecting arrival, and spare.
-- Arrival is read back from a 40×1 probe texture every ten frames.
+  rendering thick tubes, agent density, and a slow, wide chemoattractant
+  released by food. The attractant is capped at the flake rim so food draws
+  agents in without trapping them.
+- Each agent carries a hunger count in its state. It resets on contact with
+  food. Recently fed agents ignore the attractant and follow trail, so the
+  colony leaves food instead of piling on it; agents also avoid crowded
+  cells. Once everything is connected, hungry agents lay fainter trail,
+  which is what prunes the dead ends.
+- Food does not paint trail. A piece counts as connected only when a vein
+  path links it to the origin: every few frames the vein channel is reduced
+  to a 192×192 map, read back asynchronously (pixel-pack buffer and fence),
+  and flood-filled from the origin. The same pass finds which pieces are
+  joined to which, so "Follow a vein" and the pulse route come from the
+  organism, not from a list.
+- Work that drops out of the network is fed harder, and a few scouts lean
+  toward the waiting piece nearest the network.
+- Steps run on a fixed-rate accumulator; slow frames drop the step rate, then
+  the resolution. It slows down when idle and reloads after a lost context.
 - The render pass lights the vein field as a height map, so tubes look wet
   and raised on the agar.
 - Reduced motion pre-grows the network and slows it to a crawl.

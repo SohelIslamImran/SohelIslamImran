@@ -11,7 +11,7 @@ if (!result.success) {
 const { specimens, person } = await import("./src/content.ts");
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const text = [
-	`<header><button id="text-close" type="button">Back to the dish</button><h2 id="text-title">${esc(person.name)}</h2><p>Lead Full Stack Engineer. ${esc(person.line)}</p><p>${esc(person.proof)}</p></header>`,
+	`<header><button id="text-close" type="button">Back to the dish</button><h1 id="text-title">${esc(person.name)}</h1><p>Lead Full Stack Engineer. ${esc(person.line)}</p><p>${esc(person.proof)}</p></header>`,
 	...specimens.map(
 		(s) =>
 			`<section><p class="kicker">${esc(s.no)} · ${esc(s.kicker)}</p><h3>${esc(s.name)}: ${esc(s.title)}</h3>${s.body.map((p) => `<p>${esc(p)}</p>`).join("")}${s.facts ? `<ul>${s.facts.map((f) => `<li>${esc(f.value)}: ${esc(f.label)}</li>`).join("")}</ul>` : ""}${s.across ? `<ul>${s.across.map((a) => `<li>${esc(a.title)}: ${esc(a.text)}</li>`).join("")}</ul>` : ""}${s.quote ? `<blockquote>${esc(s.quote)}</blockquote>` : ""}${s.links ? `<p>${s.links.map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join(" · ")}</p>` : ""}</section>`,
