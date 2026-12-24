@@ -108,81 +108,85 @@ class Sketch {
 		geometry.setAttribute("aTip", new THREE.BufferAttribute(tip, 1));
 		geometry.setAttribute("along", new THREE.BufferAttribute(along, 1));
 		geometry.setIndex(index);
-		const material = new THREE.ShaderMaterial({
-			uniforms: {
-				...terrainUniforms,
-				uProgress: { value: 0 },
-				uGhost: { value: 0.07 },
-				uColor: { value: new THREE.Color(color) },
-				uOpacity: { value: opacity },
-				uWidth: { value: width },
-			},
-			transparent: true,
-			depthWrite: false,
-			side: THREE.DoubleSide,
-			vertexShader: `
-				attribute vec3 aEnd;
-				attribute float aSide;
-				attribute float aTip;
-				attribute float along;
-				uniform vec2 uRes;
-				uniform float uPixel;
-				uniform float uWidth;
-				uniform float uProgress;
-				varying float vAlong;
-				varying float vSide;
-				varying vec3 vPos;
-				void main() {
-					vAlong = along;
-					vSide = aSide;
-					vPos = mix(position, aEnd, aTip);
-					vec4 cs = projectionMatrix * viewMatrix * vec4(position, 1.0);
-					vec4 ce = projectionMatrix * viewMatrix * vec4(aEnd, 1.0);
-					if (cs.w < 0.05 || ce.w < 0.05) {
-						gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-						return;
-					}
-					vec2 a = cs.xy / cs.w * uRes;
-					vec2 b = ce.xy / ce.w * uRes;
-					vec2 dir = b - a;
-					dir = dot(dir, dir) < 1e-8 ? vec2(1.0, 0.0) : normalize(dir);
-					vec2 nrm = vec2(-dir.y, dir.x);
-					vec4 c = mix(cs, ce, aTip);
-					float drawn = step(along, uProgress * 1.12);
-					c.xy += nrm * aSide * (uWidth * mix(0.55, 1.0, drawn) + 1.0) * uPixel / uRes * c.w;
-					gl_Position = c;
-				}
-			`,
-			fragmentShader: `
-				uniform float uProgress;
-				uniform float uGhost;
-				uniform vec3 uColor;
-				uniform float uOpacity;
-				uniform float uWidth;
-				varying float vAlong;
-				varying float vSide;
-				varying vec3 vPos;
-				${fogChunk}
-				void main() {
-					float p = uProgress * 1.12;
-					float soft = 1.0 - smoothstep(uWidth / (uWidth + 1.0) - 0.15, 1.0, abs(vSide));
-					float drawn = step(vAlong, p);
-					float lead = smoothstep(p - 0.06, p, vAlong) * step(uProgress, 0.999) * drawn;
-					float alpha = mix(uGhost, uOpacity, drawn) * soft;
-					if (alpha < 0.005) discard;
-					vec3 col = uColor * (1.0 + lead * 2.2);
-					col = mix(col, vec3(0.16, 0.16, 0.18), uAtlas * 0.85);
-					gl_FragColor = vec4(applyFog(col, vPos), alpha);
-				}
-			`,
-		});
+		const material = ribbonMaterial(color, opacity, width);
 		const mesh = new THREE.Mesh(geometry, material);
 		mesh.frustumCulled = false;
 		return mesh;
 	}
 }
 
-const ink = 0xd4ebe4;
+export function ribbonMaterial(color: THREE.ColorRepresentation, opacity: number, width: number) {
+	return new THREE.ShaderMaterial({
+		uniforms: {
+			...terrainUniforms,
+			uProgress: { value: 0 },
+			uGhost: { value: 0.07 },
+			uColor: { value: new THREE.Color(color) },
+			uOpacity: { value: opacity },
+			uWidth: { value: width },
+		},
+		transparent: true,
+		depthWrite: false,
+		side: THREE.DoubleSide,
+		vertexShader: `
+			attribute vec3 aEnd;
+			attribute float aSide;
+			attribute float aTip;
+			attribute float along;
+			uniform vec2 uRes;
+			uniform float uPixel;
+			uniform float uWidth;
+			uniform float uProgress;
+			varying float vAlong;
+			varying float vSide;
+			varying vec3 vPos;
+			void main() {
+				vAlong = along;
+				vSide = aSide;
+				vPos = mix(position, aEnd, aTip);
+				vec4 cs = projectionMatrix * viewMatrix * vec4(position, 1.0);
+				vec4 ce = projectionMatrix * viewMatrix * vec4(aEnd, 1.0);
+				if (cs.w < 0.05 || ce.w < 0.05) {
+					gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+					return;
+				}
+				vec2 a = cs.xy / cs.w * uRes;
+				vec2 b = ce.xy / ce.w * uRes;
+				vec2 dir = b - a;
+				dir = dot(dir, dir) < 1e-8 ? vec2(1.0, 0.0) : normalize(dir);
+				vec2 nrm = vec2(-dir.y, dir.x);
+				vec4 c = mix(cs, ce, aTip);
+				float drawn = step(along, uProgress * 1.12);
+				c.xy += nrm * aSide * (uWidth * mix(0.55, 1.0, drawn) + 1.0) * uPixel / uRes * c.w;
+				gl_Position = c;
+			}
+		`,
+		fragmentShader: `
+			uniform float uProgress;
+			uniform float uGhost;
+			uniform vec3 uColor;
+			uniform float uOpacity;
+			uniform float uWidth;
+			varying float vAlong;
+			varying float vSide;
+			varying vec3 vPos;
+			${fogChunk}
+			void main() {
+				float p = uProgress * 1.12;
+				float soft = 1.0 - smoothstep(uWidth / (uWidth + 1.0) - 0.15, 1.0, abs(vSide));
+				float drawn = step(vAlong, p);
+				float lead = smoothstep(p - 0.06, p, vAlong) * step(uProgress, 0.999) * drawn;
+				float alpha = mix(uGhost, uOpacity, drawn) * soft;
+				if (alpha < 0.005) discard;
+				vec3 col = uColor * (1.0 + lead * 2.2);
+				col = mix(col, vec3(0.16, 0.16, 0.18), uAtlas * 0.85);
+				gl_FragColor = vec4(applyFog(col, vPos), alpha);
+			}
+		`,
+	});
+}
+
+const ink = 0xc6dbd3;
 const signal = 0xff5a3d;
 const cool = 0xbfe3ff;
 const warm = 0xffc98a;
@@ -256,6 +260,23 @@ function solid(geometry: THREE.BufferGeometry, x: number, y: number, z: number) 
 	const mesh = new THREE.Mesh(geometry, stoneMaterial);
 	mesh.position.set(x, y, z);
 	return mesh;
+}
+
+function hachureRing(s: Sketch, p: Place) {
+	const r = Math.min(p.radius * 0.62, 7.5);
+	const n = Math.round(r * 9);
+	for (let i = 0; i < n; i++) {
+		const a = (i / n) * Math.PI * 2;
+		const c = Math.cos(a);
+		const d = Math.sin(a);
+		const long = i % 6 === 0 ? 0.9 : 0.45;
+		const x0 = p.x + c * r;
+		const z0 = p.z + d * r;
+		const x1 = p.x + c * (r + long);
+		const z1 = p.z + d * (r + long);
+		s.seg([x0, height(x0, z0) + 0.06, z0], [x1, height(x1, z1) + 0.06, z1]);
+	}
+	s.draped([p.x, 0, p.z], r, 0.06, Math.max(48, n));
 }
 
 export type Landmark = {
@@ -701,7 +722,8 @@ export function createLandmarks(scene: THREE.Scene, still: () => boolean) {
 			});
 		}
 		if (p.id === "edge") tick = edge(p, s, group);
-		const lines = s.build(p.id === "edge" || p.id === "origin" ? 0xeaf6f1 : ink, 0.95);
+		if (p.id !== "strata") hachureRing(s, p);
+		const lines = s.build(p.id === "edge" || p.id === "origin" ? 0xdcebe6 : ink, 0.88, 1.3);
 		group.add(lines);
 		const lineMats = [lines.material as THREE.ShaderMaterial, ...reveal];
 		const marker = surveyMarker(p);

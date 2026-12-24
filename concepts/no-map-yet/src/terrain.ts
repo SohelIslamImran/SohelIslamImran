@@ -218,7 +218,6 @@ const terrainFragment = `
 		col += ink * (minor * 0.36 + major * 0.75 + hatch * 0.14) * seen;
 		col += ink * (edge * 0.55 + stipple * 0.25);
 		col += ink * grid * 0.08 * surveyed;
-		col = mix(col, vec3(1.0, 0.36, 0.25), trail * 0.75 * (0.5 + 0.5 * surveyed));
 		float age = uTime - uPulse.z;
 		float q = (distance(vPos.xz, uPulse.xy) - age * 34.0) / 1.6;
 		float ring = exp(-q * q) * (1.0 - smoothstep(0.0, 3.2, age)) * uPulse.w;

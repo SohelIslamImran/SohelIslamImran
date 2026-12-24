@@ -21,7 +21,8 @@ export function noteBody(p: Place, heading: "h2" | "h3" = "h2") {
 	frag.append(
 		el("p", { class: "era" }, `${p.name} · ${p.era}`),
 		el(heading, { class: "title" }, p.title),
-		...p.body.map((t) => el("p", {}, t)),
+		el("p", { class: "lede" }, p.line),
+		...p.body.map((t) => el("p", { class: "more" }, t)),
 	);
 	if (p.figures)
 		frag.append(
@@ -132,12 +133,17 @@ export function buildUI(root: HTMLElement) {
 			"div",
 			{ class: "legend-more" },
 			el("button", { type: "button", "data-sound": "", "aria-pressed": "false" }, "Sound"),
-			el("button", { type: "button", "data-page": "" }, "Read as a page"),
 		),
 		el(
 			"div",
 			{ class: "legend-foot" },
 			el("button", { type: "button", "data-next": "", "aria-keyshortcuts": "N" }, "Next place", el("kbd", { "aria-hidden": "true" }, "N")),
+			el("button", { type: "button", "data-guide": "", "aria-pressed": "false" }, "Guide me"),
+		),
+		el(
+			"div",
+			{ class: "legend-links" },
+			el("button", { type: "button", class: "text", "data-page": "" }, "Read all 7 places"),
 			el("button", { type: "button", class: "text", "data-reset": "" }, "Erase my map"),
 		),
 	);
@@ -191,7 +197,7 @@ export function buildUI(root: HTMLElement) {
 			"header",
 			{},
 			el("p", { class: "era" }, person.role),
-			el("h1", {}, person.name),
+			el("div", { class: "name-slot" }),
 			el("p", { class: "intro-pitch" }, person.pitch),
 			el(
 				"p",

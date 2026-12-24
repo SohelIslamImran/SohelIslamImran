@@ -12,6 +12,8 @@ export type Place = {
 	stand: [number, number];
 	view: number;
 	title: string;
+	line: string;
+	shot: { at: [number, number, number]; yaw: number; dist: number; lift: number };
 	body: string[];
 	figures?: Figure[];
 	points?: string[];
@@ -33,6 +35,8 @@ export const person = {
 export const places: Place[] = [
 	{
 		id: "origin",
+		shot: { at: [0, 1.5, 0], yaw: 0.35, dist: 14, lift: 6 },
+		line: "Lead Full Stack Engineer at Kuno, maintainer of expo-in-app-updates, self-taught since 2020.",
 		key: "1",
 		name: "Origin",
 		era: "2020 to now",
@@ -54,6 +58,8 @@ export const places: Place[] = [
 	},
 	{
 		id: "first-machine",
+		shot: { at: [0, 2, 0], yaw: -0.3, dist: 15, lift: 7 },
+		line: "A family\u2019s savings bought the first computer in Nov 2020; answering other learners taught me most.",
 		key: "2",
 		name: "The first machine",
 		era: "Late 2020",
@@ -75,6 +81,8 @@ export const places: Place[] = [
 	},
 	{
 		id: "lanterns",
+		shot: { at: [0, 3.5, 0], yaw: 0.2, dist: 22, lift: 7 },
+		line: "Three years at Tilleli, from unpaid intern to shipping payments, search and store releases.",
 		key: "3",
 		name: "Lantern field",
 		era: "2021 to 2024",
@@ -98,6 +106,8 @@ export const places: Place[] = [
 	},
 	{
 		id: "two-shores",
+		shot: { at: [7, 4, 0], yaw: 1.5708, dist: 44, lift: 14 },
+		line: "One React Native API for in-app updates, with native Kotlin and Swift sides I still maintain.",
 		key: "4",
 		name: "Two shores",
 		era: "2024 to now",
@@ -123,6 +133,8 @@ export const places: Place[] = [
 	},
 	{
 		id: "strata",
+		shot: { at: [0, -4, 0], yaw: 0, dist: 40, lift: 26 },
+		line: "I lead full-stack work on Kuno\u2019s B2B platform, carrying each rule from interface to release.",
 		key: "5",
 		name: "The strata",
 		era: "Dec 2023 to now",
@@ -149,6 +161,8 @@ export const places: Place[] = [
 	},
 	{
 		id: "workbench",
+		shot: { at: [0, 1.5, 0], yaw: -0.4, dist: 13, lift: 5 },
+		line: "GPhotos, ghosttime and an Android display prototype: small tools I wanted to exist.",
 		key: "6",
 		name: "Workbench",
 		era: "Personal apps and tools",
@@ -173,6 +187,8 @@ export const places: Place[] = [
 	},
 	{
 		id: "edge",
+		shot: { at: [0, 7, 0], yaw: 0.25, dist: 26, lift: 8 },
+		line: "I live in Dhaka and work remotely, and I\u2019m open to products that have to hold up in production.",
 		key: "7",
 		name: "The edge",
 		era: "Next",
