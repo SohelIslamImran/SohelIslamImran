@@ -30,13 +30,16 @@ uniform float uCap;
 uniform float uScouts;
 uniform float uChemo;
 uniform float uRim;
-uniform float uFedLevel;
+uniform float uChemoCap;
+uniform vec4 uFood[40];
+uniform int uFoodCount;
+uniform vec3 uTarget;
 out vec4 o;
 ${hash}
 float sense(vec2 p, float a) {
 	vec2 q = p + vec2(cos(a), sin(a)) * uSO;
 	vec4 f = texture(uTrail, (q + 0.5) / uSim);
-	float t = min(f.r, uCap) + uChemo * log(1.0 + f.a);
+	float t = min(f.r, uCap) + uChemo * log(1.0 + min(f.a, uChemoCap));
 	vec2 d = q - uLight.xy;
 	t -= uLight.z * exp(-dot(d, d) / (uLightR * uLightR));
 	vec2 c = q - vec2(uSim * 0.5);
@@ -59,6 +62,11 @@ void main() {
 	float rr = sense(p, a - uSA);
 	if (id < uScouts) {
 		a += (r - 0.5) * 0.25;
+		if (uTarget.z > 0.0) {
+			vec2 to = uTarget.xy - p;
+			float want = atan(to.y, to.x);
+			a += sin(want - a) * 0.05 * uTarget.z;
+		}
 	} else if (f > l && f > rr) {
 	} else if (f < l && f < rr) {
 		a += (r - 0.5) * 2.0 * uRA;
@@ -76,8 +84,16 @@ void main() {
 		np = p;
 		a = atan(-c.y, -c.x) + (r - 0.5) * 2.4;
 	}
-	float chemo = texture(uTrail, (np + 0.5) / uSim).a;
-	hunger = chemo > uFedLevel ? 0.0 : min(hunger + 1.0, 2000.0);
+	bool fed = false;
+	for (int i = 0; i < 40; i++) {
+		if (i >= uFoodCount) break;
+		vec4 fd = uFood[i];
+		if (fd.z <= 0.0) continue;
+		vec2 d = np - fd.xy;
+		if (dot(d, d) < fd.w * fd.w * 2.25) { fed = true; break; }
+	}
+	if (fed && hunger < 1.0 && r < 0.25) a += (r - 0.125) * 12.0;
+	hunger = fed ? 0.0 : min(hunger + 1.0, 2000.0);
 	o = vec4(np, a, hunger + id);
 }
 `;
@@ -157,8 +173,8 @@ void main() {
 	float glare = uLight.z * exp(-dot(dl, dl) / (uLightR * uLightR));
 	float vein = mix(here.g, min(here.r, 40.0), 0.018) * (1.0 - uVeinDecay) * (1.0 - 0.004 * glare);
 	trail *= 1.0 - 0.02 * glare;
-	float swarm = sum.b * 0.82;
-	o = vec4(trail, vein, swarm, chemo);
+	float swarm = min(sum.b * 0.82, 400.0);
+	o = vec4(min(trail, 1000.0), vein, swarm, min(chemo, 30000.0));
 }
 `;
 
@@ -180,7 +196,7 @@ void main() {
 			swarm += t.b;
 			vein += t.g;
 		}
-	o = vec4(clamp(swarm / 25.0 / 8.0, 0.0, 1.0), clamp(vein / 25.0 / 40.0, 0.0, 1.0), 0.0, 1.0);
+	o = vec4(clamp(swarm / 25.0 / 8.0, 0.0, 1.0), clamp(vein / 25.0 / 20.0, 0.0, 1.0), 0.0, 1.0);
 }
 `;
 
@@ -226,6 +242,11 @@ void main() {
 	float shadow = smoothstep(1.12, 0.96, length(shadowRel));
 	vec3 col = bench * (1.0 - shadow * 0.55);
 
+	if (rr > rimOuter + 0.02) {
+		col += exp(-pow((rr - 1.018) * 90.0, 2.0)) * 0.1;
+		o = vec4(pow(col, vec3(0.95)), 1.0);
+		return;
+	}
 	vec2 sp = vec2(uSim * 0.5) + rel * uRadius;
 	vec4 t = field(sp);
 	float e = 1.2;

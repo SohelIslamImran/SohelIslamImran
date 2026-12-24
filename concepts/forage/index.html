@@ -25,7 +25,7 @@
 </header>
 
 <div id="labels" role="group" aria-label="Work on the dish"></div>
-<ol id="legend" aria-label="Work on the dish"></ol>
+<ol id="legend" aria-label="All work"></ol>
 
 <aside class="log" aria-label="Specimen log">
 	<p class="log-title">Specimen log</p>
@@ -65,16 +65,18 @@
 	</div>
 </section>
 
-<article id="text" class="text" tabindex="-1" aria-labelledby="text-title">
+<article id="text" class="text" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="text-title" hidden>
 	<!--TEXT-->
 </article>
+
+<p id="stamp" class="stamp" hidden><span class="stamp-no"></span><span class="stamp-t"></span></p>
 
 <div id="intro" class="intro" aria-hidden="true">
 	<p class="intro-mark">Forage</p>
 	<p class="intro-sub">A portfolio that has to be found</p>
 </div>
 
-<noscript><style>.text{position:static!important;clip:auto!important;width:auto!important;height:auto!important;overflow:visible!important}html,body{overflow:auto!important}#plate,.masthead,.log,.bench,#intro{display:none!important}</style></noscript>
+<noscript><style>#text{display:block!important;position:static!important;clip:auto!important;width:auto!important;height:auto!important;overflow:visible!important}#text-close{display:none}html,body{overflow:auto!important}#plate,.masthead,.log,.bench,#intro{display:none!important}</style></noscript>
 <script type="module" src="./main.js"></script>
 </body>
 </html>

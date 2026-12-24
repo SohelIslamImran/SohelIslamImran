@@ -17,10 +17,11 @@ export class Physarum {
 	frame = 0;
 	light = { x: -1e4, y: -1e4, strength: 0 };
 	lightRadius = 40;
-	params = { sensorAngle: 0.7, sensorOffset: 10, rotate: 0.7, step: 1.3, deposit: 1.6, decay: 0.12, foodGain: 3.2, cap: 6, diffuse: 0.6, reach: 1, scouts: 0.04, chemo: 0.25, local: 1, rim: 4, fedLevel: 6, chemoDecay: 0.002, veinDecay: 0.0005, starve: 1 };
+	params = { sensorAngle: 0.7, sensorOffset: 10, rotate: 0.7, step: 1.3, deposit: 1.6, decay: 0.12, foodGain: 3.2, cap: 6, diffuse: 0.6, reach: 1, scouts: 0.04, chemo: 0.25, local: 1, rim: 4, chemoCap: 80, chemoDecay: 0.002, veinDecay: 0.0005, starve: 1 };
 	plate = { x: 0, y: 0, r: 1 };
 	pulse: { a: [number, number]; b: [number, number]; t: number } | null = null;
 	reveal = 0;
+	scout = { x: 0, y: 0, pull: 0 };
 	private agentProgram: Program;
 	private depositProgram: Program;
 	private diffuseProgram: Program;
@@ -58,18 +59,18 @@ export class Physarum {
 		this.seed();
 	}
 
-	seed(spread = this.simSize * 0.06, outward = 0) {
+	seed(spread = this.simSize * 0.06, outward = 0, random: () => number = Math.random) {
 		const gl = this.gl;
 		const count = this.agentSide * this.agentSide;
 		const data = new Float32Array(count * 4);
 		const c = this.simSize / 2;
 		for (let i = 0; i < count; i++) {
-			const a = Math.random() * Math.PI * 2;
-			const r = Math.sqrt(Math.random()) * spread;
+			const a = random() * Math.PI * 2;
+			const r = Math.sqrt(random()) * spread;
 			data[i * 4] = c + Math.cos(a) * r;
 			data[i * 4 + 1] = c + Math.sin(a) * r;
-			data[i * 4 + 2] = Math.random() < outward ? a : Math.random() * Math.PI * 2;
-			data[i * 4 + 3] = Math.random() * 0.999;
+			data[i * 4 + 2] = random() < outward ? a : random() * Math.PI * 2;
+			data[i * 4 + 3] = random() * 0.999;
 		}
 		gl.bindTexture(gl.TEXTURE_2D, this.agents[0]!.texture);
 		gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.agentSide, this.agentSide, gl.RGBA, gl.FLOAT, data);
@@ -114,7 +115,10 @@ export class Physarum {
 		gl.uniform1f(u.get("uScouts")!, this.params.scouts);
 		gl.uniform1f(u.get("uChemo")!, this.params.chemo);
 		gl.uniform1f(u.get("uRim")!, this.params.rim * this.unit);
-		gl.uniform1f(u.get("uFedLevel")!, this.params.fedLevel);
+		gl.uniform1f(u.get("uChemoCap")!, this.params.chemoCap);
+		gl.uniform4fv(u.get("uFood[0]")!, this.foodData);
+		gl.uniform1i(u.get("uFoodCount")!, this.foodCount);
+		gl.uniform3f(u.get("uTarget")!, this.scout.x, this.scout.y, this.scout.pull);
 		this.drawQuad();
 		this.agents.reverse();
 
@@ -218,7 +222,6 @@ export class Physarum {
 		const buffer = gl.createBuffer();
 		gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
 		gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-		for (const p of [this.agentProgram, this.diffuseProgram, this.probeProgram, this.renderProgram]) gl.bindAttribLocation(p.program, 0, "aPos");
 		gl.enableVertexAttribArray(0);
 		gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 		return vao;

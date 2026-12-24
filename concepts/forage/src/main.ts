@@ -15,6 +15,7 @@ type Node = {
 	el?: HTMLButtonElement;
 	seed: number;
 	angle: number;
+	thin: boolean;
 };
 
 type Crumb = { x: number; y: number; born: number; seed: number; angle: number };
@@ -41,14 +42,15 @@ function boot() {
 
 	const params = new URLSearchParams(location.search);
 	const capture = params.has("capture");
-	const small = Math.min(innerWidth, innerHeight) < 700 || navigator.hardwareConcurrency <= 4;
+	const small = Math.min(innerWidth, innerHeight) < 700 || navigator.hardwareConcurrency <= 2;
 	const simSize = Number(params.get("sim")) || (small ? 768 : 1024);
 	const agentSide = Number(params.get("agents")) || (small ? 320 : 512);
 
 	let sim: Physarum;
 	try {
 		sim = new Physarum(canvas, { simSize, agentSide, preserve: capture });
-	} catch {
+	} catch (error) {
+		console.warn(error);
 		document.documentElement.classList.add("no-gl");
 		return;
 	}
@@ -60,6 +62,16 @@ function boot() {
 	}
 	const baseScouts = sim.params.scouts;
 	const spread = Number(params.get("spread")) || 0.06;
+
+	const mulberry = (seed: number) => () => {
+		seed = (seed + 0x6d2b79f5) | 0;
+		let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+	const fromHash = /^#specimen-(\d{1,4})$/.exec(location.hash);
+	let specimenNo = fromHash ? Number(fromHash[1]) : 1 + Math.floor(Math.random() * 9999);
+	let stamped = false;
 
 	const rand = (seed: number) => {
 		const x = Math.sin(seed * 9301.13) * 43758.5453;
@@ -79,6 +91,7 @@ function boot() {
 		boostUntil: 0,
 		seed: rand(i + 1),
 		angle: rand(i + 7) * Math.PI,
+		thin: false,
 	}));
 
 	const tokyoNodes: Node[] = tokyo.map(([name, x, y], i) => ({
@@ -93,6 +106,7 @@ function boot() {
 		boostUntil: 0,
 		seed: rand(i + 31),
 		angle: rand(i + 57) * Math.PI,
+		thin: false,
 	}));
 
 	let mode: "work" | "tokyo" = "work";
@@ -122,7 +136,7 @@ function boot() {
 	const toUnit = (sx: number, sy: number) => [(sx - view.x) / view.r, (sy - view.y) / view.r] as [number, number];
 	const hours = () => sim.frame / 60;
 	const fmtHours = (h: number) => h.toFixed(1).padStart(4, "0");
-	const flakeSize = (weight: number) => 4 + weight * 15;
+	const flakeSize = (weight: number) => 6 + weight * 13;
 	const flakeScreen = (weight: number) => (flakeSize(weight) * view.r) / 1024 / 0.485;
 
 	function layout() {
@@ -138,20 +152,28 @@ function boot() {
 			const top = masthead.getBoundingClientRect().bottom + 14;
 			if (openId !== null) {
 				const room = height * 0.4;
-				plateTarget.r = Math.max(80, Math.min(width * 0.45, room / 2 - 10));
+				plateTarget.r = Math.max(70, Math.min(width * 0.45, room / 2 - 14));
 				plateTarget.x = width / 2;
-				plateTarget.y = room / 2 + 4;
+				plateTarget.y = room / 2 + 6;
 			} else {
 				const room = height - top - legend.offsetHeight - 110;
 				plateTarget.r = Math.max(90, Math.min(width * 0.45, room / 2));
 				plateTarget.x = width / 2;
 				plateTarget.y = top + plateTarget.r;
 			}
+		} else if (openId !== null) {
+			const room = width - 440 - 32;
+			plateTarget.r = Math.min(height * 0.43, room / 2 - 40);
+			plateTarget.x = room / 2 + 8;
+			plateTarget.y = height / 2;
 		} else {
 			plateTarget.r = Math.min(height * 0.41, (width - 520) / 2);
 			plateTarget.x = width / 2;
 			plateTarget.y = height / 2 + 8;
 		}
+		document.documentElement.classList.toggle("card-open", openId !== null);
+		labels.toggleAttribute("aria-hidden", compact);
+		for (const b of labels.querySelectorAll("button")) b.tabIndex = compact ? -1 : 0;
 		if (view.r === 1) Object.assign(view, plateTarget);
 	}
 
@@ -194,8 +216,9 @@ function boot() {
 		const unit = simSize / 1024;
 		const list: Food[] = nodes.map((n) => {
 			const [x, y] = simUnits(n.x, n.y);
-			const waiting = n.reachedAt === null ? Math.min(4, Math.max(0, (hours() - 3) / 3)) : 0;
-			const boost = (n.boostUntil > now ? 2.6 : 1) + waiting;
+			const waiting = n.reachedAt === null || n.thin ? Math.min(4, Math.max(0, (hours() - 3) / 3)) : 0;
+			const kept = n.reachedAt !== null ? 1.6 : 1;
+			const boost = (n.boostUntil > now ? 2.6 : kept) + waiting;
 			const size = flakeSize(n.weight) * unit;
 			return {
 				x,
@@ -277,7 +300,7 @@ function boot() {
 	}
 
 	function setInert(on: boolean, keep: Element) {
-		for (const node of [labels, masthead, logBox, $(".bench"), legend, card, map, $("#tokyo-banner")]) {
+		for (const node of [labels, masthead, logBox, $(".bench"), legend, card, map, $("#tokyo-banner"), $("#text"), $(".skip")]) {
 			if (node === keep) continue;
 			node.toggleAttribute("inert", on);
 		}
@@ -297,7 +320,7 @@ function boot() {
 			.sort((a, b) => Number(a.no) - Number(b.no));
 		const inner = el("div", "card-inner");
 		const head = el("header", "card-head");
-		head.append(el("span", "", `No. ${s.no}`), el("span", "", node.reachedAt !== null ? `reached t + ${fmtHours(node.reachedAt)} h` : "not reached yet · feeding it"));
+		head.append(el("span", "", `No. ${s.no}`), el("span", "", node.reachedAt !== null ? `reached t + ${fmtHours(node.reachedAt)} h` : "the organism is on its way"));
 		const close = el("button", "close", "Close");
 		close.type = "button";
 		close.addEventListener("click", closeCard);
@@ -459,7 +482,9 @@ function boot() {
 		sim.params.starve = 1;
 		if (openId) closeCard();
 		document.documentElement.dataset.mode = next;
-		sim.seed(simSize * spread);
+		sim.seed(simSize * spread, 0, mulberry(specimenNo * 7919));
+		stamped = false;
+		$("#stamp").hidden = true;
 		log.replaceChildren();
 		addLog("00.0 h", next === "work" ? "inoculated at No. 00" : "inoculated at Tokyo");
 		tally.textContent = `0 / ${nodes.length} reached`;
@@ -482,11 +507,20 @@ function boot() {
 		const result = sim.readProbe();
 		nodes.forEach((n, i) => {
 			const r = result[i];
-			if (!r || n.reachedAt !== null) return;
-			const run = r.swarm > 0.08 ? (streak.get(n.id) ?? 0) + 1 : 0;
+			if (!r) return;
+			if (n.reachedAt !== null) {
+				n.thin = r.vein < 0.1;
+				return;
+			}
+			const run = r.vein > 0.25 || r.swarm > 0.5 ? (streak.get(n.id) ?? 0) + 1 : 0;
 			streak.set(n.id, run);
 			if (run >= 3) markReached(n);
 		});
+		const waiting = nodes.filter((n) => n.reachedAt === null || n.thin).sort((a, b) => b.weight - a.weight)[0];
+		if (waiting && hours() > 2) {
+			const [tx, ty] = simUnits(waiting.x, waiting.y);
+			sim.scout = { x: tx, y: ty, pull: 1 };
+		} else sim.scout = { x: 0, y: 0, pull: 0 };
 	}
 
 	type Slot = { n: Node; y: number; h: number };
@@ -506,6 +540,8 @@ function boot() {
 		}
 	}
 
+	let leaderKey = "";
+
 	function positionLabels() {
 		if (compact || mode === "tokyo") {
 			for (const n of nodes) {
@@ -515,23 +551,29 @@ function boot() {
 				n.el.style.transform = `translate(${(x + off).toFixed(1)}px, ${(y - 11).toFixed(1)}px)`;
 				n.el.dataset.side = "inline";
 			}
-			if (leaders.childElementCount) leaders.replaceChildren();
+			const ring = activeRing();
+			if (leaderKey !== ring) {
+				leaderKey = ring;
+				leaders.innerHTML = ring;
+			}
 			return;
 		}
 		const mast = masthead.getBoundingClientRect();
 		const logR = logBox.getBoundingClientRect();
-		const bottom = height - 92;
+		const bottom = height - 100;
 		const left: Slot[] = [];
 		const right: Slot[] = [];
 		for (const n of nodes) {
 			if (!n.el) continue;
-			const [, y] = toScreen(n.x, n.y);
-			(n.x < 0 ? left : right).push({ n, y, h: n.el.offsetHeight || 40 });
+			const ang = Math.atan2(n.y, n.x || 1e-6);
+			const side = Math.abs(ang) > Math.PI / 2 || (n.x === 0 && n.y > 0) ? left : right;
+			const rimY = view.y + Math.sin(ang) * view.r * 1.06;
+			side.push({ n, y: rimY, h: n.el.offsetHeight || 40 });
 		}
-		placeColumn(left, Math.max(mast.bottom + 24, view.y - view.r), bottom);
-		placeColumn(right, Math.max(logR.bottom + 20, view.y - view.r), bottom);
-		const lines: string[] = [];
-		const gap = 40;
+		placeColumn(left, Math.max(mast.bottom + 20, 24), bottom);
+		placeColumn(right, Math.max(logR.bottom + 16, 24), bottom);
+		const parts: string[] = [];
+		const gap = 46;
 		for (const [side, list] of [["left", left], ["right", right]] as const) {
 			for (const item of list) {
 				const n = item.n;
@@ -539,20 +581,30 @@ function boot() {
 				const lx = side === "left" ? view.x - view.r - gap : view.x + view.r + gap;
 				n.el!.dataset.side = side;
 				n.el!.style.transform = `translate(${lx.toFixed(1)}px, ${item.y.toFixed(1)}px)`;
-				const ly = item.y + 10;
-				const edge = side === "left" ? lx + 6 : lx - 6;
-				const elbow = side === "left" ? view.x - view.r - 16 : view.x + view.r + 16;
-				const dx = elbow - fx;
-				const dy = ly - fy;
-				const len = Math.hypot(dx, dy) || 1;
+				const ly = item.y + 11;
+				const ang = Math.atan2(fy - view.y, fx - view.x);
 				const off = flakeScreen(n.weight) + 4;
-				const sx = fx + (dx / len) * off;
-				const sy = fy + (dy / len) * off;
+				const sx = fx + Math.cos(ang) * off;
+				const sy = fy + Math.sin(ang) * off;
+				const rx = view.x + Math.cos(ang) * view.r * 1.05;
+				const ry = view.y + Math.sin(ang) * view.r * 1.05;
+				const edge = side === "left" ? lx + 6 : lx - 6;
 				const cls = `${n.reachedAt !== null ? "on" : ""}${openId === n.id ? " active" : ""}`;
-				lines.push(`<g class="${cls}"><polyline points="${sx.toFixed(1)},${sy.toFixed(1)} ${elbow.toFixed(1)},${ly.toFixed(1)} ${edge.toFixed(1)},${ly.toFixed(1)}"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="1.8"/></g>`);
+				parts.push(`<g class="${cls}"><polyline points="${sx.toFixed(1)},${sy.toFixed(1)} ${rx.toFixed(1)},${ry.toFixed(1)} ${edge.toFixed(1)},${ly.toFixed(1)}"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="1.8"/></g>`);
 			}
 		}
-		leaders.innerHTML = lines.join("");
+		const key = parts.join("") + activeRing();
+		if (key !== leaderKey) {
+			leaderKey = key;
+			leaders.innerHTML = key;
+		}
+	}
+
+	function activeRing() {
+		const n = openId ? workNodes.find((w) => w.id === openId) : undefined;
+		if (!n || mode !== "work") return "";
+		const [x, y] = toScreen(n.x, n.y);
+		return `<circle class="ring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(flakeScreen(n.weight) + 10).toFixed(1)}"/>`;
 	}
 
 	canvas.addEventListener("pointermove", (e) => {
@@ -603,8 +655,9 @@ function boot() {
 		}
 		if (e.metaKey || e.ctrlKey || e.altKey) return;
 		if ((e.key === "m" || e.key === "M") && !document.documentElement.classList.contains("reading")) toggleMap();
-		if (e.key === "Tab" && (!map.hidden || (openId && compact))) {
-			const scope = !map.hidden ? map : card;
+		const reading = document.documentElement.classList.contains("reading");
+		if (e.key === "Tab" && (reading || !map.hidden || (openId && compact))) {
+			const scope = reading ? $("#text") : !map.hidden ? map : card;
 			const focusables = [...scope.querySelectorAll<HTMLElement>("button, a[href]")];
 			const first = focusables[0];
 			const lastEl = focusables[focusables.length - 1];
@@ -621,7 +674,10 @@ function boot() {
 	addEventListener("resize", layout);
 	$("#btn-map").addEventListener("click", () => toggleMap());
 	$("#map-close").addEventListener("click", () => toggleMap(false));
-	$("#btn-regrow").addEventListener("click", () => setMode(mode));
+	$("#btn-regrow").addEventListener("click", () => {
+		specimenNo = 1 + Math.floor(Math.random() * 9999);
+		setMode(mode);
+	});
 	$("#btn-tokyo").addEventListener("click", () => {
 		toggleMap(false, true);
 		setMode("tokyo");
@@ -634,12 +690,24 @@ function boot() {
 		$("#btn-rail").setAttribute("aria-pressed", String(on));
 		drawRail();
 	});
-	$("#btn-text").addEventListener("click", () => {
+	const text = $("#text");
+	const openReading = () => {
+		if (openId) closeCard();
+		if (!map.hidden) toggleMap(false, true);
+		text.hidden = false;
 		document.documentElement.classList.add("reading");
-		$("#text").focus();
+		setInert(true, text);
+		$("#text-close").focus();
+	};
+	$("#btn-text").addEventListener("click", openReading);
+	$(".skip").addEventListener("click", (e) => {
+		e.preventDefault();
+		openReading();
 	});
 	$("#text-close").addEventListener("click", () => {
 		document.documentElement.classList.remove("reading");
+		text.hidden = true;
+		setInert(false, text);
 		$("#btn-text").focus();
 	});
 
@@ -674,6 +742,21 @@ function boot() {
 		if (elapsed > 1700) intro.classList.add("gone");
 		if (hintStage < 0 && elapsed > 1200) setHint(0);
 
+		if (allReachedAt !== null && !stamped && now - allReachedAt > 9000) {
+			stamped = true;
+			if (mode === "work") {
+				const stamp = $("#stamp");
+				stamp.querySelector(".stamp-no")!.textContent = `Specimen No. ${String(specimenNo).padStart(4, "0")}`;
+				stamp.querySelector(".stamp-t")!.textContent = `fixed at t + ${fmtHours(hours())} h · every piece of work connected`;
+				stamp.hidden = false;
+				addLog(`${fmtHours(hours())} h`, `specimen fixed · No. ${String(specimenNo).padStart(4, "0")}`);
+			} else {
+				railSvg.classList.add("on");
+				$("#btn-rail").setAttribute("aria-pressed", "true");
+				drawRail();
+				say("The real rail lines are drawn over the network for comparison.");
+			}
+		}
 		if (allReachedAt !== null) {
 			const p = Math.min(1, (now - allReachedAt) / 8000);
 			sim.params.scouts = baseScouts * (1 - p * 0.9);
@@ -693,6 +776,7 @@ function boot() {
 		const idle = allReachedAt !== null && now - lastInput > 40000;
 		const pace = reduced || idle ? 20 : rate;
 		if (elapsed > 200) acc += (dt / 1000) * pace;
+		acc = Math.min(acc, 6);
 		const steps = Math.min(Math.floor(acc), 4);
 		acc -= steps;
 		for (let i = 0; i < steps; i++) sim.step();
@@ -728,6 +812,8 @@ function boot() {
 			}
 			positionLabels();
 			if (railSvg.classList.contains("on")) drawRail();
+			const stamp = $("#stamp");
+			if (!stamp.hidden) stamp.style.transform = `translate(${(view.x - view.r * 0.36).toFixed(1)}px, ${(view.y + view.r * 0.75).toFixed(1)}px)`;
 			clock.textContent = `t + ${fmtHours(hours())} h`;
 		}
 		if (!capture) requestAnimationFrame((next) => frame(next));
