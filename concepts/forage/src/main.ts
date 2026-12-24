@@ -315,7 +315,7 @@ function boot() {
 		const neighbours = linked.list.sort((a, b) => Number(a.no) - Number(b.no));
 		const inner = el("div", "card-inner");
 		const head = el("header", "card-head");
-		head.append(el("span", "", `No. ${s.no}`), el("span", "", node.reachedAt !== null ? `reached t + ${fmtHours(node.reachedAt)} h` : "the organism is on its way"));
+		head.append(el("span", "", `No. ${s.no}`), el("span", "", node.reachedAt === null ? "the organism is on its way" : node.thin ? "its vein has thinned, regrowing" : `connected t + ${fmtHours(node.reachedAt)} h`));
 		const close = el("button", "close", "Close");
 		close.type = "button";
 		close.addEventListener("click", closeCard);
@@ -502,7 +502,7 @@ function boot() {
 	const streak = new Map<string, number>();
 	let network: Network | null = null;
 	let netPixels: Uint8Array | null = null;
-	const threshold = Number(params.get("threshold")) || 26;
+	const threshold = Number(params.get("threshold")) || 30;
 
 	function sites(): Site[] {
 		const cell = simSize / netSize;
