@@ -75,12 +75,14 @@ stack.
   the resolution. It slows down when idle and reloads after a lost context.
 - The render pass lights the vein field as a height map, so tubes look wet
   and raised on the agar.
-- The page pre-warms a few steps so the first frame already branches.
+- The page paints first, then pre-warms the growth, adapting how many steps
+  it runs per frame to the frame time, so it branches within a moment
+  without blocking input. Readbacks are always asynchronous outside capture.
 - Reduced motion runs no simulation: it shows one of the specimens grown at
   build time by `bun run bake` (headless Chromium, `?capture`), with their
   real connection graph from `specimens/index.json`.
-- Once the plate is stamped and nobody is interacting, it renders a few
-  times a second and wakes on input. The first frames decide how many agents
+- Once the plate is stamped and nobody is interacting, it stops stepping,
+  reading back and redrawing, and wakes on pointer, keys or tab visibility. The first frames decide how many agents
   a device can afford before resolution is ever lowered.
 - Without WebGL2 a plain link to the production portfolio is shown.
 

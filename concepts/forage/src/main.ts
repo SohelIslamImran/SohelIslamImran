@@ -935,7 +935,11 @@ function boot() {
 	let slow = 0;
 	let frameCount = 0;
 	let budget: number[] = [];
-	let lastDraw = 0;
+	document.addEventListener("visibilitychange", () => {
+		if (!document.hidden) lastInput = now;
+	});
+	let paints = 0;
+	let warm = 2;
 	let lastPlaced = "";
 	let focusStart = 0;
 	let lensOpen = 0;
@@ -952,8 +956,9 @@ function boot() {
 		view.r += (plateTarget.r - view.r) * k;
 		sim.plate = { x: view.x * dpr, y: view.y * dpr, r: view.r * dpr };
 
-		const moving = pointer.inside && now - lastMove < 1400;
-		lightLevel += ((moving ? 7 : 0) - lightLevel) * (1 - Math.exp(-dt / 220));
+		const covered = !map.hidden || document.documentElement.classList.contains("reading");
+		const moving = pointer.inside && now - lastMove < 1400 && !covered;
+		lightLevel = covered ? 0 : lightLevel + ((moving ? 7 : 0) - lightLevel) * (1 - Math.exp(-dt / 220));
 		const [lx, ly] = toUnit(pointer.x, pointer.y);
 		const [sx, sy] = simUnits(lx, ly);
 		sim.light = { x: sx, y: sy, strength: lightLevel };
@@ -988,23 +993,25 @@ function boot() {
 		const frozen = !still.hidden;
 		crumbs = crumbs.filter((c) => now - c.born < 45000);
 		sim.setFood(food());
-		if (pregrowing > 0 && !frozen) {
-			const batch = Math.min(pregrowing, capture ? 200 : 60);
-			for (let i = 0; i < batch; i++) {
+		if (pregrowing > 0 && !frozen && (capture || paints > 0)) {
+			if (!capture && paints > 1) warm = dt < 20 ? Math.min(24, warm * 2) : dt > 34 ? Math.max(1, Math.floor(warm / 2)) : warm;
+			let done = 0;
+			while (pregrowing > 0 && done < (capture ? 200 : warm)) {
 				sim.step();
-				if (i % 30 === 0) probe(true);
+				pregrowing--;
+				done++;
+				if (capture && done % 30 === 0) probe(true);
 			}
-			pregrowing -= batch;
 		}
 		const idle = stamped && now - lastInput > 12000 && !openId && !pulse;
-		const pace = reduced || idle ? 20 : rate;
+		const pace = idle || pregrowing > 0 ? 0 : reduced ? 20 : rate;
 		if (elapsed > 200) acc += (dt / 1000) * pace;
 		acc = Math.min(acc, 6);
 		const steps = Math.min(Math.floor(acc), 4);
 		acc -= steps;
 		if (!frozen) {
 			for (let i = 0; i < steps; i++) sim.step();
-			if (++probeTick % 10 === 0) probe();
+			if (!idle && ++probeTick % 10 === 0) probe();
 		}
 
 		if (!capture && frameCount < 40) {
@@ -1053,12 +1060,11 @@ function boot() {
 			}
 		}
 
-		if (draw && idle && now - lastDraw < 160) draw = false;
 		const placed = `${view.x.toFixed(1)},${view.y.toFixed(1)},${view.r.toFixed(1)},${canvas.width}`;
-		if (draw && frozen && placed === lastPlaced && !snapshotPending) draw = false;
+		if (draw && (frozen || idle) && placed === lastPlaced && !snapshotPending && lightLevel < 0.02) draw = false;
 		if (draw) lastPlaced = placed;
 		if (draw) {
-			lastDraw = now;
+			paints++;
 			sim.render(canvas.width, canvas.height, t / 1000);
 			if (snapshotPending) {
 				snapshotPending = false;
@@ -1089,6 +1095,7 @@ function boot() {
 	function point(x: number, y: number) {
 		pointer = { x, y, inside: true };
 		lastMove = now;
+		lastInput = now;
 	}
 
 	$("#name").textContent = person.name;
