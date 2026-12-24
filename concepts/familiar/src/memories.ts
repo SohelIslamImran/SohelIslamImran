@@ -32,10 +32,10 @@ export interface Stratum {
 
 export const STRATA: readonly Stratum[] = [
 	{ layer: "now", label: "Now", caption: "The surface. Where he is today." },
-	{ layer: "2026", label: "2026", caption: "Lead engineer at Kuno." },
+	{ layer: "2026", label: "2026", caption: "Leading a B2B platform." },
 	{ layer: "2025", label: "2025", caption: "From the app into the whole platform." },
-	{ layer: "2024", label: "2024", caption: "Open source other teams ship." },
-	{ layer: "2023", label: "2023", caption: "Kuno, through the mobile app." },
+	{ layer: "2024", label: "2024", caption: "Open source, in the open." },
+	{ layer: "2023", label: "2023", caption: "In through the mobile app." },
 	{ layer: "2022", label: "2022", caption: "A client's word for it." },
 	{ layer: "2021", label: "2021", caption: "The first real codebase." },
 	{ layer: "2020", label: "2020", caption: "The seabed. Where it started." },
@@ -107,7 +107,7 @@ export const MEMORIES: readonly Memory[] = [
 		lines: [
 			`${content.identity.role} at Kuno. He builds B2B platforms and mobile apps end to end, with security at every layer.`,
 			"Remote since 2021, from Dhaka, UTC+6. Open to new roles.",
-			"Five years from unpaid intern to owning a mobile app, then the platform behind it, then leading it.",
+			"Five years from unpaid intern to running a client's app, then the platform behind a B2B product, then leading its full-stack work.",
 		],
 		facts: content.about.paragraphs,
 		tags: ["TypeScript", "React", "React Native", "PostgreSQL", "AWS", "Swift"],
@@ -115,7 +115,7 @@ export const MEMORIES: readonly Memory[] = [
 			{ label: "LinkedIn", href: "https://www.linkedin.com/in/sohelislamimran/" },
 			{ label: "GitHub", href: "https://github.com/SohelIslamImran" },
 		],
-		words: ["who", "sohel", "about", "now", "today", "himself", "intro", "introduce", "does", "do"],
+		words: ["now", "today", "himself", "intro", "introduce", "currently"],
 	},
 	{
 		id: "stack-overflow",
@@ -130,7 +130,7 @@ export const MEMORIES: readonly Memory[] = [
 			reach
 				? `Five answers, an estimated ${reach.value} people reached, as of ${reach.label.split("·")[1]?.trim()}.`
 				: "",
-			"Helping other learners is how he learned in the first place.",
+			"Answering other learners taught him to read code he hadn't written.",
 		].filter(Boolean),
 		facts: [],
 		tags: ["React Native", "Firebase", "Expo"],
@@ -214,7 +214,7 @@ export const MEMORIES: readonly Memory[] = [
 			`Outside Kuno he builds native apps in Swift. SDM: ${sdm.summary.charAt(0).toLowerCase()}${sdm.summary.slice(1)}`,
 			"iOS can suspend an app at any moment, so SDM writes crash-safe journals and resumes from the last saved byte.",
 			"GPhotos backs up photos to Google Photos. A backup tool holds things people can't get back, so it's careful before it's clever.",
-			"He builds these with AI coding agents working in parallel, and reviews their work like his own.",
+			"He builds SDM with AI coding agents working in parallel, and reviews their work like his own.",
 		],
 		facts: [...sdm.highlights.slice(0, 3), ...gphotos.highlights.slice(0, 2)],
 		tags: ["Swift", "SwiftUI", "iOS", "macOS"],
@@ -297,7 +297,7 @@ export const MEMORIES: readonly Memory[] = [
 		face: "laugh",
 		lines: [
 			`ghosttime, the ghost from ghostty.org in any terminal. ${ghost.metrics?.[0] ? `${ghost.metrics[0].value} stars, ${ghost.metrics[0].label.split("·")[1]?.trim()}.` : ""} It pauses when the terminal loses focus. Polite ghost.`,
-			"TailSync sends files between his own devices over Tailscale. Android Mac Display turns a phone into a Mac screen over USB.",
+			"TailSync sends files between his own devices over Tailscale. Android Mac Display mirrors a Mac's screen to an Android phone over USB.",
 			"Practice pieces, and he labels them that way.",
 		],
 		facts: [ghost.summary, tailsync.summary, amd.summary, importCost.summary],
@@ -403,7 +403,7 @@ export const MEMORIES: readonly Memory[] = [
 		lines: [
 			`Tilleli: ${tilleli.summary.charAt(0).toLowerCase()}${tilleli.summary.slice(1)}`,
 			"He joined in 2021 as an unpaid intern, working remotely with the team in New Jersey.",
-			"By January 2024 he was responsible for the app and its releases to both stores: sign-in, payments, search, maps and chat.",
+			"By the time he left in January 2024 he was responsible for the app and its releases to both stores: sign-in, payments, search, maps and chat.",
 		],
 		facts: tilleli.highlights,
 		tags: tilleli.tags,
@@ -420,7 +420,7 @@ export const MEMORIES: readonly Memory[] = [
 		face: "neutral",
 		lines: [
 			"The internship was unpaid, so from July to September 2021 he also took a paid frontend role at Bugfixers.",
-			bugfixers.summary,
+			bugfixers.summary.replace(/^I built/u, "He built"),
 		],
 		facts: [],
 		tags: bugfixers.technologies,
@@ -436,9 +436,9 @@ export const MEMORIES: readonly Memory[] = [
 		hue: 85,
 		face: "thinking",
 		lines: [
-			"He'd never written code before. So he redid every lesson with different examples.",
-			content.story.quote,
-			chapter("02").artifact,
+			"He'd never written code. He redid each lesson with his own examples until it stuck.",
+			`He says: \u201c${content.story.quote}\u201d`,
+			`In his words: \u201c${chapter("02").artifact}\u201d`,
 		],
 		facts: chapter("02").paragraphs,
 		tags: content.credentials.map((c) => `${c.title} · ${c.issuedAt}`),
@@ -467,7 +467,7 @@ export const MEMORIES: readonly Memory[] = [
 		lines: [
 			"November 2020. His family spent its savings on their first computer.",
 			"He chose web development, and enrolled that December.",
-			chapter("01").artifact,
+			`In his words: \u201c${chapter("01").artifact}\u201d`,
 		],
 		facts: chapter("01").paragraphs,
 		tags: [],
@@ -486,7 +486,7 @@ export const MEMORIES: readonly Memory[] = [
 		lines: [
 			"Before any of it: a phone in Dhaka, after his school exams, reading about freelancing.",
 			"No computer. A vague plan. He didn't know yet what he'd build.",
-			chapter("00").artifact,
+			`In his words: \u201c${chapter("00").artifact}\u201d`,
 		],
 		facts: chapter("00").paragraphs,
 		tags: [],

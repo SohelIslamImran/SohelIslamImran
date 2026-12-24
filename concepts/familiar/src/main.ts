@@ -143,7 +143,7 @@ export function start() {
 		}
 		const floor = document.createElement("footer");
 		floor.className = "stratum seabed";
-		floor.innerHTML = `<p class="seabed__quote">${CONTENT.story.quote}</p><p class="seabed__sign">${CONTENT.identity.name} · <a href="mailto:${EMAIL}">${EMAIL}</a></p>`;
+		floor.innerHTML = `<p class="seabed__quote">\u201c${CONTENT.story.quote}\u201d</p><p class="seabed__sign">${CONTENT.identity.name} · <a href="mailto:${EMAIL}">${EMAIL}</a></p>`;
 		sea.append(floor);
 	}
 
@@ -178,6 +178,13 @@ export function start() {
 	buildSea();
 
 	const world = World.create(waterCanvas);
+	let waterLost = false;
+	waterCanvas.addEventListener("webglcontextlost", (e) => {
+		e.preventDefault();
+		waterLost = true;
+		root.dataset.waterLost = "";
+	});
+	waterCanvas.addEventListener("webglcontextrestored", () => location.reload());
 	const body = new Body(layer, radiusFor(), { x: vw * 0.5, y: vh * 0.5 });
 	body.calm = reduced;
 	const fallback = body.ok
@@ -225,6 +232,20 @@ export function start() {
 	let thrownUntil = 0;
 	const introTimers: number[] = [];
 
+	let turn = 0;
+
+	function soon(fn: () => void, ms: number) {
+		const t = turn;
+		window.setTimeout(() => {
+			if (t === turn) fn();
+		}, ms);
+	}
+
+	function interrupt() {
+		turn += 1;
+		queue = [];
+	}
+
 	function later(fn: () => void, ms: number) {
 		introTimers.push(window.setTimeout(fn, ms));
 	}
@@ -257,9 +278,30 @@ export function start() {
 		return { p: { x: r.left + rad, y: r.top + r.height }, r: rad };
 	}
 
+	function freeSpot(candidates: Point[]): Point {
+		const R = body.radius * 1.3;
+		const obs = obstacles();
+		let best = candidates[0] ?? { x: vw * 0.8, y: vh * 0.5 };
+		let bestScore = Number.POSITIVE_INFINITY;
+		candidates.forEach((p, i) => {
+			const me: Rect = { x: p.x - R, y: p.y - R, w: R * 2, h: R * 2 };
+			let score = i * 60;
+			for (const o of obs) score += overlap(me, o.r) * o.k;
+			if (score < bestScore) {
+				bestScore = score;
+				best = p;
+			}
+		});
+		return best;
+	}
+
 	function homeSpot(): Point {
-		if (narrow()) return { x: vw * 0.8, y: vh * 0.82 };
-		return { x: vw * 0.8, y: vh * 0.56 };
+		const at = (x: number, y: number) => ({ x: vw * x, y: vh * y });
+		return freeSpot(
+			narrow()
+				? [at(0.8, 0.82), at(0.82, 0.62), at(0.2, 0.84), at(0.8, 0.42), at(0.5, 0.9)]
+				: [at(0.8, 0.56), at(0.84, 0.32), at(0.78, 0.8), at(0.6, 0.72), at(0.86, 0.12)],
+		);
 	}
 
 	function wake() {
@@ -276,6 +318,9 @@ export function start() {
 		thought.dataset.state = "open";
 		trailEl.dataset.state = "open";
 		placement.at = -1;
+		placement.h = 0;
+		placement.perch = undefined;
+		pebble.style.minHeight = "";
 	}
 
 	function closeThought(returnFocus = false) {
@@ -303,12 +348,14 @@ export function start() {
 	}
 
 	function showLine(text: string) {
-		for (const old of linesEl.querySelectorAll<HTMLElement>(".thought__line:not([data-out])")) {
+		const leaving = linesEl.querySelectorAll<HTMLElement>(".thought__line:not([data-out])");
+		for (const old of leaving) {
 			old.dataset.out = "";
 			window.setTimeout(() => old.remove(), 450);
 		}
 		const p = document.createElement("p");
 		p.className = "thought__line";
+		if (leaving.length) p.dataset.after = "";
 		p.textContent = text;
 		linesEl.append(p);
 		said.textContent = text;
@@ -418,10 +465,10 @@ export function start() {
 		const m = reply.memory;
 		if (queue.length) {
 			const id = queue.shift();
-			window.setTimeout(
+			soon(
 				() => {
 					const next = MEMORIES.find((x) => x.id === id);
-					if (next) fetchMemory(next);
+					if (next) fetchMemory(next, false, true);
 				},
 				lineSeconds(reply.lines.at(-1) ?? "") * 1000 + 300,
 			);
@@ -448,6 +495,7 @@ export function start() {
 	}
 
 	function dive(l: Layer) {
+		interrupt();
 		cancelIntro();
 		unlockAudio();
 		if (telling && !telling.reply.memory) closeThought();
@@ -466,7 +514,8 @@ export function start() {
 		return y > vh * 0.15 && y < vh * 0.8;
 	}
 
-	function fetchMemory(m: Memory, keyboard = false) {
+	function fetchMemory(m: Memory, keyboard = false, touring = false) {
+		if (!touring) interrupt();
 		cancelIntro();
 		unlockAudio();
 		wake();
@@ -518,14 +567,16 @@ export function start() {
 		const r = orb.getBoundingClientRect();
 		const cx = r.left + r.width / 2;
 		const side = cx > vw * 0.5 ? -1 : 1;
-		const aside = narrow()
-			? {
-					x: clamp(cx + side * (r.width * 0.5 + body.radius * 1.4), 40, vw - 40),
-					y: r.top + r.height * 0.2,
-				}
-			: { x: cx + side * (r.width * 0.5 + body.radius * 1.7), y: r.top + r.height * 0.15 };
+		const reach = r.width * 0.5 + body.radius * (narrow() ? 1.4 : 1.7);
+		const fit = (x: number, y: number) => ({ x: clamp(x, 40, vw - 40), y: clamp(y, 60, vh - 60) });
+		const aside = freeSpot([
+			fit(cx + side * reach, r.top + r.height * 0.15),
+			fit(cx + side * reach, r.top - body.radius * 1.2),
+			fit(cx - side * reach, r.top + r.height * 0.15),
+			fit(cx, r.top - body.radius * 1.8),
+		]);
 		body.goTo(aside, "swim");
-		window.setTimeout(
+		soon(
 			() => {
 				mode = "telling";
 				tell({ lines, face: m.face, memory: m }, `${m.title} · ${m.when}`, orb);
@@ -551,10 +602,11 @@ export function start() {
 		cancelIntro();
 		unlockAudio();
 		wake();
+		interrupt();
 		const reply = think(text, bond.seen, bond.name);
 		body.phase = "thinking";
 		sound("hmm");
-		window.setTimeout(
+		soon(
 			() => {
 				body.phase = "idle";
 				run(reply);
@@ -564,8 +616,8 @@ export function start() {
 	}
 
 	function run(reply: Reply) {
-		if (reply.memory && !reply.action) {
-			fetchMemory(reply.memory);
+		if (reply.memory && !reply.action && !reply.ideas) {
+			fetchMemory(reply.memory, false, true);
 			return;
 		}
 		if (mode !== "perched") {
@@ -630,9 +682,9 @@ export function start() {
 				return;
 			case "tour":
 				queue = [...TOUR.slice(1)];
-				window.setTimeout(() => {
+				soon(() => {
 					const first = MEMORIES.find((m) => m.id === TOUR[0]);
-					if (first) fetchMemory(first);
+					if (first) fetchMemory(first, false, true);
 				}, 1600);
 				return;
 		}
@@ -673,7 +725,32 @@ export function start() {
 		mode = "home";
 	}
 
-	const outside = () => [sea, gauge, hit, thought, trailEl, whisper, corner];
+	const outside = () =>
+		[
+			sea,
+			gauge,
+			hit,
+			thought,
+			trailEl,
+			whisper,
+			corner,
+			document.querySelector<HTMLElement>(".skip"),
+		].filter((el): el is HTMLElement => !!el);
+
+	sheet.addEventListener("keydown", (e) => {
+		if (e.key !== "Tab") return;
+		const items = [...sheet.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")];
+		const first = items[0];
+		const last = items.at(-1);
+		if (!first || !last) return;
+		if (e.shiftKey && document.activeElement === first) {
+			e.preventDefault();
+			last.focus();
+		} else if (!e.shiftKey && document.activeElement === last) {
+			e.preventDefault();
+			first.focus();
+		}
+	});
 	let sheetReturn: HTMLElement | null = null;
 	function openSheet() {
 		cancelIntro();
@@ -740,9 +817,8 @@ export function start() {
 		}
 		return {
 			lines: [
-				night ? "Up late. Hello." : "Oh. Hello.",
-				"I'm Wisp. I used to be that full stop.",
-				"Now I keep Sohel's memories, down there in the dark. Tap a light and I'll fetch it, or just ask.",
+				`${night ? "Up late? " : ""}I'm Wisp, the full stop from his headline.`,
+				"His work is down there, one light each. Tap one, or ask me anything.",
 			],
 			face: "happy",
 			ideas: OPENING_IDEAS,
@@ -770,7 +846,7 @@ export function start() {
 				later(
 					() => {
 						c.size.target = 1;
-						const spot = narrow() ? { x: vw * 0.8, y: vh * 0.58 } : { x: vw - 150, y: vh * 0.26 };
+						const spot = narrow() ? { x: vw * 0.84, y: vh * 0.74 } : { x: vw - 150, y: vh * 0.26 };
 						body.goTo(spot, "swim");
 						body.act("spin");
 						sound("blip");
@@ -791,7 +867,13 @@ export function start() {
 		);
 	}
 
-	const placement = { at: -1, side: "", x: 0, y: 0 };
+	const placement: { at: number; side: string; x: number; y: number; h: number; perch?: Point } = {
+		at: -1,
+		side: "",
+		x: 0,
+		y: 0,
+		h: 0,
+	};
 
 	function overlap(a: Rect, b: Rect) {
 		const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
@@ -821,6 +903,9 @@ export function start() {
 		add(document.querySelector(".surface__title"), 4, 16);
 		add(document.querySelector(".surface__eyebrow"), 1, 8);
 		add(document.querySelector(".surface__hint"), 1, 8);
+		add(document.querySelector(".surface__proof"), 1.5, 8);
+		add(document.querySelector(".seabed__quote"), 2, 12);
+		add(document.querySelector(".seabed__sign"), 3, 12);
 		add(gauge, 2, 12, false);
 		add(corner, 2, 8, false);
 		for (const el of document.querySelectorAll(".stratum__caption")) add(el, 1.5, 8);
@@ -852,7 +937,11 @@ export function start() {
 		const R = body.radius * body.creature.size.value;
 		const anchor = { x: t.x, y: t.y - R };
 		const pw = pebble.offsetWidth;
-		const ph = pebble.offsetHeight;
+		const ph = Math.max(pebble.offsetHeight, placement.h);
+		if (ph !== placement.h) {
+			placement.h = ph;
+			pebble.style.minHeight = `${ph}px`;
+		}
 		let left: number;
 		let top: number;
 		if (narrow()) {
@@ -860,8 +949,14 @@ export function start() {
 			top = vh - ph - 12;
 			placement.side = "sheet";
 			const above = top - R * 1.7;
-			if (body.creature.y > above && mode !== "perched" && mode !== "fetching")
-				body.goTo({ x: clamp(body.creature.x, vw * 0.2, vw * 0.8), y: above }, "swim");
+			const far = (mode === "telling" || mode === "intro") && body.creature.y < above - R * 4;
+			if ((far || body.creature.y > above) && mode !== "perched" && mode !== "fetching") {
+				if (!placement.perch || Math.abs(placement.perch.y - above) > 8)
+					placement.perch = freeSpot(
+						[0.8, 0.5, 0.2, 0.65, 0.35].map((x) => ({ x: vw * x, y: above })),
+					);
+				body.goTo(placement.perch, "swim");
+			}
 		} else {
 			const gap = Math.max(R * 3.2, 70);
 			const fit = (x: number, y: number): Rect => ({
@@ -1021,7 +1116,6 @@ export function start() {
 				listening: boolean;
 		  }
 		| undefined;
-	let lastTap = 0;
 	let holdTimer = 0;
 	const track: { x: number; y: number; t: number }[] = [];
 
@@ -1109,20 +1203,6 @@ export function start() {
 			tell({ lines: ["Back again."], face: "happy", ideas: OPENING_IDEAS });
 			return;
 		}
-		const now = performance.now();
-		if (now - lastTap < 320) {
-			mouth.on = !mouth.on && Mouth.supported;
-			bond.voice = mouth.on;
-			bond.save();
-			tell({ lines: [mouth.on ? "Out loud, then." : "Words only."], face: "happy" });
-			lastTap = 0;
-			return;
-		}
-		lastTap = now;
-		if (telling && telling.i < telling.reply.lines.length - 1) {
-			advance();
-			return;
-		}
 		sound("chirp");
 		body.creature.squash.kick(-3);
 		if (whisper.hidden) openWhisper();
@@ -1134,8 +1214,7 @@ export function start() {
 		if (e.key === "Enter" || e.key === " ") {
 			e.preventDefault();
 			e.stopPropagation();
-			if (telling && telling.i < telling.reply.lines.length - 1) advance();
-			else openWhisper();
+			openWhisper();
 		}
 	});
 	hit.addEventListener("pointerenter", () => {
@@ -1324,7 +1403,7 @@ export function start() {
 		} else {
 			last = performance.now();
 			if (performance.now() - lastActivity > 30_000) body.asleep = true;
-			requestAnimationFrame(frame);
+			schedule();
 		}
 	});
 
@@ -1372,7 +1451,7 @@ export function start() {
 							bond.trust > 0.45
 								? [
 										"This is the bottom. Everything above grew from here.",
-										CONTENT.story.quote,
+										`He says: \u201c${CONTENT.story.quote}\u201d`,
 										"Thanks for coming all the way down with me.",
 									]
 								: ["This is the bottom. Everything above grew from here."],
@@ -1492,6 +1571,7 @@ export function start() {
 		const quiet = now - lastMotion > 2500 && !body.moving && !telling;
 		const skip =
 			!world ||
+			waterLost ||
 			!sheet.hidden ||
 			(reduced && frameNo > 2 && Math.abs(scrollSpeed) < 0.5) ||
 			(quiet && frameNo % (body.asleep ? 6 : 2) !== 0);
@@ -1510,7 +1590,13 @@ export function start() {
 				night,
 			});
 		}
-		requestAnimationFrame(frame);
+		schedule();
+	}
+
+	let raf = 0;
+	function schedule() {
+		cancelAnimationFrame(raf);
+		raf = requestAnimationFrame(frame);
 	}
 
 	thought.dataset.state = "closed";
@@ -1519,7 +1605,7 @@ export function start() {
 		measureObstacles();
 		world?.resize(vw, vh, window.devicePixelRatio || 1);
 		intro();
-		requestAnimationFrame(frame);
+		schedule();
 	};
 	let begun = false;
 	const once = () => {

@@ -109,11 +109,169 @@ function reply(m: Memory): Reply {
 type Rule = { test: RegExp; reply: () => Reply };
 
 const STACK_LINES = [
-	"TypeScript, React and PostgreSQL, on AWS with Terraform, tested with Playwright and API-contract tests.",
+	"TypeScript, React and PostgreSQL with Redis, on AWS with Terraform and Docker, shipped through GitHub Actions and tested with Playwright and API-contract tests.",
 	"React Native and Expo for apps on both stores. Kotlin and Swift where the platforms differ, and SwiftUI for Apple-only apps.",
 ];
 
+const tech = (t: string) =>
+	normalize(t)
+		.replaceAll(/[^\p{L}\p{N}]+/gu, " ")
+		.trim();
+
+const KNOWN = new Map<string, string>([
+	...CONTENT.capabilities.flatMap((c) =>
+		c.tools.map((t) => [tech(t), `It's on his résumé, under \u201c${c.title}\u201d.`] as const),
+	),
+	...CONTENT.experience
+		.slice()
+		.reverse()
+		.flatMap((e) =>
+			(e.technologies ?? []).map(
+				(t) => [tech(t), `He used it as ${e.role} at ${e.company}.`] as const,
+			),
+		),
+]);
+
+const UNKNOWN =
+	/\b(kubernetes|k8s|graphql|python|django|flask|next\.?\s?js|nextjs|vue|angular|svelte|java|golang|rust|php|laravel|ruby|rails|c#|\.net|dotnet|mongo\w*|mysql|kafka|spark|azure|gcp|google cloud|flutter|dart|unity|blockchain|web3|solidity|system design)\b/u;
+
+const ask =
+	/\b(know|knows|use|uses|used|work with|worked with|experience with|familiar with|any|can he|does he)\b/u;
+
+function skill(text: string): Reply | undefined {
+	const unknown = UNKNOWN.exec(text)?.[1];
+	if (unknown && ask.test(text)) {
+		return {
+			lines: [
+				`${unknown === "system design" ? "System design" : unknown.charAt(0).toUpperCase() + unknown.slice(1)} isn't in anything he's published, so I won't say yes.`,
+				"What is on record: TypeScript, React, PostgreSQL, AWS and Terraform, React Native and Expo.",
+			],
+			face: "thinking",
+			ideas: [IDEAS.stack, IDEAS.reach],
+		};
+	}
+	if (!ask.test(text)) return undefined;
+	const flat = ` ${text.replaceAll(/[^\p{L}\p{N}]+/gu, " ")} `;
+	for (const [tool, where] of KNOWN) {
+		if (tool.length < 3 || ["sql", "rbac"].includes(tool)) continue;
+		if (flat.includes(` ${tool} `)) {
+			return {
+				lines: [`Yes. ${where}`, STACK_LINES[0]!],
+				face: "proud",
+				ideas: [IDEAS.best, IDEAS.resume],
+			};
+		}
+	}
+	return undefined;
+}
+
+const GENERIC = new Set([
+	"stack",
+	"full",
+	"tech",
+	"tools",
+	"testing",
+	"tests",
+	"mobile",
+	"app",
+	"apps",
+	"work",
+]);
+
 const RULES: Rule[] = [
+	{
+		test: /\b(open to (new )?(roles?|work|offers|opportunit\w*)|looking for (a )?(job|role|work)|is he available|available for|full ?time|part ?time|freelanc\w*|contract work)\b/u,
+		reply: () => ({
+			lines: [
+				`Yes: ${CONTENT.identity.availability.toLowerCase()}. Full-time is what he does now, remote from Dhaka.`,
+				`Email ${EMAIL}, or take the one-page version.`,
+			],
+			face: "happy",
+			action: { kind: "contact" },
+			ideas: [IDEAS.resume],
+		}),
+	},
+	{
+		test: /\b(proof|impact|results?|numbers|metrics|achievements?|accomplishments?|track record|evidence)\b/u,
+		reply: () => ({
+			lines: [
+				CONTENT.hero.metrics
+					.filter((m) => /^\d/u.test(m.value))
+					.map((m) => `${m.value} ${m.label.replace("·", "as of").replace("my ", "his ")}`)
+					.join(". ")
+					.concat("."),
+				CONTENT.testimonials[0]
+					? `And his client at ${CONTENT.testimonials[0].role.split(",").at(-1)?.trim() ?? "Tilleli"}: \u201c${CONTENT.testimonials[0].quote}\u201d`
+					: "",
+			].filter(Boolean),
+			face: "proud",
+			ideas: [IDEAS.best, IDEAS.resume],
+		}),
+	},
+	{
+		test: /\b(github|repos?|repositor\w*|source code|his code|see (his )?code|open source)\b/u,
+		reply: () => ({
+			lines: [
+				"github.com/SohelIslamImran. Start with expo-in-app-updates, then SDM.",
+				"Kuno's code is private, so that work lives in the memories instead.",
+			],
+			face: "happy",
+			memory: memory("expo-in-app-updates"),
+			ideas: ["Tell me about SDM", IDEAS.best],
+		}),
+	},
+	{
+		test: /\b(compan(y|ies)|employers|worked for|where has he worked|previous (jobs?|roles?)|work history|career)\b/u,
+		reply: () => ({
+			lines: [
+				"Three: Kuno since 2023, now as lead engineer. Tilleli, a US events startup, 2021 to January 2024. And a short paid frontend role at Bugfixers in 2021.",
+			],
+			face: "proud",
+			ideas: ["What's Kuno?", "Tell me about Tilleli", IDEAS.resume],
+		}),
+	},
+	{
+		test: /\b(degree|universit\w*|college|education|educated|studied|study|graduat\w*|cs degree|self taught|bootcamp|certific\w*)\b/u,
+		reply: () => ({
+			lines: [
+				"He taught himself, starting on a phone in 2020. Programming Hero's web course, certificate in April 2021, then real work that summer.",
+				`Anything formal beyond that is his to tell: ${EMAIL}.`,
+			],
+			face: "thinking",
+			ideas: [IDEAS.start, IDEAS.resume],
+		}),
+	},
+	{
+		test: /\b(hardest|toughest|difficult|challeng\w*|complex|tricky)\b/u,
+		reply: () => {
+			const m = memory("security");
+			return m
+				? reply(m)
+				: { lines: ["Keeping one company's records from another."], face: "thinking" };
+		},
+	},
+	{
+		test: /\b(us hours|overlap|time ?zones?|hours|eu hours|est|pst|cet)\b/u,
+		reply: () => ({
+			lines: [
+				"UTC+6, in Dhaka. He's worked remotely with teams in other time zones since 2021.",
+				`Overlap hours are his to agree: ${EMAIL}.`,
+			],
+			face: "neutral",
+			action: { kind: "contact" },
+		}),
+	},
+	{
+		test: /\b(outside work|hobb\w*|free time|for fun|spare time|weekends?)\b/u,
+		reply: () => ({
+			lines: [
+				"He hasn't published much about life outside work, so I'll keep his secrets.",
+				"The deepest memories are personal, though: how he started, on a phone, in 2020.",
+			],
+			face: "shy",
+			ideas: [IDEAS.start],
+		}),
+	},
 	{
 		test: /\b(resume|cv|curriculum|tl ?dr|short version|in short|one page)\b/u,
 		reply: () => ({
@@ -128,7 +286,7 @@ const RULES: Rule[] = [
 			lines: [
 				"He follows a feature through every layer: the screen, the API, the data, the permission check, the test and the release.",
 				"He's been trusted with more each year: unpaid intern in 2021, responsible for a client's app, lead engineer at Kuno by 2026.",
-				"And other teams ship his open-source module. Here's the page, if you want the detail.",
+				`And his open-source Expo module had ${CONTENT.hero.metrics.find((m) => m.label.includes("npm"))?.value ?? "tens of thousands of"} npm downloads in one week. Here's the page, if you want the detail.`,
 			],
 			face: "proud",
 			action: { kind: "resume" },
@@ -185,8 +343,8 @@ const RULES: Rule[] = [
 		reply: () => ({
 			lines: [
 				"At Kuno he leads full-stack work and helps set how the team builds, tests and ships: CI checks, contract and end-to-end tests, guidance for AI agents.",
-				"He learned by answering other learners' questions, and still answers strangers' on Stack Overflow.",
-				"He hasn't published anything about managing people, so I won't claim it.",
+				"At Tilleli he went from intern to running the app and both store releases.",
+				`Whether that includes managing people is his to answer: ${EMAIL}.`,
 			],
 			face: "thinking",
 			ideas: [IDEAS.what, IDEAS.resume],
@@ -218,7 +376,7 @@ const RULES: Rule[] = [
 		reply: () => ({
 			lines: [
 				`${ROLE}. He builds B2B platforms and mobile apps end to end, with security at every layer.`,
-				"Five years in: unpaid intern, then responsible for a client's app, then the platform behind Kuno's, then leading it.",
+				"Five years in: unpaid intern, then responsible for a client's app, then Kuno's mobile app and the platform behind it, now leading full-stack work there.",
 				"Remote from Dhaka since 2021. Open to new roles.",
 			],
 			face: "proud",
@@ -244,8 +402,9 @@ const RULES: Rule[] = [
 		test: /\b(senior|how long|years|experience|since when)\b/u,
 		reply: () => ({
 			lines: [
-				"Production software since 2021. Mobile first, then the platform behind it.",
-				`${CONTENT.identity.role} since March 2026.`,
+				`${CONTENT.identity.role} since March 2026, building software in production since 2021.`,
+				"At Kuno he owns features from the screen to the database, built company sign-in and per-company permissions, and helps set how the team tests and ships.",
+				"Before that, he took a client's app from internship to both app stores.",
 			],
 			face: "proud",
 			ideas: [IDEAS.start, "What's Kuno?"],
@@ -328,7 +487,7 @@ const RULES: Rule[] = [
 		}),
 	},
 	{
-		test: /\b(tour|show me around|guide|best work|highlights|best|impressive|proud)\b/u,
+		test: /\b(tour|show me around|guide|best work|highlights|best|impressive|proud\w*)\b/u,
 		reply: () => ({
 			lines: ["The short tour: three memories, the ones that matter most. Follow me."],
 			face: "excited",
@@ -360,12 +519,14 @@ export function think(input: string, seen: ReadonlySet<string> = new Set(), name
 		const m = memory(/\b(mobile|app)\b/u.test(text) ? "kuno-mobile" : "kuno");
 		if (m) return reply(m);
 	}
+	const known = skill(text);
+	if (known) return known;
 	const direct = bestMemory(text, seen);
 	for (const rule of RULES) {
 		if (!rule.test.test(text)) continue;
 		if (direct && TOOLISH.test(text) && rule.test.source.includes("stack")) {
 			const specific = direct.words.some(
-				(w) => w.length > 3 && new RegExp(`\\b${w}\\b`, "u").test(text),
+				(w) => w.length > 3 && !GENERIC.has(w) && new RegExp(`\\b${w}\\b`, "u").test(text),
 			);
 			if (specific && direct.id !== "now") return reply(direct);
 		}

@@ -55,7 +55,7 @@ export function renderSheet(root: HTMLElement) {
 		)
 		.join("")}
 
-	<h3>Open source and his own apps</h3>
+	<h3>Selected work</h3>
 	${featured
 		.map(
 			(p) => `<article class="sheet__item">

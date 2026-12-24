@@ -376,7 +376,8 @@ html[data-ready] .gauge {
 	font-family: var(--mono);
 	font-size: 10.5px;
 	letter-spacing: 0.1em;
-	color: var(--ink-3);
+	color: rgb(214 232 238 / 0.8);
+	text-shadow: 0 0 6px rgb(2 8 14 / 0.9);
 	transition: color 300ms;
 }
 .gauge button::after {
@@ -580,6 +581,9 @@ html[data-wisp-perched] .wisp-hit {
 }
 .thought__line[data-out] {
 	animation: sink 420ms var(--ease-in) both;
+}
+.thought__line[data-after] {
+	animation-delay: 240ms;
 }
 .thought__extra {
 	display: grid;
@@ -997,6 +1001,11 @@ html[data-wisp-perched] .sheet h2 .home-dot {
 }
 
 .corner {
+	padding: 0 14px;
+	margin-left: -14px;
+	border-radius: 999px;
+	background: rgb(4 14 22 / 0.62);
+	box-shadow: 0 0 24px 8px rgb(4 14 22 / 0.4);
 	position: fixed;
 	left: clamp(16px, 2.4vw, 32px);
 	top: clamp(10px, 2vh, 22px);
@@ -1131,4 +1140,15 @@ html[data-ready] .corner {
 	.surface__proof {
 		font-size: 13px;
 	}
+}
+@media (max-width: 720px) {
+	.surface {
+		padding-right: 52px;
+	}
+}
+html[data-water-lost] .water {
+	opacity: 0;
+}
+html[data-water-lost] body {
+	background: linear-gradient(#0d3a44, #071c26 30%, #04111a 70%, #0b1512);
 }

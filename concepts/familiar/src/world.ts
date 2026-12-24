@@ -100,18 +100,21 @@ void main() {
 	col *= mix(1.0, 0.72, uNight);
 
 	float sun = exp(-world / (uView * 1.15));
-	float rx = px.x + px.y * 0.38;
-	float rays = fbm(vec2(rx * 0.006, t * 0.05)) * fbm(vec2(rx * 0.017 + 3.0, t * 0.08));
-	rays = smoothstep(0.2, 0.62, rays);
-	col += vec3(0.42, 0.72, 0.78) * rays * sun * 0.26 * mix(1.0, 0.4, uNight);
-
-	vec2 cp = vec2(px.x, world * 1.6) * 0.0105;
-	float ca = caustic(cp, t * 0.9) + 0.6 * caustic(cp * 1.9 + 4.0, t * 1.2);
-	col += vec3(0.55, 0.88, 0.9) * ca * pow(sun, 1.6) * 0.22;
+	if (sun > 0.02) {
+		float rx = px.x + px.y * 0.38;
+		float rays = fbm(vec2(rx * 0.006, t * 0.05)) * fbm(vec2(rx * 0.017 + 3.0, t * 0.08));
+		rays = smoothstep(0.2, 0.62, rays);
+		col += vec3(0.42, 0.72, 0.78) * rays * sun * 0.26 * mix(1.0, 0.4, uNight);
+		vec2 cp = vec2(px.x, world * 1.6) * 0.0105;
+		float ca = caustic(cp, t * 0.9) + 0.6 * caustic(cp * 1.9 + 4.0, t * 1.2);
+		col += vec3(0.55, 0.88, 0.9) * ca * pow(sun, 1.6) * 0.22;
+	}
 
 	float surface = smoothstep(uView * 0.07, 0.0, world);
-	float shimmer = 0.5 + 0.5 * sin(px.x * 0.035 + t * 1.6 + fbm(vec2(px.x * 0.01, t * 0.3)) * 6.0);
-	col += vec3(0.7, 0.92, 0.95) * surface * (0.18 + 0.22 * shimmer);
+	if (surface > 0.0) {
+		float shimmer = 0.5 + 0.5 * sin(px.x * 0.035 + t * 1.6 + fbm(vec2(px.x * 0.01, t * 0.3)) * 6.0);
+		col += vec3(0.7, 0.92, 0.95) * surface * (0.18 + 0.22 * shimmer);
+	}
 
 	float haze = fbm(vec2(px.x * 0.0022, world * 0.0018) + vec2(t * 0.01, 0.0));
 	col += vec3(0.04, 0.08, 0.12) * (haze - 0.4) * (1.0 - d * 0.6);
@@ -124,10 +127,16 @@ void main() {
 
 	float floorY = uTotal - uView * 0.75;
 	float bed = smoothstep(floorY - uView * 0.25, floorY + uView * 0.35, world);
-	float dunes = fbm(vec2(px.x * 0.004, world * 0.012)) * 0.6 + fbm(vec2(px.x * 0.02 + world * 0.004, world * 0.05)) * 0.4;
-	float ridges = 0.5 + 0.5 * sin(px.x * 0.03 + dunes * 9.0 + world * 0.02);
-	vec3 silt = mix(vec3(0.035, 0.05, 0.045), vec3(0.09, 0.1, 0.08), dunes) * (0.8 + 0.25 * ridges);
-	col = mix(col, silt, bed * 0.9);
+	if (bed > 0.0) {
+		float dunes = fbm(vec2(px.x * 0.004, world * 0.012)) * 0.6 + fbm(vec2(px.x * 0.02 + world * 0.004, world * 0.05)) * 0.4;
+		float ridges = 0.5 + 0.5 * sin(px.x * 0.03 + dunes * 9.0 + world * 0.02);
+		vec3 silt = mix(vec3(0.07, 0.085, 0.072), vec3(0.2, 0.19, 0.14), dunes) * (0.75 + 0.3 * ridges);
+		float glint = caustic(vec2(px.x, world * 2.2) * 0.006, t * 0.4);
+		silt += vec3(0.16, 0.2, 0.16) * glint * 0.35;
+		float rim = exp(-abs(world - floorY) / (uView * 0.06));
+		col = mix(col, silt, bed * 0.92);
+		col += vec3(0.1, 0.16, 0.14) * rim * 0.35;
+	}
 
 	vec2 wp = uWisp.xy;
 	float wr = max(uWisp.z, 1.0);
