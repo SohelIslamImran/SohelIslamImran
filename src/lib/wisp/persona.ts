@@ -24,7 +24,7 @@ export const LISTEN_AGAIN = ["Listening.", "Go on.", "Yes?"];
 export const MOMENTS = {
 	sleepyMic: "Resting my ears. Tap me when you want to talk.",
 	tapToTalk: "Tap me once, then talk.",
-	restedMic: "Ears off. Tap me to talk again, or type here.",
+	restedMic: "Ears off. Tap me to talk again.",
 	gesturesTouch: "Psst. Double tap mutes me, holding me says goodbye. Or just tell me.",
 	gesturesMouse: "Psst. Double click mutes me, holding me down says goodbye. Or just tell me.",
 	muted: "Muted. Words only now.",
@@ -40,7 +40,6 @@ export const MOMENTS = {
 		"We've talked a lot today. My ears need a rest, but type to me and my notes will answer.",
 	goodbye: "Right. Back to being a dot.",
 	typing: "Type away. I'm reading.",
-	askMic: "Can I listen? Tap me to open my ears, then just talk.",
 	foundVoice: "Found my own voice. It lives on your device now, so talking's free.",
 	hideAndSeek: "Count to ten. No peeking.",
 	nowhereToHide: "No full stops here to hide in. Scroll to some words and ask again.",

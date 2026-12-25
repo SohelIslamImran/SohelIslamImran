@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { fallbackAnswer } from "./fallback";
+import { commandAnswer, fallbackAnswer } from "./fallback";
 
 describe("fallbackAnswer", () => {
 	it("perches on the email for hiring questions", () => {
@@ -98,5 +98,24 @@ describe("fallbackAnswer", () => {
 		expect(fallbackAnswer("Could you make it violet?", "/")[0]?.actions).toEqual([
 			{ kind: "accent", accent: "violet" },
 		]);
+	});
+
+	it("follows a wish or a shared invitation, but not a question about the work", () => {
+		for (const wish of [
+			"I want dark mode",
+			"enable dark mode",
+			"I'd like the dark theme",
+			"put it in dark mode",
+			"give me dark mode",
+			"go dark",
+		]) {
+			expect(commandAnswer(wish, "/")?.[0]?.actions).toEqual([{ kind: "theme", mode: "dark" }]);
+		}
+		expect(commandAnswer("can we play hide and seek", "/")?.[0]?.actions).toEqual([
+			{ kind: "play", game: "hide" },
+		]);
+		expect(commandAnswer("hide please", "/")?.[0]?.actions).toEqual([{ kind: "hide" }]);
+		expect(commandAnswer("How does he use dark mode in Kuno?", "/")).toBeUndefined();
+		expect(commandAnswer("I want to see his dark mode work", "/")).toBeUndefined();
 	});
 });

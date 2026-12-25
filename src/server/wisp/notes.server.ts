@@ -6,7 +6,12 @@ import {
 } from "../../components/work/project-utils";
 import { caseDemo, caseMomentTarget } from "../../components/work/case-moments";
 import { allowanceFrom } from "../../lib/wisp/commands";
-import { commandAnswer, fallbackAnswer, type FallbackLine } from "../../lib/wisp/fallback";
+import {
+	commandAnswer,
+	fallbackAnswer,
+	privacyAnswer,
+	type FallbackLine,
+} from "../../lib/wisp/fallback";
 import {
 	actionAllowed,
 	type ActionAllowance,
@@ -110,12 +115,13 @@ function relativeProjectQuestion(question: string): boolean {
 }
 
 function projectNamesInQuestion(content: PortfolioContent, question: string): ProjectContent[] {
+	const spaced = question.replace(/-/g, " ");
 	return linkableProjects(content.projects).filter((project) => {
 		const title = clean(project.title);
 		const slug = projectSlug(project);
 		return (
 			mentions(question, title) ||
-			mentions(question, slug.replace(/-/g, " ")) ||
+			mentions(spaced, slug.replace(/-/g, " ")) ||
 			mentions(question, slug)
 		);
 	});
@@ -605,13 +611,9 @@ function profileAnswer(content: PortfolioContent, question: string): FallbackLin
 			.map((project) => clean(project.title));
 		if (mobile.length) {
 			return [
-				line(`He has shipped mobile work through ${joinList(mobile.slice(0, 4))}.`, "proud", [
+				line(`His mobile work includes ${joinList(mobile.slice(0, 4))}.`, "proud", [
 					{ kind: "show", target: "experience", path: "/" },
 				]),
-				line(
-					"That includes cross-platform React Native work and native iPhone, iPad, and Mac apps.",
-					"neutral",
-				),
 			];
 		}
 	}
@@ -619,6 +621,10 @@ function profileAnswer(content: PortfolioContent, question: string): FallbackLin
 }
 
 function capabilityAnswer(content: PortfolioContent, question: string): FallbackLine[] | undefined {
+	if (
+		/r[eé]sum[eé]|\bcv\b|\bwhich projects\b|\b(?:latest|newest|recent) releases?\b/i.test(question)
+	)
+		return undefined;
 	const topics = [
 		[/\b(?:ai|artificial intelligence|models?|machine learning)\b/i, /\bAI\b|machine learning/i],
 		[
@@ -714,8 +720,12 @@ function comparisonAnswer(content: PortfolioContent, question: string): Fallback
 	const [first, second] = projects;
 	const firstRole = clean(first.role);
 	const secondRole = clean(second.role);
-	const firstSummary = firstSentence(first.summary || first.description);
-	const secondSummary = firstSentence(second.summary || second.description);
+	const firstSummary = sentence(
+		firstSentence(first.summary || first.description) || "one of his projects",
+	);
+	const secondSummary = sentence(
+		firstSentence(second.summary || second.description) || "one of his projects",
+	);
 	return [
 		line(
 			`${clean(first.title)} is ${lowerFirst(firstSummary)}${firstRole ? ` His part was ${firstRole.toLowerCase()}.` : ""}`,
@@ -786,18 +796,15 @@ function workAnswer(content: PortfolioContent, question: string): FallbackLine[]
 		)
 	)
 		return undefined;
+	const summary = brief(clean(content.resume.summary));
+	if (summary) return [line(`In his words, “${summary}”`, "proud")];
 	const categories = new Set(linkableProjects(content.projects).map((project) => project.category));
 	const kinds = [
-		categories.has("product") ? "B2B and mobile products" : "products",
+		categories.has("product") ? "products" : "",
 		categories.has("open-source") ? "open-source tools" : "",
 		categories.has("experiment") ? "small experiments" : "",
 	].filter(Boolean);
-	return [
-		line(
-			`He builds ${joinList(kinds)} end to end, from interface and API to data, security, and release.`,
-			"proud",
-		),
-	];
+	return kinds.length ? [line(`He builds ${joinList(kinds)}.`, "proud")] : undefined;
 }
 
 function publicAnswer(content: PortfolioContent, question: string): FallbackLine[] | undefined {
@@ -975,6 +982,7 @@ export function notesAnswer(
 		commandAnswer(question, path, allow) ??
 		avoidAnswer(settings, words) ??
 		preparedAnswer(settings, words) ??
+		privacyAnswer(question) ??
 		comparisonAnswer(content, question) ??
 		(!named ? profileAnswer(content, question) : undefined) ??
 		(!named ? workAnswer(content, question) : undefined) ??

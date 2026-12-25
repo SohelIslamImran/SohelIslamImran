@@ -54,7 +54,7 @@ const COMMANDS: Rule[] = [
 		},
 	},
 	{
-		test: /^\s*(?:(?:hey|hi|okay|ok|wisp)[,:\s]+)*(?:(?:please|can you|could you|would you|will you)\s+)?(?:bye|goodbye|see you|hide(?: yourself)?|go (?:away|hide)|close(?: yourself)?)\s*[?.!]*$/i,
+		test: /^\s*(?:(?:hey|hi|okay|ok|wisp)[,:\s]+)*(?:(?:please|can you|could you|would you|will you)\s+)?(?:bye|goodbye|see you|hide(?: yourself)?|go (?:away|hide)|close(?: yourself)?)(?:\s+please)?\s*[?.!]*$/i,
 		command: true,
 		answer: () => [
 			line("Right. Back to being a full stop. Tap me when you need me.", "happy", [
@@ -91,7 +91,17 @@ const COMMANDS: Rule[] = [
 	},
 ];
 
+const PRIVACY: Rule = {
+	test: /\b(?:my|our) (?:data|voice|words|audio|microphone|mic|conversations?|privacy|questions?)\b|\b(?:do|are|can|will|did) you (?:always |still |secretly )?(?:record(?:ing)?|stor(?:e|ing)|sav(?:e|ing)|listen(?:ing)?|track(?:ing)?|spy(?:ing)?)\b/i,
+	answer: () => [
+		line("I keep no recording.", "neutral"),
+		line("A speech service may turn your words into text for this site.", "neutral"),
+		line("My rim lights up when the microphone is on.", "curious"),
+	],
+};
+
 const SOCIAL: Rule[] = [
+	PRIVACY,
 	{
 		test: /\b(?:who are you|what(?:'s| is) your name|what(?:'s| is) wisp|what are you|are you (?:an? )?(?:ai|bot|assistant)|are you (?:real|alive))\b/i,
 		answer: () => [
@@ -161,7 +171,7 @@ const TOPICS: Rule[] = [
 		],
 	},
 	{
-		test: /\b(resume|résumé|cv|experience|skills?|stack)\b/i,
+		test: /\br[eé]sum[eé](?![a-z])|\b(?:cv|experience|skills?|stack)\b/i,
 		answer: () => [
 			line("His résumé has the whole picture. This way.", "proud", [
 				{ kind: "navigate", href: "/resume" },
@@ -227,10 +237,10 @@ function commandIntent(question: string): boolean {
 		return false;
 	}
 	const request = addressed.replace(
-		/^(?:(?:please|can you|could you|would you|will you)[,:\s]+)+/i,
+		/^(?:(?:please|(?:can|could|would|will|shall) (?:you|we)|i(?: want|'d like|’d like| would like| prefer| need)(?: to)?|the|a)[,:\s]+)+/i,
 		"",
 	);
-	return /^(?:scroll|(?:back|go|jump|take me)\s+to|switch|turn|make|change|set|use|paint|play|let'?s|hide|go hide|bye|goodbye|see you|close|dark|light|top|bottom)\b/i.test(
+	return /^(?:scroll|(?:back|go|jump|take me)\s+to|switch|turn|make|change|set|use|paint|play|enable|activate|try|give me|put (?:it|this|the (?:page|site)) in|go (?:dark|light)|let'?s|hide|go hide|bye|goodbye|see you|close|dark|light|top|bottom)\b/i.test(
 		request,
 	);
 }
@@ -268,6 +278,10 @@ export function commandAnswer(
 	allow?: ActionAllowance,
 ): FallbackLine[] | undefined {
 	return firstMatch(COMMANDS, question, path, allow);
+}
+
+export function privacyAnswer(question: string): FallbackLine[] | undefined {
+	return firstMatch([PRIVACY], question, "/", undefined);
 }
 
 export function fallbackAnswer(

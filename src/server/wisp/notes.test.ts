@@ -136,6 +136,30 @@ describe("Wisp's notes (answers without AI)", () => {
 		expect(text("How does he keep customer data private?")).toContain("Security from sign-in");
 	});
 
+	it("answers a visitor's privacy question about Wisp, not about the owner's work", () => {
+		for (const question of [
+			"Is my data private?",
+			"Do you have access to my microphone?",
+			"Are you recording this?",
+		]) {
+			expect(text(question)).toContain("I keep no recording");
+			expect(text(question)).not.toContain("Security from sign-in");
+		}
+		expect(answer("How can I access his résumé?")[0]?.actions).toEqual([
+			{ kind: "navigate", href: "/resume" },
+		]);
+	});
+
+	it("describes the work only from what is published", () => {
+		const bare = { ...content, resume: { ...content.resume, summary: "" }, projects: [] };
+		const said = notesAnswer(bare, settings, "What does he build?", "/")
+			.map((item) => item.text)
+			.join(" ");
+		expect(said).not.toContain("B2B");
+		expect(text("Does he do mobile work?")).not.toContain("shipped");
+		expect(text("Compare Kuno and Expo In-App Updates")).toContain("one API to prompt");
+	});
+
 	it("uses the owner's prepared answers and extra facts", () => {
 		const custom = readWispSettings({
 			knowledge: {
