@@ -29,7 +29,8 @@ export class Film {
 	#holding = false;
 	#muted: boolean;
 	#allowed = false;
-	#loaded = new Map<string, Promise<string>>();
+	#loaded = new Map<string, Promise<Blob>>();
+	#release: (() => void)[] = [];
 	#abort = new AbortController();
 	#onBlocked: () => void;
 
@@ -67,7 +68,7 @@ export class Film {
 		return this.#layers[this.#front]?.currentTime ?? 0;
 	}
 
-	#load(id: string): Promise<string> {
+	#load(id: string): Promise<Blob> {
 		const known = this.#loaded.get(id);
 		if (known) {
 			this.#loaded.delete(id);
@@ -77,7 +78,7 @@ export class Film {
 		const { src } = this.#reel.clips[id]!;
 		const loading = fetch(src, { signal: this.#abort.signal }).then(async (reply) => {
 			if (!reply.ok) throw new Error(`The clip ${id} did not load`);
-			return URL.createObjectURL(await reply.blob());
+			return reply.blob();
 		});
 		this.#loaded.set(id, loading);
 		loading.catch(() => this.#loaded.delete(id));
@@ -86,11 +87,10 @@ export class Film {
 	}
 
 	#forget() {
-		for (const [id, loading] of this.#loaded) {
+		for (const id of this.#loaded.keys()) {
 			if (this.#loaded.size <= KEEP_LOADED) return;
 			if ((POSES as readonly string[]).includes(id) || id === this.#showing?.id) continue;
 			this.#loaded.delete(id);
-			void loading.then((url) => URL.revokeObjectURL(url)).catch(() => {});
 		}
 	}
 
@@ -113,7 +113,7 @@ export class Film {
 
 	async #cut(id: string, take: boolean, onLeave: () => void): Promise<boolean> {
 		const ticket = ++this.#ticket;
-		const url = await this.#load(id);
+		const blob = await this.#load(id);
 		if (ticket !== this.#ticket) return false;
 		const next = 1 - this.#front;
 		const video = this.#layers[next]!;
@@ -121,7 +121,12 @@ export class Film {
 		video.getAnimations().forEach((animation) => animation.cancel());
 		video.style.opacity = "0";
 		video.loop = !take;
+		// react-doctor-disable-next-line react-doctor/no-create-object-url-without-revoke
+		const url = URL.createObjectURL(blob);
+		const releaseLast = this.#release[next];
+		this.#release[next] = () => URL.revokeObjectURL(url);
 		video.src = url;
+		releaseLast?.();
 		await this.#start(video, take);
 		await firstFrame(video);
 		if (ticket !== this.#ticket) return false;
@@ -211,8 +216,7 @@ export class Film {
 			video.pause();
 			video.remove();
 		}
-		for (const loading of this.#loaded.values())
-			void loading.then((url) => URL.revokeObjectURL(url)).catch(() => {});
+		for (const release of this.#release) release?.();
 		this.#loaded.clear();
 	}
 }
