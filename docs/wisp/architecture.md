@@ -272,7 +272,7 @@ Wisp's centre (`--wisp-anchor-x/y`) and its two glow colours (`--wisp-a/b`).
   the visitor carries on, that request is cancelled.
 - **Barge-in** is soft. Wisp pauses and keeps its place. A backchannel
   ("mm-hmm") or noise resumes it; real words replace the reply.
-- **Ears.** With the default deployment, Wisp prepares device ears in the background or on first interest. It can use browser recognition if
+- **Ears.** Without hosted inference, Wisp prepares device ears in the background or on first interest. It can use browser recognition if
   device ears aren't ready. Browser recognition may use an online service.
   With hosting explicitly enabled, the full set of options is
   1. The server: Whisper on Workers AI, then Groq's Whisper once that is spent.
@@ -310,7 +310,7 @@ pass (bot check, while the body arrives) → rate limit (speculative turns on th
   on the device before any pass or request; a direct API caller still gets
   its transcript back. A spoken one costs only the listening, and the turn
   is refunded.
-- **Default deployment.** The server returns grounded notes and, where
+- **Without hosted inference.** The server returns grounded notes and, where
   supported, a brief for the device model. No hosted model runs and no
   neuron reservation is needed. See [costs.md](costs.md) for opt-ins.
 - **Brains** (`brains.server.ts`, [brain.md](brain.md)): Gemma on Workers AI,

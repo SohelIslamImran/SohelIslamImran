@@ -31,6 +31,7 @@ export default defineConfig(({ mode }) => ({
 			CMS_ORIGIN: bindings.text("https://cms.sohelislamimran.com"),
 			OWNER_EMAIL: bindings.text("sohelislamimran@gmail.com"),
 			ENVIRONMENT: bindings.text("production"),
+			WISP_FREE_AI: bindings.text("1"),
 			ACCESS_TEAM_DOMAIN: bindings.text("https://bitter-breeze-2001.cloudflareaccess.com"),
 			ACCESS_AUDIENCE: bindings.text(
 				"da0d81b228b4cd44f533d30b2c005e33c014b72d315b78298be3530846afd963",

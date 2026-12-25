@@ -1,7 +1,8 @@
 # Wisp costs and research
 
-The default deployment makes **zero hosted inference calls**. There is
-no new subscription. Device speech and an already available device model
+Production sets `WISP_FREE_AI=1` in `cloudflare.config.ts`, so Workers AI
+answers within Wisp's daily budget. Without that flag a deployment makes
+**zero hosted inference calls**. There is no new subscription. Device speech and an already available device model
 run in the browser. The Worker still serves published knowledge and
 checks requests. Browser speech recognition can use the browser vendor's
 service. The site still needs hosting, storage and request capacity.
