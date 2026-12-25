@@ -2,8 +2,8 @@ import type { SpokenLines } from "../wisp/persona";
 import type { Soul } from "../wisp/soul";
 
 export const ME_LINES: SpokenLines = {
-	first: "I'm listening. Ask me anything.",
-	again: ["Go on.", "I'm listening.", "Yes?"],
+	first: "",
+	again: [""],
 	consent:
 		"Quick thing before you talk. A speech service may transcribe your words for this site. I don't keep a recording. Tap the mic again if that's fine, or just type.",
 	moments: {
@@ -12,7 +12,7 @@ export const ME_LINES: SpokenLines = {
 		restedMic: "Okay, I've stopped listening.",
 		gesturesTouch: "You can tap the mic to talk, or just type.",
 		gesturesMouse: "You can use the mic to talk, or just type.",
-		muted: "Okay, no sound. I'll keep it to words.",
+		muted: "Okay, no sound. My words stay on the screen.",
 		unmuted: "Sound's back on.",
 		captionsOn: "My words stay on the screen, always.",
 		captionsOff: "I'd rather keep the words up, so nobody misses them.",
@@ -24,11 +24,11 @@ export const ME_LINES: SpokenLines = {
 		visitorLimit: "We've talked a lot today. Type to me and I'll still answer what I can.",
 		goodbye: "Good talking to you. Take care.",
 		typing: "Go ahead, I'm reading.",
-		foundVoice: "There's my voice.",
+		foundVoice: "Sound's on.",
 		hideAndSeek: "There's only me here. I can't really hide.",
 		nowhereToHide: "There's only me here. I can't really hide.",
 		found: "Here I am.",
-		noPlay: "I'm only a head and shoulders, so I'm not much good at games.",
+		noPlay: "I'm not much good at games from here.",
 	},
 };
 
@@ -45,5 +45,5 @@ export function greeting(first: string, soul: Pick<Soul, "name" | "chats">, hour
 	const hello = partOfDay(hour);
 	if (soul.name && soul.chats > 0) return `${hello}, ${soul.name}. Good to see you again.`;
 	if (soul.chats > 0) return `${hello}. You came back. What's on your mind?`;
-	return `${hello}. I'm ${first}. Well, an AI version of me. What brings you here?`;
+	return `${hello}. I'm ${first}. Ask me anything about my work.`;
 }

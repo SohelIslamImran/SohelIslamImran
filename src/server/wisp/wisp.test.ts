@@ -453,12 +453,12 @@ describe("prompt", () => {
 			"What did he build at Kuno?",
 		);
 
-	it("speaks as Sohel's likeness on /me, honestly and within Wisp's size", () => {
+	it("writes as Sohel on /me, honestly and within Wisp's size", () => {
 		const context = { path: "/me", as: "sohel" as const, visitor: { name: "Maya", hour: 9 } };
 		const messages = buildMessages(knowledge, context, [], "are you real?");
 		const system = messages[0]!.content;
-		expect(system).toContain("Speak as Sohel, always in the first person");
-		expect(system).toContain("say plainly I'm an AI likeness of Sohel");
+		expect(system).toContain("Write as Sohel, always in the first person");
+		expect(system).toContain("this written answer is by an AI");
 		expect(system).toContain("Never promise, agree to, or schedule anything");
 		expect(system).not.toContain("You are Wisp");
 		expect(messages.at(-1)!.content).toContain("Their name is Maya.");

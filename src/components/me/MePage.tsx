@@ -3,7 +3,6 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { PortfolioContent } from "../../types/content";
 import type { Exhibit } from "../../lib/me/exhibits";
 import { CopyButton } from "../motion/CopyButton";
-import { useHydrated } from "../motion/hooks";
 import type { MeStage, StageSnapshot } from "./stage";
 import "../../styles/me.css";
 
@@ -19,8 +18,8 @@ const QUIET: StageSnapshot = {
 	exhibit: undefined,
 	seen: [],
 	awake: false,
-	drawn: true,
-	ready: false,
+	filmed: false,
+	writing: false,
 };
 const still = () => () => {};
 const quiet = () => QUIET;
@@ -40,7 +39,7 @@ function MicIcon({ on }: { on: boolean }) {
 }
 
 function Label({ snapshot }: { snapshot: StageSnapshot }) {
-	const { line, word, phase, visitorLine } = snapshot;
+	const { line, word, phase, visitorLine, writing } = snapshot;
 	const thinking = phase === "thinking";
 	const words = line.split(/\s+/).filter(Boolean);
 	return (
@@ -49,7 +48,7 @@ function Label({ snapshot }: { snapshot: StageSnapshot }) {
 				<p className="me-heard">{visitorLine}</p>
 			) : null}
 			{line || thinking ? (
-				<div className="me-label">
+				<div className="me-label" data-writing={writing || undefined}>
 					<p className="sr-only" aria-live="polite">
 						{thinking ? "" : line}
 					</p>
@@ -60,12 +59,12 @@ function Label({ snapshot }: { snapshot: StageSnapshot }) {
 							<i />
 						</span>
 					) : (
-						<p aria-hidden="true" key={line}>
+						<p aria-hidden="true" key={writing ? "writing" : line}>
 							{words.map((text, index) => (
 								<span
 									key={`${index}-${text}`}
-									data-said={index <= word || undefined}
-									data-now={(phase === "speaking" && index === word) || undefined}
+									data-said={writing || index <= word || undefined}
+									data-now={(!writing && phase === "speaking" && index === word) || undefined}
 								>
 									{text}{" "}
 								</span>
@@ -218,7 +217,7 @@ function Composer({
 				value={text}
 				onChange={(event) => {
 					setText(event.target.value);
-					stage?.typing(event.target.value.length);
+					stage?.typing();
 				}}
 				onFocus={() => stage?.prepare()}
 				placeholder={placeholderFor(phase)}
@@ -302,11 +301,9 @@ async function openStage(
 
 export function MePage({ content }: { content: PortfolioContent }) {
 	const root = useRef<HTMLElement>(null);
-	const canvas = useRef<HTMLCanvasElement>(null);
+	const frame = useRef<HTMLDivElement>(null);
 	const [stage, setStage] = useState<MeStage | null>(null);
-	const [failed, setFailed] = useState(false);
 	const [asked, setAsked] = useState(false);
-	const hydrated = useHydrated();
 	const navigate = useNavigate();
 	const snapshot = useSyncExternalStore(
 		stage?.subscribe ?? still,
@@ -318,10 +315,10 @@ export function MePage({ content }: { content: PortfolioContent }) {
 		let made: MeStage | undefined;
 		let gone = false;
 		const parts = () =>
-			gone || !canvas.current || !root.current
+			gone || !frame.current || !root.current
 				? undefined
 				: {
-						canvas: canvas.current,
+						frame: frame.current,
 						root: root.current,
 						content,
 						navigate: (href: string) => void navigate({ href }),
@@ -329,7 +326,6 @@ export function MePage({ content }: { content: PortfolioContent }) {
 		const open = async () => {
 			made = await openStage(parts);
 			if (gone) return;
-			setFailed(!made);
 			setStage(made ?? null);
 			await made?.start();
 		};
@@ -346,7 +342,7 @@ export function MePage({ content }: { content: PortfolioContent }) {
 		void stage.ask(question);
 	};
 
-	const { exhibit, muted, drawn } = snapshot;
+	const { exhibit, muted, filmed, phase, writing } = snapshot;
 	const first = content.identity.name.split(" ")[0] || "Sohel";
 
 	return (
@@ -356,7 +352,9 @@ export function MePage({ content }: { content: PortfolioContent }) {
 			tabIndex={-1}
 			className="me"
 			data-page="me"
-			data-drawn={drawn && hydrated && !failed ? "" : undefined}
+			data-filmed={filmed || undefined}
+			data-thinking={phase === "thinking" || undefined}
+			data-writing={writing || undefined}
 			data-showing={exhibit ? "" : undefined}
 		>
 			<img
@@ -366,8 +364,9 @@ export function MePage({ content }: { content: PortfolioContent }) {
 				height={800}
 				alt=""
 			/>
-			<canvas ref={canvas} aria-hidden="true" />
+			<div ref={frame} className="me-film" aria-hidden="true" />
 			<div className="me-shade" aria-hidden="true" />
+			<div className="me-glow" aria-hidden="true" />
 			<header>
 				<Link to="/" className="me-tag">
 					<h1>{content.identity.name}</h1>
@@ -382,7 +381,11 @@ export function MePage({ content }: { content: PortfolioContent }) {
 			<div className="me-foot" data-me-foot="">
 				{stage ? <Asks stage={stage} snapshot={snapshot} asked={asked} onAsk={ask} /> : null}
 				<Composer stage={stage} snapshot={snapshot} label={`Talk to ${first}`} onAsk={ask} />
-				<p className="me-note">An AI likeness of me. It can get things wrong.</p>
+				<p className="me-note">
+					{filmed
+						? "Real video of me. AI writes the rest, and can be wrong."
+						: "Answers are written by AI, and can be wrong."}
+				</p>
 			</div>
 			<noscript>
 				<p className="me-noscript">

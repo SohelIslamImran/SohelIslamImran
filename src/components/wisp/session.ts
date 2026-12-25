@@ -42,7 +42,7 @@ import {
 } from "./audio";
 import { arrivalDownloadAllowed } from "../../lib/wisp/local-voice-policy";
 import { deviceTraits, localVoiceCapable } from "./asset-cache";
-import { DeviceVoice, deviceVoiceSupported, type DeviceVoiceManner } from "./device-voice";
+import { DeviceVoice, deviceVoiceSupported } from "./device-voice";
 import type { BrowserEars } from "./browser-ears";
 import type { DeviceBrain } from "./device-brain";
 import type * as Ears from "./ears";
@@ -113,9 +113,8 @@ export interface SessionHooks {
 
 export interface SessionPersona {
 	lines: SpokenLines;
-	speaker: string;
-	deviceVoice: DeviceVoiceManner;
 	answer: (question: string, history: readonly WispHistoryItem[]) => FallbackLine[];
+	filmed?: (question: string) => string | undefined;
 }
 
 type SentenceMode = "studio" | "local" | "device" | "caption";
@@ -749,9 +748,10 @@ export class WispSession {
 		this.showTyping();
 	}
 
-	stopListening() {
+	stopListening(quietly = false) {
 		this.#stopListening();
 		if (this.#snapshot.phase === "listening" || this.#snapshot.phase === "hearing") {
+			if (quietly) return this.#set({ phase: "idle", visitorLine: "" });
 			this.#say(this.#lines.moments.restedMic, {
 				phase: "idle",
 				visitorLine: "",
@@ -849,6 +849,7 @@ export class WispSession {
 		if (options.voice) this.#enableSound();
 		this.#hooks.onVisitorWords?.(question);
 		this.#remember({ role: "visitor", text: question });
+		if (this.#filmed(question)) return;
 		this.#fallback ??= import("../../lib/wisp/fallback").catch(() => null);
 		void this.#loadBrain();
 		this.#set({ phase: "thinking", visitorLine: question, mood: "thinking" });
@@ -928,7 +929,7 @@ export class WispSession {
 			}
 		}
 		if (!this.#device && deviceVoiceSupported()) {
-			this.#device = new DeviceVoice(this.#hooks.persona?.deviceVoice);
+			this.#device = new DeviceVoice();
 			this.#device.setMuted(this.#snapshot.muted);
 			this.#device.prime();
 		}
@@ -960,7 +961,7 @@ export class WispSession {
 		}
 		if (this.#localLoading) return;
 		this.#localLoading = true;
-		const speaker = this.#hooks.persona?.speaker ?? this.#settings.voice.localSpeaker;
+		const speaker = this.#settings.voice.localSpeaker;
 		void import("./local-voice")
 			.then(({ LocalVoice }) => {
 				if (this.#disposed || this.#local) return;
@@ -1487,9 +1488,21 @@ export class WispSession {
 		this.#clearListenTimer();
 		if (this.#snapshot.heardBy === "browser") this.chirp("heard");
 		this.#remember({ role: "visitor", text: question });
+		if (this.#filmed(question)) return;
 		this.#fallback ??= import("../../lib/wisp/fallback").catch(() => null);
 		this.#set({ phase: "thinking", visitorLine: question, mood: "thinking" });
 		this.#startTurn({ text: question, heard: true }, true, question);
+	}
+
+	#filmed(question: string): boolean {
+		const said = this.#hooks.persona?.filmed?.(question);
+		if (said === undefined) return false;
+		this.#dropReply();
+		this.#stopListening();
+		this.#remember({ role: "wisp", text: said.slice(0, WISP_LIMITS.historyChars) });
+		this.#answers++;
+		this.#set({ phase: "idle", visitorLine: question });
+		return true;
 	}
 
 	#command(text: string): boolean {
@@ -1682,6 +1695,7 @@ export class WispSession {
 				else this.#remember({ role: "visitor", text: event.text });
 				reply.question &&= event.text;
 				this.#hooks.onVisitorWords?.(event.text);
+				if (this.#reply === reply && this.#filmed(event.text)) return;
 				if (this.#reply === reply) {
 					this.#set({ phase: "thinking", visitorLine: event.text, mood: "thinking" });
 				}

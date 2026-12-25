@@ -7,6 +7,7 @@ import {
 	readLocalVoiceManifest,
 	type LocalVoiceAsset,
 } from "../../lib/wisp/local-voice-policy";
+import type { WispPocketVoice } from "../../lib/wisp/settings";
 import {
 	ASSET_ROOT as ROOT,
 	deviceTraits,
@@ -161,7 +162,7 @@ function wallSpeed(seconds: number, began: ReturnType<typeof startTiming>): numb
 
 export class LocalVoice {
 	#state: LocalVoiceState = "idle";
-	#speaker: string;
+	#speaker: WispPocketVoice;
 	#engine: PocketVoiceEngine | undefined;
 	#voiceRef = "";
 	#preparing: Promise<void> | undefined;
@@ -183,7 +184,7 @@ export class LocalVoice {
 	#readyMs: number | undefined;
 	onProgress?: (fraction: number) => void;
 
-	constructor(speaker: string) {
+	constructor(speaker: WispPocketVoice) {
 		this.#speaker = speaker;
 	}
 

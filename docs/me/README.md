@@ -1,71 +1,81 @@
-# /me: a likeness you can talk to
+# /me: talk to me on video
 
-`/me` is a concept page: a realistic 3D head and shoulders of Sohel that looks
-at the visitor, listens, thinks and answers in the first person. It is `noindex`
-and nothing links to it while it is a concept.
+`/me` is a concept page: real video of Sohel that waits, listens, thinks and
+answers. It is `noindex` and nothing links to it while it is a concept.
 
 ## What it promises
 
-- **It is honest.** A line under the input says it is an AI likeness, and it
-  says so when it greets a new visitor and whenever it is asked. It states only
-  what the published content says, keeps private questions private, and never
-  agrees to anything for Sohel.
-- **It behaves like someone listening.** `lib/me/manner.ts` turns the state of
-  the conversation into eye contact, uneven blinks, nods, a glance at the input
-  while someone types, and a look away to think.
-- **It shows what it talks about.** A card with real text and links appears
-  beside it, and it glances at the card while it speaks.
-- **It costs nothing to run.** The head is a file of about 600 KB that the
-  visitor's browser draws. There is no avatar service.
+- **It is really Sohel.** Every clip was filmed. No model changes the face, the
+  lips or the voice.
+- **It is honest about the rest.** A question without a filmed answer gets a
+  written one from the AI. The note under the input says which is which, and so
+  does the page when it is asked.
+- **It never freezes.** A clip keeps playing until the next one has a frame
+  ready, then dissolves into it.
+- **It costs nothing to run.** Clips are static files. Filmed answers use no
+  model at all.
 
-## How it is built
+## One question
 
-| Part                                                   | Where                                  |
-| ------------------------------------------------------ | -------------------------------------- |
-| The head file, its face muscles, back-to-front sorting | `lib/me/head.ts`                       |
-| Drawing it with WebGL2                                 | `components/me/bust.ts`                |
-| Gaze, blinks, nods, moods                              | `lib/me/manner.ts`                     |
-| What each card says and links to                       | `lib/me/exhibits.ts`                   |
-| Where things sit on each screen                        | `lib/me/framing.ts`                    |
-| The page's life: arrival, session, frame loop          | `components/me/stage.ts`, `MePage.tsx` |
-| Its fixed lines, and answers without a model           | `lib/me/lines.ts`, `answers.ts`        |
-| Its prompt                                             | `server/wisp/self.server.ts`           |
+1. `session.ts` hears or reads the question, and offers it to
+   `persona.filmed` before any model turn.
+2. `meReply` in `lib/me/answers.ts` picks the topic. It names a take only for a
+   short, plain question. Details, names and follow-ups are left to writing.
+3. If the take is filmed and has not played this visit, `film.ts` plays it and
+   each word lights up when it is said. Any card opens when the talking stops,
+   and the film blurs behind it.
+4. Otherwise a short filmed line says the answer is coming in writing. The turn
+   goes to `/api/wisp/turn` with `as: "sohel"`, which picks the prompt in
+   `server/wisp/self.server.ts`. The filmed line covers the wait.
 
-The conversation is Wisp's: the same `WispSession`, `/api/wisp/turn`, pass,
-budget and CMS switches. The request's context carries `as: "sohel"`, which
-picks the first-person prompt and notes. `SessionHooks.persona` replaces
-Wisp's lines, voice and offline answers. If Wisp is switched off in the CMS,
-`/me` still answers from its notes, in text.
+| Part                                       | Where                                  |
+| ------------------------------------------ | -------------------------------------- |
+| The list of clips, with each word's timing | `content/reel.json`                    |
+| Which clip fits, and what the list means   | `lib/me/reel.ts`                       |
+| Playing and joining clips                  | `components/me/film.ts`                |
+| The page's life: greeting, takes, writing  | `components/me/stage.ts`, `MePage.tsx` |
+| Topics, takes, and answers without a model | `lib/me/answers.ts`                    |
+| Cards                                      | `lib/me/exhibits.ts`                   |
 
-## The head file
+## Adding clips
 
-`HEAD_SOURCE` in `lib/me/head.ts` names it, under `public/heads/`. It holds
-about 15,000 soft coloured points (Gaussian splats) made from one photo with
-LAM, an open model, and 20 muscles that say how far each point moves. The path
-is versioned: a new head gets a new name.
+Put each finished clip in `public/reel/` as H.264 and AAC in an `.mp4` under
+25 MiB, with a hash in its name because it is cached for a year. Then list it in
+`content/reel.json`:
 
-The movements come from ICT-FaceKit's scanned expressions, fitted to this face.
-It is MIT licensed. LAM's weights are marked CC BY-NC 4.0 in its GitHub
-repository, so the head may be used on a personal site but not sold.
-`public/heads/NOTICE.txt` carries both credits and must stay beside the file.
+```json
+{
+	"room": "#e8e4dc",
+	"clips": {
+		"waiting": { "src": "/reel/waiting.3f2a.mp4", "seconds": 38.2 },
+		"start": {
+			"src": "/reel/start.9c1b.mp4",
+			"seconds": 9.4,
+			"words": [["Honestly?", 0.42]]
+		}
+	}
+}
+```
 
-If the file does not load, the page shows the published photo and the
-conversation still works.
+`room` is the color of the wall, so the page continues it and picks dark or
+light text. Nothing is filmed until `waiting` exists.
 
-The head looks right up to about 20 degrees from the front, so
-`manner.ts` keeps it well within that. The jaw is held below half open, because
-the inside of the mouth is the model's guess.
+- Poses, without sound: `waiting`, `listening`, `thinking`, `reading`,
+  `smiling`.
+- Greetings: `morning`, `afternoon`, `evening`, `late`, `hello`, `back`.
+- Answers: the names after `takes` and in `PROJECT_TAKES` in `answers.ts`.
+- When the answer is written: `written`, `written-short`, `hmm`.
+- Leaving: `goodbye`.
 
-## Voice
+Trim takes to about half a second of rest at each end. A clip that is missing is
+skipped, and its question is answered in writing.
 
-On-device speech uses Pocket TTS's stock `marius` voice, and the browser's own
-voice prefers a male one. Both are stand-ins, not Sohel's voice. If the voice
-file is missing, the page falls back to the browser's voice, then to captions
-with moving lips.
+Clips are fetched whole and played from memory, because static assets do not
+answer the byte-range requests Safari makes for video. That is why the CSP
+allows `media-src blob:`.
 
 ## Without the extras
 
-Without WebGL2 or the head file the published photo is shown and the
-conversation still works. With reduced motion the head barely moves and there
-is no arrival. Without JavaScript there are links to the work and an email
-address.
+Without clips the published photo is shown and every answer is written. If the
+browser blocks sound before the first tap, the greeting plays silently with its
+captions. Without JavaScript there are links to the work and an email address.

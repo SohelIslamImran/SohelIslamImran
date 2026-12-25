@@ -114,25 +114,48 @@ function aboutProject(
 
 interface Topic {
 	test: RegExp;
+	takes?: readonly string[];
 	answer: (content: PortfolioContent, question: string) => FallbackLine[];
 }
 
-const byEmail = "Email me and you'll get the real me.";
+const byEmail = "Email me, and I'll answer you myself.";
 
 const EARLY: Topic[] = [
 	{
-		test: /\b(are you|is this|am i talking to|you'?re)\b.*\b(real|human|ai|a\.i\.|bot|robot|recording|person|him|chatgpt|claude|fake|alive)\b/i,
+		test: /\b(why (?:should|would|do) (?:i|we|you|someone|anyone)|why you|what makes you)\b/i,
+		takes: ["why-me"],
 		answer: () => [
-			line("No, I'm an AI likeness. My face is a 3D model made from a photo.", "shy"),
-			line(`What I tell you comes from what I've published. ${byEmail}`, "neutral", contact),
+			line(
+				"I'm most useful where a product has to be trusted: customer data, mobile apps, things that need care long after launch.",
+				"proud",
+			),
+			line(
+				"Tell me what you're building, and I'll tell you if I'm the right person.",
+				"happy",
+				contact,
+			),
+		],
+	},
+	{
+		test: /\b(are you|is this|am i talking to|you'?re)\b.*\b(real|human|ai|a\.i\.|bot|robot|recording|person|him|chatgpt|claude|fake|alive)\b/i,
+		takes: ["real"],
+		answer: () => [
+			line("If you see me talking, that's real video of me.", "happy"),
+			line(
+				"Anything in writing comes from an AI, based on what I've published. My email reaches me directly.",
+				"neutral",
+				contact,
+			),
 		],
 	},
 	{
 		test: /\b(how old|your age|married|girlfriend|boyfriend|wife|husband|single|kids|children|family|religio\w*|politic\w*|vote|home address|phone number|whatsapp)\b/i,
+		takes: ["private"],
 		answer: () => [line("I keep that one to myself, if that's okay.", "shy")],
 	},
 	{
 		test: /\b(salary|rates?|charge|cost|price|pricing|budget|how much|pay|compensation|expensive)\b/i,
+		takes: ["money"],
 		answer: () => [
 			line("Money depends on the work, so I'd rather talk about it properly.", "neutral"),
 			line("Tell me what you have in mind by email.", "happy", contact),
@@ -140,6 +163,7 @@ const EARLY: Topic[] = [
 	},
 	{
 		test: /\b(hire|hiring|available|availability|open to|looking for (?:a )?(?:job|work|role)|freelance|join (?:us|our|my)|work (?:with|for) (?:me|us)|notice period|job offer|opportunit\w*)\b/i,
+		takes: ["hiring"],
 		answer: (content) => [
 			line(
 				`${content.identity.availability || "I'm always happy to hear about good work"}.`.replace(
@@ -157,10 +181,12 @@ const EARLY: Topic[] = [
 	},
 	{
 		test: /\b(e-?mail|contact|reach (?:you|out)|get in touch|talk to (?:the real|you directly)|linkedin|git ?hub|social\w*|connect with|message you|hit you up)\b/i,
+		takes: ["contact"],
 		answer: () => [line("Here's the best way to get in touch with me.", "happy", contact)],
 	},
 	{
-		test: /\b(r[eé]sum[eé]|cv|curriculum)\b/i,
+		test: /\b(?:cv|curriculum|(?:your|the|a|his) resume)\b|résum|^\s*resume\W*$/i,
+		takes: ["resume"],
 		answer: () => [line("My résumé's one page. Here you go.", "happy", resume)],
 	},
 	{
@@ -180,6 +206,7 @@ const EARLY: Topic[] = [
 const LATE: Topic[] = [
 	{
 		test: /\b(best|favou?rite|proud\w*|coolest|biggest|most (?:interesting|impressive|popular))\b/i,
+		takes: ["proud"],
 		answer: (content) => {
 			const project =
 				content.projects.find((item) => item.featured && item.metrics?.length) ??
@@ -198,6 +225,7 @@ const LATE: Topic[] = [
 	},
 	{
 		test: /\b(hard\w*|difficult\w*|challeng\w*|struggl\w*|tough\w*|fail\w*|mistake\w*|unpaid|intern\w*)\b/i,
+		takes: ["start"],
 		answer: (content) => {
 			const chapter = content.story.chapters.find((item) =>
 				/unpaid/i.test(item.paragraphs.join(" ")),
@@ -216,6 +244,7 @@ const LATE: Topic[] = [
 	},
 	{
 		test: /\b(start\w*|learn\w*|began|begin\w*|story|background|grow\w* up|first (?:computer|code|line)|self[- ]taught|study|studied|university|college|degree|school|journey|how did you (?:get|become))\b/i,
+		takes: ["start", "learning"],
 		answer: (content) => {
 			const chapter = content.story.chapters.find((item) => /first computer/i.test(item.title));
 			return [
@@ -229,6 +258,7 @@ const LATE: Topic[] = [
 	},
 	{
 		test: /\b(remote\w*|where (?:are|do) you (?:live|based|from|work)|where you(?:'re| are)|based|located|location|time ?zone|country|city|relocat\w*)\b/i,
+		takes: ["remote"],
 		answer: (content) => [
 			line(
 				`I'm in ${content.identity.location.split(",")[0]}, and I've worked remotely since 2021.`,
@@ -240,6 +270,7 @@ const LATE: Topic[] = [
 	},
 	{
 		test: /\b(ai|agents?|copilot|llms?|machine learning|models?)\b/i,
+		takes: ["ai"],
 		answer: (content) => {
 			const ability = content.capabilities.find((item) => item.id === "ai");
 			return [
@@ -250,6 +281,7 @@ const LATE: Topic[] = [
 	},
 	{
 		test: /\b(secur\w*|permission\w*|privacy|data leak\w*|auth\w*|sso)\b/i,
+		takes: ["security"],
 		answer: (content) => [
 			line(
 				sentences(content.about.paragraphs[1] ?? content.hero.title).at(-1)!,
@@ -263,7 +295,16 @@ const LATE: Topic[] = [
 		],
 	},
 	{
+		test: /\b(breaks?|broken?|broke|outages?|incidents?|bugs?|debug\w*|roll ?backs?)\b/i,
+		takes: ["broken"],
+		answer: (content) => {
+			const ability = content.capabilities.find((item) => item.id === "delivery");
+			return ability ? [line(ability.description, "neutral", skills)] : [];
+		},
+	},
+	{
 		test: /\b(skills?|stack|tech\w*|tools?|languages?|good at|strengths?|speciali[sz]e|know how|how do you work|approach|process|what can you)\b/i,
+		takes: ["stack"],
 		answer: (content) => [
 			line(
 				`Mostly ${list([...new Set(content.experience.flatMap((job) => job.technologies))].slice(0, 5))}.`,
@@ -293,6 +334,7 @@ const LATE: Topic[] = [
 	},
 	{
 		test: /\b(projects?|portfolio|your work|built|build|made|making|apps?|open[- ]source|case stud\w*|show me (?:something|stuff|what))\b/i,
+		takes: ["look"],
 		answer: (content) => {
 			const names = content.projects.slice(0, 4).map((item) => item.title);
 			return [
@@ -303,6 +345,7 @@ const LATE: Topic[] = [
 	},
 	{
 		test: /\b(who are you|about (?:you|yourself)|introduce|what do you do|yourself|your (?:job|role)|what you do)\b/i,
+		takes: ["what-i-do"],
 		answer: (content) => [
 			line(
 				`I'm ${content.identity.name.split(" ")[0]}, ${lowerFirst(content.identity.role)} at ${content.experience[0]?.company ?? "work"}.`,
@@ -315,8 +358,9 @@ const LATE: Topic[] = [
 	},
 	{
 		test: /\b(hobb\w*|free time|outside (?:of )?work|for fun|weekends?|music|movies?|games?|food|sports?|football|cricket|books?)\b/i,
+		takes: ["outside-work"],
 		answer: () => [
-			line("I haven't been told that part yet.", "laugh"),
+			line("I haven't written that part down here yet.", "laugh"),
 			line(byEmail, "happy", contact),
 		],
 	},
@@ -329,7 +373,7 @@ const LATE: Topic[] = [
 	{
 		test: /\b(joke|funny|make me laugh)\b/i,
 		answer: () => [
-			line("I'm a head running in a browser tab. So, single-threaded.", "laugh"),
+			line("I asked my code for a joke. It returned null.", "laugh"),
 			line("Sorry.", "shy"),
 		],
 	},
@@ -339,14 +383,19 @@ const LATE: Topic[] = [
 	},
 	{
 		test: /\b(3d|avatar|splats?|face|look like|made of|how (?:does|do) (?:this|you) work)\b/i,
+		takes: ["real"],
 		answer: () => [
-			line("My face is a 3D model, made from one photo and drawn live in your browser.", "proud"),
 			line(
-				"Nothing you see is a video. When I mention a project, I can show it to you.",
-				"happy",
-				overview,
+				"If I'm talking, it's real video of me, and the page picks the clip that fits.",
+				"proud",
 			),
+			line("Everything else is written by an AI, from what I've published.", "happy", overview),
 		],
+	},
+	{
+		test: /^\s*(?:ok(?:ay)?[, ]+)?(?:bye|goodbye|see (?:you|ya)|good ?night|gotta go|take care)\b/i,
+		takes: ["goodbye"],
+		answer: () => [line("Good talking to you. Take care.", "happy")],
 	},
 	{
 		test: /\b(thanks|thank you|cheers|appreciate)\b/i,
@@ -354,10 +403,11 @@ const LATE: Topic[] = [
 	},
 	{
 		test: /\bhow (?:are|r) (?:you|u)|how'?s it going|what'?s up|how do you do\b/i,
-		answer: () => [line("I'm good, thanks. Holding together. How about you?", "laugh")],
+		answer: () => [line("I'm good, thanks. How about you?", "laugh")],
 	},
 	{
 		test: /^\s*(?:hi|hey|hello|yo|salam|assalamu alaikum|good (?:morning|afternoon|evening))\b/i,
+		takes: ["hello"],
 		answer: () => [line("Hey. Good to meet you. What would you like to know?", "happy")],
 	},
 ];
@@ -406,13 +456,33 @@ const MORE =
 
 const REFERS = /\b(it|that|this|its|that one|this one)\b/i;
 
-export function meAnswer(
+const LONGEST_FILMED = 14;
+
+const PROJECT_TAKES: Record<string, string> = {
+	kuno: "kuno",
+	"expo-in-app-updates": "proud",
+	tilleli: "tilleli",
+	portfolio: "this-site",
+	rizq: "rizq",
+	sdm: "sdm",
+	gphotos: "gphotos",
+	ghosttime: "ghosttime",
+};
+
+const DETAIL =
+	/\b(tech|stack|built with|tools?|secur\w*|safe\w*|priva\w*|permission\w*|stars?|downloads?|users?|how (?:did|do|does)|why)\b/i;
+
+export interface MeReply {
+	lines: FallbackLine[];
+	takes?: readonly string[] | undefined;
+}
+
+export function meReply(
 	content: PortfolioContent,
 	question: string,
 	history: readonly WispHistoryItem[] = [],
-): FallbackLine[] {
+): MeReply {
 	const name = learnName(question, nameWords(content.identity.name));
-	const early = EARLY.find((topic) => topic.test.test(question))?.answer(content, question);
 	const met = name
 		? [
 				line(`Good to meet you, ${name}. Let me write that down.`, "happy", {
@@ -422,23 +492,48 @@ export function meAnswer(
 				}),
 			]
 		: [];
-	if (early?.length) return [...met, ...early];
+	const filmed = (takes?: readonly string[]) =>
+		name || question.trim().split(/\s+/).length > LONGEST_FILMED ? undefined : takes;
+	const answered = (topics: readonly Topic[]): MeReply | undefined => {
+		for (const { test, takes, answer } of topics) {
+			const lines = test.test(question) ? answer(content, question) : [];
+			if (lines.length) return { lines: [...met, ...lines], takes: filmed(takes) };
+		}
+		return undefined;
+	};
+	const early = answered(EARLY);
+	if (early) return early;
 	const named = projectIn(content, question);
-	if (named) return [...met, ...aboutProject(named, question, history)];
+	if (named) {
+		const take = PROJECT_TAKES[named.slug];
+		return {
+			lines: [...met, ...aboutProject(named, question, history)],
+			takes: take && !DETAIL.test(question) ? filmed([take]) : undefined,
+		};
+	}
 	const last = lastProject(content, history);
 	if (last && (MORE.test(question) || REFERS.test(question)))
-		return [...met, ...aboutProject(last, question, history)];
-	const late =
-		technology(content, question) ??
-		LATE.map((topic) => (topic.test.test(question) ? topic.answer(content, question) : [])).find(
-			(lines) => lines.length,
-		);
-	if (late?.length) return [...met, ...late];
-	if (met.length) return [...met, line("What would you like to know?", "curious")];
+		return { lines: [...met, ...aboutProject(last, question, history)] };
+	const tool = technology(content, question);
+	if (tool) return { lines: [...met, ...tool] };
+	const late = answered(LATE);
+	if (late) return late;
+	if (met.length) return { lines: [...met, line("What would you like to know?", "curious")] };
 	if (MORE.test(question))
-		return [line("Sure. About my work, or how I got here?", "curious", overview)];
-	return [
-		line("I don't have a good answer to that, and I'd rather not make one up.", "thinking"),
-		line(`Ask me about my work or how I started. Or, ${lowerFirst(byEmail)}`, "happy", contact),
-	];
+		return { lines: [line("Sure. About my work, or how I got here?", "curious", overview)] };
+	return {
+		lines: [
+			line("I don't have a good answer to that, and I'd rather not make one up.", "thinking"),
+			line(`Ask me about my work or how I started. Or, ${lowerFirst(byEmail)}`, "happy", contact),
+		],
+		takes: undefined,
+	};
+}
+
+export function meAnswer(
+	content: PortfolioContent,
+	question: string,
+	history: readonly WispHistoryItem[] = [],
+): FallbackLine[] {
+	return meReply(content, question, history).lines;
 }

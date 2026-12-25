@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { INITIAL_PORTFOLIO_CONTENT as content } from "../../content/initial";
-import { meAnswer } from "./answers";
+import { meAnswer, meReply } from "./answers";
 import { exhibitFor } from "./exhibits";
 
 const say = (question: string, history: Parameters<typeof meAnswer>[2] = []) =>
@@ -64,9 +64,9 @@ describe("answers without a model", () => {
 		expect(shown("I'm Maya")).toEqual(["me-name"]);
 	});
 
-	it("says it is an AI likeness when asked", () => {
+	it("says what is film and what is AI when asked", () => {
 		for (const question of ["are you real?", "is this really a human?", "am I talking to a bot?"])
-			expect(words(question)).toContain("AI likeness");
+			expect(words(question)).toMatch(/real video.*AI/);
 	});
 
 	it("keeps private things private and money to email", () => {
@@ -88,5 +88,28 @@ describe("answers without a model", () => {
 
 	it("admits what it does not know instead of inventing", () => {
 		expect(words("xyzzy plugh")).toContain("rather not make one up");
+	});
+
+	it("plays a filmed answer for a plain question", () => {
+		const takes = (question: string) => meReply(content, question).takes?.[0];
+		expect(takes("what do you do?")).toBe("what-i-do");
+		expect(takes("How did you start?")).toBe("start");
+		expect(takes("tell me about Kuno")).toBe("kuno");
+		expect(takes("why should we hire you?")).toBe("why-me");
+		expect(takes("are you available for work?")).toBe("hiring");
+		expect(takes("are you real?")).toBe("real");
+		expect(takes("how do you handle security?")).toBe("security");
+	});
+
+	it("writes instead when the question needs more than the film says", () => {
+		const takes = (question: string) => meReply(content, question).takes;
+		expect(takes("how does SDM resume a download?")).toBeUndefined();
+		expect(takes("do you know Swift?")).toBeUndefined();
+		expect(takes("I'm Maya, what do you do?")).toBeUndefined();
+		expect(
+			takes(
+				"we have an app with a hundred screens and three teams, how would you start to split it up?",
+			),
+		).toBeUndefined();
 	});
 });

@@ -1,21 +1,28 @@
 import type { PortfolioContent } from "../../types/content";
-import { meAnswer } from "../../lib/me/answers";
+import { meReply } from "../../lib/me/answers";
 import { exhibitFor, type Exhibit } from "../../lib/me/exhibits";
-import { arrange, type Arrangement } from "../../lib/me/framing";
 import { ME_LINES, greeting } from "../../lib/me/lines";
-import { HEAD_SOURCE, readHead } from "../../lib/me/head";
-import { Manner, type Doing } from "../../lib/me/manner";
-import { speechWords, wordAt, type SpokenWord } from "../../lib/me/speech";
+import {
+	BRIDGES,
+	filmedOnly,
+	greetingTakes,
+	hasFilm,
+	scriptOf,
+	toneOf,
+	wordsOf,
+	type Pose,
+	type ReelContent,
+} from "../../lib/me/reel";
+import { wordAt, type SpokenWord } from "../../lib/me/speech";
 import type { VoiceCommand } from "../../lib/wisp/commands";
 import type { WispAction, WispMood } from "../../lib/wisp/protocol";
 import { DEFAULT_WISP_CLIENT_SETTINGS, type WispClientSettings } from "../../lib/wisp/settings";
-import { DEFAULT_CHARS_PER_SECOND, estimateSeconds } from "../../lib/wisp/speech-plan";
 import { applyAccent, applyThemeMode } from "../appearance";
-import type * as Mouth from "../wisp/mouth";
-import type { WispPhase, WispSession } from "../wisp/session";
+import type { WispPhase, WispSession, WispSnapshot } from "../wisp/session";
 import type { SoulStore } from "../wisp/soul-store";
 import { loadSettings } from "../../lib/wisp/load-settings";
-import { Bust } from "./bust";
+import reel from "../../content/reel.json";
+import { Film } from "./film";
 
 export interface StageSnapshot {
 	phase: WispPhase;
@@ -29,8 +36,8 @@ export interface StageSnapshot {
 	exhibit: Exhibit | undefined;
 	seen: readonly Exhibit[];
 	awake: boolean;
-	drawn: boolean;
-	ready: boolean;
+	filmed: boolean;
+	writing: boolean;
 }
 
 export const QUIET_STAGE: StageSnapshot = {
@@ -45,22 +52,14 @@ export const QUIET_STAGE: StageSnapshot = {
 	exhibit: undefined,
 	seen: [],
 	awake: false,
-	drawn: true,
-	ready: false,
+	filmed: false,
+	writing: false,
 };
 
 const CONSENT_KEY = "wisp:voice";
 const MUTED_KEY = "me:muted";
-const WAKE_MS = 700;
 const READING_MS = 1600;
-
-const MALE_VOICES = [
-	/microsoft (andrew|brian|guy|christopher|eric).*online/i,
-	/google uk english male/i,
-	/\b(evan|nathan|tom|aaron|reed|rishi|daniel|alex|fred)\b/i,
-	/\b(david|mark|guy)\b/i,
-	/\bmale\b/i,
-];
+const FILM: ReelContent = reel as unknown as ReelContent;
 
 const LEADS: Record<string, readonly [string, WispMood]> = {
 	contact: ["Here's the best way to get in touch with me.", "happy"],
@@ -86,56 +85,47 @@ const write = (key: string, value: string) => {
 	}
 };
 
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function doingFor(phase: WispPhase, reading: boolean): Doing {
-	if (phase === "speaking") return "speaking";
-	if (phase === "thinking") return "thinking";
-	if (phase === "listening" || phase === "hearing" || phase === "waking") return "listening";
-	return reading ? "reading" : "resting";
+interface Caption {
+	line: string;
+	words: SpokenWord[];
 }
 
 export class MeStage {
-	#canvas: HTMLCanvasElement;
 	#root: HTMLElement;
+	#frame: HTMLElement;
 	#content: PortfolioContent;
 	#navigate: (href: string) => void;
 	#listeners = new Set<() => void>();
 	#snapshot: StageSnapshot = QUIET_STAGE;
-	#bust: Bust | undefined;
-	#manner = new Manner(Math.floor(Math.random() * 1e6) + 1);
+	#film: Film | undefined;
 	#session: WispSession | undefined;
 	#sessionLoad: Promise<WispSession | undefined> | undefined;
-	#mouth: typeof Mouth | undefined;
 	#soul: SoulStore | undefined;
 	#name: string | undefined;
 	#abort = new AbortController();
-	#frame = 0;
-	#last = 0;
-	#size = { width: 1, height: 1 };
-	#plan: Arrangement = arrange(1, 1, false);
-	#view = { x: 0, y: 0, scale: 1 };
-	#placed = false;
-	#pointer = { x: 0, y: 0, at: -1e9 };
-	#typedAt = -1e9;
-	#caret = 0;
-	#words: SpokenWord[] = [];
+	#tick = 0;
+	#typing: ReturnType<typeof setTimeout> | undefined;
+	#reading = false;
+	#played = new Set<string>();
+	#bridges = 0;
+	#take = 0;
+	#busy = false;
+	#caption: Caption | undefined;
+	#written = "";
 	#captionId = 0;
-	#lineAt = 0;
-	#mood: WispMood = "neutral";
-	#calm: MediaQueryList;
+	#pending: Exhibit | undefined;
+	#handsFree = false;
 
 	constructor(options: {
-		canvas: HTMLCanvasElement;
+		frame: HTMLElement;
 		root: HTMLElement;
 		content: PortfolioContent;
 		navigate: (href: string) => void;
 	}) {
-		this.#canvas = options.canvas;
+		this.#frame = options.frame;
 		this.#root = options.root;
 		this.#content = options.content;
 		this.#navigate = options.navigate;
-		this.#calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 		this.#snapshot = { ...QUIET_STAGE, muted: read(MUTED_KEY) === "1" };
 	}
 
@@ -153,88 +143,151 @@ export class MeStage {
 
 	async start() {
 		const { signal } = this.#abort;
-		const listen = { signal, passive: true } as const;
-		window.addEventListener("resize", () => this.#resize(), listen);
-		window.addEventListener(
-			"pointermove",
-			(event) => {
-				this.#pointer = { x: event.clientX, y: event.clientY, at: performance.now() };
-			},
-			listen,
-		);
 		document.addEventListener(
 			"visibilitychange",
 			() => {
 				if (document.hidden) {
-					cancelAnimationFrame(this.#frame);
+					this.#film?.pause();
 					this.#session?.pause();
 				} else {
 					this.#session?.unpause();
-					this.#run();
+					this.#film?.resume();
 				}
 			},
-			listen,
+			{ signal },
 		);
-		const foot = this.#root.querySelector("[data-me-foot]");
-		const grown = new ResizeObserver(() => this.#arrange());
+		const foot = this.#root.querySelector<HTMLElement>("[data-me-foot]");
+		const grown = new ResizeObserver(() => {
+			if (foot) this.#root.style.setProperty("--me-foot-height", `${foot.offsetHeight}px`);
+		});
 		if (foot) grown.observe(foot);
 		signal.addEventListener("abort", () => {
 			grown.disconnect();
 		});
-		this.#canvas.addEventListener("webglcontextlost", () => this.#undraw(), listen);
-
-		this.#resize();
 		const talking = this.#loadSession();
-		try {
-			await this.#appear();
-		} catch {
-			this.#undraw();
-		}
+		if (hasFilm(FILM)) await this.#openFilm();
 		if (signal.aborted) return;
+		this.#set({ awake: true });
 		await talking;
 		if (!signal.aborted) this.#greet();
 	}
 
-	#undraw() {
-		if (this.#abort.signal.aborted) return;
-		cancelAnimationFrame(this.#frame);
-		this.#bust = undefined;
-		this.#set({ drawn: false, awake: true });
+	async #openFilm() {
+		const film = new Film(this.#frame, FILM, {
+			muted: this.#snapshot.muted,
+			onBlocked: () => this.#set({ muted: true }),
+		});
+		this.#film = film;
+		try {
+			await film.open();
+		} catch {
+			film.dispose();
+			this.#film = undefined;
+			return;
+		}
+		if (this.#abort.signal.aborted) return film.dispose();
+		const tone = toneOf(FILM.room);
+		if (tone) {
+			this.#root.dataset.tone = tone;
+			this.#root.style.setProperty("--me-room", FILM.room);
+			this.#root.style.setProperty("--me-glow", FILM.room);
+		}
+		this.#set({ filmed: true });
+		const step = () => {
+			if (this.#abort.signal.aborted) return;
+			this.#tick = requestAnimationFrame(step);
+			film.tick();
+			this.#followWords(film);
+		};
+		this.#tick = requestAnimationFrame(step);
 	}
 
-	async #appear() {
-		const reply = await fetch(HEAD_SOURCE, { signal: this.#abort.signal });
-		if (!reply.ok) throw new Error("The head did not load");
-		const head = readHead(await reply.arrayBuffer());
-		if (this.#abort.signal.aborted) return;
-		this.#bust = new Bust(this.#canvas, head);
-		this.#root.dataset.here = "";
-		this.#run();
-		await pause(this.#calm.matches ? 0 : WAKE_MS);
-		this.#set({ awake: true });
+	#followWords(film: Film) {
+		if (!this.#caption) return;
+		const word = wordAt(this.#caption.words, film.time);
+		if (word !== this.#snapshot.word) this.#set({ word });
 	}
 
-	#resize() {
-		const box = this.#root.getBoundingClientRect();
-		this.#size = { width: Math.max(1, box.width), height: Math.max(1, box.height) };
-		this.#arrange();
-		this.#placed = false;
+	async #play(takes: readonly string[]): Promise<void> {
+		const film = this.#film;
+		if (!film) return;
+		const ticket = ++this.#take;
+		this.#busy = true;
+		const { micOn } = this.#session?.getSnapshot() ?? {};
+		if (micOn) {
+			this.#handsFree = true;
+			this.#session?.stopListening(true);
+		}
+		film.warm(takes);
+		for (const take of takes) {
+			this.#played.add(take);
+			const playing = await film.play(take);
+			if (ticket !== this.#take) return;
+			if (!playing) continue;
+			const words = wordsOf(FILM.clips[take]!);
+			this.#caption = { words, line: words.map(({ text }) => text).join(" ") };
+			this.#set({ word: -1 });
+			this.#compose();
+			await playing.over;
+			if (ticket !== this.#take) return;
+		}
+		film.rest();
+		this.#endTake();
 	}
 
-	#arrange() {
-		const { width, height } = this.#size;
-		const foot = this.#root.querySelector<HTMLElement>("[data-me-foot]")?.offsetHeight;
-		this.#plan = arrange(width, height, !!this.#snapshot.exhibit);
-		const { centre, card, portrait } = this.#plan;
-		const { style, dataset } = this.#root;
-		if (foot) style.setProperty("--me-foot-height", `${foot}px`);
-		style.setProperty("--me-shade", `${portrait.y + portrait.scale * 0.1}px`);
-		style.setProperty("--me-shade-depth", `${portrait.scale * 0.115}px`);
-		style.setProperty("--me-centre", `${centre}px`);
-		style.setProperty("--me-card-x", `${card.x}px`);
-		style.setProperty("--me-card-y", `${card.y}px`);
-		style.setProperty("--me-card-width", `${card.width}px`);
-		dataset.narrow = String(this.#plan.narrow);
+	#endTake() {
+		this.#busy = false;
+		const last = this.#caption;
+		this.#caption = undefined;
+		if (last && !this.#written) this.#set({ line: last.line, word: Infinity });
+		this.#compose();
+		this.#settle();
+	}
+
+	#settle() {
+		const { phase, micOn } = this.#session?.getSnapshot() ?? { phase: "closed", micOn: false };
+		if (this.#busy || phase === "thinking" || phase === "speaking") return;
+		const pending = this.#pending;
+		this.#pending = undefined;
+		if (pending) this.show(pending);
+		if (!this.#handsFree || micOn) return;
+		this.#handsFree = false;
+		void this.#session?.talk();
+	}
+
+	#hush() {
+		this.#pending = undefined;
+		this.#handsFree = false;
+		if (!this.#busy) return;
+		this.#take++;
+		this.#busy = false;
+		this.#caption = undefined;
+		this.#film?.rest();
+		this.#compose();
+	}
+
+	#filmed(question: string): string | undefined {
+		this.#written = "";
+		this.#pending = undefined;
+		this.show(undefined);
+		if (!this.#film) return undefined;
+		const { lines, takes } = meReply(this.#content, question);
+		const ready = filmedOnly(FILM, takes, this.#played);
+		if (ready) {
+			this.#act(lines.flatMap(({ actions }) => actions));
+			void this.#play(ready);
+			return scriptOf(FILM, ready);
+		}
+		const bridges = BRIDGES.filter((take) => FILM.clips[take]);
+		const bridge = bridges[this.#bridges++ % bridges.length];
+		if (bridge) void this.#play([bridge]);
+		return undefined;
+	}
+
+	#pose(phase: WispPhase): Pose {
+		if (phase === "thinking") return "thinking";
+		if (phase === "listening" || phase === "hearing" || phase === "waking") return "listening";
+		return this.#reading ? "reading" : "waiting";
 	}
 
 	show(exhibit: Exhibit | undefined) {
@@ -245,80 +298,6 @@ export class MeStage {
 			return;
 		const seen = this.#snapshot.seen.filter((item) => item.id !== exhibit?.id);
 		this.#set({ exhibit, seen: exhibit ? [...seen, exhibit].slice(-6) : this.#snapshot.seen });
-		this.#arrange();
-	}
-
-	#run() {
-		cancelAnimationFrame(this.#frame);
-		this.#last = performance.now();
-		const tick = (now: number) => {
-			if (!this.#bust || this.#abort.signal.aborted) return;
-			this.#frame = requestAnimationFrame(tick);
-			const elapsed = Math.min(0.1, Math.max(0, (now - this.#last) / 1000));
-			this.#last = now;
-			this.#draw(elapsed, now);
-		};
-		this.#frame = requestAnimationFrame(tick);
-	}
-
-	#lips(now: number): { open: number; width: number } {
-		const session = this.#session;
-		const { phase, engine } = session?.getSnapshot() ?? { phase: "closed", engine: null };
-		if (phase !== "speaking" || !session || !this.#mouth) return { open: 0, width: 0.5 };
-		if (engine && engine !== "captions") {
-			const { open, width, hiss } = session.mouthShape;
-			return { open: open * (1 - hiss * 0.4), width };
-		}
-		const seconds = (now - this.#lineAt) / 1000;
-		const word = this.#words[wordAt(this.#words, seconds)];
-		return word
-			? this.#mouth.wordMouth(word.text, seconds - word.at, word.seconds)
-			: { open: 0, width: 0.5 };
-	}
-
-	#followWords(now: number) {
-		const { phase } = this.#snapshot;
-		if (!this.#words.length) return;
-		const last = this.#words.length - 1;
-		const word = phase === "speaking" ? wordAt(this.#words, (now - this.#lineAt) / 1000) : last;
-		if (word !== this.#snapshot.word) this.#set({ word });
-	}
-
-	#draw(elapsed: number, now: number) {
-		const { width, height } = this.#size;
-		const { portrait, card } = this.#plan;
-		const calm = this.#calm.matches;
-		const follow = calm || !this.#placed ? 1 : 1 - Math.exp(-elapsed * 4.2);
-		this.#placed = true;
-		for (const key of ["x", "y", "scale"] as const)
-			this.#view[key] += (portrait[key] - this.#view[key]) * follow;
-		this.#followWords(now);
-
-		const session = this.#session;
-		const phase = this.#snapshot.phase;
-		const reading = now - this.#typedAt < READING_MS;
-		const near = now - this.#pointer.at < 5000;
-		const faceX = this.#view.x;
-		const faceY = this.#view.y - 0.024 * this.#view.scale;
-		const toward = (x: number, y: number, reach: number) => ({
-			x: Math.max(-1, Math.min(1, ((x - faceX) / width) * reach)),
-			y: Math.max(-1, Math.min(1, ((y - faceY) / height) * reach)),
-		});
-		const mouth = this.#lips(now);
-		const bearing = this.#manner.step(elapsed, {
-			doing: this.#snapshot.awake ? doingFor(phase, reading) : "away",
-			mood: this.#mood,
-			visitor: near ? toward(this.#pointer.x, this.#pointer.y, 0.55) : { x: 0, y: 0 },
-			reading: { x: (this.#caret - 0.5) * 0.5, y: 0.95 },
-			showing: this.#snapshot.exhibit ? toward(card.x, card.y + 90, 1.9) : undefined,
-			mouth,
-			hearing: session?.inputLevel ?? 0,
-			calm,
-		});
-		this.#bust?.draw(
-			{ width, height, ratio: Math.min(2, window.devicePixelRatio || 1), ...this.#view },
-			bearing,
-		);
 	}
 
 	async #settings(): Promise<WispClientSettings> {
@@ -339,14 +318,12 @@ export class MeStage {
 	#loadSession(): Promise<WispSession | undefined> {
 		this.#sessionLoad ??= Promise.all([
 			import("../wisp/session"),
-			import("../wisp/mouth"),
 			import("../wisp/soul-store"),
 			import("../wisp/visit"),
 			this.#settings(),
 		]).then(
-			([{ WispSession }, mouth, { SoulStore }, visit, settings]) => {
+			([{ WispSession }, { SoulStore }, visit, settings]) => {
 				if (this.#abort.signal.aborted) return undefined;
-				this.#mouth = mouth;
 				const soul = new SoulStore();
 				this.#soul = soul;
 				this.#name = soul.soul.name;
@@ -363,22 +340,19 @@ export class MeStage {
 					onVisitorWords: (text) => {
 						this.#name = soul.hear(text) ?? soul.soul.name;
 					},
-					hello: () => ME_LINES.first,
+					hello: () => "",
 					consented: () => read(CONSENT_KEY) === "1",
 					persona: {
 						lines: ME_LINES,
-						speaker: "marius",
-						deviceVoice: { preferred: MALE_VOICES, pitch: 0.95 },
-						answer: (question, history) => meAnswer(this.#content, question, history),
+						answer: (question, history) => meReply(this.#content, question, history).lines,
+						filmed: (question) => this.#filmed(question),
 					},
 				});
 				session.configure(settings);
-				session.setMuted(this.#snapshot.muted);
+				session.setMuted(true);
 				session.subscribe(() => this.#follow());
 				this.#session = session;
-				this.#set({ ready: true });
 				this.#follow();
-				if (!this.#snapshot.muted) session.warmUp();
 				return session;
 			},
 			() => {
@@ -390,32 +364,33 @@ export class MeStage {
 	}
 
 	#follow() {
-		const session = this.#session;
-		if (!session) return;
-		const now = session.getSnapshot();
-		this.#mood = now.mood;
+		const now = this.#session?.getSnapshot();
+		if (!now) return;
 		if (now.captionId !== this.#captionId) {
 			this.#captionId = now.captionId;
-			this.#lineAt = performance.now();
-			const voiced = now.engine && now.engine !== "captions";
-			this.#words = this.#mouth
-				? speechWords(
-						now.caption,
-						this.#mouth.wordSeconds,
-						voiced ? estimateSeconds(now.caption, DEFAULT_CHARS_PER_SECOND) : undefined,
-					)
-				: [];
-			if (/\?\s*$/.test(now.caption)) this.#mood = "curious";
-			this.#set({ word: this.#snapshot.drawn ? -1 : this.#words.length });
+			if (now.caption)
+				this.#written =
+					now.phase === "speaking" && this.#written
+						? `${this.#written} ${now.caption}`
+						: now.caption;
 		}
+		this.#compose(now);
+		if (now.phase === "idle" || now.phase === "listening") this.#settle();
+	}
+
+	#compose(now: WispSnapshot | undefined = this.#session?.getSnapshot()) {
+		const caption = this.#caption;
+		const cueing = this.#busy && !!(now?.visitorLine || this.#snapshot.visitorLine);
+		const phase = caption ? "speaking" : cueing ? "thinking" : (now?.phase ?? "closed");
+		if (now) this.#film?.pose(this.#pose(now.phase));
 		this.#set({
-			phase: now.phase,
-			line: now.caption || this.#snapshot.line,
-			visitorLine: now.visitorLine || (now.phase === "listening" ? "" : this.#snapshot.visitorLine),
-			consent: now.consent,
-			micOn: now.micOn,
-			canUseMic: now.canUseMic,
-			muted: now.muted,
+			phase,
+			line: caption?.line ?? (this.#written || this.#snapshot.line),
+			writing: !caption && !!this.#written,
+			visitorLine: now?.visitorLine || (phase === "listening" ? "" : this.#snapshot.visitorLine),
+			consent: now?.consent ?? false,
+			micOn: now?.micOn ?? false,
+			canUseMic: now?.canUseMic ?? false,
 		});
 	}
 
@@ -423,9 +398,14 @@ export class MeStage {
 		const { soul } = this.#soul ?? {};
 		const session = this.#session;
 		if (!session || !soul || session.getSnapshot().phase !== "closed") return;
+		const hour = new Date().getHours();
+		const takes = greetingTakes(hour, soul.chats > 0).filter((take) => FILM.clips[take]);
+		if (this.#film && takes.length) {
+			void this.#play(takes);
+			return;
+		}
 		const first = this.#content.identity.name.split(" ")[0] || "Sohel";
-		this.#manner.nod(0.8);
-		void session.tell(greeting(first, soul, new Date().getHours()), "happy");
+		void session.tell(greeting(first, soul, hour), "happy");
 	}
 
 	#act(actions: readonly WispAction[]) {
@@ -434,7 +414,7 @@ export class MeStage {
 			else if (action.kind === "accent") void applyAccent(action.accent);
 			else {
 				const exhibit = exhibitFor(action, this.#content, this.#name);
-				if (exhibit) this.show(exhibit);
+				if (exhibit) this.#pending = exhibit;
 			}
 		}
 	}
@@ -448,7 +428,7 @@ export class MeStage {
 		if (typeof command === "object") return this.#perform(command.action, say);
 		switch (command) {
 			case "stop":
-				session.interrupt();
+				this.stop();
 				return;
 			case "mute":
 			case "unmute":
@@ -463,8 +443,9 @@ export class MeStage {
 				return session.showTyping();
 			case "hide":
 			case "end":
-				session.stopListening();
+				session.stopListening(true);
 				this.show(undefined);
+				if (this.#film && FILM.clips.goodbye) return void this.#play(["goodbye"]);
 				return say(moments.goodbye, "happy");
 			default:
 				return say(moments.noPlay, "laugh");
@@ -490,19 +471,33 @@ export class MeStage {
 		);
 	}
 
+	#wake() {
+		this.#set({ muted: read(MUTED_KEY) === "1" });
+		this.#film?.allowSound();
+	}
+
 	async ask(text: string) {
+		this.#wake();
+		this.#hush();
+		this.#written = "";
 		const session = this.#session ?? (await this.#loadSession());
 		if (!session) {
-			const [first] = meAnswer(this.#content, text);
-			this.#set({ line: first?.text ?? "", word: Infinity, visitorLine: text });
-			this.#act(first?.actions ?? []);
+			this.#set({ visitorLine: text });
+			if (this.#filmed(text) !== undefined) return;
+			const { lines } = meReply(this.#content, text);
+			this.#written = lines.map((line) => line.text).join(" ");
+			this.#act(lines.flatMap(({ actions }) => actions));
+			this.#compose();
+			this.#settle();
 			return;
 		}
 		this.#soul?.chatted();
-		await session.ask(text, { voice: !this.#snapshot.muted });
+		await session.ask(text);
 	}
 
 	async mic() {
+		this.#wake();
+		this.#hush();
 		const session = this.#session ?? (await this.#loadSession());
 		if (!session) return;
 		const { consent, micOn, phase } = session.getSnapshot();
@@ -519,19 +514,25 @@ export class MeStage {
 	}
 
 	stop() {
+		this.#hush();
 		this.#session?.interrupt();
 	}
 
 	setMuted(muted: boolean) {
 		write(MUTED_KEY, muted ? "1" : "0");
 		this.#set({ muted });
-		this.#session?.setMuted(muted);
-		if (!muted) this.#session?.warmUp();
+		this.#film?.setMuted(muted);
+		if (!muted) this.#film?.allowSound();
 	}
 
-	typing(length: number) {
-		this.#typedAt = performance.now();
-		this.#caret = Math.min(1, length / 46);
+	typing() {
+		clearTimeout(this.#typing);
+		this.#reading = true;
+		this.#compose();
+		this.#typing = setTimeout(() => {
+			this.#reading = false;
+			this.#compose();
+		}, READING_MS);
 	}
 
 	prepare() {
@@ -540,11 +541,12 @@ export class MeStage {
 
 	dispose() {
 		this.#abort.abort();
-		cancelAnimationFrame(this.#frame);
+		cancelAnimationFrame(this.#tick);
+		clearTimeout(this.#typing);
 		this.#session?.dispose();
 		this.#session = undefined;
-		this.#bust?.dispose();
-		this.#bust = undefined;
+		this.#film?.dispose();
+		this.#film = undefined;
 		this.#listeners.clear();
 	}
 }

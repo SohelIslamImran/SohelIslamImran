@@ -15,11 +15,7 @@ import {
 	type WispTurnRequest,
 	type WispVoice,
 } from "../../lib/wisp/protocol";
-import {
-	DEFAULT_WISP_SETTINGS,
-	publicWispSettings,
-	type WispSpeaker,
-} from "../../lib/wisp/settings";
+import { DEFAULT_WISP_SETTINGS, publicWispSettings } from "../../lib/wisp/settings";
 import { wispTurnRequest } from "./schemas.server";
 import { getWispPublication, type WispPublication } from "../cms-storage.server";
 import {
@@ -78,7 +74,6 @@ import {
 const encoder = new TextEncoder();
 const SPEECH_CONCURRENCY = 3;
 const SPEECH_CHUNK = 16_384;
-const SELF_SPEAKER = "orion" satisfies WispSpeaker;
 
 type WispAi = NonNullable<WispEnvironment["AI"]>;
 const SPEECH_FIRST_MS = 8_000;
@@ -645,12 +640,7 @@ export async function handleWispTurn(
 							firstBy = Date.now() + SPEECH_FIRST_MS;
 							studioChars += spoken.length;
 							if (!ai) return undefined;
-							return startSpeech(
-								ai,
-								spoken,
-								body.context.as === "sohel" ? SELF_SPEAKER : settings.voice.speaker,
-								signal,
-							);
+							return startSpeech(ai, spoken, settings.voice.speaker, signal);
 						});
 						audio.catch(() => {});
 						speech = speech.then(async () => {

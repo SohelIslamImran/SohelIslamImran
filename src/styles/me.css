@@ -1,56 +1,90 @@
 .me {
+	color-scheme: light;
 	--me-room: #d9d8d5;
-	--me-glow: #f4f3f0;
 	--me-panel: rgb(255 255 255 / 0.82);
 	--me-ink: #17181c;
 	--me-soft: #4c4f57;
 	--me-line: rgb(23 24 28 / 0.14);
-	--me-centre: 50vw;
+	--me-link: #1f4fbf;
 	position: fixed;
 	inset: 0;
 	overflow: hidden;
-	background: radial-gradient(
-			58vmax 52vmax at var(--me-centre) 38%,
-			var(--me-glow),
-			var(--me-room) 78%
-		)
-		var(--me-room);
+	background: var(--me-room);
 	color: var(--me-ink);
 	outline: none;
 }
 
-:root.dark .me {
+:root.dark .me[data-filmed]:not([data-tone="light"]),
+.me[data-filmed][data-tone="dark"] {
+	color-scheme: dark;
 	--me-room: #08090b;
-	--me-glow: #23262d;
 	--me-panel: rgb(26 28 33 / 0.82);
 	--me-ink: #f4f3f0;
 	--me-soft: #b3b5bc;
 	--me-line: rgb(244 243 240 / 0.16);
+	--me-link: #a5bff4;
 }
 
-.me canvas {
+.me :is(.me-film, .me-photo) {
+	transition:
+		filter 0.7s ease-out,
+		opacity 0.7s ease-out;
+}
+
+.me[data-showing] :is(.me-film, .me-photo) {
+	opacity: 0.55;
+	filter: blur(36px);
+}
+
+.me-film {
+	position: absolute;
+	inset: 0 0 0 50%;
+	width: max(100vw, 62svh);
+	translate: -50% 0;
+}
+
+.me-film video {
 	position: absolute;
 	inset: 0;
 	width: 100%;
 	height: 100%;
+	object-fit: cover;
+	object-position: 50% 20%;
 	opacity: 0;
-	filter: blur(18px);
-	transition:
-		opacity 0.9s ease-out,
-		filter 1.1s ease-out;
 }
 
-.me[data-here] canvas {
-	opacity: 1;
-	filter: none;
+@media (min-aspect-ratio: 3 / 4) {
+	.me-film {
+		width: 62svh;
+		mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+	}
 }
 
 .me-shade {
 	position: absolute;
-	inset: var(--me-shade, 56svh) 0 0;
-	background: linear-gradient(transparent, var(--me-room) var(--me-shade-depth, 20svh));
-	transition: top 0.6s cubic-bezier(0.22, 0.8, 0.3, 1);
+	inset: auto 0 0;
+	height: calc(var(--me-foot-height, 168px) + 190px);
+	background: linear-gradient(transparent, var(--me-room) 72%);
+	opacity: 0.92;
 	pointer-events: none;
+}
+
+.me-glow {
+	position: absolute;
+	inset: auto -10vw -70px;
+	height: 190px;
+	background: linear-gradient(90deg, #7a4dff, #ff4d8d, #ffb03a, #35d07f, #3a9bff, #7a4dff) 0 0 /
+		200% 100%;
+	filter: blur(44px);
+	opacity: 0;
+	transition: opacity 0.5s ease-out;
+	animation: me-drift 6s linear infinite paused;
+	pointer-events: none;
+}
+
+.me[data-thinking] .me-glow {
+	opacity: 0.7;
+	animation-play-state: running;
 }
 
 .me svg {
@@ -66,20 +100,25 @@
 .me-photo {
 	position: absolute;
 	bottom: 0;
-	left: 0;
-	width: min(84svh, 110vw);
+	left: 50%;
+	width: min(88svh, 124vw);
 	max-width: none;
 	height: auto;
-	translate: calc(var(--me-centre) - 50%) 0;
-	mask-image: radial-gradient(closest-side at 51% 50%, #000 66%, transparent 98%);
+	translate: -50% 0;
+	mask-image:
+		linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent),
+		linear-gradient(transparent, #000 5%, #000 82%, transparent);
+	mask-composite: intersect;
 }
 
-.me[data-drawn] .me-photo {
+@media (max-aspect-ratio: 3 / 4) {
+	.me-photo {
+		bottom: calc(var(--me-foot-height, 168px) + 24px);
+	}
+}
+
+.me[data-filmed] .me-photo {
 	visibility: hidden;
-}
-
-.me:not([data-drawn]) canvas {
-	display: none;
 }
 
 .me header {
@@ -133,7 +172,7 @@
 }
 
 .me :is(a, button):focus-visible {
-	outline: 2px solid var(--theme-focus);
+	outline: 2px solid var(--me-link);
 	outline-offset: 3px;
 }
 
@@ -144,10 +183,9 @@
 .me :is(.me-label-place, .me-foot) {
 	position: absolute;
 	z-index: 2;
-	left: 0;
+	left: 50%;
 	width: min(100vw - 32px, 520px);
-	translate: calc(var(--me-centre) - 50%) 0;
-	transition: translate 0.8s cubic-bezier(0.22, 0.8, 0.3, 1);
+	translate: -50% 0;
 }
 
 .me-label-place {
@@ -176,6 +214,18 @@
 .me-label p span {
 	opacity: 0.32;
 	transition: opacity 0.16s ease-out;
+}
+
+.me .me-label[data-writing] > p:not(.sr-only) {
+	font-size: clamp(16.5px, 1rem + 0.3vw, 19px);
+	font-weight: 450;
+	line-height: 1.45;
+	letter-spacing: -0.008em;
+	text-wrap: pretty;
+}
+
+.me[data-showing]:not([data-writing]) .me-label-place {
+	display: none;
 }
 
 .me-label p span[data-said] {
@@ -234,13 +284,13 @@
 }
 
 .me form:focus-within {
-	border-color: var(--theme-accent);
-	outline: 2px solid var(--theme-focus);
+	border-color: var(--me-link);
+	outline: 2px solid var(--me-link);
 	outline-offset: 2px;
 }
 
 .me form[data-listening] {
-	border-color: var(--theme-accent);
+	border-color: var(--me-link);
 }
 
 .me input {
@@ -272,7 +322,7 @@
 }
 
 .me-send[data-on] {
-	background: var(--theme-accent);
+	background: var(--me-link);
 }
 
 .me-note {
@@ -305,15 +355,15 @@
 .me-card {
 	position: absolute;
 	z-index: 2;
-	top: var(--me-card-y);
-	left: 0;
-	width: var(--me-card-width);
+	top: max(76px, 21svh);
+	left: 50%;
+	width: min(100vw - 32px, 440px);
 	padding: 22px 24px;
 	border: 1px solid var(--me-line);
 	border-radius: 18px;
 	background: var(--me-panel);
-	translate: calc(var(--me-card-x) - 50%) 0;
-	animation: me-in 0.5s 0.25s ease-out backwards;
+	translate: -50% 0;
+	animation: me-in 0.5s 0.2s ease-out backwards;
 }
 
 .me-card h2 {
@@ -396,7 +446,7 @@
 	display: inline-flex;
 	align-items: center;
 	min-height: 36px;
-	color: var(--theme-primary-text, var(--theme-accent));
+	color: var(--me-link);
 	font-size: 14.5px;
 	font-weight: 550;
 	text-decoration: underline;
@@ -404,43 +454,35 @@
 	text-underline-offset: 5px;
 }
 
-.me[data-narrow="true"] .me-card {
-	padding: 13px 18px;
-}
+@media (max-width: 640px), (max-height: 719px) {
+	.me-card {
+		top: 74px;
+		padding: 13px 18px;
+	}
 
-.me[data-narrow="true"] .me-card h2 {
-	font-size: 17px;
-}
+	.me-card h2 {
+		font-size: 18px;
+	}
 
-.me[data-narrow="true"] .me-card .me-text {
-	display: -webkit-box;
-	overflow: hidden;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-	font-size: 13.5px;
-}
-
-.me[data-narrow="true"] .me-card .me-meta + .me-text,
-.me[data-narrow="true"] .me-links button {
-	display: none;
-}
-
-.me[data-narrow="true"] .me-links {
-	margin-top: 4px;
-}
-
-.me[data-narrow="true"] .me-card ul:not([data-ask]) li:nth-child(n + 4) {
-	display: none;
-}
-
-.me[data-narrow="true"] .me-asks[data-openers] button:nth-child(n + 3) {
-	display: none;
-}
-
-@media (max-height: 719px) {
-	.me[data-narrow="true"] .me-card .me-text {
+	.me-card ul:not([data-ask]) li:nth-child(n + 4) {
 		display: none;
 	}
+}
+
+@media (max-width: 640px) {
+	.me-asks[data-openers] button:nth-child(n + 3) {
+		display: none;
+	}
+}
+
+@media (max-height: 640px) {
+	.me-card .me-text {
+		display: none;
+	}
+}
+
+.me-links button {
+	color: var(--me-ink);
 }
 
 .me-noscript {
@@ -460,6 +502,12 @@
 	from {
 		opacity: 0;
 		transform: translateY(8px);
+	}
+}
+
+@keyframes me-drift {
+	to {
+		background-position: -200% 0;
 	}
 }
 

@@ -400,8 +400,9 @@ Dev builds only:
 
 ## Another speaker: `/me`
 
-`/me` talks through this same pipeline as Sohel's embroidered likeness. The
-session takes a `persona` (lines, voice and offline answers) and the request
-context carries `as: "sohel"`, which swaps in the prompt from
-`self.server.ts` and first-person notes. Budget, pass, validation and actions
-are unchanged, and Wisp itself is not on that page. See `docs/me/README.md`.
+`/me` uses this same pipeline to answer as Sohel, in writing. The session takes
+a `persona` (lines, offline answers, and `filmed`, which can answer a question
+with a film clip before any model turn) and stays muted. The request context
+carries `as: "sohel"`, which swaps in the prompt from `self.server.ts` and
+first-person notes. Budget, pass, validation and actions are unchanged, and Wisp
+itself is not on that page. See `docs/me/README.md`.

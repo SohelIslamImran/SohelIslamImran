@@ -11,7 +11,7 @@ export const Route = createFileRoute("/me")({
 		return pageHead(content, {
 			title: `${name} — Talk to me`,
 			crumb: "Talk to me",
-			description: "Ask me about my work. An AI likeness of me looks at you and talks back.",
+			description: "Ask me about my work, and I'll answer on video.",
 			path: "/me",
 			index: false,
 		});

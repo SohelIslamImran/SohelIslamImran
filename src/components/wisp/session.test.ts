@@ -147,8 +147,6 @@ it("runs a typed command on the device, before any pass or model turn", async ()
 describe("WispSession as someone else", () => {
 	const persona: SessionHooks["persona"] = {
 		lines: { ...WISP_LINES, consent: "Tap again if that's fine." },
-		speaker: "marius",
-		deviceVoice: { preferred: [/daniel/i], pitch: 0.95 },
 		answer: (question) => [{ text: `You asked ${question}`, mood: "happy", actions: [hide] }],
 	};
 
@@ -162,6 +160,19 @@ describe("WispSession as someone else", () => {
 		await until(() => session.getSnapshot().caption !== "");
 		expect(session.getSnapshot().caption).toBe("You asked who are you?");
 		expect(handed[0]?.actions).toEqual([hide]);
+		session.dispose();
+	});
+
+	it("asks no model when a filmed answer is played instead", async () => {
+		vi.stubGlobal("window", {});
+		const fetched = vi.fn(async () => new Response());
+		vi.stubGlobal("fetch", fetched);
+		const filmed = vi.fn(() => "I'm a lead engineer.");
+		const { session } = startSession({ persona: { ...persona, filmed } });
+		await session.ask("what do you do?");
+		expect(filmed).toHaveBeenCalledWith("what do you do?");
+		expect(fetched).not.toHaveBeenCalled();
+		expect(session.getSnapshot()).toMatchObject({ phase: "idle", caption: "" });
 		session.dispose();
 	});
 
