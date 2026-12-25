@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Familiar · Sohel Islam Imran</title>
+		<meta
+			name="claude:search"
+			content="An experimental developer portfolio set in deep, glowing water. A small living drop called Wisp fetches the engineer's work, shown as lights at depths that stand for years, and tells each one in a thought bubble. Visitors tap lights, type questions or open a one-page résumé. Interactive portfolio, creature companion, underwater timeline."
+		/>
+		<meta
+			name="description"
+			content="Sohel Islam Imran, Lead Full Stack Engineer. A portfolio you get to know: Wisp keeps his memories in deep water."
+		/>
+		<meta name="theme-color" content="#071526" />
+		<link
+			rel="preload"
+			href="./fonts/fraunces-latin-full-normal.woff2"
+			as="font"
+			type="font/woff2"
+			crossorigin
+		/>
+		<link
+			rel="preload"
+			href="./fonts/geist-latin-wght-normal.woff2"
+			as="font"
+			type="font/woff2"
+			crossorigin
+		/>
+		<link rel="stylesheet" href="./src/styles.css" />
+	</head>
+	<body>
+		<canvas class="water" aria-hidden="true"></canvas>
+		<a class="skip" href="#resume" data-open-resume
+			>Skip to the one-page résumé</a
+		>
+		<nav class="corner" aria-label="Quick links">
+			<a href="#resume" data-open-resume>Résumé</a>
+			<a href="mailto:sohelislamimran@gmail.com">sohelislamimran@gmail.com</a>
+		</nav>
+		<div class="gauge" aria-label="Depth, by year" role="navigation"></div>
+		<main class="sea" id="sea">
+			<header class="surface" data-layer="now">
+				<p class="surface__eyebrow">
+					Sohel Islam Imran, Lead Full Stack Engineer at Kuno. Open to new
+					roles.
+				</p>
+				<h1 class="surface__title">
+					<span class="surface__line">I build products end to end,</span>
+					<span class="surface__line"
+						>secure at every layer<span
+							class="home-dot"
+							data-home
+							aria-hidden="true"
+						></span
+					></span>
+				</h1>
+				<p class="surface__hint" data-hint>
+					<span>Wisp keeps his memories down here.</span>
+					<span class="surface__keys"
+						>Tap a light, type a question, or dive.</span
+					>
+				</p>
+				<p class="surface__proof"></p>
+			</header>
+		</main>
+		<div class="wisp-layer" aria-hidden="true"></div>
+		<button
+			class="wisp-hit"
+			type="button"
+			aria-label="Wisp. Press to talk, hold to speak."
+		></button>
+		<div class="trail" aria-hidden="true" data-state="closed">
+			<i></i><i></i><i></i>
+		</div>
+		<p class="sr-only" id="said" role="status" aria-live="polite"></p>
+		<section class="thought" aria-label="What Wisp is saying" hidden>
+			<div class="thought__pebble">
+				<p class="thought__kicker"></p>
+				<div class="thought__lines" aria-hidden="true"></div>
+				<button class="thought__next" type="button" hidden></button>
+				<div class="thought__extra"></div>
+			</div>
+		</section>
+		<form class="whisper" autocomplete="off" hidden>
+			<label class="sr-only" for="whisper-input">Ask Wisp</label>
+			<input
+				id="whisper-input"
+				name="q"
+				enterkeyhint="send"
+				placeholder="Ask Wisp anything…"
+				maxlength="200"
+			/>
+		</form>
+		<div
+			class="sheet"
+			id="sheet"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="sheet-title"
+			hidden
+		></div>
+		<noscript>
+			<p class="noscript">
+				This version of the portfolio lives in the browser. The classic one is
+				at
+				<a href="https://sohelislamimran.com">sohelislamimran.com</a>.
+			</p>
+		</noscript>
+		<script type="module" src="./src/entry.ts"></script>
+	</body>
+</html>
