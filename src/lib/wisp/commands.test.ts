@@ -25,6 +25,8 @@ describe("voiceCommand", () => {
 		expect(voiceCommand("That’s all for now")).toBe("end");
 		expect(voiceCommand("Go away")).toBe("hide");
 		expect(voiceCommand("Let me type")).toBe("type");
+		expect(voiceCommand("Sing me a song")).toBe("sing");
+		expect(voiceCommand("Hum a tune")).toBe("sing");
 	});
 
 	it("switches the theme", () => {
@@ -53,6 +55,7 @@ describe("voiceCommand", () => {
 		const work = act({ kind: "navigate", href: "/work" });
 		expect(voiceCommand("Show me his work")).toEqual(work);
 		expect(voiceCommand("Show me the projects")).toEqual(work);
+		expect(voiceCommand("Take me to a case study")).toEqual(work);
 		expect(voiceCommand("Projects")).toEqual(work);
 		expect(voiceCommand("Go home")).toEqual(act({ kind: "navigate", href: "/" }));
 		expect(voiceCommand("Take me to the home page")).toEqual(act({ kind: "navigate", href: "/" }));
@@ -63,9 +66,33 @@ describe("voiceCommand", () => {
 		expect(voiceCommand("Go to contact")).toEqual(
 			act({ kind: "perch", target: "contact-email", path: "/" }),
 		);
+		expect(voiceCommand("Show me his email")).toEqual(
+			act({ kind: "perch", target: "contact-email", path: "/" }),
+		);
+		expect(voiceCommand("Show me his experience")).toEqual(
+			act({ kind: "show", target: "experience", path: "/" }),
+		);
+		expect(voiceCommand("Show me his approach")).toEqual(
+			act({ kind: "show", target: "how-i-work", path: "/" }),
+		);
 		expect(voiceCommand("Work")).toBeNull();
 		expect(voiceCommand("Story")).toBeNull();
 		expect(voiceCommand("Resume")).toBeNull();
+	});
+
+	it("lets a project reveal itself through local, visual commands", () => {
+		expect(voiceCommand("Show me the live demo")).toEqual(
+			act({ kind: "show", target: "project-demo" }),
+		);
+		expect(voiceCommand("Walk me through it")).toEqual(
+			act({ kind: "show", target: "project-how-it-works" }),
+		);
+		expect(voiceCommand("Show me the project links")).toEqual(
+			act({ kind: "show", target: "project-links" }),
+		);
+		expect(voiceCommand("Show me how this works, please")).toEqual(
+			act({ kind: "show", target: "project-how-it-works" }),
+		);
 	});
 
 	it("scrolls the page", () => {
@@ -94,6 +121,9 @@ describe("voiceCommand", () => {
 		expect(voiceCommand("Tell me his story")).toBeNull();
 		expect(voiceCommand("Which project is the darkest mode of all?")).toBeNull();
 		expect(voiceCommand("Does he work with dark mode in his apps?")).toBeNull();
+		expect(voiceCommand("Experience")).toBeNull();
+		expect(voiceCommand("How I work")).toBeNull();
+		expect(voiceCommand("Which project has a live demo?")).toBeNull();
 		expect(voiceCommand("x".repeat(81))).toBeNull();
 		expect(voiceCommand("")).toBeNull();
 	});
@@ -111,6 +141,8 @@ describe("commandSwitch", () => {
 	it("lets every command run when the CMS allows everything", () => {
 		for (const text of [
 			"Show me the work",
+			"Show me the live demo",
+			"Show me his experience",
 			"Scroll down",
 			"Contact",
 			"Dark mode",
@@ -123,7 +155,15 @@ describe("commandSwitch", () => {
 
 	it("holds page commands to the page-actions switch", () => {
 		const still = { ...all, actions: false };
-		for (const text of ["Show me the work", "Go home", "Scroll down", "Back to top", "Contact"]) {
+		for (const text of [
+			"Show me the work",
+			"Show me the live demo",
+			"Show me his experience",
+			"Go home",
+			"Scroll down",
+			"Back to top",
+			"Contact",
+		]) {
 			expect(commandSwitch(command(text), still)).toBe("actions");
 		}
 		expect(commandSwitch(command("Dark mode"), still)).toBeNull();

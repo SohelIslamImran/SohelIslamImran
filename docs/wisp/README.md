@@ -18,10 +18,25 @@ The short rules for agents are in the root `AGENTS.md`. Architecture is in
 | [costs.md](costs.md)               | What Wisp costs to run (≈ $0), the budget, the research behind each choice   |
 | [validation.md](validation.md)     | How to check a change, dev hooks, browser recipes, known limits              |
 
+## Try it
+
+Let the dot wake up, then draw a small loop or heart close to it with
+the pointer and pause. Wisp watches the shape appear in light over its
+head. After sound is enabled it can hum four notes picked from the
+drawing. A quiet visit may end with the drawing returning in a dream.
+On touch, drag Wisp in a loop and set it down slowly in empty space.
+
+Tap to meet Wisp. When it asks, tap again to enable the microphone.
+Try “sing to me”, “show me your friends”, “show me his experience”
+or “show me the demo” on a project page. Ask about a project and then
+“tell me more”. Captions are opt-in. The keyboard, live regions and
+recovery text still work if speech is unavailable.
+
 ## Character
 
-- **Tiny and alive.** A drop of water with a face: two eyes, a mouth, a
-  tongue, a heartbeat glowing inside. An aurora drifts in it and light
+- **Tiny and alive.** One round drop of water with two eyes, a mouth, a
+  tongue and a heartbeat glowing inside. Its outline stays smooth, with
+  no tail or limbs. An aurora drifts in it and light
   pools under it like a caustic; it sloshes when it moves, ripples run round
   its rim when it lands, and a few fireflies keep it company. It breathes,
   blinks and looks around, and now and then does something of its own
@@ -40,30 +55,16 @@ The short rules for agents are in the root `AGENTS.md`. Architecture is in
 
 ## A visit
 
-1. **Asleep.** The page renders with the headline's full stop drawn as a
-   round dot over the font's square glyph (`styles/wisp-home.css`). While
-   Wisp's code loads, that dot gathers itself, breathing light in
-   (`html[data-wisp-stirring]`). Wisp takes its place only once the headline
-   has finished rising in, drawing the very same disc, so the handover can't
-   be seen. Then, while its voice loads, its fireflies gather in to it from
-   the right of the headline, a little more light with each breath, and a
-   glint marks the voice arriving.
-2. **Waking.** A gloss sweeps across the ink dot, it swells into glass, opens
-   its eyes and hops out of the line. It grows only as it takes off, so it
-   never covers the last letter. While it is out, the glyph is hidden
-   (`html[data-wisp-out]`) so the headline doesn't show two dots.
-3. **Welcome.** A moment later it does a little flip and a welcome appears
-   beside it, said aloud where the browser already allows sound and Wisp's
-   own voice is ready (most browsers allow none before a tap, so usually it
-   is silent), with a small
-   act: a wave, a peek at someone it knows, a blep for a joke. The line is
-   composed for this visit from what the device knows (`lib/wisp/welcome.ts`):
-   a first visit or a return (how long away, how many visits, the last
-   project read), the visitor's clock, the page, and the kind of site that
-   sent them. It never opens the same way twice running, and rare moments
-   get rare lines (a tenth visit, midnight on the dot). A first visit then
-   adds how to talk to it, its only manual. The owner's own lines in the CMS
-   replace the composed ones.
+1. **Arrival.** The headline's full stop breathes as the real renderer
+   loads. The fireflies gather, a glint crosses the ink, and the dot
+   swells into water and hops out of the line.
+2. **Charging.** The animation starts as soon as the settings and visual
+   code are ready. Speech and unrelated page assets can finish later.
+   Light rises in Wisp as its voice and recognition engine load.
+3. **Welcome.** The first greeting is a little performance. Wisp bows,
+   peeks, winks or flips. It waits for the visitor before it makes a
+   sound. A visitor who has chosen captions can also read the welcome.
+   The page, the time and the previous visit shape the greeting.
 4. **Living.** It perches where full stops go: the end of a heading, the top
    edge of a card. It rides the page as it scrolls and hops ahead when the
    visitor scrolls on. On a fast fling or a new page it rides the window
@@ -75,14 +76,10 @@ The short rules for agents are in the root `AGENTS.md`. Architecture is in
    a stretch, a hum, a hop, a blep, a wink, a wiggle, a spin, a shake, a
    firefly chase, a yawn (more of them late at night), now and then a sneeze
    or a hiccup. Left alone long enough it dozes.
-5. **Talking.** The first tap asks, in words, for the microphone, then
-   (unless the welcome was already heard) introduces itself aloud in a line
-   made for this visitor ("Hi, I'm Wisp.
-   Ask me anything about Kuno."). With the browser's own ears, a note on
-   whose service hears them shows beside that hello. From then on it is
-   hands-free, like a phone call: Wisp
-   listens, answers and listens again. The visitor can talk over it, and it
-   pauses and keeps its place.
+5. **Talking.** Wisp asks aloud before opening the microphone for the
+   first time. A second tap confirms. Browser permissions still apply.
+   Wisp introduces itself, listens, answers and listens again. The visitor
+   can talk over it and it pauses and keeps its place.
 6. **Goodbye.** Held down, Wisp curls back into its full stop.
 
 ## Body language
@@ -96,7 +93,7 @@ explains what Wisp is doing.
 | Idle               | Breathing, blinking, glancing about, and a small act now and then (see [A visit](#a-visit)); fireflies drift   |
 | Moving             | The water sloshes against the way it accelerates; landing, it squashes and a ripple runs round its rim         |
 | Fast scroll        | It rides the window, held in view while the page races past, then hops to a perch                              |
-| Microphone open    | Light gathers inside its rim and the halo widens, swelling with the visitor's voice                            |
+| Microphone open    | Light gathers inside the rim and brightens with the visitor's voice                                            |
 | Listening, hearing | It tilts its head toward the visitor (`listen`), eyes a little wider; its heartbeat quickens while they speak  |
 | Thinking           | Two drops bud beside it (`…`), its head tips and one eye narrows (`think`)                                     |
 | Speaking           | The mouth follows the real speech audio (`mouth.ts`) and the glow pulses with it                               |
@@ -109,8 +106,8 @@ explains what Wisp is doing.
 Poses are the body's springs (`cock`, `quiz` and `stand` in `lib/wisp/creature.ts`);
 acts (`CreatureAct`: wiggle, blep, wink, yawn, sneeze, hiccup, gulp, …) play
 on top of them for a second or two, and the fireflies are a small flock of
-springs (`lib/wisp/fireflies.ts`). There is deliberately no tail or flame:
-every signal lives in the drop itself.
+springs (`lib/wisp/fireflies.ts`). A sneeze releases two smaller drops that blink into view,
+one after the other. Wisp looks from one to the other as they come home.
 
 ## Sounds
 
@@ -141,8 +138,7 @@ most two vowels, and the hum is a closed-mouth tune.
   under 3.4 kHz, twice filtered). Levels are set from measured loudness so
   each family is even: cues, touch and moods sit together, movement about
   7 dB under them, expressions about 8 dB under.
-- Nothing plays before the first tap, except the welcome where the browser
-  already allows sound. The CMS can turn sounds, hover,
+- Nothing plays before the first tap. The CMS can turn sounds, hover,
   petting, moods and expressions off and set the volume.
 
 ## Controls
@@ -176,7 +172,7 @@ Every change to Wisp keeps these:
    button bars. The presence layer (`WispPresence.tsx`) is the only UI:
    optional captions, the microphone ask, typing, and brief whispers, moved
    with Wisp in the same frame. Each piece is a pebble of Wisp's own glass,
-   lit from the side facing it, with no tail; captions fade once read
+   joined to Wisp by a trail of three drops; captions fade once read
    (`lib/wisp/caption-timing.ts`), and screen readers hear every line
    through live regions that never hide.
 2. **Never cover content.** Wisp never sits on text, links, buttons, fields,
@@ -200,7 +196,7 @@ Every change to Wisp keeps these:
    quiet and rare (see [Sounds](#sounds)).
 7. **Truthful body.** It shows only what is happening: open ears, a reply
    coming, the real audio.
-8. **Cost stays near $0.** See [costs.md](costs.md).
+8. **No hosted inference by default.** See [costs.md](costs.md).
 
 ## Page markup Wisp reads
 

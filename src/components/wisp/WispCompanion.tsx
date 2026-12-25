@@ -52,6 +52,9 @@ export default function WispCompanion({ settings, awaken = false, onAwake }: Com
 function labelFor(snapshot: WispSnapshot, hiding: boolean): string {
 	const { phase, canUseMic } = snapshot;
 	if (hiding) return "Wisp is hiding in a full stop somewhere on the page. Press to find it.";
+	if (snapshot.consent && !snapshot.caption) return "Wisp is getting ready to speak.";
+	if (snapshot.consent)
+		return "Wisp is asking permission to listen. Press to allow, or press a letter to type instead.";
 	if (phase === "closed") {
 		return "Wisp, Sohel's AI sidekick. Press and ask anything about Sohel, out loud.";
 	}
@@ -59,9 +62,10 @@ function labelFor(snapshot: WispSnapshot, hiding: boolean): string {
 		return "Wisp is talking. Press to interrupt. Its controls follow.";
 	}
 	if (phase === "listening" || phase === "hearing") {
-		return "Wisp is listening, microphone on. Press to stop listening.";
+		const ears =
+			snapshot.heardBy === "browser" ? " Your browser's speech service may hear the words." : "";
+		return `Wisp is listening, microphone on.${ears} Press to stop listening.`;
 	}
-	if (snapshot.consent) return "Wisp is asking to use the microphone. Press to allow.";
 	return canUseMic ? "Wisp. Press and talk." : "Wisp. Type a question below.";
 }
 
@@ -159,6 +163,24 @@ function Companion({
 			>
 				<canvas ref={canvasRef} className="wisp__canvas" aria-hidden="true" />
 				<div ref={fallbackRef} className="wisp__fallback" aria-hidden="true">
+					<svg viewBox="-50 -50 100 100" className="wisp__effects">
+						{[-1, 1].map((side) => (
+							<g key={side} transform={`scale(${side} 1)`}>
+								<g className="wisp__bud">
+									<circle cx="61" cy="-82" r="16" />
+									<circle cx="54" cy="-82" r="3" fill="#0d0b18" />
+									<circle cx="66" cy="-82" r="3" fill="#0d0b18" />
+								</g>
+							</g>
+						))}
+						<polyline
+							fill="none"
+							stroke="currentColor"
+							strokeWidth="3.5"
+							strokeLinecap="round"
+							strokeLinejoin="round"
+						/>
+					</svg>
 					<span className="wisp__eye" />
 					<span className="wisp__eye" />
 					<span className="wisp__mouth" />
@@ -191,6 +213,7 @@ function Companion({
 				onPrepare={() => controller.prepare()}
 				onConsent={() => controller.consent()}
 				onDecline={() => controller.declineMic()}
+				onType={() => controller.startTyping()}
 				onEars={() => controller.toggleEars()}
 				onMute={() => controller.toggleMute()}
 				onCaptions={() => controller.toggleCaptions()}

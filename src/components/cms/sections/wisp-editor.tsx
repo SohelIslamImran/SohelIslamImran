@@ -18,6 +18,7 @@ import {
 	DEFAULT_WISP_SETTINGS,
 	WISP_POCKET_VOICES,
 	type WispDeviceEars,
+	type WispAnswerModel,
 	WISP_SETTING_RANGES,
 	WISP_SPEAKERS,
 	WISP_TEXT_LIMITS,
@@ -60,13 +61,26 @@ const VOICE_CHARACTERS: ChoiceOption<WispVoiceCharacter>[] = [
 ];
 
 const LOCAL_VOICES: ChoiceOption<WispLocalVoice>[] = [
-	{ value: "pocket", label: "Pocket TTS", hint: "Natural; ~80 MB once, after a tap" },
+	{ value: "pocket", label: "Pocket TTS", hint: "Natural, about 80 MB once" },
 	{ value: "off", label: "Off", hint: "Studio voice, then the fallback" },
 ];
 
 const DEVICE_EARS: ChoiceOption<WispDeviceEars>[] = [
-	{ value: "whistle", label: "Whistle", hint: "Default; ~17 MB once, best with accents" },
-	{ value: "moonshine", label: "Moonshine", hint: "~46 MB once; best with native English" },
+	{ value: "kirinki", label: "Kirinki-110M", hint: "English, about 162 MB plus runtime" },
+	{ value: "whistle", label: "Whistle", hint: "Fastest in testing, about 17 MB" },
+	{
+		value: "moonshine",
+		label: "Moonshine",
+		hint: "Default, fewest errors in testing, about 47 MB",
+	},
+];
+
+const ANSWER_MODELS: ChoiceOption<WispAnswerModel>[] = [
+	{ value: "automatic", label: "Automatic", hint: "Uses enabled models, then published notes" },
+	{ value: "notes", label: "Published notes", hint: "No hosted inference" },
+	{ value: "device", label: "Device plus notes", hint: "Built-in device model, then notes" },
+	{ value: "gemma", label: "Gemma 4 26B", hint: "Workers AI, guarded by the free opt-in" },
+	{ value: "llama", label: "Llama 3.1 8B fast", hint: "Lower input cost on Workers AI" },
 ];
 
 const POCKET_VOICES: ChoiceOption<WispPocketVoice>[] = WISP_POCKET_VOICES.map((voice) => ({
@@ -130,14 +144,19 @@ function FreeFallbacksGroup() {
 	return (
 		<EditorGroup
 			title="Listening and backups"
-			description="Free ways for Wisp to hear and answer, so the daily Workers AI allowance lasts longer and Wisp keeps talking after it runs out."
+			description="Wisp can listen and answer without a hosted model. The server must explicitly enable any hosted providers."
 		>
 			<div className="cms-field-pair">
+				<SegmentedField
+					path="wisp.features.answerModel"
+					label="Answer model"
+					options={ANSWER_MODELS}
+				/>
 				<SwitchField
 					path="wisp.features.deviceEars"
 					optional={false}
 					label="Listen on the device"
-					description="On days the server can't listen, capable devices download a speech model (once, when the microphone opens) and hear the visitor themselves. Nothing they say leaves the device until it is text. Other days the server's Whisper listens: it hears accents better."
+					description="Wisp prepares the selected model in the background on suitable connections. On-device recognition sends text to the site for an answer."
 				/>
 				<SegmentedField
 					path="wisp.features.deviceEarsModel"
@@ -148,19 +167,19 @@ function FreeFallbacksGroup() {
 					path="wisp.features.browserEars"
 					optional={false}
 					label="Browser speech recognition"
-					description="When no other ears are available, browsers that offer it (Chrome, Edge, Safari) turn speech into text. Those browsers may send the audio to their maker's speech service; Wisp says so before listening."
+					description="If the device model isn't ready, compatible browsers can turn speech into text. The browser may send audio to its own speech service."
 				/>
 				<SwitchField
 					path="wisp.features.backupBrains"
 					optional={false}
 					label="Backup brains"
-					description="When the day's Workers AI allowance is spent, or it is slow or failing, free Gemma on Google AI Studio and OpenRouter, then Groq, answer instead (each needs its key as a Worker secret: GOOGLE_AI_API_KEY, OPENROUTER_API_KEY, GROQ_API_KEY). Off, or without keys: the next fallback answers."
+					description="Google AI Studio, OpenRouter and Groq require WISP_FREE_BACKUPS=1 and provider keys on the server. Only use accounts with enforced free limits. Without these, Wisp uses the device model or its notes."
 				/>
 				<SwitchField
 					path="wisp.features.deviceBrain"
 					optional={false}
 					label="On-device brain"
-					description="When no server brain can answer, browsers with a built-in model already on the device (desktop Chrome's Gemini Nano) answer from Wisp's knowledge instead of its prepared notes. Free, the conversation stays on the device, and nothing is downloaded for it."
+					description="When no hosted model answers, Wisp can use a built-in model already on the device. The site receives the question and recent context to select published facts. Wisp never downloads the language model."
 				/>
 			</div>
 		</EditorGroup>
@@ -195,14 +214,14 @@ function AvailabilityGroup() {
 				<SwitchField
 					path="wisp.features.captions"
 					optional={false}
-					label="Captions"
-					description="Wisp's words show beside it as it speaks. Voice works the same either way, and each visitor can hide or show captions with one tap (remembered). Screen readers always hear every line."
+					label="Captions while typing"
+					description="Show spoken answers beside Wisp when visitors type. Voice conversations start without captions. Visitors can say “show captions” or “hide captions” to save their preference. Screen readers always hear every line."
 				/>
 				<SwitchField
 					path="wisp.features.studioVoice"
 					optional={false}
 					label="Studio voice"
-					description="Real words in the Aura voice while its daily share lasts. Each spoken reply costs about nine typed ones, so it is off by default. Off: Wisp only uses its free voice (below, under Voice)."
+					description="Use Aura when Workers AI is enabled on the server and there is room in the daily budget. The on-device voice takes priority."
 				/>
 				<SwitchField
 					path="wisp.features.actions"
@@ -490,7 +509,7 @@ function ProactiveMomentsGroup() {
 	return (
 		<EditorGroup
 			title="Proactive moments"
-			description="Silent speech bubbles. Wisp never speaks aloud before the visitor taps it."
+			description="Wisp greets visitors through movement. Visitors who turn on captions can also read its thoughts."
 		>
 			<div className="cms-field-pair">
 				<SwitchField
@@ -549,7 +568,7 @@ function DailyLimitsGroup() {
 	return (
 		<EditorGroup
 			title="Daily limits"
-			description="Private. Workers AI includes 10,000 free neurons a day; Wisp never spends more than 9,500, whatever is set here."
+			description="These estimates apply only when the server enables Workers AI. The free allowance is shared across the account. Leave hosted inference off to avoid model charges."
 		>
 			<div className="cms-field-pair">
 				<NumberField
@@ -620,10 +639,9 @@ function CapacityEstimate() {
 			About {textTurns.toLocaleString("en")} answers a day
 			{studioReplies > 0
 				? `, the first ${studioReplies.toLocaleString("en")} or so in the studio voice`
-				: ", all in the free voice"}
-			. Replies spoken by the on-device voice cost no voice allowance, so more of them are voiced.
-			After the limit, the backup brains answer if they are set up, then prepared answers, all at no
-			cost.
+				: ", all in the free voice"}{" "}
+			when Workers AI is enabled. On-device speech uses no neurons. When the allowance runs out,
+			Wisp can use configured backups, an available device model or its notes.
 		</p>
 	);
 }

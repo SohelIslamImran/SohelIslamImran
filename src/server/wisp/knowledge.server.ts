@@ -238,6 +238,7 @@ export function buildKnowledge(content: PortfolioContent): WispKnowledge {
 				),
 			],
 			tech: techTerms(project.tags),
+			topic: projectTopic(project),
 			places: [path],
 			text: [
 				`${title} [${path}]: ${sentences(
@@ -444,6 +445,23 @@ function titleTopics(title: string): string {
 	return words.length ? `|${words.map(escapeRegExp).join("|")}` : "";
 }
 
+function projectTopic(project: ProjectContent): RegExp {
+	const category = clean(project.category).replace(/-/g, "[- ]");
+	const statusWords = clean(project.status)
+		.split(/\s+/)
+		.filter((word) => word.length >= 4)
+		.map(escapeRegExp)
+		.join("|");
+	const categoryWords =
+		project.category === "open-source"
+			? "open[- ]source|opensource|package|library|module|repository|repo|maintain(?:ed|er)?"
+			: project.category === "product"
+				? "product|platform|app|application|service"
+				: "experiment|prototype|demo|proof of concept";
+	const words = [category, categoryWords, statusWords].filter(Boolean).join("|");
+	return new RegExp(`\\b(?:${words})\\b`, "i");
+}
+
 function escapeRegExp(text: string): string {
 	return text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 }
@@ -510,6 +528,10 @@ export function detailsFor(knowledge: WispKnowledge, request: DetailsRequest): s
 	);
 	const { path, section } = request.context;
 	const here = new Set([path, ...(path === "/" && section ? [`/#${section}`] : [])]);
+	const contextualQuestion =
+		/\b(?:this|that|it|here|more|project|work|built|show|what|how|which|tell)\b/i.test(
+			request.question,
+		);
 	const hiring = HIRING.test(request.question);
 	const favorite = !!request.favorite && FAVORITE.test(request.question);
 	const scored = knowledge.entries
@@ -520,6 +542,9 @@ export function detailsFor(knowledge: WispKnowledge, request: DetailsRequest): s
 			const tech = entry.tech.filter((name) => says(question, name)).length;
 			if (tech) score += 2 + Math.min(tech, 2);
 			if (entry.places.some((place) => here.has(place))) score += 3;
+			if (section && entry.places.includes(`/#${section}`)) score += 2;
+			if (contextualQuestion && section === "work" && entry.id.startsWith("project:")) score += 2;
+			if (contextualQuestion && section === "experience" && entry.id.startsWith("job:")) score += 2;
 			if (entry.names.some((name) => says(recent, name))) score += 2;
 			if (hiring && (entry.id === "contact" || entry.id === "testimonials")) score += 4;
 			if (hiring && entry.id.startsWith("job:") && entry.topic?.source.includes("currently"))

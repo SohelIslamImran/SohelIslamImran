@@ -395,6 +395,34 @@ describe("WispSession microphone", () => {
 	const refusal = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
 	const brokenWorklet = () => Promise.reject(new Error("404"));
 
+	it("asks in the creature's voice before opening the microphone", async () => {
+		const web = installWebAudio({ isSecureContext: true });
+		serve([]);
+		const chirps: string[] = [];
+		const { session } = startSession({
+			consented: () => false,
+			onChirp: (kind) => chirps.push(kind),
+		});
+		await session.talk();
+		expect(web.requests).toBe(0);
+		expect(session.getSnapshot()).toMatchObject({ phase: "idle", consent: true, typing: true });
+		expect(session.getSnapshot().caption).toContain("speech service");
+		expect(chirps).toEqual([]);
+		session.dispose();
+	});
+
+	it("uses an available browser voice for consent without opening the microphone", async () => {
+		const { said, synth } = browserVoice();
+		const web = installWebAudio({ isSecureContext: true, speechSynthesis: synth });
+		serve([]);
+		const { session } = startSession({ consented: () => false });
+		await session.talk();
+		await until(() => said.length > 0);
+		expect(web.requests).toBe(0);
+		expect(said[0]).toContain("Tap me again");
+		session.dispose();
+	});
+
 	it("explains a refused microphone and offers typing for the rest of the visit", async () => {
 		const web = installWebAudio({ isSecureContext: true });
 		web.open = refusal;

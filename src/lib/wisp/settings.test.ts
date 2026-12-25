@@ -78,7 +78,7 @@ describe("Wisp settings", () => {
 			lookToTalk: false,
 			captions: true,
 			deviceEars: true,
-			deviceEarsModel: "whistle",
+			deviceEarsModel: "moonshine",
 			browserEars: true,
 			deviceBrain: true,
 			actions: true,
@@ -89,7 +89,7 @@ describe("Wisp settings", () => {
 		expect(client.proactive.tricks).toBe(false);
 	});
 
-	it("offers Moonshine as the on-device ears, and falls back to Whistle on anything else", () => {
+	it("accepts Moonshine and falls back to the default for unknown speech models", () => {
 		const issues: ValidationIssue[] = [];
 		expect(
 			readWispSettings({ features: { deviceEarsModel: "moonshine" } }, issues).features
@@ -98,8 +98,19 @@ describe("Wisp settings", () => {
 		expect(
 			readWispSettings({ features: { deviceEarsModel: "parakeet" } }, issues).features
 				.deviceEarsModel,
-		).toBe("whistle");
+		).toBe("moonshine");
 		expect(issues.map((issue) => issue.path)).toContain("wisp.features.deviceEarsModel");
+	});
+
+	it("accepts the guarded answer model choices", () => {
+		const issues: ValidationIssue[] = [];
+		expect(
+			readWispSettings({ features: { answerModel: "llama" } }, issues).features.answerModel,
+		).toBe("llama");
+		expect(
+			readWispSettings({ features: { answerModel: "unknown" } }, issues).features.answerModel,
+		).toBe("automatic");
+		expect(issues.map((issue) => issue.path)).toContain("wisp.features.answerModel");
 	});
 
 	it("clamps every number and reports what was out of range", () => {

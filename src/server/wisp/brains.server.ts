@@ -27,7 +27,7 @@ export interface Brain {
 }
 
 export type Secrets = Partial<
-	Record<"GOOGLE_AI_API_KEY" | "GROQ_API_KEY" | "OPENROUTER_API_KEY", string>
+	Record<"GOOGLE_AI_API_KEY" | "GROQ_API_KEY" | "OPENROUTER_API_KEY" | "WISP_FREE_BACKUPS", string>
 >;
 
 export class BrainError extends Error {
@@ -260,16 +260,16 @@ export function guarded(
 	};
 }
 
-export function workersChat(ai: Pick<Ai, "run">): ChatRunner {
+export function workersChat(ai: Pick<Ai, "run">, model: string = WISP_MODELS.chat): ChatRunner {
 	return async (messages, generation, signal) =>
 		(await ai.run(
-			WISP_MODELS.chat,
+			model,
 			{
 				messages,
 				stream: true,
 				max_tokens: generation.maxTokens,
 				temperature: generation.temperature,
-				chat_template_kwargs: { enable_thinking: false },
+				...(model === WISP_MODELS.chat && { chat_template_kwargs: { enable_thinking: false } }),
 			} as never,
 			signal ? { signal } : undefined,
 		)) as unknown as ReadableStream<Uint8Array>;
@@ -324,8 +324,16 @@ export interface BrainOptions {
 	now?: () => number;
 }
 
-export function primaryBrain(ai: Pick<Ai, "run">, options: BrainOptions = {}): Brain {
-	const brain = { name: "workers-ai", pool: "workers-ai", run: workersChat(ai) };
+export function primaryBrain(
+	ai: Pick<Ai, "run">,
+	options: BrainOptions = {},
+	model: string = WISP_MODELS.chat,
+): Brain {
+	const brain = {
+		name: model === WISP_MODELS.chatLlama ? "workers-ai-llama" : "workers-ai",
+		pool: "workers-ai",
+		run: workersChat(ai, model),
+	};
 	return { ...brain, run: guarded(brain, options.health ?? sharedHealth, options.now ?? Date.now) };
 }
 
@@ -338,7 +346,7 @@ export function backupBrains(
 	settings: WispSettings,
 	options: BrainOptions = {},
 ): Brain[] {
-	if (!settings.features.backupBrains) return [];
+	if (!settings.features.backupBrains || env.WISP_FREE_BACKUPS !== "1") return [];
 	const health = options.health ?? sharedHealth;
 	const now = options.now ?? Date.now;
 	const country = options.country?.toUpperCase();
@@ -364,7 +372,7 @@ export function backupEars(
 	prompt = "Wisp",
 ): Listener | undefined {
 	const key = env[WISP_BACKUP_EARS.key];
-	if (!key || !settings.features.backupBrains) return undefined;
+	if (!key || !settings.features.backupBrains || env.WISP_FREE_BACKUPS !== "1") return undefined;
 	return async (audio, signal) => {
 		const form = new FormData();
 		const bytes = Uint8Array.from(atob(audio), (c) => c.charCodeAt(0));

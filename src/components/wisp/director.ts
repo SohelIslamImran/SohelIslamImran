@@ -20,6 +20,21 @@ const FIND_TIMEOUT_MS = 3000;
 const EMAIL_DOT_S = 6;
 const SECTION_SELECTOR = "main section[id], main [data-wisp-section]";
 
+const TARGET_ALIASES: Record<string, readonly string[]> = {
+	"project-demo": [
+		"project-try-it",
+		"project-how-it-works",
+		"project-anatomy",
+		"project-links",
+		"project-overview",
+		"project-title",
+	],
+	"project-overview": ["project-overview", "project-title", "project-poster"],
+	"project-how-it-works": ["project-how-it-works", "project-anatomy", "project-overview"],
+	"project-try-it": ["project-try-it", "project-links", "project-anatomy", "project-overview"],
+	"project-links": ["project-links", "project-try-it", "project-overview"],
+};
+
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -27,6 +42,16 @@ const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => r
 function findTarget(target: string): HTMLElement | null {
 	const marked = document.querySelector<HTMLElement>(`[data-wisp-target="${CSS.escape(target)}"]`);
 	if (marked) return marked;
+	for (const alias of TARGET_ALIASES[target] ?? []) {
+		const fallback = document.querySelector<HTMLElement>(
+			`[data-wisp-target="${CSS.escape(alias)}"]`,
+		);
+		if (fallback) return fallback;
+	}
+	if (target.startsWith("project-")) {
+		const card = document.querySelector<HTMLElement>('[data-wisp-target^="project:"]');
+		if (card) return card;
+	}
 	return /^[a-z0-9-]+$/i.test(target) ? document.getElementById(target) : null;
 }
 

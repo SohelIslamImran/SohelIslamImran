@@ -22,6 +22,7 @@ What the Wisp tests cover:
 | Area                                                               | Tests                                                                                      |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
 | Body: poses, ears, waking, uniforms, every face has a pose; acts   | `lib/wisp/creature.test.ts`                                                                |
+| Copying a loop, humming a melody and dreaming it once              | `lib/wisp/echo.test.ts`                                                                    |
 | Fireflies: placing, scattering, gulping, keeping up with a scroll  | `lib/wisp/fireflies.test.ts`                                                               |
 | Caption timing and the bubble's spot (headline, slides, holding)   | `lib/wisp/caption-timing.test.ts`, `spatial.test.ts`                                       |
 | The welcome: every context, no repeats, length, voice              | `lib/wisp/welcome.test.ts`, `welcome-context.test.ts`                                      |
@@ -73,23 +74,25 @@ and read the voice timeline from `window.__wispTrace`.
 Check light and dark at a desktop size (1280×800) and on a phone
 (390×844, touch):
 
-- **Asleep:** before Wisp loads, the headline's full stop is an ordinary
-  glyph. It breathes while Wisp loads.
-- **Waking:** the gloss sweep and swell. Wisp never covers the last letter,
-  and the glyph is hidden once Wisp is out.
-- **Perches:** Wisp sits at heading ends and card edges, never on text or
-  controls. On a phone it peeks from the right edge and the call to action
-  stays clear.
-- **Handover:** Wisp takes the full stop's place only after the headline
-  has risen in; the frames before and after look the same.
+- **Arrival** Hold an unrelated image and the voice manifest open.
+  Verify the breathing full stop becomes the rendered drop, gathers light
+  and hops into view before either request finishes. Expect no separate
+  face, microphone request or JSEP download.
+- **Perches:** Wisp sits at heading ends and card edges. Check that
+  the drop and its light drawing clear the preceding line of a wrapped heading. On a phone it tries
+  to fit completely before peeking from the edge.
+- **Handover** The real renderer replaces the dot at the same size and baseline.
 - **Every phase:** listening (light inside the rim, a head tilt), thinking
   (`…`), speaking (the mouth), `?` and `!`.
 - **Acts:** each act reads at a glance (`__wisp.perform`), the tongue and
   wink included, on light and dark.
 - **Riding:** fling the page with the wheel or jump to the bottom: Wisp stays
   in view the whole way, then perches. A new page does the same.
-- **Captions:** on a phone (390 and 360 px wide) the welcome keeps off the
-  headline, and a caption doesn't hop while it is up.
+- **Voice first:** with no saved preferences, expect no text before a tap.
+  The first tap plays a microphone invitation with the microphone closed.
+  Confirm a second tap opens it. Check there are no speech bubbles during
+  a successful spoken exchange. Turn on captions explicitly, then check
+  placement on phones at 390 and 360 px. Verify typing and Escape.
 - **Actions:** the email's dot pops out after a few seconds. Scroll stops at
   sections. Hiding tucks Wisp into a full stop on screen (never in the stack
   trace's tour), exactly on the glyph; the dot twinkles every 7 s, and a tap
@@ -98,6 +101,32 @@ Check light and dark at a desktop size (1280×800) and on a phone
 - **Reduced motion:** no hops or bounce, and the spotlight simply appears.
 - **The page:** `document.documentElement.scrollWidth - clientWidth` is 0,
   and the console shows no errors.
+
+## Checked on 2026-12-19
+
+- Chromium, 1280×800 dark and 390×844 light touch emulation. A heart
+  drawn close to Wisp appeared above it without covering the headline.
+  The small companions emerged and returned in both WebGL2 and the
+  forced CSS fallback. Reduced motion suppressed the drawing and the
+  smaller drops. In normal motion, a sample of 90 animation frame
+  intervals had a median of 16.7 ms. This was a desktop measurement.
+- For a repeatable speech check, place seven seconds of silence before
+  a synthetic “Tell me about Kuno” in the fake microphone recording, then
+  pad the end with silence so the file won't loop into the answer. Allow
+  the invitation to finish, then tap again. In the cold run, invitation
+  playback began in 410 ms. There were zero microphone requests at
+  that point and one after the second tap. Whistle recognized the
+  question, the turn request carried text, Pocket began the answer and
+  the browser reached `/work/kuno`. Hosted inference was off.
+- Check a repeated “tell me more”, a different project by name and a
+  question about open source work on a case study. The answers should
+  move to fresh evidence, switch projects and leave the current project
+  context respectively. The grounded knowledge and notes tests cover
+  these distinctions.
+- Check the emitted `wisp-invitation.mp3` after a build. It was generated
+  with the local Alba voice at 24 kHz. If its wording changes, regenerate
+  it from the exact invitation text, then transcribe it to check the words.
+  The invitation is a fixed line and contains no visitor audio.
 
 ## Checked in the redesign (2026-12-10)
 

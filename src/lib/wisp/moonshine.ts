@@ -32,13 +32,18 @@ const NAME_FIXES: [RegExp, string][] = [
 		/\b(?:sahul|sohail|sohal|sahel|soheil|suhail|sohell|sahil|sohil|so hell|sawhill|sawhole|sohl)\b/gi,
 		"Sohel",
 	],
+	[/^dell me (about|more)\b/i, "Tell me $1"],
+	[/\b(?:sottle|sotl|sahol)(?= (?:built|islam|works?|does|made|uses?)\b)/gi, "Sohel"],
+	[/\bcloudflow(?= workers\b)/gi, "Cloudflare"],
+	[/\btanstak\b/gi, "TanStack"],
 	[/\bwhisp\b/gi, "Wisp"],
 	[/^(?:thai|tie|high)[,:]? (?:whisper|whisk|whis|wiz|wisk)\b[:,.]?/i, "Hi, Wisp,"],
 	[/\b(hi|hey|hello|okay|ok|thanks|thank you),? (?:whisper|whisk|whis|wiz|wisk)\b/gi, "$1, Wisp"],
 	[/^whisper\b/i, "Wisp"],
-	[/\bislam imraan\b/gi, "Islam Imran"],
+	[/\bsaul(?= islam ?imraa?n\b)/gi, "Sohel"],
+	[/\bislam ?imraa?n\b/gi, "Islam Imran"],
 	[/\b(?:10|ten|tan)[- ]?stack\b|\btans ?tech\b|\btanstek\b/gi, "TanStack"],
-	[/\b(?:cloud ?flare|cloudfla|cloud fla)\b/gi, "Cloudflare"],
+	[/\b(?:cloud ?flare|cloudfla|cloud fla|cloud floor(?= workers))\b/gi, "Cloudflare"],
 ];
 
 export function normalizeLevel(samples: Float32Array): Float32Array {

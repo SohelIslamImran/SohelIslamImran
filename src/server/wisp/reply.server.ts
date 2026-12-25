@@ -29,7 +29,7 @@ export interface TokenUsage {
 
 export function isQuotaError(error: unknown): boolean {
 	const message = error instanceof Error ? error.message : String(error);
-	return /\b4006\b|daily free allocation/i.test(message);
+	return /\b(?:3036|4006)\b|daily free allocation/i.test(message);
 }
 
 export async function* textDeltas(

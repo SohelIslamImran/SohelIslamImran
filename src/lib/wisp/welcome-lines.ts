@@ -719,6 +719,18 @@ export const SPOKEN_HELLOS: readonly Fragment[] = [
 ];
 
 export const SPOKEN_OFFERS: readonly Fragment[] = [
+	{
+		key: "s:tune",
+		text: "Ask me a question, or say “sing to me”.",
+		when: (c) => c.allow.play !== false && !project(c),
+		weight: 2,
+	},
+	{
+		key: "s:trick",
+		text: "Ask about the work, or ask me to do a trick.",
+		when: (c) => c.allow.play !== false && !project(c),
+		weight: 1.6,
+	},
 	{ key: "s:anything", text: "Ask me anything about this place." },
 	{ key: "s:know", text: "What would you like to know?" },
 	{

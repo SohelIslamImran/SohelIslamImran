@@ -17,6 +17,8 @@ export interface WispEnvironment {
 	GROQ_API_KEY?: string;
 	OPENROUTER_API_KEY?: string;
 	WISP_DEV_AI?: string;
+	WISP_FREE_AI?: string;
+	WISP_FREE_BACKUPS?: string;
 }
 
 export interface WispDependencies {
@@ -27,8 +29,19 @@ export interface WispDependencies {
 	brainHealth?: BrainHealth;
 }
 
-export function devWithoutAi(env: Pick<WispEnvironment, "WISP_DEV_AI">): boolean {
-	return import.meta.env?.MODE === "development" && env.WISP_DEV_AI !== "1";
+function localDevelopment(env: Pick<WispEnvironment, "ENVIRONMENT">): boolean {
+	return import.meta.env?.MODE === "development" && env.ENVIRONMENT === "development";
+}
+
+export function devWithoutAi(env: Pick<WispEnvironment, "WISP_DEV_AI" | "ENVIRONMENT">): boolean {
+	return localDevelopment(env) && env.WISP_DEV_AI !== "1";
+}
+
+export function workersAiAllowed(
+	env: Pick<WispEnvironment, "WISP_DEV_AI" | "WISP_FREE_AI" | "ENVIRONMENT">,
+): boolean {
+	if (localDevelopment(env)) return env.WISP_DEV_AI === "1";
+	return env.WISP_FREE_AI === "1";
 }
 
 const encoder = new TextEncoder();

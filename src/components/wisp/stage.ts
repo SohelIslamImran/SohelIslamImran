@@ -231,26 +231,28 @@ export function stageBounds(): Box {
 	return box;
 }
 
-function lastLineRect(element: Element): DOMRect | undefined {
-	const range = document.createRange();
-	range.selectNodeContents(element);
-	return [...range.getClientRects()].filter((r) => r.width > 1).at(-1);
-}
-
 function visible(element: Element) {
 	const r = element.getBoundingClientRect();
 	return r.bottom > 0 && r.top < window.innerHeight && r.width > 0;
 }
 
 function lineSpot(heading: Element, radius: number): PerchSpot | null {
-	const r = lastLineRect(heading);
+	const range = document.createRange();
+	range.selectNodeContents(heading);
+	const lines = [...range.getClientRects()].filter((r) => r.width > 1);
+	const r = lines.at(-1);
 	if (!r) return null;
 	const size = Number.parseFloat(getComputedStyle(heading).fontSize) || 20;
+	const y = r.bottom - size * 0.24;
+	const edge = lines.reduce(
+		(right, rect) => (rect.bottom > y - radius * 3.4 ? Math.max(right, rect.right) : right),
+		r.right,
+	);
 	return {
 		element: heading,
 		kind: "line",
-		x: r.right + radius + size * 0.25,
-		y: r.bottom - size * 0.24,
+		x: edge + radius * 1.85 + 4,
+		y,
 	};
 }
 
@@ -360,12 +362,12 @@ export function floatSpot(radius: number, layer: Element, peek = true): FloatSpo
 	const right = content ? vw - content.right : 0;
 	const left = content ? content.left : 0;
 	const height = bounds.bottom - bounds.top;
-	const shares = [0.72, 0.86, 0.5, 0.32, 0.62, 0.42];
+	const shares = [0.32, 0.19, 0.72, 0.86, 0.5, 0.62, 0.42];
 	const candidates: { x: number; peek: boolean }[] = [];
 	if (right > radius * 5) candidates.push({ x: vw - right / 2, peek: false });
 	if (left > radius * 5) candidates.push({ x: left / 2, peek: false });
-	if (peek) candidates.push({ x: vw - radius * 0.55, peek: true });
-	candidates.push({ x: bounds.right - radius * 1.6, peek: false });
+	candidates.push({ x: bounds.right - radius * 1.85, peek: false });
+	if (peek) candidates.push({ x: vw - radius * 0.85, peek: true });
 	let best: FloatSpot | undefined;
 	let least = Infinity;
 	for (const candidate of candidates) {

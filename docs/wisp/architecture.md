@@ -8,6 +8,7 @@ components/wisp/Wisp.tsx            static, tiny: settings at hydration, the sti
    └─ controller.ts                  glue: gestures, keys, intro, offers, whispers, commands
       ├─ life.ts  (WispLife)         body and behaviour: one requestAnimationFrame loop
       │  ├─ lib/wisp/creature.ts     springs, face, poses, acts, waves and slosh → shader uniforms
+      │  ├─ lib/wisp/echo.ts         short gesture memory, light drawing and four-note song
       │  ├─ lib/wisp/fireflies.ts    the fireflies: a small flock of springs it watches, chases and gulps
       │  ├─ renderer.ts              WebGL2: one fragment shader over one triangle
       │  ├─ stage.ts                 the live page: home dot, perches, clearance, hiding dots
@@ -18,7 +19,7 @@ components/wisp/Wisp.tsx            static, tiny: settings at hydration, the sti
       │  └─ habitat.ts               its light on the page: lantern, rings, motes
       ├─ session.ts (WispSession)    one conversation: microphone, turns, playback
       │  ├─ audio.ts, voice-chain.ts, speech-player.ts, mouth.ts, sounds.ts
-      │  ├─ ears: server │ local-ears.ts (Moonshine or Whistle workers) │ browser-ears.ts
+      │  ├─ ears: server │ local-ears.ts (Moonshine, Whistle or Kirinki workers) │ browser-ears.ts
       │  ├─ voices: local-voice.ts (Pocket) │ studio, streamed │ device-voice.ts │ captions
       │  └─ link.ts                  bot-check pass, then the streamed turn request
       ├─ director.ts                 runs actions: pages, spotlights, perches, scroll, games
@@ -33,44 +34,32 @@ routes/api/wisp/{config,pass,turn}.ts → server/wisp/*.server.ts
 
 ## Loading
 
-- `Wisp.tsx` is the only Wisp module imported statically (a repo-policy
-  test keeps it that way). As soon as the page has hydrated it asks for the
-  published settings (a few hundred bytes, at low priority), so they are
-  back by the time the page has settled. A beat after `load` (120 ms, then
-  an idle moment, at most 300 ms more) it starts Wisp, or at once when the
-  visitor pokes the full stop. While the search palette is open the idle
-  start waits, checking again every 300 ms, so building Wisp never competes
-  with typing. Only if the settings say Wisp is on is its
-  code fetched; with `appearance.home` on, the root gets
-  `data-wisp-stirring` so the headline's full stop breathes while it loads.
-- The renderer asks for `KHR_parallel_shader_compile`: the driver builds the
-  shader on its own thread and the first frames poll for it, instead of
-  blocking the page (about 20 ms on a desktop). A shader that fails to build
-  hands over to the CSS body. Wisp takes the full stop's place on the first
-  frame it can draw, and not while the headline is still rising in.
-- `styles/wisp-home.css` is part of the page's own CSS: it styles the
-  headline's full stop (`[data-wisp-home]`) from the first paint, and hides
-  it while Wisp is out (`html[data-wisp-out]`).
-- Heavy parts load only when needed: the voice detector and ears after the
-  first tap (`ears.ts`), haptics only on touch devices. The on-device voice
-  loads in the background as soon as Wisp is drawn if it is already in the
-  device's cache; otherwise it downloads on the visitor's first sign of
-  interest (a tap, focus, a pointer resting on Wisp), or at once on a plainly
-  fast, unmetered connection (`arrivalDownloadAllowed`). Its speed test runs
-  only while the tab is visible. The
-  welcome's words (`lib/wisp/welcome.ts`) are fetched as Wisp appears,
-  during the intro's delay.
-- Measured on a production preview (cold, three runs each): Wisp was ready
-  at about 620 ms on a desktop and 2.7 s on a phone profile (4× slower CPU,
-  Fast 4G), 0.3 s sooner than before; first paint and hydration are
-  unchanged. The client chunk is 190 kB (68 kB gzipped).
+The head starts the public configuration request. On hydration Wisp
+loads the enabled companion immediately, independently of the window load
+event and idle callbacks. The headline's breathing ink dot remains in
+place until the real renderer takes over the settled glyph. Gathering,
+the gloss sweep and the hop use their own animation timing. The voice
+model's download speed cannot delay the entrance.
+
+The first frame starts preparation of speech, sounds and the device model
+availability check. Desktop connections without a reported slow link, data
+saving or cellular connection can warm Pocket and the standard recognition
+models. The larger Kirinki download and mobile downloads have stricter
+connection checks. Cached models can be reused. A deferred load resumes
+on interest. Warming never opens the microphone. The fill tracks the
+slower active speech download and eases as the engines start.
+
+The WASM-only ONNX Runtime entry ships under the filename Pocket expects
+in an immutable directory suffixed with `-wasm`. It imports the matching
+threaded module and binary. The asset script checks the entry point even
+when all model assets are cached. This avoids an accidental dependency on
+the JSEP runtime and its larger binary.
 
 ## The welcome
 
-Every visit opens with a welcome, said aloud only where the browser already
-allows sound and the on-device voice is ready (`controller.ts` `#sayWelcome`,
-`session.announce`); otherwise it is silent and the first tap that opens the
-ears gets a spoken hello. Both are composed on the device, instantly and for free,
+The visit begins with a silent gesture. The welcome is visible only with
+captions enabled. Sound requires visitor interaction. The spoken hello
+follows microphone permission. Both greetings are composed on the device
 by `lib/wisp/welcome.ts` (never the AI), from what
 `lib/wisp/welcome-context.ts` gathers:
 
@@ -158,6 +147,26 @@ layer are `position: fixed` (`data-ride`) and life writes viewport pixels in
 the same frame, so it stays in view however fast the page moves; the
 fireflies shift with the scroll so they keep up.
 
+### Imitation
+
+The face, tilt and rim light carry Wisp's reactions. The body stays a
+single drop. The same shader pass draws the two little faces from a
+sneeze and the line above its head.
+
+While awake and out of conversation, Wisp notices a curved stroke within
+six radii or a loop drawn while carrying it. After a 360 ms pause, it
+resamples up to 64 points by distance into 21 points relative to its
+body. The eyes track the leading bead. Four heights choose notes in the
+existing pentatonic hum. Only the latest shape survives, in memory for
+this instance. A dream replays it once at lower brightness and without
+sound. No drawing is uploaded. Reduced motion suppresses the drawing.
+
+“Sing to me” recalls the last shape. Without one, Wisp uses up to 32
+recent loudness samples spaced 80 ms apart while hearing speech, or a
+little built-in melody when no envelope is available. It doesn't record
+a sound clip for the song. “Do a trick” and “show me your friends” cue
+the sneeze. Play, mute and sound budgets apply.
+
 ### Moves
 
 A `Move` is one of:
@@ -188,9 +197,9 @@ into a full stop on the page, in that text's ink).
 - **Clearance:** 3×3 samples under the footprint with `elementsFromPoint`.
   Text counts 1; links, controls, media, code and the dock count 3. A spot
   with any coverage is not a perch.
-- **Floating:** with no perch, it hovers in a real margin (wider than 5
-  radii). Without one it peeks in from the window's right edge, which is the
-  usual case on a phone; while talking it stays fully on screen. It takes
+- **Floating:** with no perch, it looks for a real margin and then a clear
+  spot fully inside the viewport. While silent it can peek in from the
+  window's right edge as a last resort. It takes
   the first spot that covers nothing, or else the one that covers least.
 - **Hiding dots:** for hide and seek, `hidingDots` finds full stops after a
   letter in `main`'s text that are on screen and in plain sight, away from
@@ -202,6 +211,12 @@ into a full stop on the page, in that text's ink).
   covered) Wisp comes out.
 
 ### The presence layer (`WispPresence.tsx`)
+
+Voice starts without visible words. A visitor can opt in by voice or
+keyboard. Muting, typing and speech failure make text available. The
+CMS captions switch sets the initial preference while typing. An explicit
+visitor choice takes priority. The CSS fallback uses a small SVG for
+the sneeze and light drawing when WebGL2 is unavailable.
 
 Everything beside Wisp that isn't Wisp: captions, the visitor's heard words,
 a silent thought, whispers ("Muted."), the microphone ask, the text box, and
@@ -221,7 +236,7 @@ Wisp's centre (`--wisp-anchor-x/y`) and its two glow colours (`--wisp-a/b`).
   glass as Wisp. Elliptical superellipse corners (`corner-shape: squircle`,
   round corners elsewhere), rounder on the side facing Wisp; dense,
   blurred glass with a faint tint of Wisp's colours and a thin rim of its
-  light, both strongest towards it. No tail or pointer. Pieces grow out of
+  light, both strongest towards it. Three smaller drops link each line to Wisp. To change sides the line sinks into the body before reappearing. Pieces grow out of
   Wisp's side with a small liquid settle and sink back towards it as they
   fade; reduced motion only fades them, reduced transparency makes the
   glass solid, forced colours draw a plain bordered box.
@@ -242,6 +257,14 @@ Wisp's centre (`--wisp-anchor-x/y`) and its two glow colours (`--wisp-a/b`).
 
 `session.ts` owns one conversation. In short:
 
+- **Invitation.** The first tap enables audio output and asks for permission.
+  With the default Alba speaker and a cold voice worker, the short
+  `public/wisp-invitation.mp3` plays through the speech player while the
+  model loads. This is a locally rendered Pocket TTS reading of
+  `MIC_CONSENT_LINE`. Keep the two in sync. If the clip fails, the normal
+  speech and text fallbacks apply. The next tap accepts only once the
+  invitation has started. Browser permission is still required.
+
 - **Turn-taking** is hands-free. The voice detector (`lib/wisp/vad.ts`, fed
   20 ms frames by the capture worklet in `audio.ts`) cuts each utterance, and
   only that audio is sent. On a short
@@ -249,9 +272,11 @@ Wisp's centre (`--wisp-anchor-x/y`) and its two glow colours (`--wisp-a/b`).
   the visitor carries on, that request is cancelled.
 - **Barge-in** is soft. Wisp pauses and keeps its place. A backchannel
   ("mm-hmm") or noise resumes it; real words replace the reply.
-- **Ears, in order:**
+- **Ears.** With the default deployment, Wisp prepares device ears in the background or on first interest. It can use browser recognition if
+  device ears aren't ready. Browser recognition may use an online service.
+  With hosting explicitly enabled, the full set of options is
   1. The server: Whisper on Workers AI, then Groq's Whisper once that is spent.
-  2. On-device ears: Whistle by default, or Moonshine, chosen in the CMS.
+  2. On-device ears: Moonshine by default, with Whistle and Kirinki available in the CMS.
   3. The browser's own speech recognition.
      The visitor is always told whose service hears them.
 - **Voices, in order:**
@@ -285,6 +310,9 @@ pass (bot check, while the body arrives) → rate limit (speculative turns on th
   on the device before any pass or request; a direct API caller still gets
   its transcript back. A spoken one costs only the listening, and the turn
   is refunded.
+- **Default deployment.** The server returns grounded notes and, where
+  supported, a brief for the device model. No hosted model runs and no
+  neuron reservation is needed. See [costs.md](costs.md) for opt-ins.
 - **Brains** (`brains.server.ts`, [brain.md](brain.md)): Gemma on Workers AI,
   then free backups (Gemma on Google AI Studio and OpenRouter, then Groq's
   gpt-oss) when their keys are set and the CMS allows them. Each is held to

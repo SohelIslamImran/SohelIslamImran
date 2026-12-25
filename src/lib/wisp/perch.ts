@@ -17,9 +17,9 @@ export interface Box {
 
 export function footprint(x: number, y: number, radius: number): Box {
 	return {
-		left: x - radius * 1.2,
-		right: x + radius * 1.2,
-		top: y - radius * 2.4,
+		left: x - radius * 1.7,
+		right: x + radius * 1.7,
+		top: y - radius * 2.86,
 		bottom: y - 2,
 	};
 }

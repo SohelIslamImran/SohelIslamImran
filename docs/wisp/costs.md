@@ -1,27 +1,40 @@
 # Wisp costs and research
 
-Wisp is designed to cost **$0 a month**. Every paid service it touches has a
-free allowance, Wisp's own budget stays inside it, and when an allowance runs
-out Wisp gets plainer instead of more expensive.
+The default deployment makes **zero hosted inference calls**. There is
+no new subscription. Device speech and an already available device model
+run in the browser. The Worker still serves published knowledge and
+checks requests. Browser speech recognition can use the browser vendor's
+service. The site still needs hosting, storage and request capacity.
 
-## Where the money would go
+Hosted inference is optional. In production, only set `WISP_FREE_AI=1`
+on an account whose plan prevents billed Workers AI usage. Separately,
+`WISP_FREE_BACKUPS=1` enables the configured backup keys when the CMS
+allows them. Only use keys with provider-enforced free limits. The flags
+express the operator's choice and cannot check a provider's billing plan.
+Leaving both unset keeps both paths off even when keys are present.
+Local development retains the separate `WISP_DEV_AI=1` switch.
 
-| Part                                                                | Runs on                                                                        | Cost                                                                                          |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Body, life, habitat, sounds                                         | The visitor's browser (WebGL2, Web Audio)                                      | $0                                                                                            |
-| On-device voice (Pocket TTS) and device ears (Moonshine or Whistle) | The visitor's device. Files are served as static assets                        | $0. Static-asset requests are free and unlimited on Workers, and assets cost nothing to store |
-| Commands ("dark mode", "scroll down")                               | The browser, or the server without a model                                     | $0, never an AI turn                                                                          |
-| Conversation turns                                                  | Workers AI: Gemma (chat), Whisper (ears), Aura-2 (studio voice)                | Inside the free allocation of 10,000 neurons a day (both Workers plans)                       |
-| Budget and usage                                                    | D1: two round trips per turn                                                   | A few rows per turn                                                                           |
-| Backup brains and ears                                              | Google AI Studio, OpenRouter and Groq free tiers, only when their keys are set | $0 (rate-limited)                                                                             |
-| Device brain                                                        | Chrome's built-in Gemini Nano, only if already on the device                   | $0                                                                                            |
-| Offline and over-budget answers                                     | Wisp's notes, by word matching on the server or in the browser                 | $0                                                                                            |
+## Where the money would go with hosted inference enabled
 
-The CMS cannot raise spending past the free allocation:
+| Part                                                                         | Runs on                                                                 | Cost                                                                                          |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Body, life, habitat, sounds                                                  | The visitor's browser (WebGL2, Web Audio)                               | $0                                                                                            |
+| On-device voice (Pocket TTS) and device ears (Moonshine, Whistle or Kirinki) | The visitor's device. Files are served as static assets                 | $0. Static-asset requests are free and unlimited on Workers, and assets cost nothing to store |
+| Commands ("dark mode", "scroll down")                                        | The browser, or the server without a model                              | $0, never an AI turn                                                                          |
+| Conversation turns                                                           | Workers AI: Gemma (chat), Whisper (ears), Aura-2 (studio voice)         | Inside the free allocation of 10,000 neurons a day (both Workers plans)                       |
+| Budget and usage                                                             | D1: two round trips per turn                                            | A few rows per turn                                                                           |
+| Backup brains and ears                                                       | Google AI Studio, OpenRouter and Groq with the separate opt-in and keys | Depends on the provider plan. Use only hard-capped free accounts.                             |
+| Device brain                                                                 | Chrome's built-in Gemini Nano, only if already on the device            | $0                                                                                            |
+| Offline and over-budget answers                                              | Wisp's notes, by word matching on the server or in the browser          | $0                                                                                            |
+
+The CMS limits Wisp's own estimate of hosted inference:
 `limits.dailyNeurons` is clamped to 9,500 (default 9,000) in
 `lib/wisp/settings.ts` and `server/wisp/config.server.ts`. On Workers Free,
 calls past 10,000 neurons fail instead of being billed. On Workers Paid they
-would cost $0.011 per 1,000 neurons, which Wisp's own cap prevents.
+would cost $0.011 per 1,000 neurons, and the
+account allowance is shared. Wisp's estimates cannot guarantee a zero
+bill on a paid account. See [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+and [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/).
 
 ## What a turn costs
 
@@ -70,18 +83,60 @@ their own count.
 
 ## Research and decisions
 
+### Voice and rendering experiments, December 2026
+
+The final silhouette is a single drop. The gaze moves ahead of the body
+when a little drop escapes, an idea informed by research on
+[interactive gaze](https://la.disneyresearch.com/publication/realistic-and-interactive-robot-gaze/).
+
+### Browser recognition comparison
+
+Run `bun scripts/wisp-asr-benchmark.mjs` on macOS with the local Vite
+server on port 5763, the listed system voices, ffmpeg and Chromium.
+The test passes the same 24 synthetic English clips (190 words) through
+each browser worker including name normalization. The initial 12 clips
+informed normalization rules. The second 12 added new questions.
+Median inference excludes download, model initialization and endpointing.
+
+| Recognizer     | Compressed model assets | Errors | Deleted words | Word error rate | Median time |
+| -------------- | ----------------------: | -----: | ------------: | --------------: | ----------: |
+| Moonshine Base |                   47 MB |      3 |             0 |           1.58% |      251 ms |
+| Whistle        |                   17 MB |      4 |             1 |           2.11% |      125 ms |
+| Kirinki-110M   |                  162 MB |      4 |             1 |           2.11% |      221 ms |
+
+Moonshine is the default because it missed the fewest words. Whistle
+remains the smallest and fastest. Published choices are preserved.
+These figures are one local run and do not establish accuracy in live rooms.
+The [Kirinki model card](https://huggingface.co/FeanorLabs/Kirinki-110M)
+describes a smaller Apple Core ML package. Wisp uses the browser ONNX
+encoder, decoder and joint network without the optional edit model.
+Moonshine and Kirinki share the ONNX runtime with Pocket.
+[Browser recognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition)
+is a fallback and may use an external speech service.
+
+Pocket produced a first chunk in about 100 ms once ready, but cold
+startup took several seconds. We kept it and rendered the fixed first
+invitation ahead of time. That addresses startup without making every
+visitor fetch another model. We checked the sizes of
+[Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-ONNX/tree/main/onnx)
+and [Whisper Tiny](https://huggingface.co/onnx-community/whisper-tiny.en/tree/main/onnx)
+as alternatives. We did not run those two models. A separate local
+[Qwen model](https://huggingface.co/Qwen/Qwen3-0.6B) would add another
+large download. The default uses an already installed device model when
+available and published notes otherwise.
+
 | Question                              | Decision                                                                  | Why                                                                                                                                                                       |
 | ------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | How to draw a living creature cheaply | One WebGL2 fragment shader over one triangle (`renderer.ts`)              | No dependencies, no textures, a single draw call. The body is continuous maths, so springs map straight to uniforms and squash, gloss, ears and waking cost nothing extra |
 | What Wisp _is_ on the page            | The headline's full stop, alive                                           | It belongs to the site's typography instead of floating over it. It is invisible until it matters, and asleep it is pixel-identical to the glyph                          |
-| How it shows state                    | The body only (no tail, rings or indicators)                              | The owner chose a tailless drop. Ears are light inside the rim; listening and thinking are poses; speech drives the mouth                                                 |
+| How it shows state                    | The body only (no tail, rings or indicators)                              | Sound, thought and speech change the face, light and posture.                                                                                                             |
 | Where it may sit                      | Typographic perches plus a clearance check                                | It never covers what the visitor came to read. Phones have no margins, so there it peeks from the edge                                                                    |
 | How it greets each visitor            | Lines composed on the device from weighted fragments (`welcome.ts`)       | Instant and free, never an AI turn, and nothing about the visitor leaves the device. It still varies by visit, clock, page and how they arrived, and never repeats itself |
 | How it loads                          | Settings at hydration, code a beat after `load`, shader built in parallel | Wisp is ready about 0.3 s sooner without competing with first paint; its code is never fetched when the CMS has it off                                                    |
 | Chat model                            | Gemma (`@cf/google/gemma-4-26b-a4b-it`) on Workers AI                     | Free allocation, streams, good enough for short and truthful replies from a compact prompt                                                                                |
 | Prompt size                           | Compact index plus details matched per question                           | 49–58% fewer tokens than the old fact sheet, so more turns a day for the same budget                                                                                      |
 | Server ears                           | Whisper large-v3 turbo on Workers AI; Groq's whisper-large-v3 as backup   | Hears accents and names best; only the utterance is sent, never silence                                                                                                   |
-| Device ears                           | Whistle by default, Moonshine Base as the option                          | Measured on the same clips (`lib/wisp/whistle.ts`): Whistle hears South Asian accents far better (17.5% vs 29% WER), is a third of the download and starts at once        |
+| Device ears                           | Moonshine Base, Whistle or Kirinki                                        | See browser comparison above.                                                                                                                                             |
 | Device voice                          | Pocket TTS (Kyutai) in a worker                                           | Real words, natural, free per reply. Chosen earlier over a larger model for its download size                                                                             |
 | Studio voice                          | Aura-2 on Workers AI, off by default                                      | Best quality, but it costs most of the daily allowance                                                                                                                    |
 | Bot protection                        | Self-hosted proof of work (`lib/wisp/proof.ts`)                           | No third-party service, no cookies, no cost                                                                                                                               |

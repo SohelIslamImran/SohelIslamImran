@@ -155,10 +155,14 @@ export function estimateTokens(chars: number): number {
 	return Math.ceil(chars / 3.2);
 }
 
-export function chatNeurons(inputTokens: number, outputTokens: number): number {
-	return (
-		inputTokens * NEURON_RATES.chatInputPerToken + outputTokens * NEURON_RATES.chatOutputPerToken
-	);
+export function chatNeurons(
+	inputTokens: number,
+	outputTokens: number,
+	model: "gemma" | "llama" = "gemma",
+): number {
+	const inputRate = model === "llama" ? 4119 / 1_000_000 : NEURON_RATES.chatInputPerToken;
+	const outputRate = model === "llama" ? 34868 / 1_000_000 : NEURON_RATES.chatOutputPerToken;
+	return inputTokens * inputRate + outputTokens * outputRate;
 }
 
 export function listenNeurons(seconds: number): number {

@@ -30,8 +30,11 @@ export type WispVoiceFallback = (typeof WISP_VOICE_FALLBACKS)[number];
 export const WISP_LOCAL_VOICES = ["pocket", "off"] as const;
 export type WispLocalVoice = (typeof WISP_LOCAL_VOICES)[number];
 
-export const WISP_DEVICE_EARS = ["moonshine", "whistle"] as const;
+export const WISP_DEVICE_EARS = ["moonshine", "whistle", "kirinki"] as const;
 export type WispDeviceEars = (typeof WISP_DEVICE_EARS)[number];
+
+export const WISP_ANSWER_MODELS = ["automatic", "notes", "device", "gemma", "llama"] as const;
+export type WispAnswerModel = (typeof WISP_ANSWER_MODELS)[number];
 
 export const WISP_POCKET_VOICES = ["alba", "azelma", "cosette", "eponine", "fantine"] as const;
 export type WispPocketVoice = (typeof WISP_POCKET_VOICES)[number];
@@ -67,6 +70,7 @@ export interface WispSettings {
 		captions: boolean;
 		deviceEars: boolean;
 		deviceEarsModel: WispDeviceEars;
+		answerModel: WispAnswerModel;
 		browserEars: boolean;
 		backupBrains: boolean;
 		deviceBrain: boolean;
@@ -192,7 +196,8 @@ export const DEFAULT_WISP_SETTINGS: WispSettings = {
 		lookToTalk: true,
 		captions: true,
 		deviceEars: true,
-		deviceEarsModel: "whistle",
+		deviceEarsModel: "moonshine",
+		answerModel: "automatic",
 		browserEars: true,
 		backupBrains: true,
 		deviceBrain: true,
@@ -231,7 +236,7 @@ export const DEFAULT_WISP_SETTINGS: WispSettings = {
 		intro: true,
 		introDelay: 2,
 		introLines: [],
-		offers: true,
+		offers: false,
 		maxOffers: 3,
 		tricks: true,
 	},
@@ -448,6 +453,13 @@ export function readWispSettings(value: unknown, issues?: ValidationIssue[]): Wi
 				"wisp.features.deviceEarsModel",
 				issues,
 			),
+			answerModel: choice(
+				features.answerModel,
+				WISP_ANSWER_MODELS,
+				d.features.answerModel,
+				"wisp.features.answerModel",
+				issues,
+			),
 			browserEars: bool(
 				features.browserEars,
 				d.features.browserEars,
@@ -641,7 +653,7 @@ export function clientWispSettings(settings: WispSettings): WispClientSettings {
 			deviceEars: settings.features.deviceEars,
 			deviceEarsModel: settings.features.deviceEarsModel,
 			browserEars: settings.features.browserEars,
-			deviceBrain: settings.features.deviceBrain,
+			deviceBrain: settings.features.deviceBrain && settings.features.answerModel !== "notes",
 			actions: settings.features.actions,
 			themeControl: settings.features.themeControl,
 		},

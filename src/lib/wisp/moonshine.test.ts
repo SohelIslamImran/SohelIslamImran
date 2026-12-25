@@ -24,6 +24,10 @@ describe("Moonshine ears", () => {
 	});
 
 	it("puts right the names a small recogniser can't know", () => {
+		expect(fixNames("Saul Islamimran and Cloud Floor Workers")).toBe(
+			"Sohel Islam Imran and Cloudflare Workers",
+		);
+		expect(fixNames("My name is Saul")).toBe("My name is Saul");
 		expect(fixNames("Hi Whisper. What is the best project Sahul has built?")).toBe(
 			"Hi, Wisp. What is the best project Sohel has built?",
 		);

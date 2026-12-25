@@ -1,4 +1,5 @@
 import { FIREFLIES, type WispUniforms } from "../../lib/wisp/creature";
+import { ECHO_POINTS } from "../../lib/wisp/echo";
 
 const VERTEX = `#version 300 es
 void main() {
@@ -50,6 +51,7 @@ uniform float uWake;
 uniform float uSleep;
 uniform vec2 uEars;
 uniform float uVoice;
+uniform float uLoad;
 uniform vec3 uWaveC;
 uniform vec3 uWaveS;
 uniform vec2 uSlosh;
@@ -62,6 +64,9 @@ uniform vec4 uFly[FLIES];
 uniform float uFlyZ[FLIES];
 uniform float uPerch;
 uniform float uGlint;
+uniform vec2 uBuds;
+uniform vec2 uTrace;
+uniform vec2 uEcho[${ECHO_POINTS}];
 out vec4 o;
 
 const float TAU = 6.2831853;
@@ -93,7 +98,7 @@ float sdArc(vec2 p, vec2 sc, float ra, float rb) {
 }
 float sdSegment(vec2 p, vec2 a, vec2 b) {
 	vec2 pa = p - a, ba = b - a;
-	return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+	return length(pa - ba * clamp(dot(pa, ba) / max(0.000001, dot(ba, ba)), 0.0, 1.0));
 }
 float capsule(vec2 e, float w, float hh) {
 	float r = min(w, hh);
@@ -147,6 +152,45 @@ vec4 drop(vec2 p, vec4 D, vec3 acc, vec3 ga, float px, vec3 L) {
 	return vec4(toSrgb(neutral(col)) * cov, cov);
 }
 
+vec4 bud(vec2 p, float side, float amount, vec3 dye, float px) {
+	if (amount < 0.001) return vec4(0.0);
+	float angle = 0.94 + side * 0.12 + sin(uTime * 4.1 + side) * 0.14;
+	vec2 center = vec2(side * cos(angle), sin(angle)) * (0.55 + amount * 1.43);
+	float radius = 0.33 * sqrt(amount);
+	vec2 uv = (p - center) / radius;
+	float d = length(uv);
+	if (d > 1.3) return vec4(0.0);
+	float aa = px / radius;
+	vec3 milk = mix(dye, vec3(0.82, 1.0, 1.0), 0.8);
+	vec3 color = mix(milk, dye * 0.62, smoothstep(0.45, 1.0, d));
+	float eyes = length(vec2(abs(uv.x+side*0.08)-0.34, (uv.y+0.12)*0.8));
+	color = mix(color, vec3(0.008,0.012,0.06), 1.0-smoothstep(0.14,0.14+aa,eyes));
+	color += 1.0 - smoothstep(0.09, 0.09+aa, length(uv-vec2(-0.32, 0.56)));
+	return tintLayer(color,clamp(0.5+(1.0-d)/aa,0.0,1.0));
+}
+
+vec4 drawing(vec2 at, float width, vec3 a, vec3 b) {
+	float progress = uTrace.x * float(${ECHO_POINTS - 1});
+	float ink = 0.0;
+	vec2 head = uEcho[0];
+	for (int i = 0; i < ${ECHO_POINTS - 1}; i++) {
+		float reach = progress - float(i);
+		if (reach <= 0.0) break;
+		vec2 end = mix(uEcho[i], uEcho[i+1], min(1.0, reach));
+		float d = sdSegment(at, head, end);
+		float line = 1.0 - smoothstep(0.0, width * (1.18 - reach * 0.026), d);
+		ink = max(ink, (line + 0.25 * exp(-d * 18.0)) * (1.0 - reach * 0.022));
+		head = end;
+	}
+	float r = length(at - head);
+	vec3 dye = mix(a, b, 0.5 + at.x * 0.3);
+	vec3 hue = mix(mix(dye, vec3(1.0), 0.4), dye * 0.57, uTheme);
+	vec4 trail = tintLayer(hue, ink);
+	float bead = 1.0 - smoothstep(0.05, 0.13, r);
+	vec4 tip = tintLayer(mix(hue, vec3(1.0), exp(-r * 16.0)), bead);
+	return over(tip,trail) * uTrace.y;
+}
+
 void main() {
 	float px = 2.0 / uRes.y;
 	vec2 p = (gl_FragCoord.xy * 2.0 - uRes) / uRes.y;
@@ -173,7 +217,7 @@ void main() {
 		+ uWaveC.z * cos(4.0 * ang) + uWaveS.z * sin(4.0 * ang);
 	wob += alive * pace * (0.011 * sin(3.0 * ang + t * 2.1) + 0.008 * sin(5.0 * ang - t * 1.7));
 	vec2 s = q;
-	s.x *= 1.0 + 0.06 * q.y * alive;
+	s.x *= 1.0 + 0.13 * q.y * alive;
 	s.y *= 1.0 + uPerch * 0.1 * smoothstep(0.55, 1.0, -q.y) * alive;
 	float rb = 1.0 + wob;
 	float ls = length(s);
@@ -221,7 +265,7 @@ void main() {
 		aur = mix(aur, acc, 0.18 * smoothstep(0.45, 0.9, warp.x));
 		float web = pow(1.0 - abs(2.0 * fract(f * 3.2 + warp.x * 0.6 - t * 0.04 * pace) - 1.0), 10.0) * h;
 		vec2 cq = iq - vec2(0.0, -0.18);
-		float core = smoothstep(1.1, 0.05, length(cq));
+		float core = 1.0 - smoothstep(0.05, 1.1, length(cq));
 		float ember = exp(-dot(cq, cq) * mix(4.6, 3.0, uBeat));
 		float pulse = 1.0 + uVoice * 0.9 + uEars.x * uEars.y * 0.6 + uBeat * 0.14;
 		float coreI = (0.5 + 0.5 * uGlow) * pulse * (1.0 - 0.55 * uSleep);
@@ -239,6 +283,20 @@ void main() {
 		lt += mix(ga, vec3(1.0), 0.5) * ember * (0.08 + 0.26 * uGlow) * awake;
 		lt += mix(aur, vec3(1.0), 0.7) * web * 0.32 * awake;
 		vec3 col = mix(dk, lt, uTheme);
+		vec3 lagoon = mix(vec3(0.004, 0.022, 0.18), acc, 0.20);
+		float pearl = 1.0 - smoothstep(0.34, 1.08, length((iq - vec2(0.0, -0.08)) * vec2(0.86, 1.2)));
+		vec3 milk = mix(vec3(0.75, 0.96, 1.0), aur, 0.23);
+		col = mix(col, lagoon, 0.85 * (1.0 - pearl));
+		col = mix(col, milk, pearl * 0.87 * awake);
+		vec2 shine = rot(0.47) * (s - vec2(-0.34, 0.655));
+		col += vec3(0.78, 0.94, 1.0) * (1.0 - smoothstep(0.56, 1.0, length(shine / vec2(0.22, 0.074))));
+		col += vec3(0.92, 0.91, 1.0) * (1.0 - smoothstep(0.02, 0.068, length(s - vec2(-0.59, 0.49))));
+		col += vec3(0.14, 0.85, 0.93) * (0.3 + 0.7 * web) * smoothstep(0.35, 0.96, -s.y);
+		float chargeHeight = smoothstep(-0.95, 0.95, iq.y);
+		float charge = 1.0 - smoothstep(uLoad - 0.025, min(uLoad + 0.025, 1.0), chargeHeight);
+		float chargeEdge = exp(-abs(chargeHeight - uLoad) * 95.0) * step(0.045, uLoad) * (1.0 - step(0.995, uLoad));
+		col += mix(ga, vec3(1.0), 0.35) * charge * 0.1;
+		col += mix(ga, vec3(1.0), 0.6) * chargeEdge * 0.22;
 		float inward = 0.5 + 0.5 * sin(r * 15.0 + t * 7.0 * pace);
 		col += aur * inward * uPhase.y * (0.06 + 0.3 * uEars.y);
 		if (uFizz > 0.01) {
@@ -265,10 +323,10 @@ void main() {
 		vec2 f2 = Nf.xy / (1.0 + max(Nf.z, 0.0)) * 2.0 - uLook * vec2(0.34, 0.26);
 		float fw = bpx * 1.3;
 		float side = f2.x < 0.0 ? -1.0 : 1.0;
-		vec2 e = vec2(abs(f2.x) - 0.31, f2.y + 0.01 - uQuiz * 0.07 * side);
+		vec2 e = vec2(abs(f2.x) - 0.345, f2.y + 0.008 - uQuiz * 0.07 * side);
 		float wideK = 1.0 + 0.16 * uWide;
-		float ew = 0.125 * wideK * (1.0 + uQuiz * 0.12 * side);
-		float eh = 0.215 * wideK * (1.0 + uQuiz * 0.26 * side) * (1.0 + 0.06 * uEars.x);
+		float ew = 0.17 * wideK * (1.0 + uQuiz * 0.12 * side);
+		float eh = 0.219 * wideK * (1.0 + uQuiz * 0.26 * side) * (1.0 + 0.06 * uEars.x);
 		float shut = clamp(max(uBlink, side < 0.0 ? uWink.x : uWink.y), 0.0, 1.0);
 		float hh = eh * max(1.0 - shut, 0.07);
 		float brow = clamp(uBrow, -1.0, 1.0);
@@ -277,7 +335,7 @@ void main() {
 		dEye = mix(dEye, arcEye(e), uJoy);
 		float dSq = min(sdSegment(e, vec2(-0.08, 0.0), vec2(0.085, 0.095)), sdSegment(e, vec2(-0.08, 0.0), vec2(0.085, -0.095))) - 0.03;
 		dEye = mix(dEye, dSq, uSquint);
-		vec2 ce = vec2(f2.x - side * 0.31, e.y);
+		vec2 ce = vec2(f2.x - side * 0.345, e.y);
 		if (uDizzy > 0.01) {
 			float a = angleOf(ce) + t * 7.0 * side;
 			float rr = length(ce);
@@ -288,23 +346,23 @@ void main() {
 		}
 		float eye = clamp(0.5 - dEye / fw, 0.0, 1.0) * shown;
 		float openness = 1.0 - max(max(uJoy, uSquint), max(shut, uDizzy));
-		vec3 eyeInk = mix(vec3(0.010, 0.010, 0.026), mix(acc, vec3(1.0), 0.3) * 0.6, smoothstep(-0.02, -0.2, e.y) * 0.85 * openness);
+		vec3 eyeInk = mix(vec3(0.004, 0.006, 0.023), mix(acc, vec3(0.08, 0.63, 0.9), 0.55) * 0.54, (1.0 - smoothstep(-0.245, -0.025, e.y)) * 0.75 * openness);
 		col = mix(col, eyeInk, eye);
-		float c1 = clamp(0.5 - (length(ce - vec2(-0.04, 0.08) * wideK) - 0.042 * (1.0 - 0.55 * uStar)) / fw, 0.0, 1.0);
-		float c2 = clamp(0.5 - (length(ce - vec2(0.035, -0.07)) - 0.02) / fw, 0.0, 1.0);
+		float c1 = clamp(0.5 - (length(ce - vec2(-0.058, 0.08) * wideK) - 0.054 * (1.0 - 0.55 * uStar)) / fw, 0.0, 1.0);
+		float c2 = clamp(0.5 - (length(ce - vec2(0.058, -0.068)) - 0.027) / fw, 0.0, 1.0);
 		vec2 sc = rot(0.25 * sin(t * 2.0)) * (ce - vec2(-0.012, 0.04));
 		float dStar = min(abs(sc.x) / 0.095 + abs(sc.y) / 0.026, abs(sc.x) / 0.026 + abs(sc.y) / 0.095) - 1.0;
 		float sparkle = clamp(0.5 - dStar * 0.026 / fw, 0.0, 1.0) * uStar;
 		float lit = max(max(c1, c2 * 0.85), sparkle) * smoothstep(0.25, 0.6, 1.0 - shut) * max(openness, 0.0);
 		col = mix(col, vec3(1.0), lit * eye);
-		vec2 bq = vec2(abs(f2.x) - 0.5, f2.y + 0.2);
-		float cheeks = smoothstep(0.17, 0.0, length(bq * vec2(1.0, 1.7)));
-		col = mix(col, vec3(1.0, 0.26, 0.4), cheeks * (0.1 + 0.48 * uBlush) * shown * (1.0 - 0.5 * uSleep));
-		vec2 m = f2 - vec2(uHmm * 0.08, -0.3);
-		float curve = 3.2 * uSmile;
-		float halfW = 0.075 + 0.035 * abs(uSmile);
+		vec2 bq = vec2(abs(f2.x) - 0.55, f2.y + 0.238);
+		float cheeks = 1.0 - smoothstep(0.04, 0.205, length(bq * vec2(1.0, 1.7)));
+		col = mix(col, vec3(1.0, 0.12, 0.28), cheeks * (0.42 + 0.48 * uBlush) * shown * (1.0 - 0.5 * uSleep));
+		vec2 m = f2 - vec2(uHmm * 0.08, -0.254);
+		float curve = 4.2 * uSmile + 0.9;
+		float halfW = 0.094 + 0.04 * abs(uSmile);
 		float mx = clamp(m.x, -halfW, halfW);
-		float dLine = length(m - vec2(mx, -0.012 + curve * mx * mx)) - 0.017;
+		float dLine = length(m - vec2(mx, -0.012 + curve * mx * mx)) - 0.026;
 		vec2 cupA = vec2(sin(1.15), cos(1.15));
 		float dCat = min(sdArc(vec2(m.x - 0.058, 0.016 - m.y), cupA, 0.058, 0.016), sdArc(vec2(m.x + 0.058, 0.016 - m.y), cupA, 0.058, 0.016));
 		float dClosed = mix(dLine, dCat, uCat);
@@ -359,7 +417,7 @@ void main() {
 		vec3 dotCol = mix(ink, ink * 0.7 + acc * 0.3, smoothstep(0.0, 0.3, wake));
 		col = mix(dotCol, col, glass) + vec3(1.0) * gline * 0.6;
 
-		float aBody = cov * mix(1.0, mix(mix(0.86, 0.9, uTheme), 0.98, fres), glass);
+		float aBody = cov * mix(1.0, mix(mix(0.93, 0.96, uTheme), 0.98, fres), glass);
 		body = vec4(toSrgb(neutral(col)) * aBody, aBody);
 	}
 
@@ -413,6 +471,13 @@ void main() {
 	acc4 = over(back, acc4);
 	acc4 = over(dA, acc4);
 	acc4 = over(dB, acc4);
+	if (uTrace.y > 0.001 && p.y > 0.32) {
+		acc4 = over(drawing(p * 2.7 - vec2(0.0, 1.81), max(px * 4.8, 0.056), ga, gb), acc4);
+	}
+	if (uBuds.x + uBuds.y > 0.001) {
+		acc4 = over(bud(p*2.7, -1.0, uBuds.x, ga, px*2.7)*alive, acc4);
+		acc4 = over(bud(p*2.7, 1.0, uBuds.y, gb, px*2.7)*alive, acc4);
+	}
 	acc4 = over(body, acc4);
 	acc4 = over(front, acc4);
 	acc4 = over(zzz, acc4);
@@ -459,6 +524,7 @@ const NAMES = [
 	"uSleep",
 	"uEars",
 	"uVoice",
+	"uLoad",
 	"uWaveC",
 	"uWaveS",
 	"uSlosh",
@@ -471,6 +537,9 @@ const NAMES = [
 	"uFlyZ",
 	"uPerch",
 	"uGlint",
+	"uBuds",
+	"uTrace",
+	"uEcho",
 ] as const;
 
 export interface Renderer {
@@ -611,6 +680,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
 			gl.uniform1f(loc.uSleep, u.sleep);
 			gl.uniform2fv(loc.uEars, u.ears);
 			gl.uniform1f(loc.uVoice, u.voice);
+			gl.uniform1f(loc.uLoad, u.load);
 			gl.uniform3fv(loc.uWaveC, u.waveC);
 			gl.uniform3fv(loc.uWaveS, u.waveS);
 			gl.uniform2fv(loc.uSlosh, u.slosh);
@@ -623,6 +693,9 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
 			gl.uniform1fv(loc.uFlyZ, u.flyZ);
 			gl.uniform1f(loc.uPerch, u.perch);
 			gl.uniform1f(loc.uGlint, u.glint);
+			gl.uniform2fv(loc.uBuds, u.buds);
+			gl.uniform2fv(loc.uTrace, u.trace);
+			if (u.echo) gl.uniform2fv(loc.uEcho, u.echo);
 			gl.clear(gl.COLOR_BUFFER_BIT);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 			return true;
