@@ -138,6 +138,9 @@ function RootComponent() {
 		select: (state) => state.matches.some((match) => match.routeId === "/resume/edit"),
 	});
 
+	const isMeRoute = useRouterState({
+		select: (state) => state.matches.some((match) => match.routeId === "/me"),
+	});
 	const isAppsRoute = useRouterState({
 		select: (state) => state.matches.some((match) => match.routeId.startsWith("/apps")),
 	});
@@ -172,7 +175,7 @@ function RootComponent() {
 	return (
 		<MotionConfig reducedMotion="user">
 			<LazyMotion features={loadMotionFeatures}>
-				<RootDocument noWisp={isResumeEditor}>
+				<RootDocument noWisp={isResumeEditor || isMeRoute}>
 					<Beacon />
 					<CommandPaletteProvider>
 						<a
@@ -184,15 +187,15 @@ function RootComponent() {
 							Skip to content
 						</a>
 						<RouteProgress />
-						<NavDock />
+						{!isMeRoute && <NavDock />}
 						<div data-slot="app-frame" className="grid min-w-0 pt-(--dock-space-top)">
 							<RouteOutlet
 								key={committedMatchId}
 								focusOnClientNavigation={focusOnClientNavigation}
 							/>
 						</div>
-						<SiteFooter />
-						{!isResumeEditor && <Wisp />}
+						{!isMeRoute && <SiteFooter />}
+						{!isResumeEditor && !isMeRoute && <Wisp />}
 						{DevDataToggle && (
 							<Suspense>
 								<DevDataToggle />

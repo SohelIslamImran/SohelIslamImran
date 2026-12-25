@@ -90,6 +90,8 @@ export const PROJECT_TARGETS = [
 	"project-next",
 ] as const;
 
+export const ME_TARGETS = ["me-name", "me-praise", "me-remote"] as const;
+
 export const ACCENTS = ["cobalt", "sky", "azure", "tangerine", "violet", "mint"] as const;
 export type WispAccent = (typeof ACCENTS)[number];
 
@@ -196,6 +198,7 @@ export interface WispHistoryItem {
 
 export interface WispContext {
 	path: string;
+	as?: "sohel" | undefined;
 	section?: string | undefined;
 	title?: string | undefined;
 	targets?: string[] | undefined;

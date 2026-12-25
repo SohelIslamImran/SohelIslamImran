@@ -18,6 +18,7 @@ const historyItem = z.strictObject({
 
 const wispContext = z.strictObject({
 	path: z.string().max(200).regex(/^\//),
+	as: z.literal("sohel").optional(),
 	section: z
 		.string()
 		.max(80)

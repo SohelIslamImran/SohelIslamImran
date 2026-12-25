@@ -1,4 +1,5 @@
 import type * as Fallback from "../../lib/wisp/fallback";
+import type { FallbackLine } from "../../lib/wisp/fallback";
 import {
 	CueStream,
 	isLikelyEcho,
@@ -9,7 +10,7 @@ import {
 	type Sentence,
 } from "../../lib/wisp/markup";
 import { allowanceFrom, voiceCommand, type VoiceCommand } from "../../lib/wisp/commands";
-import { LISTEN_AGAIN, LISTEN_FIRST, MOMENTS } from "../../lib/wisp/persona";
+import { WISP_LINES, type SpokenLines } from "../../lib/wisp/persona";
 import {
 	WISP_LIMITS,
 	type WispAction,
@@ -107,6 +108,13 @@ export interface SessionHooks {
 	onCommand?: (command: VoiceCommand) => void;
 	hello?: () => string | undefined;
 	consented?: () => boolean;
+	persona?: SessionPersona;
+}
+
+export interface SessionPersona {
+	lines: SpokenLines;
+	answer: (question: string, history: readonly WispHistoryItem[]) => FallbackLine[];
+	filmed?: (question: string) => string | undefined;
 }
 
 type SentenceMode = "studio" | "local" | "device" | "caption";
@@ -181,9 +189,6 @@ const HIDDEN_RESUME_MS = 90_000;
 const THINKING_HMM_MS = 1_400;
 const CLOCK_STALL_MS = 1_500;
 
-const MIC_CONSENT_LINE =
-	"A speech service may transcribe your words for this site. I keep no recording. Tap me again to talk, or type instead.";
-
 const EARS_READY_KEY = "wisp.localEars.readyFor";
 
 function joinFrames(frames: Float32Array[]): Float32Array {
@@ -210,6 +215,7 @@ function trace(event: string, data: Record<string, unknown> = {}) {
 
 export class WispSession {
 	#hooks: SessionHooks;
+	#lines: SpokenLines;
 	#listeners = new Set<() => void>();
 	#snapshot: WispSnapshot;
 	#audio: WispAudio | undefined;
@@ -266,6 +272,7 @@ export class WispSession {
 
 	constructor(hooks: SessionHooks) {
 		this.#hooks = hooks;
+		this.#lines = hooks.persona?.lines ?? WISP_LINES;
 		this.#snapshot = {
 			phase: "closed",
 			caption: "",
@@ -617,7 +624,7 @@ export class WispSession {
 									void this.#listenWithMic(false);
 									return;
 								}
-								this.#say(MOMENTS.noMic, {
+								this.#say(this.#lines.moments.noMic, {
 									phase: "idle",
 									typing: true,
 									mood: "sad",
@@ -639,7 +646,7 @@ export class WispSession {
 		if (this.#offline && !this.canListen()) {
 			const explained = this.#offlineExplained;
 			this.#offlineExplained = true;
-			this.#say(explained ? MOMENTS.typing : this.#offlineLine(), {
+			this.#say(explained ? this.#lines.moments.typing : this.#offlineLine(), {
 				phase: "idle",
 				typing: true,
 				mood: explained ? "curious" : "sleepy",
@@ -669,7 +676,7 @@ export class WispSession {
 		const audio = this.#audio;
 		if (!this.#snapshot.canUseMic || !audio) {
 			this.#set({ phase: "idle", typing: true });
-			if (first) this.#say(MOMENTS.noMic);
+			if (first) this.#say(this.#lines.moments.noMic);
 			return;
 		}
 		this.#set({ phase: "waking", typing: false, visitorLine: "", mood: "curious" });
@@ -680,7 +687,7 @@ export class WispSession {
 			const refused = !(error instanceof CaptureError);
 			if (refused) this.#set({ canUseMic: false });
 			if (this.#snapshot.phase === "waking") {
-				const line = refused ? MOMENTS.micDenied : MOMENTS.offline;
+				const line = refused ? this.#lines.moments.micDenied : this.#lines.moments.offline;
 				this.#say(line, { phase: "idle", typing: true, mood: "sad" });
 			}
 			return;
@@ -688,7 +695,7 @@ export class WispSession {
 		if (!(await ears)) {
 			this.#audio?.stopMic();
 			if (this.#snapshot.phase === "waking") {
-				this.#say(MOMENTS.offline, { phase: "idle", typing: true, mood: "sad" });
+				this.#say(this.#lines.moments.offline, { phase: "idle", typing: true, mood: "sad" });
 			}
 			return;
 		}
@@ -701,7 +708,7 @@ export class WispSession {
 	}
 
 	consent(): Promise<void> {
-		if (this.#snapshot.consent && this.#snapshot.caption !== MIC_CONSENT_LINE)
+		if (this.#snapshot.consent && this.#snapshot.caption !== this.#lines.consent)
 			return Promise.resolve();
 		this.#consented = true;
 		return this.talk();
@@ -711,7 +718,12 @@ export class WispSession {
 		const audio = this.#audio;
 		const current = () =>
 			!this.#disposed && this.#snapshot.consent && this.#snapshot.phase !== "closed";
-		if (audio && this.#settings.voice.localSpeaker === "alba" && this.#awaitingVoice()) {
+		if (
+			audio &&
+			!this.#hooks.persona &&
+			this.#settings.voice.localSpeaker === "alba" &&
+			this.#awaitingVoice()
+		) {
 			const clip = await fetch("/wisp-invitation.mp3", { signal: AbortSignal.timeout(1600) })
 				.then(async (response) =>
 					response.ok ? audio.ctx.decodeAudioData(await response.arrayBuffer()) : null,
@@ -719,7 +731,7 @@ export class WispSession {
 				.catch(() => null);
 			if (!current()) return;
 			if (clip && !this.#snapshot.muted && !this.#clockStopped) {
-				this.#sayAloud(MIC_CONSENT_LINE, "shy", clip);
+				this.#sayAloud(this.#lines.consent, "shy", clip);
 				return;
 			}
 		}
@@ -728,18 +740,19 @@ export class WispSession {
 			await this.voiceWithin(CONSENT_VOICE_WAIT_MS);
 		}
 		if (!current()) return;
-		if (this.#canSayAloud()) this.#sayAloud(MIC_CONSENT_LINE, "shy");
-		else this.#say(MIC_CONSENT_LINE, { mood: "shy", typing: true });
+		if (this.#canSayAloud()) this.#sayAloud(this.#lines.consent, "shy");
+		else this.#say(this.#lines.consent, { mood: "shy", typing: true });
 	}
 
 	declineMic() {
 		this.showTyping();
 	}
 
-	stopListening() {
+	stopListening(quietly = false) {
 		this.#stopListening();
 		if (this.#snapshot.phase === "listening" || this.#snapshot.phase === "hearing") {
-			this.#say(MOMENTS.restedMic, {
+			if (quietly) return this.#set({ phase: "idle", visitorLine: "" });
+			this.#say(this.#lines.moments.restedMic, {
 				phase: "idle",
 				visitorLine: "",
 				typing: false,
@@ -836,6 +849,7 @@ export class WispSession {
 		if (options.voice) this.#enableSound();
 		this.#hooks.onVisitorWords?.(question);
 		this.#remember({ role: "visitor", text: question });
+		if (this.#filmed(question)) return;
 		this.#fallback ??= import("../../lib/wisp/fallback").catch(() => null);
 		void this.#loadBrain();
 		this.#set({ phase: "thinking", visitorLine: question, mood: "thinking" });
@@ -848,7 +862,7 @@ export class WispSession {
 			this.#dropReply();
 		}
 		if (this.#snapshot.phase === "closed" || this.#snapshot.consent) {
-			this.#say(MOMENTS.typing, { phase: "idle" });
+			this.#say(this.#lines.moments.typing, { phase: "idle" });
 		}
 		this.#set({ typing: true, consent: false });
 	}
@@ -1256,13 +1270,13 @@ export class WispSession {
 				const hello = this.#firstHello();
 				this.#set({ hello });
 				this.#sayAloud(hello, "happy");
-			} else this.#say(pick(LISTEN_AGAIN));
+			} else this.#say(pick(this.#lines.again));
 		}
 		this.#armListenTimer();
 	}
 
 	#firstHello(): string {
-		return this.#hooks.hello?.() ?? LISTEN_FIRST;
+		return this.#hooks.hello?.() ?? this.#lines.first;
 	}
 
 	async #listenWithBrowser() {
@@ -1271,7 +1285,7 @@ export class WispSession {
 		await Promise.race([this.#hello, new Promise((resolve) => setTimeout(resolve, 600))]);
 		if (this.#snapshot.phase !== "waking") return;
 		if (!ears) {
-			this.#say(MOMENTS.offline, { phase: "idle", typing: true, mood: "sad" });
+			this.#say(this.#lines.moments.offline, { phase: "idle", typing: true, mood: "sad" });
 			return;
 		}
 		this.#listening = true;
@@ -1279,7 +1293,7 @@ export class WispSession {
 		if (this.#reply && !this.#reply.finished) return;
 		if (!ears.start()) {
 			this.#stopListening();
-			this.#say(MOMENTS.noMic, { phase: "idle", typing: true, mood: "sad" });
+			this.#say(this.#lines.moments.noMic, { phase: "idle", typing: true, mood: "sad" });
 		}
 	}
 
@@ -1311,7 +1325,7 @@ export class WispSession {
 			if (this.#snapshot.phase !== "listening") return;
 			this.#stopListening();
 			this.chirp("yawn");
-			this.#say(MOMENTS.sleepyMic, { phase: "idle", mood: "sleepy" });
+			this.#say(this.#lines.moments.sleepyMic, { phase: "idle", mood: "sleepy" });
 		}, LISTEN_TIMEOUT_MS);
 	}
 
@@ -1474,9 +1488,21 @@ export class WispSession {
 		this.#clearListenTimer();
 		if (this.#snapshot.heardBy === "browser") this.chirp("heard");
 		this.#remember({ role: "visitor", text: question });
+		if (this.#filmed(question)) return;
 		this.#fallback ??= import("../../lib/wisp/fallback").catch(() => null);
 		this.#set({ phase: "thinking", visitorLine: question, mood: "thinking" });
 		this.#startTurn({ text: question, heard: true }, true, question);
+	}
+
+	#filmed(question: string): boolean {
+		const said = this.#hooks.persona?.filmed?.(question);
+		if (said === undefined) return false;
+		this.#dropReply();
+		this.#stopListening();
+		this.#remember({ role: "wisp", text: said.slice(0, WISP_LIMITS.historyChars) });
+		this.#answers++;
+		this.#set({ phase: "idle", visitorLine: question });
+		return true;
 	}
 
 	#command(text: string): boolean {
@@ -1669,6 +1695,7 @@ export class WispSession {
 				else this.#remember({ role: "visitor", text: event.text });
 				reply.question &&= event.text;
 				this.#hooks.onVisitorWords?.(event.text);
+				if (this.#reply === reply && this.#filmed(event.text)) return;
 				if (this.#reply === reply) {
 					this.#set({ phase: "thinking", visitorLine: event.text, mood: "thinking" });
 				}
@@ -1761,11 +1788,23 @@ export class WispSession {
 		this.#advance();
 	}
 
+	tell(text: string, mood: WispMood, actions: WispAction[] = []): Promise<void> {
+		this.#discardSuspended();
+		this.#endAnnounce();
+		this.#clearListenTimer();
+		this.#remember({ role: "wisp", text });
+		return this.#recite(text, mood, actions);
+	}
+
 	#sayAloud(text: string, mood: WispMood, clip?: AudioBuffer): Promise<void> | null {
 		if (!clip && !this.#canSayAloud() && !this.#awaitingVoice()) {
 			this.#say(text, { mood });
 			return null;
 		}
+		return this.#recite(text, mood, [], clip);
+	}
+
+	#recite(text: string, mood: WispMood, actions: WispAction[], clip?: AudioBuffer): Promise<void> {
 		this.#dropReply();
 		const reply = this.#newReply(true);
 		reply.scripted = true;
@@ -1775,7 +1814,7 @@ export class WispSession {
 		this.#addSentence(reply, 0, {
 			text,
 			mood,
-			actions: [],
+			actions,
 			mode: clip ? "local" : this.#modeFor("device"),
 			clip,
 		});
@@ -1929,7 +1968,7 @@ export class WispSession {
 		this.#discardSuspended();
 		if (code === "rate_limited") {
 			this.chirp("oops");
-			this.#say(MOMENTS.rateLimited, {
+			this.#say(this.#lines.moments.rateLimited, {
 				phase: this.#listening ? "listening" : "idle",
 				mood: "sad",
 				visitorLine: "",
@@ -1968,7 +2007,12 @@ export class WispSession {
 		}
 		this.chirp("oops");
 		this.#stopListening();
-		this.#say(MOMENTS.offline, { phase: "idle", typing: true, mood: "sad", visitorLine: "" });
+		this.#say(this.#lines.moments.offline, {
+			phase: "idle",
+			typing: true,
+			mood: "sad",
+			visitorLine: "",
+		});
 	}
 
 	#goOffline(reason: "budget" | "visitor_limit") {
@@ -1990,7 +2034,9 @@ export class WispSession {
 	}
 
 	#offlineLine(): string {
-		return this.#offline === "visitor_limit" ? MOMENTS.visitorLimit : MOMENTS.budget;
+		return this.#offline === "visitor_limit"
+			? this.#lines.moments.visitorLimit
+			: this.#lines.moments.budget;
 	}
 
 	#answerOffline(question: string) {
@@ -2000,14 +2046,23 @@ export class WispSession {
 		this.#set({ phase: "thinking", visitorLine: question, mood: "thinking" });
 		void (this.#fallback ?? Promise.resolve(null)).then((notes) => {
 			if (this.#reply !== reply || reply.finished) return;
-			if (!notes) {
+			const persona = this.#hooks.persona;
+			if (!notes && !persona) {
 				this.#dropReply();
 				this.chirp("oops");
-				this.#say(MOMENTS.offline, { phase: "idle", typing: true, mood: "sad", visitorLine: "" });
+				this.#say(this.#lines.moments.offline, {
+					phase: "idle",
+					typing: true,
+					mood: "sad",
+					visitorLine: "",
+				});
 				return;
 			}
 			const allow = allowanceFrom(this.#settings);
-			const lines = notes.fallbackAnswer(question, this.#hooks.context().path, allow);
+			const lines =
+				persona?.answer(question, this.#history.slice(0, -1)) ??
+				notes?.fallbackAnswer(question, this.#hooks.context().path, allow) ??
+				[];
 			if (this.#brain && this.#briefSystem) {
 				reply.brief = { system: this.#briefSystem, messages: this.#briefMessages(question) };
 				reply.notes = lines.map((line) => ({ ...line, voice: "device" }));

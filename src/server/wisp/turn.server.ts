@@ -57,6 +57,7 @@ import {
 import { hearNames } from "../../lib/wisp/names";
 import { voiceCommand } from "../../lib/wisp/commands";
 import { knowledgeFor } from "./knowledge.server";
+import { meAnswer } from "../../lib/me/answers";
 import { notesAnswer } from "./notes.server";
 import { hasValidPass } from "./pass.server";
 import { buildMessages, type ChatMessage } from "./prompt.server";
@@ -432,6 +433,13 @@ export async function handleWispTurn(
 						ok: true,
 						studioChars: wantsStudio && budget.studioNeurons > 0 ? budget.visitorStudioChars : 0,
 					};
+	const notesFor = (question: string) =>
+		body.context.as === "sohel"
+			? meAnswer(publication.content, question, body.history)
+			: notesAnswer(publication.content, settings, question, body.context.path, {
+					...body.context,
+					history: body.history,
+				});
 	const overflow =
 		!plan.ok &&
 		plan.code === "visitor_limit" &&
@@ -451,10 +459,7 @@ export async function handleWispTurn(
 	if (!plan.ok && !backupOnly) {
 		refund();
 		if (body.text && !body.audio) {
-			const lines = notesAnswer(publication.content, settings, body.text, body.context.path, {
-				...body.context,
-				history: body.history,
-			});
+			const lines = notesFor(body.text);
 			const brief = briefFor(body.text);
 			return eventsResponse(notesEvents(lines, plan.code, body.voice, corrected, brief));
 		}
@@ -715,10 +720,7 @@ export async function handleWispTurn(
 								? "visitor_limit"
 								: "budget"
 							: "unavailable";
-					const lines = notesAnswer(publication.content, settings, question, body.context.path, {
-						...body.context,
-						history: body.history,
-					});
+					const lines = notesFor(question);
 					await Promise.all(
 						notesEvents(lines, reason, body.voice, undefined, briefFor(question)).map(send),
 					);

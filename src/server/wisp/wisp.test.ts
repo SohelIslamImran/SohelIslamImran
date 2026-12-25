@@ -453,6 +453,19 @@ describe("prompt", () => {
 			"What did he build at Kuno?",
 		);
 
+	it("writes as Sohel on /me, honestly and within Wisp's size", () => {
+		const context = { path: "/me", as: "sohel" as const, visitor: { name: "Maya", hour: 9 } };
+		const messages = buildMessages(knowledge, context, [], "are you real?");
+		const system = messages[0]!.content;
+		expect(system).toContain("Write as Sohel, always in the first person");
+		expect(system).toContain("this written answer is by an AI");
+		expect(system).toContain("Never promise, agree to, or schedule anything");
+		expect(system).not.toContain("You are Wisp");
+		expect(messages.at(-1)!.content).toContain("Their name is Maya.");
+		expect(messages.at(-1)!.content).not.toContain("Wisp remembers");
+		expect(system.length).toBeLessThan(buildSystemPrompt(knowledge).length * 1.05);
+	});
+
 	it("keeps Wisp deadpan, truthful, and in character", () => {
 		const prompt = buildSystemPrompt(knowledge);
 		expect(prompt).toContain("You are not Sohel");
@@ -1091,6 +1104,23 @@ describe("POST /api/wisp/turn", () => {
 		expect(ai.run).not.toHaveBeenCalled();
 		expect(fetcher).not.toHaveBeenCalled();
 		expect(fakeDb(env).rows.size).toBe(0);
+	});
+
+	it("answers from the same facts in the first person on /me when no model may run", async () => {
+		const ai = fakeAi();
+		const env = wispEnv(ai, { ENVIRONMENT: "preview", WISP_FREE_AI: undefined });
+		const body = {
+			...textTurn(),
+			text: "how can I contact you?",
+			context: { path: "/me", as: "sohel" as const },
+		};
+		const { events } = await readTurn(await handleWispTurn(turnRequest(body), env, deps()));
+		const said = events.flatMap((event) => (event.type === "say" ? [event] : []));
+		expect(said[0]).toMatchObject({
+			text: "Here's the best way to get in touch with me.",
+			actions: [{ kind: "show", target: "contact-email" }],
+		});
+		expect(ai.run).not.toHaveBeenCalled();
 	});
 
 	it("keeps the notes-only model offline even when hosted opt-ins and keys exist", async () => {

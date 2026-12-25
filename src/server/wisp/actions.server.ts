@@ -4,6 +4,7 @@ import {
 	ACCENTS,
 	actionAllowed,
 	HOME_TARGETS,
+	ME_TARGETS,
 	PROJECT_TARGETS,
 	type ActionAllowance,
 	type WispAccent,
@@ -53,6 +54,9 @@ function spot(kind: "show" | "perch", target: string, knowledge: WispKnowledge) 
 	const id = target.toLowerCase().replace(/^\/?#?/, "");
 	if (knowledge.sections.has(id) || (HOME_TARGETS as readonly string[]).includes(id)) {
 		return { kind, target: id, path: "/" } satisfies WispAction;
+	}
+	if ((ME_TARGETS as readonly string[]).includes(id)) {
+		return { kind, target: id, path: "/me" } satisfies WispAction;
 	}
 	const card = /^project:([a-z0-9-]+)$/.exec(id);
 	if (card && knowledge.projects.has(card[1]!)) {

@@ -47,6 +47,23 @@ export const MOMENTS = {
 	noPlay: "Not today. I'm staying put.",
 } as const;
 
+export const MIC_CONSENT_LINE =
+	"A speech service may transcribe your words for this site. I keep no recording. Tap me again to talk, or type instead.";
+
+export interface SpokenLines {
+	first: string;
+	again: readonly string[];
+	consent: string;
+	moments: Readonly<Record<keyof typeof MOMENTS, string>>;
+}
+
+export const WISP_LINES: SpokenLines = {
+	first: LISTEN_FIRST,
+	again: LISTEN_AGAIN,
+	consent: MIC_CONSENT_LINE,
+	moments: MOMENTS,
+};
+
 export const REFUSALS = {
 	navigate: "I can't open pages today. The menu still can.",
 	scroll: "Scrolling's all yours today. I'm only allowed to watch.",
