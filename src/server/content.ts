@@ -11,6 +11,7 @@ export const publicContentRouteIds: ReadonlySet<string> = new Set([
 	"/resume",
 	"/links",
 	"/field-notes",
+	"/me",
 ]);
 
 export function createPublishedContentCache() {

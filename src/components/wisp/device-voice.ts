@@ -8,6 +8,13 @@ const PREFERRED = [
 	/female/i,
 ];
 
+export interface DeviceVoiceManner {
+	preferred: readonly RegExp[];
+	pitch: number;
+}
+
+const WISP_MANNER: DeviceVoiceManner = { preferred: PREFERRED, pitch: 1.35 };
+
 const RATE = 1.06;
 const SPEECH_DEADLINE_SLACK_MS = 4_000;
 
@@ -16,6 +23,7 @@ export function deviceVoiceSupported(): boolean {
 }
 
 export class DeviceVoice {
+	#manner: DeviceVoiceManner;
 	#voice: SpeechSynthesisVoice | undefined;
 	#current: SpeechSynthesisUtterance | undefined;
 	#startedAt = 0;
@@ -29,7 +37,8 @@ export class DeviceVoice {
 
 	#onVoicesChanged = () => this.#pickVoice();
 
-	constructor() {
+	constructor(manner: DeviceVoiceManner = WISP_MANNER) {
+		this.#manner = manner;
 		this.#pickVoice();
 		speechSynthesis.addEventListener?.("voiceschanged", this.#onVoicesChanged);
 	}
@@ -41,7 +50,7 @@ export class DeviceVoice {
 
 	#pickVoice() {
 		const english = speechSynthesis.getVoices().filter((v) => /^en(-|_|$)/i.test(v.lang));
-		for (const pattern of PREFERRED) {
+		for (const pattern of this.#manner.preferred) {
 			const match = english.find((v) => pattern.test(v.name));
 			if (match) {
 				this.#voice = match;
@@ -117,7 +126,7 @@ export class DeviceVoice {
 			const utterance = new SpeechSynthesisUtterance(text);
 			if (this.#voice) utterance.voice = this.#voice;
 			utterance.lang = this.#voice?.lang ?? "en-US";
-			utterance.pitch = 1.35;
+			utterance.pitch = this.#manner.pitch;
 			utterance.rate = RATE;
 			utterance.volume = this.#muted ? 0 : 1;
 			this.#word = undefined;

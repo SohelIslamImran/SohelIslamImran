@@ -49,7 +49,7 @@ class WispBoundary extends Component<
 	}
 }
 
-async function loadSettings(): Promise<WispClientSettings> {
+export async function loadSettings(): Promise<WispClientSettings> {
 	try {
 		const early = (
 			window as unknown as Record<string, Promise<EarlyConfig | Response> | undefined>

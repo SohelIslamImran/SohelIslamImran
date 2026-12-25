@@ -12,6 +12,7 @@ import { Route as AppsRouteImport } from './routes/apps'
 import { Route as CmsRouteImport } from './routes/cms'
 import { Route as FieldNotesRouteImport } from './routes/field-notes'
 import { Route as LinksRouteImport } from './routes/links'
+import { Route as MeRouteImport } from './routes/me'
 import { Route as ResumeRouteImport } from './routes/resume'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as RssDotxmlRouteImport } from './routes/rss[.]xml'
@@ -64,6 +65,11 @@ const FieldNotesRoute = FieldNotesRouteImport.update({
 const LinksRoute = LinksRouteImport.update({
   id: '/links',
   path: '/links',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MeRoute = MeRouteImport.update({
+  id: '/me',
+  path: '/me',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResumeRoute = ResumeRouteImport.update({
@@ -213,6 +219,7 @@ export interface FileRoutesByFullPath {
   '/cms': typeof CmsRouteWithChildren
   '/field-notes': typeof FieldNotesRoute
   '/links': typeof LinksRouteWithChildren
+  '/me': typeof MeRoute
   '/resume': typeof ResumeRouteWithChildren
   '/robots.txt': typeof RobotsDottxtRoute
   '/rss.xml': typeof RssDotxmlRoute
@@ -246,6 +253,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/field-notes': typeof FieldNotesRoute
   '/links': typeof LinksRouteWithChildren
+  '/me': typeof MeRoute
   '/resume': typeof ResumeRouteWithChildren
   '/robots.txt': typeof RobotsDottxtRoute
   '/rss.xml': typeof RssDotxmlRoute
@@ -282,6 +290,7 @@ export interface FileRoutesById {
   '/cms': typeof CmsRouteWithChildren
   '/field-notes': typeof FieldNotesRoute
   '/links': typeof LinksRouteWithChildren
+  '/me': typeof MeRoute
   '/resume': typeof ResumeRouteWithChildren
   '/robots.txt': typeof RobotsDottxtRoute
   '/rss.xml': typeof RssDotxmlRoute
@@ -319,6 +328,7 @@ export interface FileRouteTypes {
     | '/cms'
     | '/field-notes'
     | '/links'
+    | '/me'
     | '/resume'
     | '/robots.txt'
     | '/rss.xml'
@@ -352,6 +362,7 @@ export interface FileRouteTypes {
     | '/'
     | '/field-notes'
     | '/links'
+    | '/me'
     | '/resume'
     | '/robots.txt'
     | '/rss.xml'
@@ -387,6 +398,7 @@ export interface FileRouteTypes {
     | '/cms'
     | '/field-notes'
     | '/links'
+    | '/me'
     | '/resume'
     | '/robots.txt'
     | '/rss.xml'
@@ -423,6 +435,7 @@ export interface RootRouteChildren {
   CmsRoute: typeof CmsRouteWithChildren
   FieldNotesRoute: typeof FieldNotesRoute
   LinksRoute: typeof LinksRouteWithChildren
+  MeRoute: typeof MeRoute
   ResumeRoute: typeof ResumeRouteWithChildren
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   RssDotxmlRoute: typeof RssDotxmlRoute
@@ -473,6 +486,13 @@ declare module '@tanstack/react-router' {
       path: '/links'
       fullPath: '/links'
       preLoaderRoute: typeof LinksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/me': {
+      id: '/me'
+      path: '/me'
+      fullPath: '/me'
+      preLoaderRoute: typeof MeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/resume': {
@@ -743,6 +763,7 @@ const rootRouteChildren: RootRouteChildren = {
   CmsRoute: CmsRouteWithChildren,
   FieldNotesRoute: FieldNotesRoute,
   LinksRoute: LinksRouteWithChildren,
+  MeRoute: MeRoute,
   ResumeRoute: ResumeRouteWithChildren,
   RobotsDottxtRoute: RobotsDottxtRoute,
   RssDotxmlRoute: RssDotxmlRoute,

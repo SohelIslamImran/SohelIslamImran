@@ -9,7 +9,7 @@ const startFetch = createStartHandler(defaultStreamHandler);
 const PUBLIC_HOST = "sohelislamimran.com";
 const WWW_HOST = "www.sohelislamimran.com";
 const CMS_HOST = "cms.sohelislamimran.com";
-const publicDocumentPath = /^\/(?:work(?:\/[^/]+)?|story|resume|links|field-notes)?$/u;
+const publicDocumentPath = /^\/(?:work(?:\/[^/]+)?|story|resume|links|field-notes|me)?$/u;
 
 const securityHeaders: Record<string, string> = {
 	"Content-Security-Policy":

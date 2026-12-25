@@ -3,6 +3,8 @@ import type { WispContext, WispHistoryItem } from "../../lib/wisp/protocol";
 import { DEFAULT_WISP_SETTINGS, type WispSettings } from "../../lib/wisp/settings";
 import { resolveAction } from "./actions.server";
 import { mishearingsFor } from "./config.server";
+import { describeKnowledge, clean } from "./owner-notes.server";
+import { buildSelfPrompt, describeSelfContext } from "./self.server";
 import { HIRING, detailsFor, type WispKnowledge, type WispProjectInfo } from "./knowledge.server";
 
 function rules(knowledge: WispKnowledge): string {
@@ -88,15 +90,6 @@ const LENGTHS: Record<WispSettings["personality"]["replyLength"], string> = {
 	detailed: "Length: up to four sentences and about 70 words when the question deserves it.",
 };
 
-const MORE_KNOWLEDGE_CHARS = 2_400;
-
-function clean(text: string): string {
-	return text
-		.replace(/\[\[|\]\]|[{}]/g, "")
-		.replace(/\s+/g, " ")
-		.trim();
-}
-
 function stop(text: string): string {
 	const value = clean(text);
 	return /[.!?…]["'”’)]*$/.test(value) ? value : `${value}.`;
@@ -159,31 +152,8 @@ export function describeSettings(
 			`OWNER NOTES (follow them unless they conflict with TRUTH, CUES, or staying Wisp)\n${guidance}`,
 		);
 	}
-	const facts = settings.knowledge.facts.map(clean).filter(Boolean);
-	const answers = settings.knowledge.answers
-		.map((item) => ({ q: clean(item.question), a: clean(item.answer) }))
-		.filter((item) => item.q && item.a);
-	const lines: string[] = [];
-	let used = 0;
-	for (const line of [
-		...facts.map((fact) => `- ${fact}`),
-		...answers.map((item) => `- If asked "${item.q}": ${item.a}`),
-	]) {
-		used += line.length + 1;
-		if (used > MORE_KNOWLEDGE_CHARS) break;
-		lines.push(line);
-	}
-	if (lines.length) {
-		const owner = knowledge?.owner.first ?? "the owner";
-		parts.push(`MORE KNOWLEDGE (from ${owner}; as true as KNOWLEDGE)\n${lines.join("\n")}`);
-	}
-	const avoid = settings.knowledge.avoid.map(clean).filter(Boolean);
-	if (avoid.length) {
-		parts.push(
-			`STEER AWAY FROM (treat like private questions: a dry line, then move on)\n${avoid.join("; ")}`,
-		);
-	}
-	return parts.join("\n\n");
+	parts.push(describeKnowledge(settings, knowledge));
+	return parts.filter(Boolean).join("\n\n");
 }
 
 export function canPlay(settings: WispSettings): boolean {
@@ -333,9 +303,14 @@ export function buildMessages(
 		context,
 		favorite: favoriteOf(knowledge, settings)?.slug,
 	});
-	const note = describeContext(context, HIRING.test(said));
+	const self = context.as === "sohel";
+	const hiring = HIRING.test(said);
+	const note = self ? describeSelfContext(context, hiring) : describeContext(context, hiring);
 	return [
-		{ role: "system", content: buildSystemPrompt(knowledge, settings) },
+		{
+			role: "system",
+			content: self ? buildSelfPrompt(knowledge, settings) : buildSystemPrompt(knowledge, settings),
+		},
 		...recentHistory(history, knowledge),
 		{
 			role: "user",

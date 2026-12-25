@@ -6,7 +6,7 @@ import {
 	type WispAction,
 	type WispEvent,
 } from "../../lib/wisp/protocol";
-import { MOMENTS } from "../../lib/wisp/persona";
+import { MOMENTS, WISP_LINES } from "../../lib/wisp/persona";
 import { DEFAULT_WISP_CLIENT_SETTINGS, type WispClientSettings } from "../../lib/wisp/settings";
 import { installWebAudio } from "../../test-support/web-audio";
 import { WispSession, type SessionHooks } from "./session";
@@ -142,6 +142,39 @@ it("runs a typed command on the device, before any pass or model turn", async ()
 	expect(onCommand).toHaveBeenCalledWith({ action: { kind: "theme", mode: "dark" } });
 	expect(fetch).not.toHaveBeenCalled();
 	session.dispose();
+});
+
+describe("WispSession as someone else", () => {
+	const persona: SessionHooks["persona"] = {
+		lines: { ...WISP_LINES, consent: "Tap again if that's fine." },
+		speaker: "marius",
+		deviceVoice: { preferred: [/daniel/i], pitch: 0.95 },
+		answer: (question) => [{ text: `You asked ${question}`, mood: "happy", actions: [hide] }],
+	};
+
+	it("answers in its own words when the server cannot be reached", async () => {
+		vi.stubGlobal("window", {});
+		vi.stubGlobal("fetch", async () => {
+			throw new Error("offline");
+		});
+		const { session, handed } = startSession({ persona });
+		await session.ask("who are you?");
+		await until(() => session.getSnapshot().caption !== "");
+		expect(session.getSnapshot().caption).toBe("You asked who are you?");
+		expect(handed[0]?.actions).toEqual([hide]);
+		session.dispose();
+	});
+
+	it("speaks first, shows what it mentions, and remembers saying it", async () => {
+		vi.stubGlobal("window", {});
+		const { session, handed } = startSession({ persona });
+		void session.tell("Hello there.", "happy", [hide]);
+		expect(session.getSnapshot()).toMatchObject({ phase: "speaking", caption: "Hello there." });
+		expect(handed[0]?.actions).toEqual([hide]);
+		expect(session.interrupt()).toBe(true);
+		expect(session.getSnapshot().phase).toBe("idle");
+		session.dispose();
+	});
 });
 
 describe("WispSession goodbyes", () => {

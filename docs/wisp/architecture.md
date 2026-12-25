@@ -397,3 +397,11 @@ Dev builds only:
   exactly as a reply would.
 - `window.__wispSession`: the live session.
 - `window.__wispTrace`: the voice timeline the end-to-end checks read.
+
+## Another speaker: `/me`
+
+`/me` talks through this same pipeline as Sohel's embroidered likeness. The
+session takes a `persona` (lines, voice and offline answers) and the request
+context carries `as: "sohel"`, which swaps in the prompt from
+`self.server.ts` and first-person notes. Budget, pass, validation and actions
+are unchanged, and Wisp itself is not on that page. See `docs/me/README.md`.

@@ -33,6 +33,7 @@ const FILES = {
 const VOICES_FILE = "voices.bin";
 const VOICES_SHA = "044364b05514d99f72c63830b0675951137c36f836e1e71bb2546e59b8c6d625";
 const VOICES = ["alba", "azelma", "cosette", "eponine", "fantine"] as const;
+const EXTRA_VOICES = ["marius"] as const;
 const ORT_DIR = `ort-${ORT_VERSION}-wasm`;
 const ORT_FILES = {
 	"ort.min.mjs": "ort.wasm.min.mjs",
@@ -178,6 +179,13 @@ function isReady(manifest: string, version: string): boolean {
 	return data.version === version && (data.ort === undefined || data.ort === ORT_DIR);
 }
 
+function hasExtraVoices(): boolean {
+	const { voices = {} } = JSON.parse(readFileSync(join(outRoot, "manifest.json"), "utf8")) as {
+		voices?: Record<string, unknown>;
+	};
+	return EXTRA_VOICES.every((voice) => voice in voices);
+}
+
 function copyOrt() {
 	const ortOut = join(outRoot, ORT_DIR);
 	mkdirSync(ortOut, { recursive: true });
@@ -199,7 +207,7 @@ function sizeOf(outDir: string, entries: AssetEntry[]): string {
 }
 
 async function prepareVoice() {
-	if (isReady("manifest.json", VERSION)) {
+	if (isReady("manifest.json", VERSION) && hasExtraVoices()) {
 		console.log(`wisp-voice: ${VERSION} is ready`);
 		return;
 	}
@@ -220,6 +228,11 @@ async function prepareVoice() {
 		const bytes = split.get(voice);
 		if (!bytes) throw new Error(`voices.bin: no voice "${voice}"`);
 		voices[voice] = writeAsset(outDir, `voice-${voice}.bin`, bytes);
+	}
+	for (const voice of EXTRA_VOICES) {
+		const bytes = split.get(voice);
+		if (bytes) voices[voice] = writeAsset(outDir, `voice-${voice}.bin`, bytes);
+		else console.warn(`wisp-voice: voices.bin has no "${voice}", so /me uses another voice`);
 	}
 	const ort = ORT_DIR;
 	dropStale("pocket-", VERSION);
