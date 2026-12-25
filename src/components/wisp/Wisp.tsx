@@ -1,21 +1,13 @@
 import { useRouterState } from "@tanstack/react-router";
 import { Component, useEffect, useSyncExternalStore, type ReactNode } from "react";
-import {
-	DEFAULT_WISP_CLIENT_SETTINGS,
-	clientWispSettings,
-	isHiddenOn,
-	readWispSettings,
-	type WispClientSettings,
-} from "../../lib/wisp/settings";
+import { isHiddenOn, type WispClientSettings } from "../../lib/wisp/settings";
+import { EARLY_CONFIG, HIDDEN, loadSettings } from "../../lib/wisp/load-settings";
 import "../../styles/wisp-home.css";
 
-const EARLY_CONFIG = "__wispConfig";
 const STIRRING = "data-wisp-stirring";
 const INHALE_MS = 1600;
 const SETTLED = "__wispSettled";
 const STIR_LIMIT_MS = 20_000;
-
-const HIDDEN: WispClientSettings = { ...DEFAULT_WISP_CLIENT_SETTINGS, enabled: false };
 
 export const wispConfigScript = `try{window.${EARLY_CONFIG}=fetch("/api/wisp/config",{headers:{Accept:"application/json"},priority:"high"})}catch{}`;
 
@@ -47,38 +39,6 @@ class WispBoundary extends Component<
 	override render() {
 		return this.state.failed ? null : this.props.children;
 	}
-}
-
-export async function loadSettings(): Promise<WispClientSettings> {
-	try {
-		const early = (
-			window as unknown as Record<string, Promise<EarlyConfig | Response> | undefined>
-		)[EARLY_CONFIG];
-		(window as unknown as Record<string, unknown>)[EARLY_CONFIG] = undefined;
-		const read = async (response: Response): Promise<EarlyConfig> =>
-			response.ok ? { ok: true, body: await response.json() } : { ok: false };
-		const taken = await (early?.catch(() => null) ?? null);
-		let config: EarlyConfig;
-		if (taken instanceof Response) config = await read(taken);
-		else if (taken) config = taken;
-		else
-			config = await fetch("/api/wisp/config", { headers: { Accept: "application/json" } }).then(
-				read,
-			);
-		if (!config.ok) return HIDDEN;
-		const body: unknown = config.body;
-		const settings = clientWispSettings(readWispSettings(body));
-		const status = body as { resting?: unknown; backupEars?: unknown } | null;
-		if (status?.resting !== true) return settings;
-		return { ...settings, resting: true, backupEars: status.backupEars === true };
-	} catch {
-		return HIDDEN;
-	}
-}
-
-interface EarlyConfig {
-	ok: boolean;
-	body?: unknown;
 }
 
 type CompanionModule = typeof import("./WispCompanion");

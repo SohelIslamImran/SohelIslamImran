@@ -138,12 +138,170 @@ function Card({
 	);
 }
 
+function placeholderFor(phase: StageSnapshot["phase"]): string {
+	if (phase === "hearing") return "I'm listening…";
+	if (phase === "listening") return "Go ahead, I'm listening";
+	return "Ask me anything";
+}
+
+function micLabel({ consent, micOn }: StageSnapshot): string {
+	if (consent) return "Allow the microphone and talk";
+	return micOn ? "Stop listening" : "Talk";
+}
+
+function Action({
+	stage,
+	snapshot,
+	typed,
+}: {
+	stage: MeStage | null;
+	snapshot: StageSnapshot;
+	typed: boolean;
+}) {
+	const { phase, micOn, canUseMic } = snapshot;
+	if (typed)
+		return (
+			<button type="submit" className="me-send" aria-label="Send">
+				<svg viewBox="0 0 20 20" aria-hidden="true">
+					<path d="M10 16V4.5M5 9.3l5-4.8 5 4.8" />
+				</svg>
+			</button>
+		);
+	if (!micOn && (phase === "speaking" || phase === "thinking"))
+		return (
+			<button type="button" className="me-send" onClick={() => stage?.stop()} aria-label="Stop">
+				<svg viewBox="0 0 20 20" aria-hidden="true">
+					<path d="M6.5 6.5h7v7h-7Z" fill="currentColor" />
+				</svg>
+			</button>
+		);
+	if (!canUseMic) return null;
+	return (
+		<button
+			type="button"
+			className="me-send"
+			data-on={micOn || undefined}
+			onClick={() => void stage?.mic()}
+			aria-pressed={micOn}
+			aria-label={micLabel(snapshot)}
+		>
+			<MicIcon on={micOn} />
+		</button>
+	);
+}
+
+function Composer({
+	stage,
+	snapshot,
+	label,
+	onAsk,
+}: {
+	stage: MeStage | null;
+	snapshot: StageSnapshot;
+	label: string;
+	onAsk: (text: string) => void;
+}) {
+	const [text, setText] = useState("");
+	const { phase, micOn } = snapshot;
+	const submit = (event: SubmitEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		if (!text.trim() || !stage) return;
+		onAsk(text);
+		setText("");
+	};
+	return (
+		<form onSubmit={submit} data-listening={micOn || undefined}>
+			<input
+				value={text}
+				onChange={(event) => {
+					setText(event.target.value);
+					stage?.typing(event.target.value.length);
+				}}
+				onFocus={() => stage?.prepare()}
+				placeholder={placeholderFor(phase)}
+				aria-label={label}
+				maxLength={500}
+				enterKeyHint="send"
+				autoComplete="off"
+			/>
+			<Action stage={stage} snapshot={snapshot} typed={Boolean(text.trim())} />
+		</form>
+	);
+}
+
+function Patches({
+	stage,
+	snapshot,
+	asked,
+	onAsk,
+}: {
+	stage: MeStage;
+	snapshot: StageSnapshot;
+	asked: boolean;
+	onAsk: (text: string) => void;
+}) {
+	const { exhibit, seen, sewn } = snapshot;
+	if (sewn && !asked && !exhibit)
+		return (
+			<div className="me-patches" data-openers="">
+				{OPENERS.map((question) => (
+					<button key={question} type="button" onClick={() => onAsk(question)}>
+						{question}
+					</button>
+				))}
+			</div>
+		);
+	const others = seen.filter((item) => item.id !== exhibit?.id);
+	if (!others.length) return null;
+	return (
+		<div className="me-patches" role="group" aria-label="Things we talked about">
+			{others.map((item) => (
+				<button key={item.id} type="button" onClick={() => stage.show(item)}>
+					{item.id.startsWith("me-name") ? item.word : item.title}
+				</button>
+			))}
+		</div>
+	);
+}
+
+function SoundButton({ stage, muted }: { stage: MeStage | null; muted: boolean }) {
+	return (
+		<button
+			type="button"
+			className="me-round"
+			onClick={() => stage?.setMuted(!muted)}
+			aria-pressed={!muted}
+			aria-label="Sound"
+		>
+			<svg viewBox="0 0 20 20" aria-hidden="true">
+				<path d="M3.5 8v4h2.8l3.7 3V5L6.3 8Z" />
+				<path
+					d={
+						muted ? "m13 8 4 4m0-4-4 4" : "M13 7.6a3.4 3.4 0 0 1 0 4.8M15.2 5.6a6.2 6.2 0 0 1 0 8.8"
+					}
+				/>
+			</svg>
+		</button>
+	);
+}
+
+async function openStage(
+	parts: () => ConstructorParameters<typeof MeStage>[0] | undefined,
+): Promise<MeStage | undefined> {
+	try {
+		const { MeStage } = await import("./stage");
+		const ready = parts();
+		return ready && new MeStage(ready);
+	} catch {
+		return undefined;
+	}
+}
+
 export function MePage({ content }: { content: PortfolioContent }) {
 	const root = useRef<HTMLElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
-	const field = useRef<HTMLInputElement>(null);
 	const [stage, setStage] = useState<MeStage | null>(null);
-	const [text, setText] = useState("");
+	const [failed, setFailed] = useState(false);
 	const [asked, setAsked] = useState(false);
 	const hydrated = useHydrated();
 	const navigate = useNavigate();
@@ -156,17 +314,23 @@ export function MePage({ content }: { content: PortfolioContent }) {
 	useEffect(() => {
 		let made: MeStage | undefined;
 		let gone = false;
-		void import("./stage").then(({ MeStage }) => {
-			if (gone || !canvas.current || !root.current) return;
-			made = new MeStage({
-				canvas: canvas.current,
-				root: root.current,
-				content,
-				navigate: (href) => void navigate({ href }),
-			});
-			setStage(made);
-			void made.start();
-		});
+		const parts = () =>
+			gone || !canvas.current || !root.current
+				? undefined
+				: {
+						canvas: canvas.current,
+						root: root.current,
+						content,
+						navigate: (href: string) => void navigate({ href }),
+					};
+		const open = async () => {
+			made = await openStage(parts);
+			if (gone) return;
+			setFailed(!made);
+			setStage(made ?? null);
+			await made?.start();
+		};
+		void open();
 		return () => {
 			gone = true;
 			made?.dispose();
@@ -174,26 +338,13 @@ export function MePage({ content }: { content: PortfolioContent }) {
 	}, [content, navigate]);
 
 	const ask = (question: string) => {
-		if (!question.trim() || !stage) return;
+		if (!stage) return;
 		setAsked(true);
-		setText("");
 		void stage.ask(question);
 	};
-	const submit = (event: SubmitEvent<HTMLFormElement>) => {
-		event.preventDefault();
-		if (text.trim()) ask(text);
-	};
 
-	const { exhibit, seen, phase, micOn, consent, muted, drawn, sewn } = snapshot;
-	const speaking = phase === "speaking" || phase === "thinking";
+	const { exhibit, muted, drawn, sewn } = snapshot;
 	const first = content.identity.name.split(" ")[0] || "Sohel";
-	const placeholder =
-		phase === "hearing"
-			? "I'm listening…"
-			: phase === "listening"
-				? "Go ahead, I'm listening"
-				: "Ask me anything";
-	const others = seen.filter((item) => item.id !== exhibit?.id);
 
 	return (
 		<main
@@ -202,7 +353,7 @@ export function MePage({ content }: { content: PortfolioContent }) {
 			tabIndex={-1}
 			className="me"
 			data-page="me"
-			data-drawn={drawn && hydrated ? "" : undefined}
+			data-drawn={drawn && hydrated && !failed ? "" : undefined}
 			data-sewn={sewn || undefined}
 			data-showing={exhibit ? "" : undefined}
 		>
@@ -213,94 +364,15 @@ export function MePage({ content }: { content: PortfolioContent }) {
 					<h1>{content.identity.name}</h1>
 					<span>{content.identity.role}</span>
 				</Link>
-				<button
-					type="button"
-					className="me-round"
-					onClick={() => stage?.setMuted(!muted)}
-					aria-pressed={!muted}
-					aria-label="Sound"
-				>
-					<svg viewBox="0 0 20 20" aria-hidden="true">
-						<path d="M3.5 8v4h2.8l3.7 3V5L6.3 8Z" />
-						<path
-							d={
-								muted
-									? "m13 8 4 4m0-4-4 4"
-									: "M13 7.6a3.4 3.4 0 0 1 0 4.8M15.2 5.6a6.2 6.2 0 0 1 0 8.8"
-							}
-						/>
-					</svg>
-				</button>
+				<SoundButton stage={stage} muted={muted} />
 			</header>
 			{exhibit && stage ? (
 				<Card exhibit={exhibit} onClose={() => stage.show(undefined)} onAsk={ask} />
 			) : null}
 			<Label snapshot={snapshot} />
 			<div className="me-hem" data-me-hem="">
-				{sewn && !asked && !exhibit ? (
-					<div className="me-patches" data-openers="">
-						{OPENERS.map((question) => (
-							<button key={question} type="button" onClick={() => ask(question)}>
-								{question}
-							</button>
-						))}
-					</div>
-				) : others.length && stage ? (
-					<div className="me-patches" role="group" aria-label="Things we talked about">
-						{others.map((item) => (
-							<button key={item.id} type="button" onClick={() => stage.show(item)}>
-								{item.id.startsWith("me-name") ? item.word : item.title}
-							</button>
-						))}
-					</div>
-				) : null}
-				<form onSubmit={submit} data-listening={micOn || undefined}>
-					<input
-						ref={field}
-						value={text}
-						onChange={(event) => {
-							setText(event.target.value);
-							stage?.typing(event.target.value.length);
-						}}
-						onFocus={() => stage?.prepare()}
-						placeholder={placeholder}
-						aria-label={`Talk to ${first}`}
-						maxLength={500}
-						enterKeyHint="send"
-						autoComplete="off"
-					/>
-					{text.trim() ? (
-						<button type="submit" className="me-send" aria-label="Send">
-							<svg viewBox="0 0 20 20" aria-hidden="true">
-								<path d="M10 16V4.5M5 9.3l5-4.8 5 4.8" />
-							</svg>
-						</button>
-					) : speaking && !micOn ? (
-						<button
-							type="button"
-							className="me-send"
-							onClick={() => stage?.stop()}
-							aria-label="Stop"
-						>
-							<svg viewBox="0 0 20 20" aria-hidden="true">
-								<path d="M6.5 6.5h7v7h-7Z" fill="currentColor" />
-							</svg>
-						</button>
-					) : snapshot.canUseMic ? (
-						<button
-							type="button"
-							className="me-send"
-							data-on={micOn || undefined}
-							onClick={() => void stage?.mic()}
-							aria-pressed={micOn}
-							aria-label={
-								consent ? "Allow the microphone and talk" : micOn ? "Stop listening" : "Talk"
-							}
-						>
-							<MicIcon on={micOn} />
-						</button>
-					) : null}
-				</form>
+				{stage ? <Patches stage={stage} snapshot={snapshot} asked={asked} onAsk={ask} /> : null}
+				<Composer stage={stage} snapshot={snapshot} label={`Talk to ${first}`} onAsk={ask} />
 				<p className="me-note">An AI likeness of me. It can get things wrong.</p>
 			</div>
 			<noscript>

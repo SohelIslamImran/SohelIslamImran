@@ -15,7 +15,7 @@ import { applyAccent, applyThemeMode } from "../appearance";
 import type * as Mouth from "../wisp/mouth";
 import type { WispPhase, WispSession } from "../wisp/session";
 import type { SoulStore } from "../wisp/soul-store";
-import { loadSettings } from "../wisp/Wisp";
+import { loadSettings } from "../../lib/wisp/load-settings";
 import { Loom } from "./loom";
 import { MOTIF_SIZE, sewMotif } from "./motifs";
 

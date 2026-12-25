@@ -50,6 +50,11 @@ const PROJECT_MOTIFS: Record<string, MotifName> = {
 	ghosttime: "ghost",
 };
 
+function isThisSite(href: string): boolean {
+	const origin = "https://sohelislamimran.com";
+	return new URL(href, origin).origin === origin;
+}
+
 function projectExhibit(project: ProjectContent): Exhibit {
 	return {
 		id: `project:${project.slug}`,
@@ -62,7 +67,7 @@ function projectExhibit(project: ProjectContent): Exhibit {
 			{ label: "Case study", href: `/work/${project.slug}` },
 			...(project.repository
 				? [{ label: "Source", href: project.repository, external: true }]
-				: project.href && !project.href.startsWith("https://sohelislamimran.com")
+				: project.href && !isThisSite(project.href)
 					? [{ label: "Visit", href: project.href, external: true }]
 					: []),
 		],
