@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-mode="work">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forage — Sohel Islam Imran</title>
+<meta name="claude:search" content="An interactive portfolio for a full-stack engineer, shown as a live slime-mould simulation in a petri dish. A simulated organism grows from the centre and finds pieces of work placed on the agar as oat flakes, then prunes its network; visitors cast light to steer it, drop food, and open each piece as a specimen card. Warm agar, amber veins and figure-plate annotations on a dark bench. Also a generative art piece and a nod to the Tokyo rail network experiment.">
+<meta name="description" content="Sohel Islam Imran, Lead Full Stack Engineer. A portfolio grown by a simulated slime mould that forages for the work.">
+<meta name="theme-color" content="#14120e">
+<link rel="preload" href="./fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<a class="skip" href="#text">Skip to the plain-text portfolio</a>
+<canvas id="plate" aria-hidden="true"></canvas>
+<img id="still" class="still" alt="" hidden>
+<svg id="leaders" aria-hidden="true"></svg>
+<svg id="rail" aria-hidden="true"></svg>
+
+<header class="masthead">
+	<h1><span id="name">Sohel Islam Imran</span><span class="role">Lead Full Stack Engineer</span></h1>
+	<p class="line">I follow product problems all the way through the stack.</p>
+	<p class="proof">Leading full-stack work on a B2B learning platform, from access rules to releases. Creator of expo-in-app-updates, at 79k npm downloads a week. Five years shipping web and mobile software.</p>
+	<p class="reach"><a href="mailto:sohelislamimran@gmail.com">sohelislamimran@gmail.com</a><a href="https://sohelislamimran.com/resume" target="_blank" rel="noopener">Résumé</a><a href="https://github.com/SohelIslamImran" target="_blank" rel="noopener">GitHub</a></p>
+	<p class="sr-only">The page shows a live simulation of a slime mould growing across a petri dish toward eight pieces of work. Each piece is a button below; the plain-text version has everything.</p>
+</header>
+
+<main aria-label="The dish and the work on it">
+<div id="labels" role="group" aria-label="Work on the dish"></div>
+<ol id="legend" aria-label="All work"></ol>
+
+<aside class="log" aria-label="Specimen log">
+	<p class="log-title">Forage · specimen log</p>
+	<p id="log-clock" class="log-clock" aria-hidden="true">t + 00.0 h</p>
+	<p><span id="log-agents"></span> · <span id="log-tally">0 / 8 connected</span></p>
+	<ol id="log-events" aria-hidden="true"></ol>
+</aside>
+<p id="announce" class="sr-only" aria-live="polite"></p>
+
+<footer class="bench">
+	<p id="hint" class="hint"></p>
+	<div class="controls">
+		<button id="btn-text" type="button">Plain text</button>
+		<button id="btn-map" type="button" aria-expanded="false" aria-controls="map">Map <kbd>M</kbd></button>
+		<button id="btn-regrow" type="button">Regrow</button>
+	</div>
+</footer>
+
+<div id="tokyo-banner" class="tokyo" hidden>
+	<p>Greater Tokyo, after Tero et al., <i>Science</i>, 2010. Oat flakes sit roughly where the cities are.</p>
+	<button id="btn-rail" type="button" aria-pressed="false" hidden>Compare with rail</button>
+	<button id="btn-back" type="button">Back to the work</button>
+</div>
+
+<section id="card" class="card" role="dialog" aria-modal="false" hidden></section>
+</main>
+
+<section id="map" class="map" role="dialog" aria-modal="true" aria-labelledby="map-title" hidden>
+	<div class="map-inner">
+		<header><p class="kicker">Route map</p><button id="map-close" type="button">Close</button></header>
+		<h2 id="map-title">Every route it has found</h2>
+		<div class="map-body">
+			<div class="map-left">
+				<canvas class="map-shot" aria-hidden="true"></canvas>
+				<label class="replay"><span>Replay growth</span><input id="replay" type="range" min="0" max="1" value="1" step="1"><output id="replay-t" aria-live="off"></output></label>
+			</div>
+			<ol class="map-stations"></ol>
+		</div>
+		<p class="note">In 2010, researchers placed oat flakes in the pattern of the cities around Tokyo. <i>Physarum</i> grew a network close in cost, efficiency and resilience to the real rail system. <button id="btn-tokyo" type="button">Grow Tokyo</button></p>
+	</div>
+</section>
+
+<article id="text" class="text" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="text-title" hidden>
+	<!--TEXT-->
+</article>
+
+<p id="stamp" class="stamp" hidden><span class="stamp-no"></span><span class="stamp-t"></span></p>
+
+
+<noscript><style>#text{display:block!important;position:static!important;clip:auto!important;width:auto!important;height:auto!important;overflow:visible!important}#text-close{display:none}html,body{overflow:auto!important}#plate,.masthead,.log,.bench{display:none!important}</style></noscript>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
