@@ -14,7 +14,7 @@ export const ME_LINES: SpokenLines = {
 		gesturesMouse: "You can use the mic to talk, or just type.",
 		muted: "Okay, no sound. I'll keep it to words.",
 		unmuted: "Sound's back on.",
-		captionsOn: "My words stay on the label, always.",
+		captionsOn: "My words stay on the screen, always.",
 		captionsOff: "I'd rather keep the words up, so nobody misses them.",
 		micDenied: "I can't hear you without the microphone. You can type to me, though.",
 		noMic: "I can't hear you in this browser. Type to me instead.",
@@ -25,10 +25,10 @@ export const ME_LINES: SpokenLines = {
 		goodbye: "Good talking to you. Take care.",
 		typing: "Go ahead, I'm reading.",
 		foundVoice: "There's my voice.",
-		hideAndSeek: "I'm sewn on. I can't really hide.",
-		nowhereToHide: "I'm sewn on. I can't really hide.",
+		hideAndSeek: "There's only me here. I can't really hide.",
+		nowhereToHide: "There's only me here. I can't really hide.",
 		found: "Here I am.",
-		noPlay: "I'm sewn on, so I'm not much good at games.",
+		noPlay: "I'm only a head and shoulders, so I'm not much good at games.",
 	},
 };
 
@@ -45,5 +45,5 @@ export function greeting(first: string, soul: Pick<Soul, "name" | "chats">, hour
 	const hello = partOfDay(hour);
 	if (soul.name && soul.chats > 0) return `${hello}, ${soul.name}. Good to see you again.`;
 	if (soul.chats > 0) return `${hello}. You came back. What's on your mind?`;
-	return `${hello}. I'm ${first}. Well, a stitched one. What brings you here?`;
+	return `${hello}. I'm ${first}. Well, an AI version of me. What brings you here?`;
 }

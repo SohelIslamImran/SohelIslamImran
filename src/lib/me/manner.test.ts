@@ -36,7 +36,7 @@ describe("manner", () => {
 		expect(mean(down.map((bearing) => bearing.face.gazeY))).toBeGreaterThan(0.4);
 	});
 
-	it("keeps its eyes shut until it is sewn", () => {
+	it("keeps its eyes shut until it is awake", () => {
 		const shut = live({ doing: "away" }, 2);
 		expect(Math.min(...shut.map((bearing) => bearing.face.lidLeft))).toBeGreaterThan(0.95);
 	});
@@ -47,7 +47,7 @@ describe("manner", () => {
 		expect(live({ doing: "listening", mouth }, 1).at(-1)!.face.open).toBeLessThan(0.05);
 	});
 
-	it("keeps the head within what the stitches can turn, and calmer on request", () => {
+	it("keeps the head facing the visitor, and calmer on request", () => {
 		const range = (calm: boolean) => {
 			const yaw = live({ visitor: { x: 1, y: 1 }, calm }, 30).map((bearing) => bearing.yaw);
 			return Math.max(...yaw.map(Math.abs));

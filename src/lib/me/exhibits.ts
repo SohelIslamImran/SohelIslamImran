@@ -1,26 +1,6 @@
 import type { PortfolioContent, ProjectContent } from "../../types/content";
 import type { WispAction } from "../wisp/protocol";
 
-export type MotifName =
-	| "phones"
-	| "talk"
-	| "ticket"
-	| "drop"
-	| "moon"
-	| "download"
-	| "photos"
-	| "ghost"
-	| "patch"
-	| "quilt"
-	| "steps"
-	| "computer"
-	| "world"
-	| "envelope"
-	| "paper"
-	| "spools"
-	| "quote"
-	| "name";
-
 export interface ExhibitLink {
 	label: string;
 	href: string;
@@ -29,7 +9,6 @@ export interface ExhibitLink {
 
 export interface Exhibit {
 	id: string;
-	motif: MotifName;
 	word?: string;
 	title: string;
 	meta?: string;
@@ -39,17 +18,6 @@ export interface Exhibit {
 	copy?: string;
 }
 
-const PROJECT_MOTIFS: Record<string, MotifName> = {
-	"expo-in-app-updates": "phones",
-	kuno: "talk",
-	tilleli: "ticket",
-	portfolio: "drop",
-	rizq: "moon",
-	sdm: "download",
-	gphotos: "photos",
-	ghosttime: "ghost",
-};
-
 function isThisSite(href: string): boolean {
 	const origin = "https://sohelislamimran.com";
 	return new URL(href, origin).origin === origin;
@@ -58,7 +26,6 @@ function isThisSite(href: string): boolean {
 function projectExhibit(project: ProjectContent): Exhibit {
 	return {
 		id: `project:${project.slug}`,
-		motif: PROJECT_MOTIFS[project.slug] ?? "patch",
 		word: project.title,
 		title: project.title,
 		meta: [project.role, project.year].filter(Boolean).join(" · "),
@@ -78,7 +45,6 @@ function contactExhibit(content: PortfolioContent): Exhibit {
 	const email = content.contact.email || content.identity.email;
 	return {
 		id: "contact",
-		motif: "envelope",
 		title: "Get in touch",
 		meta: content.identity.availability,
 		text: "Email reaches the real me.",
@@ -96,7 +62,6 @@ const BUILDERS: Record<string, (content: PortfolioContent, name?: string) => Exh
 		"contact-email": contactExhibit,
 		work: (content) => ({
 			id: "work",
-			motif: "quilt",
 			title: "Things I've built",
 			items: content.projects
 				.slice(0, 6)
@@ -105,7 +70,6 @@ const BUILDERS: Record<string, (content: PortfolioContent, name?: string) => Exh
 		}),
 		experience: (content) => ({
 			id: "experience",
-			motif: "steps",
 			title: "Where I've worked",
 			items: content.experience
 				.slice(0, 5)
@@ -114,28 +78,24 @@ const BUILDERS: Record<string, (content: PortfolioContent, name?: string) => Exh
 		}),
 		background: (content) => ({
 			id: "background",
-			motif: "computer",
 			title: content.story.title || "How I started",
 			text: content.story.quote,
 			links: [{ label: "The long version", href: "/story" }],
 		}),
 		"how-i-work": (content) => ({
 			id: "how-i-work",
-			motif: "spools",
 			title: "What I work with",
 			items: content.capabilities.slice(0, 6).map((item) => ({ label: item.title })),
 			links: [{ label: "How I work", href: "/#how-i-work" }],
 		}),
 		resume: (content) => ({
 			id: "resume",
-			motif: "paper",
 			title: content.resume.label,
 			text: content.resume.summary,
 			links: [{ label: "Open the résumé", href: "/resume" }],
 		}),
 		"me-remote": (content) => ({
 			id: "me-remote",
-			motif: "world",
 			title: "Remote since 2021",
 			text: content.about.paragraphs.at(-1),
 			links: [{ label: "The long version", href: "/story" }],
@@ -145,7 +105,6 @@ const BUILDERS: Record<string, (content: PortfolioContent, name?: string) => Exh
 			return said
 				? {
 						id: "me-praise",
-						motif: "quote",
 						title: `“${said.quote}”`,
 						meta: `${said.author}, ${said.role}`,
 						links: said.href ? [{ label: "On LinkedIn", href: said.href, external: true }] : [],
@@ -153,9 +112,7 @@ const BUILDERS: Record<string, (content: PortfolioContent, name?: string) => Exh
 				: undefined;
 		},
 		"me-name": (_content, name) =>
-			name
-				? { id: "me-name", motif: "name", word: name, title: `Hello, ${name}`, links: [] }
-				: undefined,
+			name ? { id: "me-name", word: name, title: `Hello, ${name}`, links: [] } : undefined,
 	};
 
 const SAME_AS: Record<string, string> = {

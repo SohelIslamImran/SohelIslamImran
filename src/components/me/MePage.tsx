@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, useSyncExternalStore, type SubmitEvent } f
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { PortfolioContent } from "../../types/content";
 import type { Exhibit } from "../../lib/me/exhibits";
-import { PORTRAIT_SOURCE } from "../../lib/me/likeness";
 import { CopyButton } from "../motion/CopyButton";
 import { useHydrated } from "../motion/hooks";
 import type { MeStage, StageSnapshot } from "./stage";
@@ -19,7 +18,7 @@ const QUIET: StageSnapshot = {
 	muted: false,
 	exhibit: undefined,
 	seen: [],
-	sewn: false,
+	awake: false,
 	drawn: true,
 	ready: false,
 };
@@ -50,12 +49,16 @@ function Label({ snapshot }: { snapshot: StageSnapshot }) {
 				<p className="me-heard">{visitorLine}</p>
 			) : null}
 			{line || thinking ? (
-				<div className="me-label" data-thinking={thinking || undefined}>
+				<div className="me-label">
 					<p className="sr-only" aria-live="polite">
 						{thinking ? "" : line}
 					</p>
 					{thinking ? (
-						<span className="me-basting" aria-hidden="true" />
+						<span className="me-thinking" aria-hidden="true">
+							<i />
+							<i />
+							<i />
+						</span>
 					) : (
 						<p aria-hidden="true" key={line}>
 							{words.map((text, index) => (
@@ -229,7 +232,7 @@ function Composer({
 	);
 }
 
-function Patches({
+function Asks({
 	stage,
 	snapshot,
 	asked,
@@ -240,10 +243,10 @@ function Patches({
 	asked: boolean;
 	onAsk: (text: string) => void;
 }) {
-	const { exhibit, seen, sewn } = snapshot;
-	if (sewn && !asked && !exhibit)
+	const { exhibit, seen, awake } = snapshot;
+	if (awake && !asked && !exhibit)
 		return (
-			<div className="me-patches" data-openers="">
+			<div className="me-asks" data-openers="">
 				{OPENERS.map((question) => (
 					<button key={question} type="button" onClick={() => onAsk(question)}>
 						{question}
@@ -254,7 +257,7 @@ function Patches({
 	const others = seen.filter((item) => item.id !== exhibit?.id);
 	if (!others.length) return null;
 	return (
-		<div className="me-patches" role="group" aria-label="Things we talked about">
+		<div className="me-asks" role="group" aria-label="Things we talked about">
 			{others.map((item) => (
 				<button key={item.id} type="button" onClick={() => stage.show(item)}>
 					{item.id.startsWith("me-name") ? item.word : item.title}
@@ -343,7 +346,7 @@ export function MePage({ content }: { content: PortfolioContent }) {
 		void stage.ask(question);
 	};
 
-	const { exhibit, muted, drawn, sewn } = snapshot;
+	const { exhibit, muted, drawn } = snapshot;
 	const first = content.identity.name.split(" ")[0] || "Sohel";
 
 	return (
@@ -354,11 +357,17 @@ export function MePage({ content }: { content: PortfolioContent }) {
 			className="me"
 			data-page="me"
 			data-drawn={drawn && hydrated && !failed ? "" : undefined}
-			data-sewn={sewn || undefined}
 			data-showing={exhibit ? "" : undefined}
 		>
-			<img className="me-photo" src={PORTRAIT_SOURCE} width={800} height={800} alt="" />
+			<img
+				className="me-photo"
+				src="/images/sohel-linkedin-800.webp"
+				width={800}
+				height={800}
+				alt=""
+			/>
 			<canvas ref={canvas} aria-hidden="true" />
+			<div className="me-shade" aria-hidden="true" />
 			<header>
 				<Link to="/" className="me-tag">
 					<h1>{content.identity.name}</h1>
@@ -370,8 +379,8 @@ export function MePage({ content }: { content: PortfolioContent }) {
 				<Card exhibit={exhibit} onClose={() => stage.show(undefined)} onAsk={ask} />
 			) : null}
 			<Label snapshot={snapshot} />
-			<div className="me-hem" data-me-hem="">
-				{stage ? <Patches stage={stage} snapshot={snapshot} asked={asked} onAsk={ask} /> : null}
+			<div className="me-foot" data-me-foot="">
+				{stage ? <Asks stage={stage} snapshot={snapshot} asked={asked} onAsk={ask} /> : null}
 				<Composer stage={stage} snapshot={snapshot} label={`Talk to ${first}`} onAsk={ask} />
 				<p className="me-note">An AI likeness of me. It can get things wrong.</p>
 			</div>

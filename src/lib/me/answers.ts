@@ -123,7 +123,7 @@ const EARLY: Topic[] = [
 	{
 		test: /\b(are you|is this|am i talking to|you'?re)\b.*\b(real|human|ai|a\.i\.|bot|robot|recording|person|him|chatgpt|claude|fake|alive)\b/i,
 		answer: () => [
-			line("No, I'm an AI likeness. My face is stitched from a photo.", "shy"),
+			line("No, I'm an AI likeness. My face is a 3D model made from a photo.", "shy"),
 			line(`What I tell you comes from what I've published. ${byEmail}`, "neutral", contact),
 		],
 	},
@@ -316,7 +316,7 @@ const LATE: Topic[] = [
 	{
 		test: /\b(hobb\w*|free time|outside (?:of )?work|for fun|weekends?|music|movies?|games?|food|sports?|football|cricket|books?)\b/i,
 		answer: () => [
-			line("I haven't sewn that part in yet.", "laugh"),
+			line("I haven't been told that part yet.", "laugh"),
 			line(byEmail, "happy", contact),
 		],
 	},
@@ -329,19 +329,23 @@ const LATE: Topic[] = [
 	{
 		test: /\b(joke|funny|make me laugh)\b/i,
 		answer: () => [
-			line("I'm a software engineer made of thread. So, single-threaded.", "laugh"),
+			line("I'm a head running in a browser tab. So, single-threaded.", "laugh"),
 			line("Sorry.", "shy"),
 		],
 	},
 	{
 		test: /\b(love (?:this|it|you)|cool|awesome|amazing|beautiful|nice|great|impressive|wow|handsome|good looking)\b/i,
-		answer: () => [line("Thank you, that's kind. It took a lot of thread.", "shy")],
+		answer: () => [line("Thank you, that's kind.", "shy")],
 	},
 	{
-		test: /\b(stitch\w*|sewn|thread|embroider\w*|face|look like|made of|how (?:does|do) (?:this|you) work)\b/i,
+		test: /\b(3d|avatar|splats?|face|look like|made of|how (?:does|do) (?:this|you) work)\b/i,
 		answer: () => [
-			line("About thirteen thousand stitches, sewn from one photo while you watched.", "proud"),
-			line("The loose thread around me is what I use to show you things.", "happy", overview),
+			line("My face is a 3D model, made from one photo and drawn live in your browser.", "proud"),
+			line(
+				"Nothing you see is a video. When I mention a project, I can show it to you.",
+				"happy",
+				overview,
+			),
 		],
 	},
 	{

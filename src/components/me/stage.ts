@@ -3,9 +3,8 @@ import { meAnswer } from "../../lib/me/answers";
 import { exhibitFor, type Exhibit } from "../../lib/me/exhibits";
 import { arrange, type Arrangement } from "../../lib/me/framing";
 import { ME_LINES, greeting } from "../../lib/me/lines";
-import { PORTRAIT_SIZE, PORTRAIT_SOURCE, stitchPortrait } from "../../lib/me/likeness";
+import { HEAD_SOURCE, readHead } from "../../lib/me/head";
 import { Manner, type Doing } from "../../lib/me/manner";
-import { quiltField, quiltRows, type Thread, type ThreadPose } from "../../lib/me/quilt";
 import { speechWords, wordAt, type SpokenWord } from "../../lib/me/speech";
 import type { VoiceCommand } from "../../lib/wisp/commands";
 import type { WispAction, WispMood } from "../../lib/wisp/protocol";
@@ -16,8 +15,7 @@ import type * as Mouth from "../wisp/mouth";
 import type { WispPhase, WispSession } from "../wisp/session";
 import type { SoulStore } from "../wisp/soul-store";
 import { loadSettings } from "../../lib/wisp/load-settings";
-import { Loom } from "./loom";
-import { MOTIF_SIZE, sewMotif } from "./motifs";
+import { Bust } from "./bust";
 
 export interface StageSnapshot {
 	phase: WispPhase;
@@ -30,7 +28,7 @@ export interface StageSnapshot {
 	muted: boolean;
 	exhibit: Exhibit | undefined;
 	seen: readonly Exhibit[];
-	sewn: boolean;
+	awake: boolean;
 	drawn: boolean;
 	ready: boolean;
 }
@@ -46,15 +44,14 @@ export const QUIET_STAGE: StageSnapshot = {
 	muted: false,
 	exhibit: undefined,
 	seen: [],
-	sewn: false,
+	awake: false,
 	drawn: true,
 	ready: false,
 };
 
 const CONSENT_KEY = "wisp:voice";
 const MUTED_KEY = "me:muted";
-const SEW_S = 3.4;
-const RESEW_S = 1.9;
+const WAKE_MS = 700;
 const READING_MS = 1600;
 
 const MALE_VOICES = [
@@ -74,19 +71,6 @@ const LEADS: Record<string, readonly [string, WispMood]> = {
 	resume: ["It's one page. Here you go.", "happy"],
 };
 
-const LIGHT_THREADS: Thread[] = [
-	[42, 62, 132],
-	[186, 72, 54],
-	[62, 84, 142],
-	[74, 122, 104],
-];
-const DARK_THREADS: Thread[] = [
-	[150, 160, 200],
-	[206, 124, 96],
-	[122, 136, 182],
-	[136, 172, 152],
-];
-
 const read = (key: string) => {
 	try {
 		return localStorage.getItem(key);
@@ -104,8 +88,6 @@ const write = (key: string, value: string) => {
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const ease = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
-
 function doingFor(phase: WispPhase, reading: boolean): Doing {
 	if (phase === "speaking") return "speaking";
 	if (phase === "thinking") return "thinking";
@@ -120,7 +102,7 @@ export class MeStage {
 	#navigate: (href: string) => void;
 	#listeners = new Set<() => void>();
 	#snapshot: StageSnapshot = QUIET_STAGE;
-	#loom: Loom | undefined;
+	#bust: Bust | undefined;
 	#manner = new Manner(Math.floor(Math.random() * 1e6) + 1);
 	#session: WispSession | undefined;
 	#sessionLoad: Promise<WispSession | undefined> | undefined;
@@ -130,13 +112,6 @@ export class MeStage {
 	#abort = new AbortController();
 	#frame = 0;
 	#last = 0;
-	#clock = 0;
-	#sewn = 0;
-	#sewing = false;
-	#resew = 1;
-	#quilt: ThreadPose[] = [];
-	#threads: ThreadPose[] = [];
-	#dark = false;
 	#size = { width: 1, height: 1 };
 	#plan: Arrangement = arrange(1, 1, false);
 	#view = { x: 0, y: 0, scale: 1 };
@@ -147,7 +122,6 @@ export class MeStage {
 	#words: SpokenWord[] = [];
 	#captionId = 0;
 	#lineAt = 0;
-	#voice = 0;
 	#mood: WispMood = "neutral";
 	#calm: MediaQueryList;
 
@@ -201,16 +175,10 @@ export class MeStage {
 			},
 			listen,
 		);
-		const theme = new MutationObserver(() => this.#dress());
-		theme.observe(document.documentElement, {
-			attributes: true,
-			attributeFilter: ["data-theme-resolved", "data-accent"],
-		});
-		const hem = this.#root.querySelector("[data-me-hem]");
+		const foot = this.#root.querySelector("[data-me-foot]");
 		const grown = new ResizeObserver(() => this.#arrange());
-		if (hem) grown.observe(hem);
+		if (foot) grown.observe(foot);
 		signal.addEventListener("abort", () => {
-			theme.disconnect();
 			grown.disconnect();
 		});
 		this.#canvas.addEventListener("webglcontextlost", () => this.#undraw(), listen);
@@ -218,7 +186,7 @@ export class MeStage {
 		this.#resize();
 		const talking = this.#loadSession();
 		try {
-			await this.#sew();
+			await this.#appear();
 		} catch {
 			this.#undraw();
 		}
@@ -230,122 +198,43 @@ export class MeStage {
 	#undraw() {
 		if (this.#abort.signal.aborted) return;
 		cancelAnimationFrame(this.#frame);
-		this.#loom = undefined;
-		this.#set({ drawn: false, sewn: true });
+		this.#bust = undefined;
+		this.#set({ drawn: false, awake: true });
 	}
 
-	async #sew() {
-		const image = new Image();
-		image.src = PORTRAIT_SOURCE;
-		const loom = new Loom(this.#canvas);
-		this.#loom = loom;
-		const field = quiltField();
-		loom.setField(field);
-		this.#rows = () => quiltRows(field, this.#dark ? DARK_THREADS : LIGHT_THREADS);
-		this.#resize();
-		this.#dress();
-		this.#run();
-		await image.decode();
+	async #appear() {
+		const reply = await fetch(HEAD_SOURCE, { signal: this.#abort.signal });
+		if (!reply.ok) throw new Error("The head did not load");
+		const head = readHead(await reply.arrayBuffer());
 		if (this.#abort.signal.aborted) return;
-		const flat = document.createElement("canvas");
-		flat.width = PORTRAIT_SIZE;
-		flat.height = PORTRAIT_SIZE;
-		const ctx = flat.getContext("2d", { willReadFrequently: true });
-		if (!ctx) throw new Error("No canvas to read the portrait from");
-		ctx.drawImage(image, 0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE);
-		await pause(30);
-		loom.setPortrait(stitchPortrait(ctx.getImageData(0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE)));
-		this.#sewing = true;
-		if (this.#calm.matches) this.#sewn = 1;
-		while (this.#sewn < 1 && this.#loom && !this.#abort.signal.aborted) await pause(60);
-		await pause(this.#calm.matches ? 0 : 420);
-		this.#set({ sewn: true });
-	}
-
-	#rows: () => ThreadPose[] = () => [];
-
-	#dress() {
-		const dark = document.documentElement.dataset.themeResolved === "dark";
-		this.#dark = dark;
-		this.#loom?.setCloth({ paper: dark ? [0.052, 0.056, 0.082] : [0.955, 0.948, 0.932], dark });
-		this.#quilt = this.#rows();
-		this.#threads = this.#layout();
-		this.#loom?.setThreads(this.#threads, this.#threads);
+		this.#bust = new Bust(this.#canvas, head);
+		this.#root.dataset.here = "";
+		this.#run();
+		await pause(this.#calm.matches ? 0 : WAKE_MS);
+		this.#set({ awake: true });
 	}
 
 	#resize() {
 		const box = this.#root.getBoundingClientRect();
 		this.#size = { width: Math.max(1, box.width), height: Math.max(1, box.height) };
 		this.#arrange();
-		if (!this.#quilt.length) return;
-		this.#threads = this.#layout();
-		this.#loom?.setThreads(this.#threads, this.#threads);
 		this.#placed = false;
 	}
 
 	#arrange() {
 		const { width, height } = this.#size;
-		const hem = this.#root.querySelector<HTMLElement>("[data-me-hem]")?.offsetHeight;
-		const form = this.#root.querySelector<HTMLElement>("[data-me-hem] form");
-		const seam = form && hem ? hem - form.offsetTop + 12 : undefined;
-		this.#plan = arrange(width, height, !!this.#snapshot.exhibit, seam);
-		const { centre, card } = this.#plan;
+		const foot = this.#root.querySelector<HTMLElement>("[data-me-foot]")?.offsetHeight;
+		this.#plan = arrange(width, height, !!this.#snapshot.exhibit);
+		const { centre, card, portrait } = this.#plan;
 		const { style, dataset } = this.#root;
-		if (hem) style.setProperty("--me-hem-height", `${hem}px`);
-		if (seam) style.setProperty("--me-seam-height", `${seam}px`);
+		if (foot) style.setProperty("--me-foot-height", `${foot}px`);
+		style.setProperty("--me-shade", `${portrait.y + portrait.scale * 0.1}px`);
+		style.setProperty("--me-shade-depth", `${portrait.scale * 0.115}px`);
 		style.setProperty("--me-centre", `${centre}px`);
 		style.setProperty("--me-card-x", `${card.x}px`);
 		style.setProperty("--me-card-y", `${card.y}px`);
 		style.setProperty("--me-card-width", `${card.width}px`);
 		dataset.narrow = String(this.#plan.narrow);
-	}
-
-	#layout(): ThreadPose[] {
-		const { exhibit } = this.#snapshot;
-		if (!exhibit) return this.#quilt;
-		const { motif, portrait } = this.#plan;
-		const size = motif.size / portrait.scale;
-		const k = size / MOTIF_SIZE;
-		const left = (motif.x - portrait.x) / portrait.scale - size / 2;
-		const top = (motif.y - portrait.y) / portrait.scale - size / 2;
-		const sewn = sewMotif(exhibit).map((stitch) => ({
-			...stitch,
-			x: left + stitch.x * k,
-			y: top + stitch.y * k,
-			length: stitch.length * k,
-			width: stitch.width * k,
-			quilt: 0,
-		}));
-		const middle = { x: left + size / 2, y: top + size / 2 };
-		const away = (thread: ThreadPose) =>
-			Math.hypot(thread.x - middle.x, (thread.y - middle.y - size * 0.22) / 1.24) / size;
-		const order = this.#quilt
-			.map((thread, index) => ({ index, far: away(thread) }))
-			.sort((a, b) => a.far - b.far);
-		const out = [...this.#quilt];
-		order.forEach(({ index, far }, turn) => {
-			const next = sewn[turn];
-			const thread = this.#quilt[index]!;
-			if (next) out[index] = next;
-			else if (far < 0.6) out[index] = { ...thread, length: 0, width: 0 };
-		});
-		return [...out, ...sewn.slice(order.length)];
-	}
-
-	#rearrange() {
-		this.#arrange();
-		const before = this.#threads;
-		const next = this.#layout();
-		const spare = (index: number): ThreadPose => {
-			const thread = this.#quilt[index % Math.max(1, this.#quilt.length)]!;
-			return { ...thread, length: 0, width: 0 };
-		};
-		const count = Math.max(before.length, next.length);
-		const from = Array.from({ length: count }, (_, index) => before[index] ?? spare(index));
-		const to = Array.from({ length: count }, (_, index) => next[index] ?? spare(index));
-		this.#threads = next;
-		this.#loom?.setThreads(from, to);
-		this.#resew = this.#calm.matches ? 1 : 0;
 	}
 
 	show(exhibit: Exhibit | undefined) {
@@ -356,14 +245,14 @@ export class MeStage {
 			return;
 		const seen = this.#snapshot.seen.filter((item) => item.id !== exhibit?.id);
 		this.#set({ exhibit, seen: exhibit ? [...seen, exhibit].slice(-6) : this.#snapshot.seen });
-		this.#rearrange();
+		this.#arrange();
 	}
 
 	#run() {
 		cancelAnimationFrame(this.#frame);
 		this.#last = performance.now();
 		const tick = (now: number) => {
-			if (!this.#loom || this.#abort.signal.aborted) return;
+			if (!this.#bust || this.#abort.signal.aborted) return;
 			this.#frame = requestAnimationFrame(tick);
 			const elapsed = Math.min(0.1, Math.max(0, (now - this.#last) / 1000));
 			this.#last = now;
@@ -397,11 +286,8 @@ export class MeStage {
 
 	#draw(elapsed: number, now: number) {
 		const { width, height } = this.#size;
-		const { portrait, motif } = this.#plan;
+		const { portrait, card } = this.#plan;
 		const calm = this.#calm.matches;
-		this.#clock += elapsed;
-		if (this.#sewing) this.#sewn = Math.min(1, this.#sewn + elapsed / SEW_S);
-		this.#resew = Math.min(1, this.#resew + elapsed / RESEW_S);
 		const follow = calm || !this.#placed ? 1 : 1 - Math.exp(-elapsed * 4.2);
 		this.#placed = true;
 		for (const key of ["x", "y", "scale"] as const)
@@ -412,47 +298,27 @@ export class MeStage {
 		const phase = this.#snapshot.phase;
 		const reading = now - this.#typedAt < READING_MS;
 		const near = now - this.#pointer.at < 5000;
-		const faceX = this.#view.x + 385 * this.#view.scale;
-		const faceY = this.#view.y + 270 * this.#view.scale;
+		const faceX = this.#view.x;
+		const faceY = this.#view.y - 0.024 * this.#view.scale;
 		const toward = (x: number, y: number, reach: number) => ({
 			x: Math.max(-1, Math.min(1, ((x - faceX) / width) * reach)),
 			y: Math.max(-1, Math.min(1, ((y - faceY) / height) * reach)),
 		});
 		const mouth = this.#lips(now);
 		const bearing = this.#manner.step(elapsed, {
-			doing: this.#snapshot.sewn ? doingFor(phase, reading) : "away",
+			doing: this.#snapshot.awake ? doingFor(phase, reading) : "away",
 			mood: this.#mood,
 			visitor: near ? toward(this.#pointer.x, this.#pointer.y, 0.55) : { x: 0, y: 0 },
 			reading: { x: (this.#caret - 0.5) * 0.5, y: 0.95 },
-			showing: this.#snapshot.exhibit ? toward(motif.x, motif.y, 1.9) : undefined,
+			showing: this.#snapshot.exhibit ? toward(card.x, card.y + 90, 1.9) : undefined,
 			mouth,
 			hearing: session?.inputLevel ?? 0,
 			calm,
 		});
-		const loudness = Math.max(session?.inputLevel ?? 0, mouth.open * 0.55);
-		this.#voice += (loudness - this.#voice) * Math.min(1, elapsed * 6);
-		const lean = near ? toward(this.#pointer.x, this.#pointer.y, 0.7) : { x: 0, y: 0 };
-		this.#loom?.draw({
-			time: calm ? 1 : this.#clock,
-			view: { width, height, ratio: Math.min(2, window.devicePixelRatio || 1), ...this.#view },
-			pose: {
-				yaw: bearing.yaw,
-				pitch: bearing.pitch,
-				roll: bearing.roll,
-				lean: bearing.lean,
-				breath: bearing.breath,
-				jaw: bearing.face.open,
-				brow: bearing.brow,
-				cheek: bearing.cheek,
-			},
-			face: bearing.face,
-			sewn: ease(this.#sewn),
-			resew: this.#resew,
-			voice: calm ? 0 : this.#voice,
-			pulse: 0,
-			lightX: -0.5 + lean.x * 0.5,
-			lightY: -0.7 + lean.y * 0.3,
-		});
+		this.#bust?.draw(
+			{ width, height, ratio: Math.min(2, window.devicePixelRatio || 1), ...this.#view },
+			bearing,
+		);
 	}
 
 	async #settings(): Promise<WispClientSettings> {
@@ -610,9 +476,7 @@ export class MeStage {
 		say: (text: string, mood?: WispMood, actions?: WispAction[]) => void,
 	) {
 		if (action.kind === "theme")
-			return say(action.mode === "dark" ? "Dark cloth it is." : "Light cloth it is.", "happy", [
-				action,
-			]);
+			return say(action.mode === "dark" ? "Lights down." : "Lights up.", "happy", [action]);
 		if (action.kind === "accent") return say("Done.", "happy", [action]);
 		const exhibit = exhibitFor(action, this.#content, this.#name);
 		if (exhibit) {
@@ -679,8 +543,8 @@ export class MeStage {
 		cancelAnimationFrame(this.#frame);
 		this.#session?.dispose();
 		this.#session = undefined;
-		this.#loom?.dispose();
-		this.#loom = undefined;
+		this.#bust?.dispose();
+		this.#bust = undefined;
 		this.#listeners.clear();
 	}
 }

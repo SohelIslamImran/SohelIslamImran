@@ -1,6 +1,25 @@
 import type { WispMood } from "../wisp/protocol";
-import { AT_REST, type Expression } from "./features";
-import { seeded } from "./stitch";
+
+export interface Expression {
+	gazeX: number;
+	gazeY: number;
+	lidLeft: number;
+	lidRight: number;
+	squint: number;
+	open: number;
+	wide: number;
+	smile: number;
+}
+
+function seeded(seed: number): () => number {
+	let state = seed >>> 0;
+	return () => {
+		state = (state + 0x6d2b79f5) >>> 0;
+		let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+		mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+		return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+	};
+}
 
 export type Doing = "away" | "resting" | "reading" | "listening" | "thinking" | "speaking";
 
@@ -241,7 +260,6 @@ export class Manner {
 		const brow = this.#brow.value;
 		return {
 			face: {
-				...AT_REST,
 				gazeX: clamp(this.#gazeX.value, 1),
 				gazeY: clamp(this.#gazeY.value, 1),
 				lidLeft: lid,
@@ -250,7 +268,6 @@ export class Manner {
 				open: Math.max(0, this.#open.value) * 0.85,
 				wide: this.#wide.value,
 				smile,
-				brow,
 			},
 			yaw: this.#yaw.value,
 			pitch: this.#pitch.value + nod,
