@@ -20,11 +20,9 @@ const CHANNELS = [
 	"smileRight",
 	"funnel",
 	"pucker",
-	"close",
 	"lower",
 	"upper",
 	"stretch",
-	"press",
 ] as const;
 
 export type Channel = (typeof CHANNELS)[number];
@@ -186,7 +184,7 @@ export function musclesFor({ face, brow, cheek }: Bearing): Muscles {
 		browOuter: part(brow) * 0.4,
 		browDown: part(-brow) * 0.6 + squint * 0.08,
 		cheek: part(cheek - 0.3) * 0.5,
-		jaw: part(open) * 0.4,
+		jaw: part(open) * 0.46,
 		smileLeft: grin,
 		smileRight: grin * 0.9,
 		funnel: round * 0.55,

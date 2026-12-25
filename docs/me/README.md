@@ -41,13 +41,16 @@ Wisp's lines, voice and offline answers. If Wisp is switched off in the CMS,
 
 `HEAD_SOURCE` in `lib/me/head.ts` names it, under `public/heads/`. It holds
 about 15,000 soft coloured points (Gaussian splats) made from one photo with
-LAM, an open model, and 22 muscles that say how far each point moves. The path
+LAM, an open model, and 20 muscles that say how far each point moves. The path
 is versioned: a new head gets a new name.
 
-The file is not in the repository yet. LAM's weights are marked CC BY-NC 4.0 in
-its GitHub repository, and the face model that supplies the movements is for
-academic use, so publishing the file is the owner's decision. Without it, the
-page shows the published photo and the conversation still works.
+The movements come from ICT-FaceKit's scanned expressions, fitted to this face.
+It is MIT licensed. LAM's weights are marked CC BY-NC 4.0 in its GitHub
+repository, so the head may be used on a personal site but not sold.
+`public/heads/NOTICE.txt` carries both credits and must stay beside the file.
+
+If the file does not load, the page shows the published photo and the
+conversation still works.
 
 The head looks right up to about 20 degrees from the front, so
 `manner.ts` keeps it well within that. The jaw is held below half open, because
