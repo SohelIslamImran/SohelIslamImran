@@ -38,8 +38,8 @@ career history. It cannot generate arbitrary explanations.
 
 ## The chain
 
-By default, turns use steps 3 and 4. The first two steps require
-separate server opt-ins. The site receives the question and up to 12
+Production uses steps 1, 3 and 4. The first two steps require
+separate server opt-ins, and only Workers AI is switched on. The site receives the question and up to 12
 recent history entries to select relevant material. Text from a visitor
 is never evidence about the owner.
 
