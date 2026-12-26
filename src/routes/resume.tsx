@@ -7,7 +7,7 @@ import { PortfolioImage } from "../components/PortfolioImage";
 import { CopyButton } from "../components/motion/CopyButton";
 import { PageShell, StatusDot } from "../components/ui/portfolio";
 import { buttonVariants } from "../components/ui/button";
-import { cn, pluralize } from "../lib/utils";
+import { cn } from "../lib/utils";
 import { buildSkillIndex, buildSkillTimeline } from "../components/pages/resume/skill-map";
 import { SkillLayers, SkillProvider } from "../components/pages/resume/skills";
 import { PrintButton, ResumeDesk } from "../components/pages/resume/desk";
@@ -103,8 +103,7 @@ function Resume() {
 		.flatMap((item) => item.period.match(/\b(?:19|20)\d{2}\b/gu) ?? [])
 		.map(Number);
 	const since = years.length ? Math.min(...years) : null;
-	const companies = new Set(content.experience.map((item) => item.company.trim().toLowerCase()))
-		.size;
+	const latest = content.experience.find((item) => item.current) ?? content.experience[0];
 	const index = useMemo(
 		() => buildSkillIndex(content.capabilities, content.experience, projects),
 		[content.capabilities, content.experience, projects],
@@ -128,7 +127,7 @@ function Resume() {
 			? {
 					label: "Shipping since",
 					value: String(since),
-					detail: `${pluralize(content.experience.length, "role")} · ${pluralize(companies, "company", "companies")}`,
+					detail: latest ? `Now ${latest.role} at ${latest.company}` : null,
 				}
 			: null,
 		location
