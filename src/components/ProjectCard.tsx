@@ -183,8 +183,8 @@ export function ProjectCard({
 				</div>
 				<div
 					className={cn(
-						"mt-auto flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3",
-						compact ? "pt-1" : "pt-2",
+						"flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3",
+						compact ? "mt-auto pt-1" : "pt-2",
 					)}
 				>
 					{slug ? (

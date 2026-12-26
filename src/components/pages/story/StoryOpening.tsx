@@ -6,7 +6,6 @@ import { mediaHref } from "../../../lib/media";
 import type { IdentityContent, StoryContent, WritingContent } from "../../../types/content";
 import { formatVisibleDate, splitStoryTitle, type StoryChapterItem } from "./chapters";
 import { formatRange } from "@/lib/content-dates";
-import { pluralize } from "@/lib/utils";
 
 export function StoryOpening({
 	identity,
@@ -44,11 +43,7 @@ export function StoryOpening({
 			<div className="min-w-0">
 				<p className="mono-label m-0 flex items-center gap-3 text-primary-text">
 					<span>{eyebrow}</span>
-					{chapters.length > 0 ? (
-						<span className="text-muted-foreground">
-							{pluralize(chapters.length, "chapter")} · 2020 to now
-						</span>
-					) : null}
+					{chapters.length > 0 ? <span className="text-muted-foreground">2020 to now</span> : null}
 				</p>
 				<h1 id="story-title" className="mt-6 mb-0 max-w-[16ch] text-display wrap-anywhere">
 					{lead}
@@ -117,8 +112,8 @@ export function StoryOpening({
 								style={{ "--d": depth } as CSSProperties}
 							>
 								<span className="flex items-baseline gap-2.5 overflow-hidden px-[18px] py-2.5 font-mono text-[11px] tracking-[0.06em] whitespace-nowrap text-muted-foreground uppercase">
-									<span className="text-primary-text tabular-nums">{chapter.numeral}</span>
-									<span className="hidden overflow-hidden text-ellipsis min-[900px]:inline">
+									<span className="size-1.5 shrink-0 self-center rounded-full bg-primary" />
+									<span className="overflow-hidden text-ellipsis">
 										{formatRange(chapter.eyebrow) || chapter.label}
 									</span>
 								</span>

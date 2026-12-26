@@ -267,11 +267,7 @@ function Links() {
 							<h2 id="link-results-title" className="mono-label m-0 text-muted-foreground">
 								{listTitle}
 							</h2>
-							<p
-								className="m-0 text-caption text-muted-foreground tabular-nums"
-								role="status"
-								aria-atomic="true"
-							>
+							<p className="sr-only" role="status" aria-atomic="true">
 								{status}
 							</p>
 						</div>

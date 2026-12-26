@@ -1,5 +1,4 @@
 import { m, useMotionValue, useTransform, type MotionValue } from "motion/react";
-import { RollingNumber } from "@/components/motion/RollingNumber";
 import { TraceLine } from "@/components/motion";
 import type { ReadingProgress } from "./reading-progress";
 import { useEffect, useRef, type CSSProperties } from "react";
@@ -24,7 +23,8 @@ function activeChapter(chapters: StoryChapterItem[], activeId: string) {
 
 export function depthText(chapter: StoryChapterItem | undefined) {
 	if (!chapter || chapter.reached.length === 0) return "Before the stack";
-	return `${chapter.reached.length} of ${STORY_LAYERS.length} layers reached`;
+	const deepest = [...STORY_LAYERS].reverse().find((layer) => chapter.reached.includes(layer.id));
+	return deepest ? `Reached ${deepest.label}` : "Before the stack";
 }
 
 function layerState(
@@ -86,14 +86,6 @@ function LayerStack({
 									<span className="sd-depth-plane" />
 								</span>
 								<span>{entry.label}</span>
-								{entry.chapter ? (
-									<span
-										className="font-mono text-[11px] text-muted-foreground tabular-nums opacity-0 transition-opacity duration-200 ease-route group-hover/dlink:opacity-100 group-focus-visible/dlink:opacity-100 motion-reduce:transition-none"
-										aria-hidden="true"
-									>
-										{entry.chapter.numeral}
-									</span>
-								) : null}
 								<span className="sr-only">
 									{entry.chapter
 										? `, first named in chapter ${entry.chapter.numeral}, ${entry.chapter.label}${state ? ", reached" : ""}`
@@ -190,9 +182,10 @@ export function DepthRail({ chapters, activeId, onSelect, progress }: RailProps)
 									data-passed={index < activeIndex ? "" : undefined}
 									className="group/rlink flex min-h-11 gap-3 rounded-[14px] px-2.5 py-[9px] text-muted-foreground transition-[background-color,color] duration-(--motion-control) ease-route data-[passed]:text-ink-soft aria-[current]:bg-ink/5 aria-[current]:text-foreground pointer-fine:hover:bg-ink/4 pointer-fine:hover:text-foreground"
 								>
-									<span className="shrink-0 pt-0.5 font-mono text-[12px] tabular-nums group-aria-[current]/rlink:text-primary-text">
-										{chapter.numeral}
-									</span>
+									<span
+										aria-hidden="true"
+										className="mt-[7px] size-1.5 shrink-0 rounded-full bg-line-strong transition-colors duration-(--motion-control) group-data-[passed]/rlink:bg-ink-soft group-aria-[current]/rlink:bg-primary"
+									/>
 									<span className="block min-w-0 text-[14.5px] leading-[1.3]">{chapter.label}</span>
 								</a>
 							</li>
@@ -276,9 +269,7 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 					}}
 					className="sd-bar-summary relative flex min-h-[52px] focus-visible:-outline-offset-3 focus-visible:rounded-[21px] cursor-pointer list-none items-center gap-3 px-4 select-none"
 				>
-					<span className="font-mono text-[13px] text-primary-text" data-numeric="">
-						<RollingNumber value={activeIndex} pad={2} />
-					</span>
+					<span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary" />
 					<span className="min-w-0 flex-1 truncate text-[15px] font-medium">
 						<span className="sr-only">
 							Chapter {activeIndex + 1} of {chapters.length}:{" "}
@@ -320,9 +311,10 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 										close();
 									}}
 								>
-									<span className="shrink-0 pt-0.5 font-mono text-[12px] tabular-nums group-aria-[current]/blink:text-primary-text">
-										{chapter.numeral}
-									</span>
+									<span
+										aria-hidden="true"
+										className="size-1.5 shrink-0 rounded-full bg-line-strong group-aria-[current]/blink:bg-primary"
+									/>
 									<span className="min-w-0">{chapter.label}</span>
 								</a>
 							</li>

@@ -4,12 +4,10 @@ import { SpotlightCard } from "../../motion/SpotlightCard";
 import { buttonVariants } from "../../ui/button";
 import type { PortfolioContent } from "../../../types/content";
 import { classifySource, formatVisibleDate } from "./chapters";
-import { pluralize } from "@/lib/utils";
 
 export function StoryEnding({ content }: { content: PortfolioContent }) {
 	const line = content.hero.title.trim();
 	const email = (content.contact.email || content.identity.email).trim();
-	const projectCount = content.projects.length;
 	const resumeUpdated = formatVisibleDate(content.resume.updatedAt ?? undefined);
 	const contactTitle = content.contact.title.trim() || "Let's talk.";
 	const contactIntro = content.contact.intro.trim();
@@ -19,7 +17,7 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 
 	const cardClass = "group/handoff relative flex h-full flex-col gap-2.5 p-7 sm:min-h-[220px]";
 	const handoffLinkClass =
-		"after:absolute after:inset-0 after:rounded-[28px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[3px] focus-visible:after:outline-ring";
+		"inline-flex min-h-11 items-center after:absolute after:inset-0 after:rounded-[28px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[3px] focus-visible:after:outline-ring";
 	const arrowClass =
 		"absolute top-6 right-6 grid size-10 place-items-center rounded-full border border-line-strong text-foreground transition-[translate,background-color] duration-(--motion-control) ease-route motion-safe:pointer-fine:group-hover/handoff:translate-x-1 motion-safe:pointer-fine:group-hover/handoff:bg-ink/5";
 
@@ -56,9 +54,7 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 			>
 				<li className="min-w-0">
 					<SpotlightCard as="article" className={cardClass}>
-						<span className="mono-label pr-[52px] text-muted-foreground">
-							Next · Work{projectCount > 0 ? ` · ${pluralize(projectCount, "project")}` : ""}
-						</span>
+						<span className="mono-label pr-[52px] text-muted-foreground">Next · Work</span>
 						<h3 className="mt-1.5 mb-0 pr-[52px] text-headline">
 							<Link to="/work" search={{ group: "all" }} className={handoffLinkClass}>
 								See the work

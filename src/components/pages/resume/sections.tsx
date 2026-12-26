@@ -7,7 +7,7 @@ import type {
 	TestimonialContent,
 } from "@/types/content";
 import { EmptyState, StatusDot } from "@/components/ui/portfolio";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Marked, TokenLine, useSkillTarget } from "./skills";
 
 export function SectionTitle({ id, children }: { id: string; children: string }) {
@@ -132,11 +132,7 @@ export function ExperienceSection({
 											Current
 										</span>
 									) : null}
-									{span ? (
-										<span className="mono-label text-muted-foreground">
-											{pluralize(group.roles.length, "role")} · {span}
-										</span>
-									) : null}
+									{span ? <span className="mono-label text-muted-foreground">{span}</span> : null}
 								</div>
 								{product ? <CompanyProduct project={product} /> : null}
 								<ol

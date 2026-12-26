@@ -895,9 +895,9 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	opacity: 0;
 	translate: 0 var(--off, 8px);
 	transition:
-		opacity 280ms var(--ease),
-		translate 420ms var(--ease),
-		visibility 0s linear 420ms;
+		opacity 160ms var(--ease),
+		translate 240ms var(--ease),
+		visibility 0s linear 240ms;
 }
 .st-panel[data-pos="before"] {
 	--off: -8px;
@@ -910,8 +910,8 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	opacity: 1;
 	translate: 0 0;
 	transition:
-		opacity 420ms var(--ease) 90ms,
-		translate 620ms var(--glide) 60ms,
+		opacity 360ms var(--ease) 170ms,
+		translate 560ms var(--glide) 150ms,
 		visibility 0s;
 }
 .st-panel > * {

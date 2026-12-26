@@ -12,39 +12,39 @@ each page, section and control on their own, without seeing each other's notes:
   feel, contrast, text size, tap targets, reduced motion. This critic measured
   the running build.
 
-They rated the site again after the changes.
+They rated the site again after each round of changes.
 
-| Critic                   | Round 1 | Round 2 |
-| ------------------------ | ------- | ------- |
-| Creative director        | 6.5     | 7.2     |
-| UX and hiring            | 6.5     | 7.0     |
-| Motion and accessibility | 6.0     | 6.8     |
+| Critic                   | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 |
+| ------------------------ | ------- | ------- | ------- | ------- | ------- |
+| Creative director        | 6.5     | 7.2     | 7.6     | 7.9     | 8.0     |
+| UX and hiring            | 6.5     | 7.0     | 7.5     | 8.0     | 8.1     |
+| Motion and accessibility | 6.0     | 6.8     | 7.4     | 7.8     | 8.0     |
 
-The reports: [round 1](round-1/creative-director.md),
-[round 1](round-1/ux-hiring.md), [round 1](round-1/motion-a11y.md),
-[round 2](round-2/creative-director.md), [round 2](round-2/ux-hiring.md),
-[round 2](round-2/motion-a11y.md).
+Each round's reports sit in its folder, as `creative-director.md`,
+`ux-hiring.md` and `motion-a11y.md`: [round 1](round-1/creative-director.md),
+[round 2](round-2/creative-director.md), [round 3](round-3/creative-director.md),
+[round 4](round-4/creative-director.md), [round 5](round-5/creative-director.md).
 
 ## Taken
 
 - The headline is one colour. Wisp, as its full stop, is the only accent in it.
-- The testimonial follows the work, where it backs the work up.
-- "Where things stand" has four tiles instead of six. The terminal tile is gone
-  (the command palette is the terminal). The two loose figures share one
-  "Track record" tile, each with its label.
-- The background section is page text instead of two overlapping cards. Its
-  scroll motion stays.
-- The footer name is flat type that rises in as it scrolls into view, instead of
-  a chrome gradient with an offset outline.
-- Numbers that only decorated are gone: story chapter numerals, résumé section
-  numbers, project section numbers, pillar numbers, field note sheet numbers,
-  "0 published", "6 layers · trace complete". Counts that tell you something
-  read as words ("11 projects", "1 of 11").
+- Wisp floats in the real page margin, outside `main`'s padding, so it rests
+  beside text instead of on it.
+- The testimonial follows the work. "Where things stand" is the current role,
+  the remote map and the open-source module; the terminal tile (the command
+  palette is the terminal) and the loose figures are gone.
+- Figures appear once, where they prove something: the open-source tile. List
+  cards carry no figures, layer bars or tag chips.
+- Counters that only decorated are gone: section, chapter, pillar, highlight
+  and log numbers, the story odometer, the project pager, and the role,
+  project and link counts.
+- The background section is page text, the feature pillars lose their wrapper
+  card, and the footer name is flat type that rises in on scroll.
 - Buttons press faster and release softer, the primary one catches light on
-  hover, and ghost buttons no longer jump. Project cards lift on hover.
-- More room between sections. Wisp's drifting motes drop from 22 to 12.
-- Small labels are at least 11px, and the stack tour's play button is a 44px
-  target.
+  hover, ghost buttons no longer jump, and project cards lift on hover.
+- Sections pause their CSS loops while off screen. Wisp's motes drop from 22
+  to 12. Text is at least 11px and the stack tour's button is a 44px target.
+- More room between sections, and a quiet résumé link in the hero.
 
 ## Not taken, and why
 
@@ -52,9 +52,12 @@ The reports: [round 1](round-1/creative-director.md),
   time it instead.
 - Switching to Inter. Geist is already a variable sans of the same kind, and no
   critic thought the font was the problem.
-- Removing "What a feature stands on". Wisp's tours and voice commands lead to
-  it.
-- Rewriting the hero copy, rounding the npm and Stack Overflow figures, or
-  hiding Field Notes. Those are content, kept in the CMS.
-- A site-wide pass that pauses every loop while it is off screen, and Wisp
-  drawing on demand under reduced motion. Both are larger changes of their own.
+- Removing "What a feature stands on" or the hero diagram's controls. Wisp's
+  tours and voice commands lead to them.
+- Hero copy, the npm figure's wording, and Field Notes' visibility. Those are
+  content, kept in the CMS.
+- A saturated accent with white text on primary buttons. The dark theme's
+  pastel accent belongs to a palette of six accents a visitor can pick.
+- Wisp drawing on demand under reduced motion, per-poster loop pausing on
+  /work, and a shared set of motion timings. Each is a larger change of its
+  own.
