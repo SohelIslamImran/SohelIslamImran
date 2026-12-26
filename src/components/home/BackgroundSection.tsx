@@ -21,7 +21,7 @@ export function BackgroundSection({ title, paragraphs, facts }: BackgroundSectio
 	const reduceMotion = usePrefersReducedMotion();
 	const animate = hydrated && !reduceMotion;
 	const { scrollYProgress } = useScroll({ target: stackRef, offset: ["start 90%", "start 30%"] });
-	const backY = useTransform(scrollYProgress, [0, 1], [-20, 0]);
+	const backY = useTransform(scrollYProgress, [0, 1], [24, 0]);
 
 	return (
 		<Section aria-labelledby="about-title" id="background">
@@ -37,7 +37,7 @@ export function BackgroundSection({ title, paragraphs, facts }: BackgroundSectio
 											{fact.label.trim() || "Fact"}
 										</dt>
 										<dd className="m-0 mt-1.5 text-[1.375rem] leading-tight font-semibold tracking-[-0.02em] text-foreground">
-											{fact.value.trim() || "—"}
+											{fact.value.trim() || "–"}
 										</dd>
 									</div>
 								))}
@@ -57,28 +57,19 @@ export function BackgroundSection({ title, paragraphs, facts }: BackgroundSectio
 						</Link>
 					</div>
 				</div>
-				<div ref={stackRef} className="relative min-w-0">
-					<div className="relative z-10 rounded-card border border-line bg-surface-solid p-[clamp(24px,4vw,44px)] shadow-surface">
-						<p className="mono-label m-0 mb-5 text-muted-foreground">How it started</p>
-						<p className="m-0 max-w-[40ch] text-[clamp(1.25rem,2vw,1.625rem)] leading-[1.4] font-[500] tracking-[-0.018em] text-foreground">
-							{lead || "I learned by building, one layer at a time."}
-						</p>
-					</div>
+				<div ref={stackRef} className="relative min-w-0 lg:pt-[clamp(28px,3vw,44px)]">
+					<p className="mono-label m-0 mb-6 text-muted-foreground">How it started</p>
+					<p className="m-0 max-w-[30ch] text-[clamp(1.375rem,2.3vw,1.875rem)] leading-[1.34] font-[500] tracking-[-0.022em] text-balance text-foreground">
+						{lead || "I learned by building, one layer at a time."}
+					</p>
 					{rest.length > 0 ? (
 						<m.div
 							style={animate ? { y: backY } : undefined}
-							className="relative z-0 mx-[clamp(8px,1.5vw,16px)] -mt-5 rounded-b-card border border-t-0 border-line bg-surface-raised px-[clamp(22px,3.6vw,40px)] pt-[clamp(40px,5vw,56px)] pb-[clamp(24px,3.6vw,40px)]"
+							className="mt-[clamp(40px,5vw,64px)] max-w-[62ch] border-t border-line pt-[clamp(28px,3.4vw,40px)]"
 						>
-							<span
-								aria-hidden="true"
-								className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-linear-to-b/srgb from-ink/7 to-transparent"
-							/>
-							<p className="mono-label m-0 mb-4 text-muted-foreground">What I care about</p>
+							<p className="mono-label m-0 mb-5 text-muted-foreground">What I care about</p>
 							{rest.map((paragraph) => (
-								<p
-									key={paragraph}
-									className="m-0 mb-5 max-w-[60ch] text-body text-ink-soft last:mb-0"
-								>
+								<p key={paragraph} className="m-0 mb-5 text-body text-ink-soft last:mb-0">
 									{paragraph}
 								</p>
 							))}

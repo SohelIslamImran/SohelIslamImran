@@ -90,9 +90,7 @@ function ProjectPage() {
 function position(projects: ProjectContent[], project: ProjectContent, group: WorkGroup) {
 	const list = projectsInGroup(projects, projectSlug(project), group);
 	const index = list.findIndex((item) => projectSlug(item) === projectSlug(project));
-	return index === -1
-		? null
-		: `${String(index + 1).padStart(2, "0")} / ${String(list.length).padStart(2, "0")}`;
+	return index === -1 ? null : `${index + 1} of ${list.length}`;
 }
 
 interface CaseBlock {
@@ -329,13 +327,7 @@ function ProjectDetail({
 							)}
 						>
 							<div className="grid gap-2">
-								<h2
-									id={`project-${block.id}`}
-									className="m-0 flex items-baseline gap-3 text-headline"
-								>
-									<span aria-hidden="true" className="mono-label text-primary-text">
-										{String(index + 1).padStart(2, "0")}
-									</span>
+								<h2 id={`project-${block.id}`} className="m-0 text-headline">
 									{block.title}
 								</h2>
 								{block.lead ? (

@@ -465,7 +465,7 @@
 	--page-max: 1200px;
 	--page-max-wide: 1320px;
 	--reading-max: 680px;
-	--section-space: clamp(112px, 14vw, 200px);
+	--section-space: clamp(128px, 15vw, 208px);
 	--section-space-sm: clamp(72px, 9vw, 128px);
 
 	--z-raised: 10;
@@ -1886,27 +1886,25 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		}
 	}
 
-	.footer-wordmark__back {
-		color: transparent;
-		-webkit-text-stroke: 1px color-mix(in srgb, var(--theme-accent-line) 55%, transparent);
-		translate: 0.06em 0.05em;
+	.footer-wordmark__front {
+		color: color-mix(in srgb, var(--theme-ink) 13%, var(--theme-paper));
 	}
 	@supports (animation-timeline: view()) {
 		@media (prefers-reduced-motion: no-preference) {
-			.footer-wordmark__back {
-				animation: chrome-wordmark-behind linear both;
+			.footer-wordmark__front {
+				animation: chrome-wordmark-rise linear both;
 				animation-timeline: view();
-				animation-range: entry 0% cover 45%;
+				animation-range: entry 0% cover 40%;
 			}
 		}
 	}
-	@keyframes chrome-wordmark-behind {
+	@keyframes chrome-wordmark-rise {
 		from {
-			translate: 0 0;
+			translate: 0 0.18em;
 			opacity: 0;
 		}
 		to {
-			translate: 0.06em 0.05em;
+			translate: 0 0;
 			opacity: 1;
 		}
 	}

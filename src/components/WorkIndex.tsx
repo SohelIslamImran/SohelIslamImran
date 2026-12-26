@@ -203,31 +203,13 @@ export function WorkIndex({
 					onChange={onGroupChange}
 					resultsId="work-results"
 				/>
-				<div className="grid min-w-0 gap-2 px-1 xl:justify-items-end xl:pb-3 xl:text-right">
-					<p className="m-0 text-small text-muted-foreground">
-						<span className="mono-label mr-2 text-foreground">
-							<RollingNumber value={countFor(group)} pad={2} />
-						</span>
-						{workGroupDescriptions[group]}
+				<div className="grid min-w-0 gap-1.5 px-1 xl:justify-items-end xl:pb-3 xl:text-right">
+					<p className="m-0 text-small text-foreground">
+						<RollingNumber value={countFor(group)} pad={1} />{" "}
+						{countFor(group) === 1 ? "project" : "projects"}
 					</p>
-					<p className="mono-label m-0 flex min-w-0 items-start gap-2.5 text-muted-foreground xl:justify-end">
-						<svg
-							aria-hidden="true"
-							viewBox="0 0 20 16"
-							className="-mt-0.5 size-[18px] shrink-0 text-primary-text"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth={1.5}
-						>
-							<rect x={1.5} y={1.5} width={17} height={13} rx={2.5} />
-							<path d="M1.5 5.5h17" />
-							<circle cx={4.5} cy={3.5} r={0.6} fill="currentColor" />
-							<circle cx={6.8} cy={3.5} r={0.6} fill="currentColor" />
-						</svg>
-						<span className="min-w-0">
-							Each project shows which layers it touched: Interface → API → Data → Security →
-							Infrastructure → Release
-						</span>
+					<p className="m-0 max-w-[46ch] text-small text-muted-foreground">
+						{workGroupDescriptions[group]}
 					</p>
 				</div>
 			</div>

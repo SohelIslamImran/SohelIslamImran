@@ -121,7 +121,6 @@ function Resume() {
 		testimonial ? "reference" : null,
 		content.credentials.length ? "courses" : null,
 	].filter((item) => item !== null);
-	const number = (key: string) => String(order.indexOf(key) + 1).padStart(2, "0");
 	const leftCount = order.length - (hasSkills ? 1 : 0);
 
 	const glance = [
@@ -345,7 +344,6 @@ function Resume() {
 						<ExperienceSection
 							experience={content.experience}
 							products={products}
-							number={number("experience")}
 							className="min-w-0 lg:col-start-1"
 						/>
 						{hasSkills ? (
@@ -360,30 +358,16 @@ function Resume() {
 									data-slot="resume-skills"
 									className="min-w-0 lg:sticky lg:top-[var(--fit-top,calc(var(--dock-space-top)+16px))] lg:data-unpinned:static"
 								>
-									<SectionTitle id="resume-skills-title" index={number("skills")}>
-										Skills by layer
-									</SectionTitle>
+									<SectionTitle id="resume-skills-title">Skills by layer</SectionTitle>
 									<SkillLayers titleId="resume-skills" />
 								</FitSticky>
 							</aside>
 						) : null}
-						<ProjectsSection
-							projects={projects}
-							number={number("projects")}
-							className="min-w-0 lg:col-start-1"
-						/>
+						<ProjectsSection projects={projects} className="min-w-0 lg:col-start-1" />
 						{testimonial ? (
-							<ReferenceSection
-								testimonial={testimonial}
-								number={number("reference")}
-								className="lg:col-start-1"
-							/>
+							<ReferenceSection testimonial={testimonial} className="lg:col-start-1" />
 						) : null}
-						<CoursesSection
-							credentials={content.credentials}
-							number={number("courses")}
-							className="lg:col-start-1"
-						/>
+						<CoursesSection credentials={content.credentials} className="lg:col-start-1" />
 					</div>
 				</SkillProvider>
 			</ResumeDesk>

@@ -148,7 +148,7 @@
 			filter: drop-shadow(0 0 6px var(--theme-accent-line));
 		}
 	}
-	.hw[data-intro] .hw-pillar:not([data-pending]) .hw-pillar-index {
+	.hw[data-intro] .hw-pillar:not([data-pending]) .hw-pillar-body {
 		animation: hw-land 900ms var(--ease-trace) 380ms both;
 	}
 	@keyframes hw-impact {
@@ -243,7 +243,7 @@
 		.hw-ghost {
 			transition: none !important;
 		}
-		.hw :is(.hw-pillar-index, .hw-impact),
+		.hw :is(.hw-pillar-body, .hw-impact),
 		.hw .hw-sweep::before,
 		.hw .hw-plate-dot::after {
 			animation: none !important;

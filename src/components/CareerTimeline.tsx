@@ -90,7 +90,7 @@ function DepthGauge({ role, layers }: { role?: ExperienceContent; layers: Career
 									<i className="size-[5px] rounded-full bg-current" />
 								</span>
 							) : null}
-							<span className="mono-label text-[10px]">{layer.label}</span>
+							<span className="mono-label text-[11px]">{layer.label}</span>
 						</div>
 					))}
 					<div

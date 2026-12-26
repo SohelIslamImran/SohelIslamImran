@@ -116,7 +116,7 @@ export function StoryOpening({
 								aria-hidden="true"
 								style={{ "--d": depth } as CSSProperties}
 							>
-								<span className="flex items-baseline gap-2.5 overflow-hidden px-[18px] py-2.5 font-mono text-[10.5px] tracking-[0.06em] whitespace-nowrap text-muted-foreground uppercase">
+								<span className="flex items-baseline gap-2.5 overflow-hidden px-[18px] py-2.5 font-mono text-[11px] tracking-[0.06em] whitespace-nowrap text-muted-foreground uppercase">
 									<span className="text-primary-text tabular-nums">{chapter.numeral}</span>
 									<span className="hidden overflow-hidden text-ellipsis min-[900px]:inline">
 										{formatRange(chapter.eyebrow) || chapter.label}

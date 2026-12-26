@@ -15,13 +15,7 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 			className="py-[clamp(48px,7vw,104px)] first:pt-0 focus-visible:rounded-card focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-primary-line max-lg:scroll-mt-[calc(var(--dock-space-top)+76px)]!"
 		>
 			<div className="relative isolate perspective-distant perspective-origin-top">
-				<header className="sd-plane relative z-10 grid origin-bottom grid-cols-[minmax(0,1fr)] items-start gap-3.5 rounded-card border border-line bg-surface-solid p-[clamp(22px,3.4vw,40px)] shadow-raised min-[561px]:grid-cols-[auto_minmax(0,1fr)] min-[561px]:gap-[clamp(16px,3vw,36px)]">
-					<span
-						aria-hidden="true"
-						className="font-mono text-primary-text/45 text-[3rem] leading-[0.82] font-medium tracking-[-0.05em] tabular-nums min-[561px]:text-[clamp(3.25rem,6.4vw,5.75rem)]"
-					>
-						{chapter.numeral}
-					</span>
+				<header className="sd-plane relative z-10 grid origin-bottom grid-cols-[minmax(0,1fr)] items-start gap-3.5 rounded-card border border-line bg-surface-solid p-[clamp(22px,3.4vw,40px)] shadow-raised">
 					<div className="min-w-0">
 						{eyebrow && title ? (
 							<p className="mono-label m-0 text-primary-text wrap-anywhere">{eyebrow}</p>

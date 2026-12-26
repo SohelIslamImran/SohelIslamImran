@@ -6,7 +6,8 @@ import { BackgroundSection } from "../components/home/BackgroundSection";
 import { ContactSection } from "../components/home/ContactSection";
 import { GlanceBento } from "../components/home/GlanceBento";
 import { HomeHero } from "../components/home/HomeHero";
-import { PageShell } from "../components/ui/portfolio";
+import { Testimonial } from "../components/Testimonial";
+import { PageShell, Section } from "../components/ui/portfolio";
 import { PERSON_ID, pageHead } from "../lib/seo";
 import { mediaHref } from "../lib/media";
 
@@ -65,15 +66,17 @@ function Home() {
 				portraitSrc={mediaHref(content.identity.avatar)}
 				portraitAlt={content.identity.avatar?.alt?.trim() || `Portrait of ${identity.name}`}
 			/>
+			<SelectedWork projects={content.projects} />
+			{testimonial ? (
+				<Section aria-label="From a client">
+					<Testimonial testimonial={testimonial} variant="feature" label="From a client" />
+				</Section>
+			) : null}
 			<GlanceBento
-				identity={identity}
 				metrics={content.hero.metrics}
 				experience={content.experience}
 				projects={content.projects}
-				capabilities={content.capabilities}
-				testimonial={testimonial}
 			/>
-			<SelectedWork projects={content.projects} />
 			<CareerTimeline experience={content.experience} />
 			<HowIWork capabilities={content.capabilities} />
 			<BackgroundSection

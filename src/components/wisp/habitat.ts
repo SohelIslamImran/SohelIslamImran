@@ -51,7 +51,7 @@ interface Firefly {
 	shown: number;
 }
 
-const MOTES = 22;
+const MOTES = 12;
 const FIREFLIES = 3;
 const MAX_RINGS = 3;
 

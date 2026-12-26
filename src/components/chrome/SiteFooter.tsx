@@ -176,12 +176,6 @@ export function SiteFooter() {
 								open={spread}
 								className="trace-stack--footer h-[300px] w-full md:h-[380px]"
 							/>
-							<p
-								aria-hidden="true"
-								className="mono-label m-0 -mt-3 text-center text-muted-foreground md:-mt-6"
-							>
-								6 layers · trace complete
-							</p>
 						</div>
 					</div>
 				)}
@@ -282,17 +276,7 @@ export function SiteFooter() {
 					data-slot="footer-wordmark"
 					className="relative m-0 mt-[clamp(56px,9vw,120px)] @container select-none"
 				>
-					<span className={cn("footer-wordmark__back absolute inset-0", wordmarkTypeClass)}>
-						{name}
-					</span>
-					<span
-						className={cn(
-							"footer-wordmark__front relative bg-linear-to-b/srgb from-ink from-10% to-paper to-92% bg-clip-text text-transparent",
-							wordmarkTypeClass,
-						)}
-					>
-						{name}
-					</span>
+					<span className={cn("footer-wordmark__front relative", wordmarkTypeClass)}>{name}</span>
 					<span
 						aria-hidden="true"
 						className={cn(

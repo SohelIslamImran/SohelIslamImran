@@ -1,7 +1,7 @@
 import { useRef, type CSSProperties } from "react";
 import { useDepthTilt } from "../../work/useDepthTilt";
 
-export function DraftStack({ headline, published }: { headline: string; published: number }) {
+export function DraftStack({ headline }: { headline: string }) {
 	const rigRef = useRef<HTMLDivElement>(null);
 	useDepthTilt(rigRef);
 	const chars = Array.from(headline);
@@ -17,11 +17,7 @@ export function DraftStack({ headline, published }: { headline: string; publishe
 						key={d}
 						className="fn-sheet fn-sheet-blank opacity-[calc(1-var(--d)*0.14)]"
 						style={{ "--d": d } as CSSProperties}
-					>
-						<span className="absolute right-[18px] bottom-3.5 font-mono text-[10px] tracking-[0.08em] text-muted-foreground">
-							{String(d + 1).padStart(3, "0")}
-						</span>
-					</div>
+					/>
 				))}
 				<div
 					className="fn-sheet flex flex-col overflow-hidden"
@@ -29,7 +25,7 @@ export function DraftStack({ headline, published }: { headline: string; publishe
 				>
 					<div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5 font-mono text-[11px] text-muted-foreground">
 						<span>field-notes / 001.md</span>
-						<span className="rounded-full bg-primary-soft px-[9px] py-[3px] text-[10px] tracking-[0.08em] text-primary-text uppercase">
+						<span className="rounded-full bg-primary-soft px-[9px] py-[3px] text-[11px] tracking-[0.08em] text-primary-text uppercase">
 							Draft
 						</span>
 					</div>
@@ -39,7 +35,7 @@ export function DraftStack({ headline, published }: { headline: string; publishe
 							<span className="text-primary-text">status:</span> draft
 						</p>
 						<p className="m-0 text-muted-foreground">
-							<span className="text-primary-text">published:</span> {published}
+							<span className="text-primary-text">published:</span> false
 						</p>
 						<p className="m-0 text-muted-foreground">---</p>
 						<p className="mt-[18px] mb-0 font-sans text-[clamp(1.2rem,1.9vw,1.55rem)] leading-[1.22] font-[620] tracking-[-0.03em] text-foreground">

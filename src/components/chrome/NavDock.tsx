@@ -143,7 +143,7 @@ export function NavDock() {
 			<span className="relative z-1 grid place-items-center md:hidden" aria-hidden="true">
 				{icon}
 			</span>
-			<span className="relative z-1 text-[10.5px] leading-none font-medium tracking-[0.005em] md:text-[length:inherit] md:leading-[inherit] md:tracking-[inherit]">
+			<span className="relative z-1 text-[11px] leading-none font-medium tracking-[0.005em] md:text-[length:inherit] md:leading-[inherit] md:tracking-[inherit]">
 				{content ?? label}
 			</span>
 		</>
@@ -212,7 +212,7 @@ export function NavDock() {
 						<HomeIcon />
 					</span>
 					<span
-						className="relative z-1 text-[10.5px] leading-none font-medium md:hidden"
+						className="relative z-1 text-[11px] leading-none font-medium md:hidden"
 						aria-hidden="true"
 					>
 						Home
@@ -282,7 +282,7 @@ export function NavDock() {
 					)}
 				>
 					<SearchIcon className="md:size-4" />
-					<span className="text-[10.5px] leading-none font-medium md:hidden">Search</span>
+					<span className="text-[11px] leading-none font-medium md:hidden">Search</span>
 					<span className="hidden text-[13px] text-muted-foreground lg:inline" aria-hidden="true">
 						Search
 					</span>

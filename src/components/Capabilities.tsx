@@ -131,12 +131,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 	const crackAt = gone < 0 ? 50 : ((gone + 0.5) / count) * 100;
 
 	return (
-		<Section
-			aria-labelledby="approach-title"
-			id="how-i-work"
-			spacing="compact"
-			className="text-foreground"
-		>
+		<Section aria-labelledby="approach-title" id="how-i-work" className="text-foreground">
 			<SectionHeading
 				id="approach-title"
 				eyebrow="How I work"
@@ -191,7 +186,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 								)}
 							/>
 							<span aria-hidden="true">
-								{building ? `${placed} of ${count} in place` : `All ${count} in place`}
+								{building ? "Putting the supports in place" : "Every support in place"}
 							</span>
 							<span className="sr-only">All {count} in place</span>
 						</p>
@@ -264,11 +259,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 								}
 							>
 								<span className="hw-ghost" />
-								<span className="hw-pillar-body flex items-end justify-center pb-2.5">
-									<span className="hw-pillar-index font-mono text-[10.5px] tracking-[0.08em] text-muted-foreground">
-										{String(index + 1).padStart(2, "0")}
-									</span>
-								</span>
+								<span className="hw-pillar-body flex items-end justify-center pb-2.5" />
 								<span className="hw-impact pointer-events-none absolute bottom-0 left-1/2 h-0.5 w-[clamp(26px,38%,76px)] -translate-x-1/2 rounded-full bg-primary opacity-0 shadow-[0_0_10px_color-mix(in_srgb,var(--theme-accent)_60%,transparent)]" />
 							</span>
 						))}

@@ -20,14 +20,14 @@ function Headline({ title }: { title: string }) {
 	const { lead, accent } = splitHeadline(title);
 	const last = lead.length + accent.length - 1;
 	const seen = new Map<string, number>();
-	const word = (text: string, index: number, accented: boolean) => {
+	const word = (text: string, index: number) => {
 		const [stem, stop] = index === last ? splitStop(text) : [text, ""];
 		const occurrence = (seen.get(text) ?? 0) + 1;
 		seen.set(text, occurrence);
 		return (
 			<span
 				key={`${text}~${occurrence}`}
-				className={cn("hero-word", accented && "text-primary-text")}
+				className="hero-word"
 				style={{ "--w": index } as CSSProperties}
 			>
 				{stem}
@@ -35,23 +35,23 @@ function Headline({ title }: { title: string }) {
 			</span>
 		);
 	};
-	const join = (words: string[], offset: number, accented: boolean) =>
+	const join = (words: string[], offset: number) =>
 		groupShortWords(words).flatMap((group, groupIndex) => [
 			groupIndex > 0 ? " " : null,
 			<span key={`group-${offset + group.start}`} className="hero-group">
 				{group.words.flatMap((text, index) => [
 					index > 0 ? " " : null,
-					word(text, offset + group.start + index, accented),
+					word(text, offset + group.start + index),
 				])}
 			</span>,
 		]);
 	return (
 		<>
-			<span className="hero-lead">{join(lead, 0, false)}</span>
+			<span className="hero-lead">{join(lead, 0)}</span>
 			{accent.length > 0 ? (
 				<>
 					{" "}
-					<span className="hero-accent">{join(accent, lead.length, true)}</span>
+					<span className="hero-accent">{join(accent, lead.length)}</span>
 				</>
 			) : null}
 		</>

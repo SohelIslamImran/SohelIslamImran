@@ -169,7 +169,7 @@ export function RemoteMap({ teams, className }: { teams: RemoteMapTeam[]; classN
 							key={key}
 							aria-hidden="true"
 							className={cn(
-								"mono-label pointer-events-none absolute mt-2.5 -translate-x-1/2 text-[10.5px] whitespace-nowrap",
+								"mono-label pointer-events-none absolute mt-2.5 -translate-x-1/2 text-[11px] whitespace-nowrap",
 								key === "home" || key === active ? "text-foreground" : "text-ink-soft",
 							)}
 							style={{

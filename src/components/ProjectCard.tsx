@@ -176,9 +176,9 @@ export function ProjectCard({
 			data-variant={variant}
 			data-poster-host=""
 			className={cn(
-				"group/card relative flex h-full min-w-0 flex-col p-2 transition-[box-shadow,border-color,scale] duration-500 ease-trace",
-				"has-[[data-card-link]:active]:scale-[0.99] has-[[data-card-link]:active]:duration-150",
-				"pointer-fine:hover:shadow-surface",
+				"group/card relative flex h-full min-w-0 flex-col p-2 transition-[box-shadow,border-color,translate,scale] duration-[480ms] ease-trace",
+				"has-[[data-card-link]:active]:scale-[0.99] has-[[data-card-link]:active]:duration-[140ms]",
+				"pointer-fine:hover:border-line-strong pointer-fine:hover:shadow-surface motion-safe:pointer-fine:hover:-translate-y-0.5",
 				"has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-4 has-[[data-card-link]:focus-visible]:outline-ring",
 				split && "lg:grid lg:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)] lg:gap-2",
 				split &&

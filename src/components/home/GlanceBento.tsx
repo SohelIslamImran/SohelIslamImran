@@ -1,13 +1,6 @@
 import { withListKeys } from "../list-keys";
 import type { CSSProperties, ReactNode } from "react";
-import type {
-	CapabilityContent,
-	ExperienceContent,
-	IdentityContent,
-	MetricContent,
-	ProjectContent,
-	TestimonialContent,
-} from "../../types/content";
+import type { ExperienceContent, MetricContent, ProjectContent } from "../../types/content";
 import { CopyButton, CountUp } from "@/components/motion";
 import {
 	DatedLabel,
@@ -19,11 +12,8 @@ import {
 import { groupExperienceByCompany } from "@/lib/experience";
 import { formatRange } from "@/lib/content-dates";
 import { cn } from "@/lib/utils";
-import { ENGINEERING_PRINCIPLES } from "../EngineeringPrinciples";
-import { Testimonial } from "../Testimonial";
 import { RemoteMap, type RemoteMapTeam } from "./RemoteMap";
 import { REMOTE_TEAMS } from "./remote-map";
-import { MiniTerminal, type TerminalFacts } from "./sections/MiniTerminal";
 import { TiltTile } from "./sections/TiltTile";
 import { CompactUpdatePhone } from "./sections/UpdatePhone";
 import { WebStack } from "./sections/WebStack";
@@ -137,42 +127,40 @@ function fitFigure(value: string, size = "clamp(2rem, 3.6vw, 3rem)"): CSSPropert
 	return { fontSize: `min(${size}, ${(100 / (0.6 * value.length)).toFixed(1)}cqi)` };
 }
 
-function MetricTile({ metric, className }: { metric: MetricContent; className?: string }) {
-	const value = metric.value.trim() || "—";
-	const { text, date } = splitDated(metric.label.trim());
+function MetricsTile({ metrics, className }: { metrics: MetricContent[]; className?: string }) {
 	return (
-		<TiltTile
-			as="div"
-			frameClassName={className}
-			className="flex min-h-[150px] flex-col justify-between gap-6 p-[clamp(18px,2.4vw,28px)]"
-		>
-			<TileLabel>
-				<span aria-hidden="true" className="h-px w-4 bg-primary-line" />
-				{date ? <span>As of {date}</span> : <span>So far</span>}
-			</TileLabel>
-			<div className="@container">
-				<p
-					data-par="3"
-					className="m-0 text-[clamp(2rem,3.6vw,3rem)] leading-none font-[620] tracking-[-0.032em] whitespace-nowrap text-foreground"
-					style={fitFigure(value)}
-				>
-					<CountUp value={value} />
-				</p>
-				{text ? (
-					<p className="mt-2.5 mb-0 max-w-[30ch] text-[13.5px] leading-[1.45] text-muted-foreground">
-						{metric.href ? (
-							<a
-								className="text-inherit underline decoration-current/40 underline-offset-4 hover:text-primary-text"
-								href={metric.href}
+		<TiltTile as="div" frameClassName={className} className={cn("flex flex-col gap-8", TILE_PAD)}>
+			<TileLabel>Track record</TileLabel>
+			<dl className="m-0 grid flex-1 content-end gap-6">
+				{withListKeys(metrics, (metric) => metric.label).map(({ item: metric, key }) => {
+					const value = metric.value.trim() || "–";
+					const { text, date } = splitDated(metric.label.trim());
+					return (
+						<div key={key} className="@container grid gap-2 border-t border-line pt-5">
+							<dd
+								data-par="3"
+								className="m-0 text-[clamp(1.75rem,3vw,2.5rem)] leading-none font-[620] tracking-[-0.032em] whitespace-nowrap text-foreground"
+								style={fitFigure(value, "clamp(1.75rem, 3vw, 2.5rem)")}
 							>
-								{text}
-							</a>
-						) : (
-							text
-						)}
-					</p>
-				) : null}
-			</div>
+								<CountUp value={value} />
+							</dd>
+							<dt className="m-0 max-w-[34ch] text-[14px] leading-[1.45] text-muted-foreground">
+								{metric.href ? (
+									<a
+										className="text-inherit underline decoration-current/40 underline-offset-4 hover:text-primary-text"
+										href={metric.href}
+									>
+										{text}
+									</a>
+								) : (
+									text
+								)}
+								{date ? <span className="text-muted-foreground/80">, as of {date}</span> : null}
+							</dt>
+						</div>
+					);
+				})}
+			</dl>
 		</TiltTile>
 	);
 }
@@ -207,7 +195,7 @@ function OpenSourceTile({
 			max={3}
 			frameClassName={className}
 			className={cn(
-				"relative grid min-w-0 gap-6 overflow-hidden sm:grid-cols-[minmax(0,1fr)_208px] sm:gap-6",
+				"relative grid min-w-0 gap-6 overflow-hidden sm:grid-cols-[minmax(0,1fr)_208px] sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12",
 				TILE_PAD,
 			)}
 		>
@@ -235,7 +223,7 @@ function OpenSourceTile({
 									className="m-0 text-[clamp(1.5rem,2.4vw,2rem)] leading-none font-[620] tracking-[-0.03em] whitespace-nowrap text-foreground"
 									style={fitFigure(metric.value.trim(), "clamp(1.5rem, 2.4vw, 2rem)")}
 								>
-									<CountUp value={metric.value.trim() || "—"} />
+									<CountUp value={metric.value.trim() || "–"} />
 								</dd>
 								<dt className="mt-2 text-[13px] leading-[1.4] text-muted-foreground">
 									<DatedLabel
@@ -298,21 +286,6 @@ function OpenSourceTile({
 	);
 }
 
-function TerminalTile({ facts, className }: { facts: TerminalFacts; className?: string }) {
-	return (
-		<TiltTile max={2} frameClassName={className} className="flex flex-col overflow-hidden">
-			<div className="flex items-center justify-between gap-3 px-[clamp(22px,2.8vw,34px)] pt-[clamp(22px,2.8vw,30px)] pb-4">
-				<TileLabel>Ask the terminal</TileLabel>
-				<MonoLabel>try: ls, open, ghost</MonoLabel>
-			</div>
-			<MiniTerminal
-				facts={facts}
-				className="mx-3 mb-3 flex-1 rounded-[22px] border border-line bg-[color-mix(in_srgb,var(--theme-ink)_3.5%,var(--theme-surface-solid))]"
-			/>
-		</TiltTile>
-	);
-}
-
 function RemoteTile({
 	experience,
 	className,
@@ -344,51 +317,16 @@ function RemoteTile({
 }
 
 interface GlanceBentoProps {
-	identity: IdentityContent;
 	metrics: MetricContent[];
 	experience: ExperienceContent[];
 	projects: ProjectContent[];
-	capabilities: CapabilityContent[];
-	testimonial?: TestimonialContent;
 }
 
-export function GlanceBento({
-	identity,
-	metrics,
-	experience,
-	projects,
-	capabilities,
-	testimonial,
-}: GlanceBentoProps) {
+export function GlanceBento({ metrics, experience, projects }: GlanceBentoProps) {
 	const visibleMetrics = metrics.filter((metric) => metric.value.trim() || metric.label.trim());
 	const project = projects.find((item) => item.id === OPEN_SOURCE_ID);
 	const projectMetrics = visibleMetrics.filter((metric) => mentions(metric, project));
 	const otherMetrics = visibleMetrics.filter((metric) => !mentions(metric, project));
-	const tools = [
-		...new Set(capabilities.flatMap((capability) => capability.tools.map((tool) => tool.trim()))),
-	].filter(Boolean);
-	const groups = groupExperienceByCompany(experience);
-	const current = groups.find((group) => group.current) ?? groups[0];
-	const lead = current?.roles.find((role) => role.current) ?? current?.roles[0];
-	const facts: TerminalFacts = {
-		name: identity.name,
-		role: identity.role,
-		location: identity.location.trim() || "Dhaka, Bangladesh",
-		timeZone: identity.timezone.trim() || "Asia/Dhaka",
-		email: identity.email.trim(),
-		now: lead
-			? `${lead.role.trim()} at ${lead.company.trim()} · ${formatRange(lead.period)}`
-			: undefined,
-		projects: projects
-			.filter((item) => item.slug.trim())
-			.map((item) => ({
-				slug: item.slug.trim(),
-				title: item.title.trim(),
-				summary: item.summary.trim(),
-			})),
-		tools,
-		rule: ENGINEERING_PRINCIPLES.find((item) => item.id === "boundaries")?.title,
-	};
 	const hasNow = experience.length > 0;
 
 	return (
@@ -399,49 +337,20 @@ export function GlanceBento({
 				title="Where things stand."
 				description="What I do now, the module other developers install, and where my teams have been."
 			/>
-			<div className="depth-bento grid min-w-0 grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-12">
+			<div className="depth-bento grid min-w-0 grid-cols-1 gap-5 sm:gap-6 md:grid-cols-2 lg:grid-cols-12">
 				{hasNow ? (
 					<NowTile experience={experience} className="md:col-span-2 lg:col-span-7 lg:row-span-2" />
 				) : null}
-				{otherMetrics.length > 0 ? (
-					<div
-						className={cn(
-							"grid min-w-0 grid-cols-2 gap-4 sm:gap-6 md:col-span-2 lg:col-span-5",
-							otherMetrics.length === 1 && "grid-cols-1",
-						)}
-					>
-						{withListKeys(otherMetrics, (metric) => metric.label).map(
-							({ item: metric, key }, index) => (
-								<MetricTile
-									key={key}
-									metric={metric}
-									className={cn(
-										otherMetrics.length % 2 === 1 &&
-											index === otherMetrics.length - 1 &&
-											otherMetrics.length > 1 &&
-											"col-span-2",
-									)}
-								/>
-							),
-						)}
-					</div>
-				) : null}
 				<RemoteTile experience={experience} className="md:col-span-2 lg:col-span-5" />
+				{otherMetrics.length > 0 ? (
+					<MetricsTile metrics={otherMetrics} className="md:col-span-2 lg:col-span-5" />
+				) : null}
 				<OpenSourceTile
 					project={project}
 					metrics={projectMetrics}
-					className="md:col-span-2 lg:col-span-7"
+					className="md:col-span-2 lg:col-span-12"
 				/>
-				<TerminalTile facts={facts} className="md:col-span-2 lg:col-span-5" />
 			</div>
-			{testimonial ? (
-				<Testimonial
-					testimonial={testimonial}
-					variant="feature"
-					label="From a client"
-					className="mt-[clamp(72px,10vw,136px)]"
-				/>
-			) : null}
 		</Section>
 	);
 }

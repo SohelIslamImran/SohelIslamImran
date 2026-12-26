@@ -106,7 +106,9 @@ function CopyEmail({ email }: { email: string }) {
 				) : failed ? (
 					<span className="text-destructive">Couldn't copy. Use the mail link.</span>
 				) : (
-					<span>Press to copy</span>
+					<span className="font-sans text-[13px] tracking-normal normal-case">
+						Press to copy the address.
+					</span>
 				)}
 			</p>
 		</>

@@ -842,9 +842,9 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	display: grid;
 	flex: none;
 	place-items: center;
-	width: 32px;
-	height: 32px;
-	margin: 0 -8px 0 -4px;
+	width: 44px;
+	height: 44px;
+	margin: -6px -14px -6px -10px;
 	border: 0;
 	border-radius: 999px;
 	background: transparent;
