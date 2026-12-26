@@ -19,7 +19,7 @@ The short version: Sohel is a Lead Full Stack Engineer at Kuno. His record shows
 5. Preserve conflicts. Do not turn a self-report or task title into a verified result.
 6. Refresh volatile counts such as stars, downloads, followers, and social engagement before publishing them.
 7. Do not position Sohel by location. Never write "based in Dhaka", "Dhaka-based", or similar in a headline, tagline, role line, bio opening, or summary. See the location rule in [portfolio-content.md](portfolio-content.md).
-8. Treat every restricted-source conclusion as non-public evidence. Re-verify it in the authorized source system; this directory intentionally contains no subject lines, task identifiers, private repository links, or internal implementation details.
+7. Treat every restricted-source conclusion as non-public evidence. Re-verify it in the authorized source system; this directory intentionally contains no subject lines, task identifiers, private repository links, or internal implementation details.
 
 ## Evidence language
 
