@@ -288,13 +288,10 @@ export function YearScrubber() {
 					By year
 				</label>
 				<p className="m-0 text-right text-caption text-ink-soft">
-					{summary}{" "}
-					<span className="inline-block w-[4ch] font-mono font-semibold text-foreground tabular-nums">
+					Skills in use by{" "}
+					<span className="inline-block w-[4ch] font-semibold text-foreground tabular-nums">
 						{year}
 					</span>
-					{undatedText ? (
-						<span className="whitespace-nowrap text-muted-foreground"> · {undatedText}</span>
-					) : null}
 				</p>
 			</div>
 			<input

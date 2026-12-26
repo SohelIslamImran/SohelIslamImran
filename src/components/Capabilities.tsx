@@ -141,7 +141,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 
 			<div
 				data-slot="supports"
-				className="hw group/hw relative isolate min-w-0 overflow-hidden rounded-tile border border-line bg-surface-solid px-[clamp(20px,4vw,56px)] pt-[clamp(28px,4vw,52px)] pb-[clamp(20px,3vw,36px)] shadow-raised"
+				className="hw group/hw relative isolate min-w-0 overflow-hidden border-t border-line pt-[clamp(32px,4vw,52px)] pb-[clamp(12px,2vw,24px)]"
 				style={
 					{
 						"--n": count,

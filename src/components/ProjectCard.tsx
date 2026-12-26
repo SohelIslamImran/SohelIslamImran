@@ -5,13 +5,11 @@ import { cn } from "../lib/utils";
 import { ArrowRightIcon, ExternalIcon } from "./chrome/icons";
 import { CountUp, SpotlightCard } from "./motion";
 import { buttonVariants } from "./ui/button";
-import { DatedLabel, StatusBadge, Tag } from "./ui/portfolio";
-import { LayerStrip, type LayerStripCaption } from "./work/LayerStrip";
+import { DatedLabel, StatusBadge } from "./ui/portfolio";
 import { ProjectPoster } from "./work/ProjectPoster";
 import { primeWorkTransition } from "./work/view-transition";
 import {
 	categoryLabels,
-	nonEmpty,
 	projectLinkName,
 	projectLinks,
 	projectMetrics,
@@ -77,29 +75,6 @@ export function ProjectStatus({ status, className }: { status: string; className
 	);
 }
 
-function CardTags({ tags, max }: { tags: string[]; max?: number }) {
-	if (tags.length === 0) return null;
-	const shown = tags.slice(0, max ?? tags.length);
-	const hidden = tags.length - shown.length;
-	return (
-		<ul aria-label="Built with" className="m-0 flex min-w-0 list-none flex-wrap gap-1.5 p-0">
-			{shown.map((tag) => (
-				<li key={tag} className="min-w-0">
-					<Tag>{tag}</Tag>
-				</li>
-			))}
-			{hidden > 0 ? (
-				<li className="min-w-0">
-					<Tag className="text-muted-foreground">
-						+{hidden}
-						<span className="sr-only"> more</span>
-					</Tag>
-				</li>
-			) : null}
-		</ul>
-	);
-}
-
 function CardMetrics({ project, compact }: { project: ProjectContent; compact: boolean }) {
 	const metrics = projectMetrics(project);
 	if (metrics.length === 0) return null;
@@ -145,7 +120,6 @@ export function ProjectCard({
 	variant = "feature",
 	headingLevel = 3,
 	reverse = false,
-	layerCaption,
 	fromGroup,
 	className,
 }: {
@@ -153,7 +127,6 @@ export function ProjectCard({
 	variant?: ProjectCardVariant;
 	headingLevel?: 2 | 3 | 4;
 	reverse?: boolean;
-	layerCaption?: LayerStripCaption;
 	fromGroup?: WorkGroup;
 	className?: string;
 }) {
@@ -163,7 +136,6 @@ export function ProjectCard({
 	const summary = project.summary.trim();
 	const role = project.role.trim();
 	const year = formatRange(project.year);
-	const tags = nonEmpty(project.tags);
 	const compact = variant === "compact";
 	const split = variant === "split";
 
@@ -250,9 +222,7 @@ export function ProjectCard({
 						</p>
 					) : null}
 				</div>
-				<LayerStrip project={project} caption={layerCaption ?? (compact ? "count" : "names")} />
 				<CardMetrics project={project} compact={compact} />
-				{compact ? null : <CardTags tags={tags} max={split ? undefined : 4} />}
 				<div
 					className={cn(
 						"mt-auto flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3",

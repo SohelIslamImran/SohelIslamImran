@@ -255,14 +255,14 @@ export function HighlightList({
 							dim && "border-transparent bg-transparent",
 						)}
 					>
-						<span
-							aria-hidden="true"
-							className={cn(
-								"mono-label grid size-8 place-items-center rounded-full border border-line-strong text-foreground sm:size-10",
-								lit && "border-primary-line text-primary-text",
-							)}
-						>
-							{String(index + 1).padStart(2, "0")}
+						<span aria-hidden="true" className="grid size-8 place-items-center sm:size-10">
+							<span
+								className={cn(
+									"size-2 rounded-full bg-line-strong transition-[background-color,box-shadow] duration-300 ease-trace",
+									lit &&
+										"bg-primary shadow-[0_0_0_4px_color-mix(in_srgb,var(--theme-accent)_18%,transparent)]",
+								)}
+							/>
 						</span>
 						<div className="grid min-w-0 gap-2.5">
 							<HighlightText text={highlight} layer={lit ? active : null} />

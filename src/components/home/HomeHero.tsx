@@ -1,5 +1,6 @@
 import "@/styles/home.css";
 import { useRef, type CSSProperties } from "react";
+import { Link } from "@tanstack/react-router";
 import type { HeroContent, IdentityContent } from "../../types/content";
 import { Magnetic } from "@/components/motion";
 import { buttonVariants } from "@/components/ui/button";
@@ -69,6 +70,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 	const sectionRef = useRef<HTMLElement>(null);
 	useHeroScroll(sectionRef);
 	const actions = hero.actions.filter((action) => action.href.trim()).slice(0, 2);
+	const offersResume = !actions.some((action) => action.href.trim().startsWith("/resume"));
 	const availability = identity.availability.trim();
 	const wordCount = hero.title.split(/\s+/u).filter(Boolean).length;
 	const afterTitle = WORD_START_MS + Math.min(wordCount, MAX_STAGGERED_WORDS) * WORD_STEP_MS;
@@ -165,6 +167,20 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 									</span>
 								);
 							})}
+							{offersResume ? (
+								<Link
+									to="/resume"
+									className="group/resume inline-flex min-h-11 items-center gap-1.5 px-2 text-[15px] font-medium text-ink-soft no-underline transition-colors duration-200 hover:text-foreground max-sm:justify-center"
+								>
+									Résumé
+									<span
+										aria-hidden="true"
+										className="transition-transform duration-200 ease-trace motion-safe:group-hover/resume:translate-x-0.5"
+									>
+										→
+									</span>
+								</Link>
+							) : null}
 						</div>
 					) : null}
 				</div>

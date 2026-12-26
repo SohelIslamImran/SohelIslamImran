@@ -197,7 +197,8 @@ into a full stop on the page, in that text's ink).
 - **Clearance:** 3×3 samples under the footprint with `elementsFromPoint`.
   Text counts 1; links, controls, media, code and the dock count 3. A spot
   with any coverage is not a perch.
-- **Floating:** with no perch, it looks for a real margin and then a clear
+- **Floating:** with no perch, it looks for a real margin (outside `main`'s
+  padding, at least 3.5 radii wide) and then a clear
   spot fully inside the viewport. While silent it can peek in from the
   window's right edge as a last resort. It takes
   the first spot that covers nothing, or else the one that covers least.

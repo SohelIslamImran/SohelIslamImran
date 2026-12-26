@@ -2079,3 +2079,9 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		}
 	}
 }
+
+@layer base {
+	[data-slot="section"][data-paused] * {
+		animation-play-state: paused !important;
+	}
+}

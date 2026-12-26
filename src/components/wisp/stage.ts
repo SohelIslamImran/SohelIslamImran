@@ -354,18 +354,27 @@ export interface FloatSpot {
 	peek: boolean;
 }
 
+function contentColumn(vw: number): { left: number; right: number } | undefined {
+	const main = document.querySelector("main");
+	if (!main) return undefined;
+	const rect = main.getBoundingClientRect();
+	const style = getComputedStyle(main);
+	const left = rect.left + Number.parseFloat(style.paddingLeft);
+	const right = rect.right - Number.parseFloat(style.paddingRight);
+	return right - left < vw - 120 ? { left, right } : undefined;
+}
+
 export function floatSpot(radius: number, layer: Element, peek = true): FloatSpot {
 	const bounds = stageBounds();
-	const main = document.querySelector("main")?.getBoundingClientRect();
 	const vw = document.documentElement.clientWidth;
-	const content = main && main.width < vw - 200 ? main : undefined;
+	const content = contentColumn(vw);
 	const right = content ? vw - content.right : 0;
 	const left = content ? content.left : 0;
 	const height = bounds.bottom - bounds.top;
 	const shares = [0.32, 0.19, 0.72, 0.86, 0.5, 0.62, 0.42];
 	const candidates: { x: number; peek: boolean }[] = [];
-	if (right > radius * 5) candidates.push({ x: vw - right / 2, peek: false });
-	if (left > radius * 5) candidates.push({ x: left / 2, peek: false });
+	if (right > radius * 3.5) candidates.push({ x: vw - right / 2, peek: false });
+	if (left > radius * 3.5) candidates.push({ x: left / 2, peek: false });
 	candidates.push({ x: bounds.right - radius * 1.85, peek: false });
 	if (peek) candidates.push({ x: vw - radius * 0.85, peek: true });
 	let best: FloatSpot | undefined;

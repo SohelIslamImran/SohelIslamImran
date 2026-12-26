@@ -295,9 +295,12 @@ export function Section({
 	className,
 	spacing = "default",
 	...props
-}: React.ComponentProps<"section"> & { spacing?: "default" | "compact" | "none" }) {
+}: Omit<React.ComponentProps<"section">, "ref"> & { spacing?: "default" | "compact" | "none" }) {
+	const ref = React.useRef<HTMLElement>(null);
+	useOffscreenPause(ref);
 	return (
 		<section
+			ref={ref}
 			data-slot="section"
 			className={cn(
 				"min-w-0",
