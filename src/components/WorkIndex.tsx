@@ -5,7 +5,6 @@ import { cn } from "../lib/utils";
 import { FilterStrip } from "./FilterStrip";
 import { ProjectCard } from "./ProjectCard";
 import { Stagger } from "./motion";
-import { RollingNumber } from "@/components/motion/RollingNumber";
 import { Button } from "./ui/button";
 import { EmptyState } from "./ui/portfolio";
 import {
@@ -25,10 +24,6 @@ const sections: { category: ProjectCategory; layout: "feature" | "lab" }[] = [
 ];
 
 const spring = { type: "spring", stiffness: 380, damping: 38, mass: 0.9 } as const;
-
-function countLabel(count: number) {
-	return `${count} ${count === 1 ? "project" : "projects"}`;
-}
 
 function WorkSection({
 	category,
@@ -77,7 +72,6 @@ function WorkSection({
 						{workGroupDescriptions[category]}
 					</p>
 				</div>
-				<p className="mono-label m-0 text-muted-foreground">{countLabel(items.length)}</p>
 			</header>
 			{layout === "lab" ? (
 				<Stagger as="ul" className="m-0 grid min-w-0 list-none gap-4 p-0 sm:grid-cols-2 sm:gap-5">
@@ -165,10 +159,6 @@ export function WorkIndex({
 		}))
 		.filter((section) => section.items.length > 0);
 	const total = visible.reduce((count, section) => count + section.items.length, 0);
-	const countFor = (option: WorkGroup) =>
-		option === "all"
-			? listed.length
-			: listed.filter((project) => project.category === option).length;
 
 	const listRef = useRef<HTMLDivElement>(null);
 	const [listHeight, setListHeight] = useState<number | null>(null);
@@ -204,10 +194,6 @@ export function WorkIndex({
 					resultsId="work-results"
 				/>
 				<div className="grid min-w-0 gap-1.5 px-1 xl:justify-items-end xl:pb-3 xl:text-right">
-					<p className="m-0 text-small text-foreground">
-						<RollingNumber value={countFor(group)} pad={1} />{" "}
-						{countFor(group) === 1 ? "project" : "projects"}
-					</p>
 					<p className="m-0 max-w-[46ch] text-small text-muted-foreground">
 						{workGroupDescriptions[group]}
 					</p>

@@ -2081,7 +2081,10 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 }
 
 @layer base {
-	[data-slot="section"][data-paused] * {
+	[data-slot="section"][data-paused],
+	[data-slot="section"][data-paused] *,
+	[data-slot="section"][data-paused] *::before,
+	[data-slot="section"][data-paused] *::after {
 		animation-play-state: paused !important;
 	}
 }

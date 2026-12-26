@@ -33,10 +33,6 @@ function TileLabel({ children, className }: { children: ReactNode; className?: s
 const externalTileLinkClass =
 	"inline-flex min-h-11 items-center gap-1 text-[15px] font-medium text-primary-text no-underline underline-offset-4 hover:underline";
 
-function startOf(period: string) {
-	return period.split(/\s*[—–-]\s*/u)[0]?.trim() || period.trim();
-}
-
 function mentions(metric: MetricContent, project?: ProjectContent) {
 	if (!project) return false;
 	const label = metric.label.toLowerCase();
@@ -56,7 +52,6 @@ function NowTile({
 	if (!group || !lead) return null;
 	const role = lead.role.trim() || "Engineer";
 	const company = lead.company.trim();
-	const path = [...group.roles].reverse();
 	return (
 		<TiltTile
 			max={2.5}
@@ -86,83 +81,14 @@ function NowTile({
 				</p>
 			) : null}
 			<WebStack role={lead} className="mt-7 flex-1 content-between" />
-			{path.length > 1 ? (
-				<ol
-					aria-label={`Roles at ${company || "this company"}, oldest first`}
-					className="mt-6 mb-0 flex list-none flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-line p-0 pt-5"
-				>
-					{path.map((item, index) => (
-						<li key={item.id} className="flex min-w-0 items-center gap-2">
-							{index > 0 ? (
-								<span aria-hidden="true" className="text-line-strong">
-									→
-								</span>
-							) : null}
-							<span
-								className={cn(
-									"text-[13.5px]",
-									item.id === lead.id ? "font-medium text-foreground" : "text-muted-foreground",
-								)}
-							>
-								{item.role}
-							</span>
-							<span className="mono-label text-muted-foreground">{startOf(item.period)}</span>
-						</li>
-					))}
-				</ol>
-			) : (
-				<p className="mono-label mt-6 mb-0 text-muted-foreground">{formatRange(lead.period)}</p>
-			)}
+			<p className="mono-label mt-6 mb-0 text-muted-foreground">{formatRange(lead.period)}</p>
 		</TiltTile>
 	);
-}
-
-function splitDated(label: string) {
-	const match = label.match(/^(.*?)\s*·\s*([^·]*\d{4})\s*$/u);
-	return match ? { text: match[1]?.trim() ?? label, date: match[2]?.trim() } : { text: label };
 }
 
 function fitFigure(value: string, size = "clamp(2rem, 3.6vw, 3rem)"): CSSProperties | undefined {
 	if (value.length <= 5) return undefined;
 	return { fontSize: `min(${size}, ${(100 / (0.6 * value.length)).toFixed(1)}cqi)` };
-}
-
-function MetricsTile({ metrics, className }: { metrics: MetricContent[]; className?: string }) {
-	return (
-		<TiltTile as="div" frameClassName={className} className={cn("flex flex-col gap-8", TILE_PAD)}>
-			<TileLabel>Track record</TileLabel>
-			<dl className="m-0 grid flex-1 content-end gap-6">
-				{withListKeys(metrics, (metric) => metric.label).map(({ item: metric, key }) => {
-					const value = metric.value.trim() || "–";
-					const { text, date } = splitDated(metric.label.trim());
-					return (
-						<div key={key} className="@container grid gap-2 border-t border-line pt-5">
-							<dd
-								data-par="3"
-								className="m-0 text-[clamp(1.75rem,3vw,2.5rem)] leading-none font-[620] tracking-[-0.032em] whitespace-nowrap text-foreground"
-								style={fitFigure(value, "clamp(1.75rem, 3vw, 2.5rem)")}
-							>
-								<CountUp value={value} />
-							</dd>
-							<dt className="m-0 max-w-[34ch] text-[14px] leading-[1.45] text-muted-foreground">
-								{metric.href ? (
-									<a
-										className="text-inherit underline decoration-current/40 underline-offset-4 hover:text-primary-text"
-										href={metric.href}
-									>
-										{text}
-									</a>
-								) : (
-									text
-								)}
-								{date ? <span className="text-muted-foreground/80">, as of {date}</span> : null}
-							</dt>
-						</div>
-					);
-				})}
-			</dl>
-		</TiltTile>
-	);
 }
 
 function withoutProjectName(label: string, project?: ProjectContent) {
@@ -326,7 +252,6 @@ export function GlanceBento({ metrics, experience, projects }: GlanceBentoProps)
 	const visibleMetrics = metrics.filter((metric) => metric.value.trim() || metric.label.trim());
 	const project = projects.find((item) => item.id === OPEN_SOURCE_ID);
 	const projectMetrics = visibleMetrics.filter((metric) => mentions(metric, project));
-	const otherMetrics = visibleMetrics.filter((metric) => !mentions(metric, project));
 	const hasNow = experience.length > 0;
 
 	return (
@@ -339,12 +264,9 @@ export function GlanceBento({ metrics, experience, projects }: GlanceBentoProps)
 			/>
 			<div className="depth-bento grid min-w-0 grid-cols-1 gap-5 sm:gap-6 md:grid-cols-2 lg:grid-cols-12">
 				{hasNow ? (
-					<NowTile experience={experience} className="md:col-span-2 lg:col-span-7 lg:row-span-2" />
+					<NowTile experience={experience} className="md:col-span-2 lg:col-span-7" />
 				) : null}
 				<RemoteTile experience={experience} className="md:col-span-2 lg:col-span-5" />
-				{otherMetrics.length > 0 ? (
-					<MetricsTile metrics={otherMetrics} className="md:col-span-2 lg:col-span-5" />
-				) : null}
 				<OpenSourceTile
 					project={project}
 					metrics={projectMetrics}

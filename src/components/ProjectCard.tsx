@@ -3,16 +3,15 @@ import type { ProjectContent } from "../types/content";
 import { formatRange } from "../lib/content-dates";
 import { cn } from "../lib/utils";
 import { ArrowRightIcon, ExternalIcon } from "./chrome/icons";
-import { CountUp, SpotlightCard } from "./motion";
+import { SpotlightCard } from "./motion";
 import { buttonVariants } from "./ui/button";
-import { DatedLabel, StatusBadge } from "./ui/portfolio";
+import { StatusBadge } from "./ui/portfolio";
 import { ProjectPoster } from "./work/ProjectPoster";
 import { primeWorkTransition } from "./work/view-transition";
 import {
 	categoryLabels,
 	projectLinkName,
 	projectLinks,
-	projectMetrics,
 	projectSlug,
 	statusTone,
 	type ProjectLink,
@@ -72,46 +71,6 @@ export function ProjectStatus({ status, className }: { status: string; className
 			) : null}
 			{text}
 		</StatusBadge>
-	);
-}
-
-function CardMetrics({ project, compact }: { project: ProjectContent; compact: boolean }) {
-	const metrics = projectMetrics(project);
-	if (metrics.length === 0) return null;
-	if (compact) {
-		const [first] = metrics;
-		return (
-			<p className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-2 text-caption text-muted-foreground">
-				<CountUp value={first.value} className="text-[15px] font-semibold text-foreground" />
-				<span className="min-w-0">
-					<DatedLabel label={first.label} />
-				</span>
-			</p>
-		);
-	}
-	return (
-		<dl
-			className={cn(
-				"m-0 grid min-w-0 gap-x-4 gap-y-3 rounded-inner bg-ink/3 px-4 py-3.5",
-				metrics.length >= 3
-					? "grid-cols-1 min-[420px]:grid-cols-3"
-					: "grid-cols-1 min-[420px]:grid-cols-2",
-			)}
-		>
-			{metrics.map((metric) => (
-				<div
-					key={metric.label}
-					className="flex min-w-0 flex-col gap-1 max-[419px]:flex-row max-[419px]:items-baseline max-[419px]:gap-2"
-				>
-					<dt className="order-2 min-w-0 text-[12px] leading-[1.35] text-muted-foreground">
-						<DatedLabel label={metric.label} />
-					</dt>
-					<dd className="order-1 m-0 shrink-0 text-[1.375rem] leading-none font-semibold tracking-[-0.03em] text-foreground">
-						<CountUp value={metric.value} />
-					</dd>
-				</div>
-			))}
-		</dl>
 	);
 }
 
@@ -222,7 +181,6 @@ export function ProjectCard({
 						</p>
 					) : null}
 				</div>
-				<CardMetrics project={project} compact={compact} />
 				<div
 					className={cn(
 						"mt-auto flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3",

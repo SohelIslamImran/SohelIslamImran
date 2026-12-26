@@ -129,7 +129,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 						{[0, 1, 2].map((dot) => (
 							<span key={dot} className="size-[7px] rounded-full bg-ink/18" />
 						))}
-						<span className="ml-2.5 flex-1 truncate rounded-full bg-ink/6 px-2.5 py-0.5 font-mono text-[9.5px] leading-[1.4] text-muted-foreground">
+						<span className="ml-2.5 flex-1 truncate rounded-full bg-ink/6 px-2.5 py-0.5 font-mono text-[11px] leading-[1.4] text-muted-foreground">
 							/settings/team
 						</span>
 					</div>
@@ -138,7 +138,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 							<span className="text-[12px] font-semibold tracking-tight text-foreground">Team</span>
 							<span
 								key={seatsLeft}
-								className="ws-pop font-mono text-[9.5px] text-muted-foreground tabular-nums"
+								className="ws-pop font-mono text-[11px] text-muted-foreground tabular-nums"
 							>
 								{seatsLeft} seats left
 							</span>
@@ -146,7 +146,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 						<div className="flex min-w-0 items-center gap-1.5">
 							<span
 								aria-hidden="true"
-								className="flex h-7 min-w-0 flex-1 items-center rounded-[8px] border border-line px-2 font-mono text-[10.5px] text-ink-soft"
+								className="flex h-7 min-w-0 flex-1 items-center rounded-[8px] border border-line px-2 font-mono text-[11px] text-ink-soft"
 							>
 								{typed === 0 ? (
 									<span className="truncate text-muted-foreground">name@example.com</span>
@@ -162,7 +162,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 							</span>
 							<span
 								aria-hidden="true"
-								className="hidden h-7 shrink-0 items-center gap-1 rounded-[8px] border border-line px-2 text-[10.5px] text-ink-soft min-[400px]:inline-flex"
+								className="hidden h-7 shrink-0 items-center gap-1 rounded-[8px] border border-line px-2 text-[11px] text-ink-soft min-[400px]:inline-flex"
 							>
 								Member
 								<svg viewBox="0 0 10 10" className="size-2" fill="none">
@@ -195,12 +195,12 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 										<span className="grid size-[18px] shrink-0 place-items-center rounded-full bg-primary-soft text-[8.5px] font-semibold text-primary-text">
 											M
 										</span>
-										<span className="min-w-0 flex-1 truncate font-mono text-[10px] text-foreground">
+										<span className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground">
 											{EMAIL}
 										</span>
 										<span
 											className={cn(
-												"inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[9.5px] font-medium",
+												"inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-medium",
 												queued ? "bg-success/12 text-success" : "bg-primary-soft text-primary-text",
 											)}
 										>
@@ -223,7 +223,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 										{member.initials}
 									</span>
 									<span className={cn(bar, "h-1.5", member.width)} />
-									<span className="ml-auto shrink-0 text-[9.5px] text-muted-foreground">
+									<span className="ml-auto shrink-0 text-[11px] text-muted-foreground">
 										{member.role}
 									</span>
 								</li>
@@ -236,7 +236,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 					data-par="2"
 					className="relative z-1 m-0 min-w-0 rounded-[14px] border border-line-strong bg-surface-solid/92 p-3 shadow-[0_28px_60px_-30px_color-mix(in_srgb,var(--theme-ink)_55%,transparent)] backdrop-blur-md sm:-ml-4 sm:mt-12"
 				>
-					<figcaption className="flex min-w-0 items-center justify-between gap-2 font-mono text-[10px]">
+					<figcaption className="flex min-w-0 items-center justify-between gap-2 font-mono text-[11px]">
 						<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
 							<span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary-line" />
 							<span className="truncate uppercase tracking-[0.08em]">Trace</span>
@@ -253,7 +253,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 					</figcaption>
 					<ol
 						aria-label={`What one invite does, ${TOTAL_MS} milliseconds in total`}
-						className="m-0 mt-2.5 grid list-none gap-1.5 p-0 font-mono text-[10px]"
+						className="m-0 mt-2.5 grid list-none gap-1.5 p-0 font-mono text-[11px]"
 					>
 						<SpanRow
 							name="POST /invites"

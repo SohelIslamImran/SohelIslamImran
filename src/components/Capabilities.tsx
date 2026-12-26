@@ -13,7 +13,7 @@ const BUILD_IN_VIEW = 0.6;
 const DEMO_HOLD_MS = 2600;
 const DEMO_REST_MS = 1300;
 const supportHeadlineClass =
-	"m-0 mt-4 max-w-[24ch] text-[clamp(1.75rem,3.6vw,3rem)] leading-[1.06] font-[620] tracking-[-0.035em] text-balance text-foreground";
+	"m-0 mt-3 max-w-[32ch] text-[clamp(1.25rem,2.2vw,1.75rem)] leading-[1.2] font-[600] tracking-[-0.022em] text-balance text-foreground";
 
 type Phase = "standing" | "waiting" | "armed" | "building" | "demonstrating";
 
@@ -141,7 +141,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 
 			<div
 				data-slot="supports"
-				className="hw group/hw relative isolate min-w-0 overflow-hidden border-t border-line pt-[clamp(32px,4vw,52px)] pb-[clamp(12px,2vw,24px)]"
+				className="hw group/hw relative isolate min-w-0 overflow-hidden pt-2 pb-[clamp(12px,2vw,24px)]"
 				style={
 					{
 						"--n": count,
@@ -175,7 +175,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 						<p
 							className={cn(
 								"mono-label m-0 flex items-center gap-2 transition-colors duration-300",
-								building ? "text-primary-text" : "text-success",
+								building ? "text-primary-text" : "text-muted-foreground",
 							)}
 						>
 							<span
@@ -259,7 +259,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 								}
 							>
 								<span className="hw-ghost" />
-								<span className="hw-pillar-body flex items-end justify-center pb-2.5" />
+								<span className="hw-pillar-body" />
 								<span className="hw-impact pointer-events-none absolute bottom-0 left-1/2 h-0.5 w-[clamp(26px,38%,76px)] -translate-x-1/2 rounded-full bg-primary opacity-0 shadow-[0_0_10px_color-mix(in_srgb,var(--theme-accent)_60%,transparent)]" />
 							</span>
 						))}

@@ -43,7 +43,7 @@ function CopyEmail({ email }: { email: string }) {
 				transition={SPRING}
 				aria-label={`Copy my email address, ${email}`}
 				data-wisp-target="contact-email"
-				className="group/copy relative isolate inline-flex min-h-16 max-w-full items-center gap-3 rounded-full bg-primary py-3 pr-2.5 pl-5 text-left text-primary-foreground shadow-accent outline-offset-4 transition-[box-shadow] duration-[260ms] ease-route pointer-fine:hover:shadow-[var(--shadow-accent),0_0_0_6px_color-mix(in_srgb,var(--theme-accent)_14%,transparent)] sm:gap-4 sm:pr-3 sm:pl-7"
+				className="peer group/copy relative isolate inline-flex min-h-16 max-w-full items-center gap-3 rounded-full bg-primary py-3 pr-2.5 pl-5 text-left text-primary-foreground shadow-accent outline-offset-4 transition-[box-shadow] duration-[260ms] ease-route pointer-fine:hover:shadow-[var(--shadow-accent),0_0_0_6px_color-mix(in_srgb,var(--theme-accent)_14%,transparent)] sm:gap-4 sm:pr-3 sm:pl-7"
 			>
 				<AnimatePresence>
 					{burst > 0 && !reduceMotion ? (
@@ -106,7 +106,7 @@ function CopyEmail({ email }: { email: string }) {
 				) : failed ? (
 					<span className="text-destructive">Couldn't copy. Use the mail link.</span>
 				) : (
-					<span className="font-sans text-[13px] tracking-normal normal-case">
+					<span className="font-sans text-[13px] tracking-normal normal-case opacity-0 transition-opacity duration-200 pointer-coarse:opacity-100 [.peer:hover~*_&]:opacity-100 [.peer:focus-visible~*_&]:opacity-100">
 						Press to copy the address.
 					</span>
 				)}

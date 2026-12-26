@@ -88,11 +88,8 @@ export function LinksFilter({
 								transition={{ type: "spring", duration: 0.32, bounce: 0.06 }}
 							/>
 						) : null}
-						<span className="relative z-1 inline-flex items-center gap-2 whitespace-nowrap">
+						<span className="relative z-1 whitespace-nowrap">
 							{kind === "all" ? "All" : linkKindLabels[kind]}
-							{counts ? (
-								<span className="font-mono text-[11px] tabular-nums">{counts[kind]}</span>
-							) : null}
 						</span>
 					</ToggleGroupItem>
 				))}

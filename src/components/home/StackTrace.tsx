@@ -56,8 +56,6 @@ function rubberbandSpin(raw: number): number {
 	return Math.sign(raw) * (free + (over * give * 0.55) / (give + 0.55 * over));
 }
 
-const pad = (value: number) => String(value).padStart(2, "0");
-
 const TOUR_MS = 4500;
 const SEND_STEP_MS = 760;
 const SEND_LAND_MS = 1500;
@@ -526,7 +524,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 								aria-current={index === active ? "step" : undefined}
 							>
 								<span className="st-log-i" aria-hidden="true">
-									{pad(index + 1)}
+									›
 								</span>
 								<span className="st-log-k">{trace.verb}</span>{" "}
 								<span className="st-log-d">{trace.detail}</span>

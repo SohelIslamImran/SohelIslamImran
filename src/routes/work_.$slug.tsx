@@ -25,7 +25,6 @@ import {
 	projectLinks,
 	projectMetrics,
 	projectSlug,
-	projectsInGroup,
 	workGroupLabels,
 	type WorkGroup,
 } from "../components/work/project-utils";
@@ -87,12 +86,6 @@ function ProjectPage() {
 	return <ProjectDetail key={projectSlug(project)} project={project} projects={content.projects} />;
 }
 
-function position(projects: ProjectContent[], project: ProjectContent, group: WorkGroup) {
-	const list = projectsInGroup(projects, projectSlug(project), group);
-	const index = list.findIndex((item) => projectSlug(item) === projectSlug(project));
-	return index === -1 ? null : `${index + 1} of ${list.length}`;
-}
-
 interface CaseBlock {
 	id: CaseMoment;
 	title: string;
@@ -151,7 +144,6 @@ function ProjectDetail({
 	const tags = nonEmpty(project.tags);
 	const links = projectLinks(project);
 	const { previous, next } = adjacentProjects(projects, projectSlug(project), origin);
-	const place = position(projects, project, origin);
 	const facts = [
 		{ label: "My role", value: project.role.trim() },
 		{ label: "Period", value: formatRange(project.year) },
@@ -217,18 +209,7 @@ function ProjectDetail({
 			</nav>
 
 			<header data-wisp-target="project-title" className="grid min-w-0 gap-6 md:gap-7">
-				<p className="mono-label m-0 flex flex-wrap items-center gap-x-3 gap-y-1">
-					<span className="text-primary-text">{categoryLabels[project.category]}</span>
-					{place ? (
-						<>
-							<span aria-hidden="true" className="h-px w-6 bg-line-strong" />
-							<span className="text-muted-foreground">
-								<span className="sr-only">Project </span>
-								{place}
-							</span>
-						</>
-					) : null}
-				</p>
+				<p className="mono-label m-0 text-primary-text">{categoryLabels[project.category]}</p>
 				<h1 className="m-0 max-w-[16ch] min-w-0 text-display wrap-break-word">
 					{title.split(/(?=\.\S)/u).map((part, index) => (
 						<Fragment key={index}>
@@ -345,9 +326,7 @@ function ProjectDetail({
 				data-wisp-target="project-next"
 				className="mt-[clamp(40px,6vw,80px)] grid min-w-0 gap-4 border-t border-line pt-10 md:pt-14"
 			>
-				{next ? (
-					<NextProject project={next} place={position(projects, next, origin)} origin={origin} />
-				) : null}
+				{next ? <NextProject project={next} origin={origin} /> : null}
 				<div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
 					{previous && previous !== next ? (
 						<ProjectPreviewLink
@@ -381,15 +360,7 @@ function ProjectDetail({
 	);
 }
 
-function NextProject({
-	project,
-	place,
-	origin,
-}: {
-	project: ProjectContent;
-	place: string | null;
-	origin: WorkGroup;
-}) {
+function NextProject({ project, origin }: { project: ProjectContent; origin: WorkGroup }) {
 	const title = project.title.trim();
 	const summary = project.summary.trim();
 	return (
@@ -408,15 +379,7 @@ function NextProject({
 			)}
 		>
 			<span className="grid min-w-0 gap-3 px-4 pt-5 pb-6 md:order-1 md:px-8 md:py-8">
-				<span className="mono-label flex items-center gap-3 text-muted-foreground">
-					Next project
-					{place ? (
-						<>
-							<span aria-hidden="true" className="h-px w-6 bg-line-strong" />
-							{place}
-						</>
-					) : null}
-				</span>
+				<span className="mono-label text-muted-foreground">Next project</span>
 				<span className="text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.04] font-[620] tracking-[-0.035em] wrap-anywhere">
 					{title}
 				</span>
