@@ -171,7 +171,7 @@ export function DepthRail({ chapters, activeId, onSelect, progress }: RailProps)
 		<nav className="sticky top-[calc(var(--dock-space-top)+28px)]" aria-label="Story chapters">
 			<div className="flex items-baseline justify-between border-b border-line pb-3">
 				<span className="mono-label text-muted-foreground">Depth</span>
-				<span className="font-mono text-[26px] font-medium tracking-[-0.04em]" data-numeric="">
+				<span className="font-mono text-[26px] font-medium tracking-[-0.03em]" data-numeric="">
 					<RollingNumber value={activeIndex} pad={2} className="text-foreground" />
 					<span className="text-muted-foreground"> / {chapters.at(-1)?.numeral ?? "00"}</span>
 				</span>

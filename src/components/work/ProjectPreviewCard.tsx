@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { ProjectContent } from "../../types/content";
+import { formatRange } from "../../lib/content-dates";
 import { cn } from "../../lib/utils";
 import { LayerStrip } from "./LayerStrip";
 import { ProjectPoster } from "./ProjectPoster";
@@ -37,7 +38,7 @@ export default function ProjectPreviewCard({
 	};
 	const title = project.title.trim();
 	const summary = project.summary.trim();
-	const year = project.year.trim();
+	const year = formatRange(project.year);
 
 	return createPortal(
 		<div

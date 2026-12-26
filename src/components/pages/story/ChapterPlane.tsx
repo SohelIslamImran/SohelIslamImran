@@ -1,7 +1,8 @@
+import { formatRange } from "@/lib/content-dates";
 import { layerLabels, type StoryChapterItem } from "./chapters";
 
 export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
-	const eyebrow = chapter.eyebrow.trim();
+	const eyebrow = formatRange(chapter.eyebrow);
 	const title = chapter.title.trim();
 	const artifact = chapter.artifact?.trim();
 	const named = layerLabels(chapter.layers);
@@ -17,7 +18,7 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 				<header className="sd-plane relative z-10 grid origin-bottom grid-cols-[minmax(0,1fr)] items-start gap-3.5 rounded-card border border-line bg-surface-solid p-[clamp(22px,3.4vw,40px)] shadow-raised min-[561px]:grid-cols-[auto_minmax(0,1fr)] min-[561px]:gap-[clamp(16px,3vw,36px)]">
 					<span
 						aria-hidden="true"
-						className="bg-linear-to-b/srgb from-primary-text to-primary-text/22 bg-clip-text font-mono text-[3rem] leading-[0.82] font-medium tracking-[-0.07em] text-transparent tabular-nums min-[561px]:text-[clamp(3.25rem,6.4vw,5.75rem)]"
+						className="font-mono text-primary-text/45 text-[3rem] leading-[0.82] font-medium tracking-[-0.05em] tabular-nums min-[561px]:text-[clamp(3.25rem,6.4vw,5.75rem)]"
 					>
 						{chapter.numeral}
 					</span>
@@ -27,7 +28,7 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 						) : null}
 						<h2
 							id={chapter.titleId}
-							className="mt-3 mb-0 text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.04] font-[640] tracking-[-0.04em] wrap-anywhere"
+							className="mt-3 mb-0 text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.04] font-[640] tracking-[-0.03em] wrap-anywhere"
 						>
 							<span className="sr-only">Chapter {chapter.numeral}: </span>
 							{chapter.label}

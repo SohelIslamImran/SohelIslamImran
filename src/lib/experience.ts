@@ -21,7 +21,7 @@ export function groupExperienceByCompany(experience: ExperienceContent[]): Compa
 		if (previous && previous.company.toLowerCase() === item.company.toLowerCase()) {
 			previous.roles.push(item);
 			previous.current ||= item.current === true;
-			previous.period = `${periodBounds(item.period)[0]} — ${periodBounds(previous.roles[0].period)[1]}`;
+			previous.period = `${periodBounds(item.period)[0]} – ${periodBounds(previous.roles[0].period)[1]}`;
 			continue;
 		}
 		groups.push({

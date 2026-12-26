@@ -40,7 +40,7 @@ export const Route = createFileRoute("/resume")({
 		const name = c.identity.name.trim() || "Sohel Islam Imran";
 		const role = c.identity.role.trim() || "Lead Full Stack Engineer";
 		return pageHead(c, {
-			title: `${name} — Résumé`,
+			title: `${name} · Résumé`,
 			crumb: "Résumé",
 			description: `${role}. Experience, skills by layer, and selected projects on one printable page.`,
 			path: "/resume",
@@ -192,7 +192,7 @@ function Resume() {
 						</p>
 						<h1
 							data-slot="resume-title"
-							className="m-0 mt-3 text-[clamp(2.4rem,5.4vw,4.25rem)] font-[640] leading-[0.98] tracking-[-0.045em]"
+							className="m-0 mt-3 text-[clamp(2.4rem,5.4vw,4.25rem)] font-[640] leading-[0.98] tracking-[-0.032em]"
 						>
 							{name}
 						</h1>

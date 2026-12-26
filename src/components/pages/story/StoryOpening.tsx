@@ -5,6 +5,7 @@ import { useDepthTilt } from "../../work/useDepthTilt";
 import { mediaHref } from "../../../lib/media";
 import type { IdentityContent, StoryContent, WritingContent } from "../../../types/content";
 import { formatVisibleDate, splitStoryTitle, type StoryChapterItem } from "./chapters";
+import { formatRange } from "@/lib/content-dates";
 import { pluralize } from "@/lib/utils";
 
 export function StoryOpening({
@@ -52,7 +53,7 @@ export function StoryOpening({
 				<h1 id="story-title" className="mt-6 mb-0 max-w-[16ch] text-display wrap-anywhere">
 					{lead}
 					{rest ? (
-						<span className="mt-4 block max-w-[20ch] text-[clamp(1.5rem,3.2vw,2.4rem)] leading-[1.1] font-[620] tracking-[-0.04em] text-muted-foreground">
+						<span className="mt-4 block max-w-[20ch] text-[clamp(1.5rem,3.2vw,2.4rem)] leading-[1.1] font-[620] tracking-[-0.03em] text-muted-foreground">
 							{rest}
 						</span>
 					) : null}
@@ -118,7 +119,7 @@ export function StoryOpening({
 								<span className="flex items-baseline gap-2.5 overflow-hidden px-[18px] py-2.5 font-mono text-[10.5px] tracking-[0.06em] whitespace-nowrap text-muted-foreground uppercase">
 									<span className="text-primary-text tabular-nums">{chapter.numeral}</span>
 									<span className="hidden overflow-hidden text-ellipsis min-[900px]:inline">
-										{chapter.eyebrow.trim() || chapter.label}
+										{formatRange(chapter.eyebrow) || chapter.label}
 									</span>
 								</span>
 							</div>

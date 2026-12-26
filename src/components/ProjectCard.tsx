@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ProjectContent } from "../types/content";
+import { formatRange } from "../lib/content-dates";
 import { cn } from "../lib/utils";
 import { ArrowRightIcon, ExternalIcon } from "./chrome/icons";
 import { CountUp, SpotlightCard } from "./motion";
@@ -161,7 +162,7 @@ export function ProjectCard({
 	const slug = projectSlug(project);
 	const summary = project.summary.trim();
 	const role = project.role.trim();
-	const year = project.year.trim();
+	const year = formatRange(project.year);
 	const tags = nonEmpty(project.tags);
 	const compact = variant === "compact";
 	const split = variant === "split";

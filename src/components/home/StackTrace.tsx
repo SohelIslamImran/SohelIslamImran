@@ -373,7 +373,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 									if (!suppressClick.current) select(index);
 								}}
 							>
-								<span className="st-plane-index">{pad(index + 1)}</span>
 								<span className="st-plane-name">{layer.name}</span>
 								<svg viewBox="0 0 100 100" className="st-mini" focusable="false">
 									<LayerMini id={layer.id} />
@@ -420,9 +419,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 								onKeyDown={(event) => onTabKeyDown(event, index)}
 							>
 								<span className="st-tab-lead" aria-hidden="true" />
-								<span className="st-tab-index" aria-hidden="true">
-									{pad(index + 1)}
-								</span>
 								<span className="st-tab-name">{layer.name}</span>
 							</button>
 						);
@@ -432,16 +428,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 
 			<div className="st-card">
 				<div className="st-card-head">
-					<span className="mono-label st-count text-muted-foreground" aria-hidden="true">
-						<span className="st-odo text-primary-text">
-							<span className="st-odo-strip">
-								{layers.map((layer, index) => (
-									<span key={layer.id}>{pad(index + 1)}</span>
-								))}
-							</span>
-						</span>
-						<span>/ {pad(count)}</span>
-					</span>
 					<span className="st-rail" aria-hidden="true">
 						{layers.map((layer, index) => (
 							<span

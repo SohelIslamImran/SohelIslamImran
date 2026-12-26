@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
 			loaderData.site.description.trim() ||
 			"Full-stack product engineering, end to end and secure at every layer.";
 		return pageHead(loaderData, {
-			title: `${name} — ${role}`,
+			title: `${name} · ${role}`,
 			description,
 			path: "/",
 			image: "/images/social-home.png",

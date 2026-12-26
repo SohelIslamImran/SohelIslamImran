@@ -181,7 +181,7 @@ export function ProfileCard({
 							className="w-full whitespace-nowrap px-4"
 						/>
 					) : null}
-					<ShareButton url={pageUrl} title={`${name} — Links`} onCopied={onCopied} />
+					<ShareButton url={pageUrl} title={`${name} · Links`} onCopied={onCopied} />
 				</div>
 				<SaveContactButton name={name} role={role} email={email} url={siteUrl} />
 			</div>

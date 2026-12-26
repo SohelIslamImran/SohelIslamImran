@@ -29,7 +29,7 @@ export const Route = createFileRoute("/links")({
 		const c = loaderData ?? EMPTY_PORTFOLIO_CONTENT;
 		const name = c.identity.name.trim() || "Sohel Islam Imran";
 		return pageHead(c, {
-			title: `${name} — Links`,
+			title: `${name} · Links`,
 			crumb: "Links",
 			description: "Where to find me: GitHub, LinkedIn, npm, Stack Overflow, and a direct email.",
 			path: "/links",

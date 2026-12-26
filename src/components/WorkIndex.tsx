@@ -18,21 +18,20 @@ import {
 
 export { workGroups, type WorkGroup } from "./work/project-utils";
 
-const sections: { category: ProjectCategory; index: string; layout: "feature" | "lab" }[] = [
-	{ category: "product", index: "01", layout: "feature" },
-	{ category: "open-source", index: "02", layout: "feature" },
-	{ category: "experiment", index: "03", layout: "lab" },
+const sections: { category: ProjectCategory; layout: "feature" | "lab" }[] = [
+	{ category: "product", layout: "feature" },
+	{ category: "open-source", layout: "feature" },
+	{ category: "experiment", layout: "lab" },
 ];
 
 const spring = { type: "spring", stiffness: 380, damping: 38, mass: 0.9 } as const;
 
 function countLabel(count: number) {
-	return `${String(count).padStart(2, "0")} ${count === 1 ? "project" : "projects"}`;
+	return `${count} ${count === 1 ? "project" : "projects"}`;
 }
 
 function WorkSection({
 	category,
-	index,
 	layout,
 	items,
 	group,
@@ -40,7 +39,6 @@ function WorkSection({
 	ref,
 }: {
 	category: ProjectCategory;
-	index: string;
 	layout: "feature" | "lab";
 	items: ProjectContent[];
 	group: WorkGroup;
@@ -72,10 +70,7 @@ function WorkSection({
 		>
 			<header className="mb-6 flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-2 border-t border-line pt-6 md:mb-8">
 				<div className="min-w-0">
-					<h2 id={titleId} className="m-0 flex items-baseline gap-3 text-headline">
-						<span aria-hidden="true" className="mono-label text-primary-text">
-							{index}
-						</span>
+					<h2 id={titleId} className="m-0 text-headline">
 						{workGroupLabels[category]}
 					</h2>
 					<p className="m-0 mt-1.5 text-small text-muted-foreground">
@@ -254,7 +249,6 @@ export function WorkIndex({
 									<WorkSection
 										key={section.category}
 										category={section.category}
-										index={section.index}
 										layout={section.layout}
 										items={section.items}
 										group={group}

@@ -21,3 +21,7 @@ export function dateTimeFromPeriod(period: string): string | undefined {
 	const month = match[1] ? MONTHS[match[1].slice(0, 3).toLowerCase()] : undefined;
 	return month ? `${match[2]}-${month}` : match[2];
 }
+
+export function formatRange(text: string): string {
+	return text.trim().replace(/\s*[—–]\s*/gu, " – ");
+}

@@ -15,7 +15,7 @@ export const Route = createFileRoute("/work")({
 		const description =
 			"Products, open-source work, and experiments, each with what it does and the part I played.";
 		return pageHead(c, {
-			title: `${name} — Work`,
+			title: `${name} · Work`,
 			crumb: "Work",
 			description,
 			path: "/work",

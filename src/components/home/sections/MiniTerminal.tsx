@@ -264,7 +264,7 @@ export function MiniTerminal({ facts, className }: { facts: TerminalFacts; class
 				<span className="size-2.5 rounded-full bg-ink/16" />
 				<span className="size-2.5 rounded-full bg-ink/16" />
 				<span className="size-2.5 rounded-full bg-ink/16" />
-				<span className="mono-label ml-auto text-muted-foreground">~/sohel — zsh</span>
+				<span className="mono-label ml-auto text-muted-foreground">~/sohel · zsh</span>
 			</div>
 			<div
 				ref={logRef}

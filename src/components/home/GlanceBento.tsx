@@ -17,6 +17,7 @@ import {
 	StatusDot,
 } from "@/components/ui/portfolio";
 import { groupExperienceByCompany } from "@/lib/experience";
+import { formatRange } from "@/lib/content-dates";
 import { cn } from "@/lib/utils";
 import { ENGINEERING_PRINCIPLES } from "../EngineeringPrinciples";
 import { Testimonial } from "../Testimonial";
@@ -120,7 +121,7 @@ function NowTile({
 					))}
 				</ol>
 			) : (
-				<p className="mono-label mt-6 mb-0 text-muted-foreground">{lead.period}</p>
+				<p className="mono-label mt-6 mb-0 text-muted-foreground">{formatRange(lead.period)}</p>
 			)}
 		</TiltTile>
 	);
@@ -152,7 +153,7 @@ function MetricTile({ metric, className }: { metric: MetricContent; className?: 
 			<div className="@container">
 				<p
 					data-par="3"
-					className="m-0 text-[clamp(2rem,3.6vw,3rem)] leading-none font-[620] tracking-[-0.045em] whitespace-nowrap text-foreground"
+					className="m-0 text-[clamp(2rem,3.6vw,3rem)] leading-none font-[620] tracking-[-0.032em] whitespace-nowrap text-foreground"
 					style={fitFigure(value)}
 				>
 					<CountUp value={value} />
@@ -231,7 +232,7 @@ function OpenSourceTile({
 						{withListKeys(metrics, (metric) => metric.label).map(({ item: metric, key }) => (
 							<div key={key} className="@container min-w-0">
 								<dd
-									className="m-0 text-[clamp(1.5rem,2.4vw,2rem)] leading-none font-[620] tracking-[-0.04em] whitespace-nowrap text-foreground"
+									className="m-0 text-[clamp(1.5rem,2.4vw,2rem)] leading-none font-[620] tracking-[-0.03em] whitespace-nowrap text-foreground"
 									style={fitFigure(metric.value.trim(), "clamp(1.5rem, 2.4vw, 2rem)")}
 								>
 									<CountUp value={metric.value.trim() || "—"} />
@@ -323,7 +324,7 @@ function RemoteTile({
 	const teams: RemoteMapTeam[] = REMOTE_TEAMS.flatMap((team) => {
 		const group = groups.find((item) => item.company.trim() === team.company);
 		if (!group) return [];
-		return [{ ...team, period: group.period.trim().replace(/\bpresent\b/u, "now") }];
+		return [{ ...team, period: formatRange(group.period).replace(/\bpresent\b/u, "now") }];
 	});
 	if (teams.length === 0) return null;
 	return (
@@ -375,7 +376,9 @@ export function GlanceBento({
 		location: identity.location.trim() || "Dhaka, Bangladesh",
 		timeZone: identity.timezone.trim() || "Asia/Dhaka",
 		email: identity.email.trim(),
-		now: lead ? `${lead.role.trim()} at ${lead.company.trim()} · ${lead.period.trim()}` : undefined,
+		now: lead
+			? `${lead.role.trim()} at ${lead.company.trim()} · ${formatRange(lead.period)}`
+			: undefined,
 		projects: projects
 			.filter((item) => item.slug.trim())
 			.map((item) => ({
@@ -392,19 +395,18 @@ export function GlanceBento({
 		<Section aria-labelledby="glance-title" id="at-a-glance">
 			<SectionHeading
 				id="glance-title"
-				index="00"
 				eyebrow="At a glance"
 				title="Where things stand."
 				description="What I do now, the module other developers install, and where my teams have been."
 			/>
-			<div className="depth-bento grid min-w-0 grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-12">
+			<div className="depth-bento grid min-w-0 grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-12">
 				{hasNow ? (
 					<NowTile experience={experience} className="md:col-span-2 lg:col-span-7 lg:row-span-2" />
 				) : null}
 				{otherMetrics.length > 0 ? (
 					<div
 						className={cn(
-							"grid min-w-0 grid-cols-2 gap-3 sm:gap-4 md:col-span-2 lg:col-span-5",
+							"grid min-w-0 grid-cols-2 gap-4 sm:gap-6 md:col-span-2 lg:col-span-5",
 							otherMetrics.length === 1 && "grid-cols-1",
 						)}
 					>
