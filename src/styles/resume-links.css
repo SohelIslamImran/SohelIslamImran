@@ -25,7 +25,7 @@
 				rotate(calc(-0.9deg + var(--pt-x, 0) * -1.4deg));
 		}
 		[data-slot="resume-desk"][data-tilting] > [data-sheet] {
-			transition-duration: 260ms;
+			transition-duration: var(--motion-surface);
 		}
 		[data-slot="resume-sheet"] {
 			isolation: isolate;
@@ -186,7 +186,7 @@
 				0 4px 10px -4px var(--theme-accent-shadow);
 			appearance: none;
 			-webkit-appearance: none;
-			transition: scale 160ms var(--theme-ease);
+			transition: scale var(--motion-quick) var(--theme-ease);
 		}
 		[data-slot="resume-years"] input[type="range"]::-moz-range-thumb {
 			width: var(--thumb);
@@ -575,7 +575,7 @@
 		}
 		[data-slot="links-profile"][data-tilting] [data-slot="links-card"],
 		[data-slot="links-profile"][data-tilting] > [data-card-back] {
-			transition-duration: 200ms;
+			transition-duration: var(--motion-control);
 		}
 		[data-slot="links-card"] [data-depth] {
 			transform: translateZ(28px);
@@ -625,10 +625,11 @@
 		}
 		[data-slot="link-tile"][data-tilting] {
 			--tile-lift: -4px;
-			transition-duration: 160ms, 160ms, 300ms, 300ms;
+			transition-duration:
+				var(--motion-quick), var(--motion-quick), var(--motion-surface), var(--motion-surface);
 		}
 		[data-slot="link-tile"][data-tilting] [data-tile-face] {
-			transition-duration: 160ms;
+			transition-duration: var(--motion-quick);
 		}
 		[data-slot="link-tile"][data-tilting] [data-tile-arrow] {
 			translate: 2px -2px;

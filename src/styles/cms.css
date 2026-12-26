@@ -188,7 +188,7 @@
 		margin: var(--cms-topbar-inset) auto 0;
 		padding-inline: var(--cms-toolbar-padding);
 		border-radius: 24px;
-		transition: background-color 200ms var(--ease-trace);
+		transition: background-color var(--motion-control) var(--ease-trace);
 	}
 
 	.cms-topbar[data-scrolled="true"] {
@@ -277,7 +277,7 @@
 	}
 
 	.cms-backdrop {
-		transition: opacity 200ms var(--ease-trace);
+		transition: opacity var(--motion-control) var(--ease-trace);
 	}
 	.cms-backdrop[data-starting-style],
 	.cms-backdrop[data-ending-style] {

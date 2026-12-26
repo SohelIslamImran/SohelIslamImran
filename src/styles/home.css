@@ -8,7 +8,7 @@
 				border-color 300ms var(--theme-ease);
 		}
 		.depth-tile[data-tilting] {
-			transition-duration: 180ms, 300ms, 300ms;
+			transition-duration: var(--motion-quick), var(--motion-surface), var(--motion-surface);
 		}
 		.depth-tile [data-par] {
 			translate: calc(var(--par-x, 0) * var(--par-k, 0) * 1px)
@@ -16,7 +16,7 @@
 			transition: translate 700ms var(--theme-ease);
 		}
 		.depth-tile[data-tilting] [data-par] {
-			transition-duration: 180ms;
+			transition-duration: var(--motion-quick);
 		}
 		.depth-tile [data-par="1"] {
 			--par-k: 8;
@@ -39,7 +39,7 @@
 		.depth-tile[data-tilting] .phone {
 			transform: rotateX(calc(8deg + var(--tilt-x, 0deg) * 2.4))
 				rotateY(calc(-20deg + var(--tilt-y, 0deg) * 3)) rotateZ(1.5deg);
-			transition-duration: 260ms;
+			transition-duration: var(--motion-surface);
 		}
 		.phone[data-step="restarting"] .phone-app {
 			opacity: 0;
@@ -174,7 +174,7 @@
 	animation: rmap-ping 600ms var(--theme-ease) 900ms forwards;
 }
 .rmap-row-dot {
-	transition: box-shadow 220ms var(--theme-ease);
+	transition: box-shadow var(--motion-control) var(--theme-ease);
 }
 .rmap-row[aria-pressed="true"] {
 	background: color-mix(in srgb, var(--theme-ink) 4%, transparent);
@@ -598,7 +598,7 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	white-space: nowrap;
 	text-overflow: ellipsis;
 	opacity: 0;
-	transition: opacity 360ms var(--ease);
+	transition: opacity var(--motion-surface) var(--ease);
 }
 .st[data-pinned] .st-plane-name {
 	opacity: 1;
@@ -1027,7 +1027,7 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 		--s: 0.76;
 	}
 	.st-mini {
-		transition: opacity 260ms var(--theme-ease);
+		transition: opacity var(--motion-surface) var(--theme-ease);
 	}
 	.st[data-pinned] .st-plane:not([data-active]) .st-mini {
 		opacity: 0.22;

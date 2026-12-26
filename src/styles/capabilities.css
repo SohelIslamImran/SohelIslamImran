@@ -113,7 +113,7 @@
 		border: 1.5px dashed color-mix(in srgb, var(--theme-signal) 55%, transparent);
 		border-top: 0;
 		opacity: 0;
-		transition: opacity 240ms var(--ease-trace);
+		transition: opacity var(--motion-control) var(--ease-trace);
 	}
 	.hw-pillar[data-out] .hw-pillar-body {
 		translate: 0 104%;

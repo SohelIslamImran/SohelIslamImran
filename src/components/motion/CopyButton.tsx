@@ -138,7 +138,10 @@ export function CopyButton({
 						).map(([key, node]) => (
 							<span
 								key={key}
-								className={cn("col-start-1 row-start-1 min-w-0", key !== status && "invisible")}
+								className={cn(
+									"col-start-1 row-start-1 min-w-0 whitespace-nowrap",
+									key !== status && "invisible",
+								)}
 							>
 								{node}
 							</span>

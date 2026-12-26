@@ -99,6 +99,9 @@ Check light and dark at a desktop size (1280×800) and on a phone
   or Enter on the focused Wisp finds it. With no full stop on screen, Wisp
   says so.
 - **Reduced motion:** no hops or bounce, and the spotlight simply appears.
+  Left alone with the microphone closed, Wisp draws about 8 frames a second
+  (count `requestAnimationFrame` calls); a pointer move brings back every
+  frame within one.
 - **The page:** `document.documentElement.scrollWidth - clientWidth` is 0,
   and the console shows no errors.
 

@@ -83,7 +83,7 @@ function DepthGauge({ role, layers }: { role?: ExperienceContent; layers: Career
 				<p className="m-0 text-[15px] font-medium text-foreground wrap-anywhere">
 					{role?.role.trim() || "–"}
 				</p>
-				<p className="mono-label m-0 text-muted-foreground">
+				<p className="m-0 text-[14px] text-muted-foreground">
 					{role ? `${role.company.trim()} · ${formatRange(role.period)}` : ""}
 				</p>
 			</div>

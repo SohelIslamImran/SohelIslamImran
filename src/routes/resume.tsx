@@ -103,7 +103,6 @@ function Resume() {
 		.flatMap((item) => item.period.match(/\b(?:19|20)\d{2}\b/gu) ?? [])
 		.map(Number);
 	const since = years.length ? Math.min(...years) : null;
-	const latest = content.experience.find((item) => item.current) ?? content.experience[0];
 	const index = useMemo(
 		() => buildSkillIndex(content.capabilities, content.experience, projects),
 		[content.capabilities, content.experience, projects],
@@ -127,7 +126,7 @@ function Resume() {
 			? {
 					label: "Shipping since",
 					value: String(since),
-					detail: latest ? `Now ${latest.role} at ${latest.company}` : null,
+					detail: null,
 				}
 			: null,
 		location

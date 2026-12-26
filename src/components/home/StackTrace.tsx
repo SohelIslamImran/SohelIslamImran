@@ -58,6 +58,7 @@ function rubberbandSpin(raw: number): number {
 
 const TOUR_MS = 4500;
 const SEND_STEP_MS = 760;
+const AUTO_STEP_MS = 1700;
 const SEND_LAND_MS = 1500;
 const STILL_STEP_MS = 260;
 const AUTO_RUN_IDLE_MS = 4000;
@@ -100,11 +101,17 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			? STILL_STEP_MS
 			: active === last
 				? SEND_LAND_MS
-				: SEND_STEP_MS
+				: autoRun === "playing"
+					? AUTO_STEP_MS
+					: SEND_STEP_MS
 		: TOUR_MS;
 	const moving = (sending && !reducedMotion) || tourOn;
 	const autoplaying =
-		hydrated && touring && !reducedMotion && count > 1 && (sending ? autoRun === "playing" : true);
+		hydrated &&
+		touring &&
+		!reducedMotion &&
+		count > 1 &&
+		(sending ? autoRun === "playing" : !autoWaiting);
 
 	useEffect(() => {
 		if (!sending || runPaused || count === 0) return;

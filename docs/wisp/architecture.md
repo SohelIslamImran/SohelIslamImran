@@ -102,8 +102,9 @@ by `lib/wisp/welcome.ts` (never the AI), from what
 
 `WispLife` runs one `requestAnimationFrame` loop. With reduced motion, while
 Wisp rests or floats with the microphone closed, no pointer near and no
-scroll, the next frame waits 125 ms (`REST_FRAME_MS`), since nothing about it
-moves; speech, a press, a pointer or a scroll bring back every frame. Each
+scroll, the next frame waits 125 ms (`REST_FRAME_MS`): at rest it only
+breathes faintly and blinks, which 8 frames a second carries; speech, a
+press, a pointer or a scroll bring back every frame. Each
 frame it:
 
 1. **Notices a jump** (`#noticeJump`): a scroll of more than 0.6 of the

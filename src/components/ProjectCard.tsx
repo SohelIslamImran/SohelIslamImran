@@ -171,13 +171,8 @@ export function ProjectCard({
 					{role || year ? (
 						<p className="m-0 mt-1 min-w-0 text-[14px] text-muted-foreground wrap-anywhere">
 							{role}
-							{role && year ? " " : null}
-							{year ? (
-								<span className="inline-block max-w-full">
-									{role ? <span aria-hidden="true">· </span> : null}
-									{year}
-								</span>
-							) : null}
+							{role && year ? <span aria-hidden="true">{"\u00a0· "}</span> : null}
+							{year ? <span className="inline-block max-w-full">{year}</span> : null}
 						</p>
 					) : null}
 				</div>
