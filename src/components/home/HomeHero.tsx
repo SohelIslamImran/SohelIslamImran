@@ -27,7 +27,7 @@ function Headline({ title }: { title: string }) {
 		return (
 			<span
 				key={`${text}~${occurrence}`}
-				className={cn("hero-word", accented && "text-accent-gradient pr-[0.04em] pb-[0.06em]")}
+				className={cn("hero-word", accented && "text-primary-text")}
 				style={{ "--w": index } as CSSProperties}
 			>
 				{stem}
@@ -131,7 +131,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 					</h1>
 
 					<p
-						className="hero-fade mt-8 mb-0 max-w-[40ch] text-lead text-ink-soft"
+						className="hero-fade mt-10 mb-0 max-w-[40ch] text-lead text-ink-soft"
 						style={delay(afterTitle + 80)}
 					>
 						{hero.intro}
@@ -139,7 +139,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 
 					{actions.length > 0 ? (
 						<div
-							className="hero-fade mt-10 flex min-w-0 flex-wrap items-center gap-3 max-sm:grid max-sm:grid-cols-1"
+							className="hero-fade mt-12 flex min-w-0 flex-wrap items-center gap-3 max-sm:grid max-sm:grid-cols-1"
 							style={delay(afterTitle + 180)}
 						>
 							{actions.map((action, index) => {

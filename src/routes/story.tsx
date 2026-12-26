@@ -22,7 +22,7 @@ export const Route = createFileRoute("/story")({
 		const image = "/images/social-story.png";
 		const published = writing?.publishedAt.trim() || undefined;
 		return pageHead(c, {
-			title: `${name} — ${title}`,
+			title: `${name} · ${title}`,
 			crumb: title,
 			description,
 			path: "/story",

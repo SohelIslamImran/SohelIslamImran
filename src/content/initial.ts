@@ -4,7 +4,7 @@ import type { PortfolioContent } from "../types/content";
 export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 	schemaVersion: 3,
 	site: {
-		title: "Sohel Islam Imran — Lead Full Stack Engineer",
+		title: "Sohel Islam Imran · Lead Full Stack Engineer",
 		description:
 			"Lead full-stack engineer. I build B2B platforms and mobile apps end to end, from interface to release, with security at every layer.",
 		url: "https://sohelislamimran.com",
@@ -66,7 +66,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			id: "kuno-lead",
 			company: "Kuno",
 			role: "Lead Full Stack Engineer",
-			period: "Mar 2026 — present",
+			period: "Mar 2026 – present",
 			location: "Remote",
 			summary: "I lead full-stack work and help set how the team builds, tests, and ships.",
 			highlights: [
@@ -82,7 +82,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			id: "kuno-full-stack",
 			company: "Kuno",
 			role: "Full Stack Engineer",
-			period: "Jan 2025 — Mar 2026",
+			period: "Jan 2025 – Mar 2026",
 			summary: "I moved from the mobile app to work across the B2B platform: web, API, and data.",
 			highlights: [
 				"Built onboarding, learning paths, and peer matching in English and French.",
@@ -95,7 +95,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			id: "kuno-mobile",
 			company: "Kuno",
 			role: "Mobile Application Developer",
-			period: "Dec 2023 — Jan 2025",
+			period: "Dec 2023 – Jan 2025",
 			summary: "I built features for the iOS and Android app and connected them to its services.",
 			highlights: ["Shipped app store releases and over-the-air updates."],
 			technologies: ["React Native", "Expo", "TypeScript"],
@@ -104,7 +104,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			id: "tilleli",
 			company: "Tilleli",
 			role: "React Native Developer",
-			period: "2021 — Jan 2024",
+			period: "2021 – Jan 2024",
 			summary: "I joined as an intern and became responsible for the mobile app and its releases.",
 			highlights: [
 				"Built sign-in, ticket sales, subscriptions, search, maps, and chat.",
@@ -116,7 +116,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			id: "bugfixers",
 			company: "Bugfixers",
 			role: "Frontend Developer",
-			period: "Jul 2021 — Sep 2021",
+			period: "Jul 2021 – Sep 2021",
 			summary: "I built Future Track Learning's frontend and admin dashboard from Figma designs.",
 			highlights: [],
 			technologies: ["React", "JavaScript", "REST APIs"],
@@ -131,7 +131,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 				"A B2B learning platform where one company's admin must never see another's records.",
 			description:
 				"Kuno helps companies, education providers, and communities run professional development through guided peer conversations, in English and French. I joined on the mobile app in late 2023 and now lead full-stack work on the product, its sign-in and permissions, and the way it ships.",
-			year: "2023 — present",
+			year: "2023 – present",
 			role: "Mobile, then full-stack, now lead engineer",
 			status: "Current role",
 			tags: ["TypeScript", "React", "PostgreSQL", "AWS", "Terraform", "SSO / OIDC"],
@@ -153,7 +153,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			summary: "An Expo module that gives apps one API to prompt for updates on Android and iOS.",
 			description:
 				"Old app versions keep old bugs alive. Android can prompt for an update inside the app through Google Play Core; iOS can't, so an app has to look up its App Store version and send people to the store. I designed one TypeScript API over both, so a team can prompt for updates on either platform without writing native code. I maintain the Kotlin and Swift modules, events, examples, and release tooling.",
-			year: "2024 — present",
+			year: "2024 – present",
 			role: "Creator and maintainer",
 			status: "Active · v0.14.0",
 			tags: ["Expo", "React Native", "Kotlin", "Swift", "Android Play Core"],
@@ -187,7 +187,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 				"A US startup's events app: find nearby events, buy or sell tickets, and chat with other attendees.",
 			description:
 				"The team needed discovery, tickets, payments, maps, and chat on iOS and Android from one codebase. I joined as an intern in 2021, working remotely with the team in New Jersey, and stayed nearly three years. By the end I was responsible for the React Native app on Firebase and its releases to both stores.",
-			year: "2021 — Jan 2024",
+			year: "2021 – Jan 2024",
 			role: "Intern, then React Native developer",
 			status: "Released on iOS and Android",
 			tags: ["React Native", "Expo", "Firebase", "Stripe", "Algolia"],
@@ -291,7 +291,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			summary: "The animated ghost from ghostty.org, as a command you can run in your terminal.",
 			description:
 				"Install it from npm and the ghost plays centered in your terminal, in the ANSI color you pick, for as long as you set. It has no runtime dependencies.",
-			year: "2025 — present",
+			year: "2025 – present",
 			role: "Creator and maintainer",
 			status: "Maintained",
 			tags: ["TypeScript", "CLI", "npm"],
@@ -336,7 +336,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			summary: "A prototype that mirrors a Mac screen to an Android phone over a USB cable.",
 			description:
 				"The Mac app captures the screen and encodes it as H.264; the Android app decodes and plays it. I built it with Antigravity, an AI coding agent.",
-			year: "2025 — 2026",
+			year: "2025 – 2026",
 			role: "Creator",
 			status: "Prototype",
 			tags: ["Swift", "Kotlin", "ScreenCaptureKit", "ADB"],
@@ -727,7 +727,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			},
 			{
 				id: "03",
-				eyebrow: "2021 — Jan 2024 · Tilleli",
+				eyebrow: "2021 – Jan 2024 · Tilleli",
 				title: "An unpaid start on a real product.",
 				paragraphs: [
 					"In mid-2021 a referral from that community led to an internship at Tilleli, a US events startup. For the first time, my code ran in an app people used.",
@@ -738,7 +738,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			},
 			{
 				id: "04",
-				eyebrow: "Dec 2023 — present · Kuno",
+				eyebrow: "Dec 2023 – present · Kuno",
 				title: "Behind the screen.",
 				paragraphs: [
 					"I joined Kuno in late 2023 to work on its mobile app. In January 2025 I moved to full-stack work: the learning workflows companies run for their people, and the services, database, permissions, and cloud behind them.",

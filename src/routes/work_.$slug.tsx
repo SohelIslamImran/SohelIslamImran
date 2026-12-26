@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import { Link, createFileRoute, notFound, useLocation } from "@tanstack/react-router";
 import { absolute, jsonLd, mediaSocialImage, pageHead } from "../lib/seo";
+import { formatRange } from "../lib/content-dates";
 import { cn } from "../lib/utils";
 import { EMPTY_PORTFOLIO_CONTENT, type ProjectContent } from "../types/content";
 import { ProjectExternalLinks, ProjectStatus } from "../components/ProjectCard";
@@ -41,7 +42,7 @@ export const Route = createFileRoute("/work_/$slug")({
 		const project = findProjectBySlug(c.projects, params.slug);
 		if (!project) {
 			return {
-				meta: [{ title: `Project not found — ${name}` }, { name: "robots", content: "noindex" }],
+				meta: [{ title: `Project not found · ${name}` }, { name: "robots", content: "noindex" }],
 			};
 		}
 		const title = project.title.trim();
@@ -55,7 +56,7 @@ export const Route = createFileRoute("/work_/$slug")({
 		const site = project.href?.trim();
 		const year = project.year.trim().match(/^\d{4}/u)?.[0];
 		return pageHead(c, {
-			title: `${title} — ${name}`,
+			title: `${title} · ${name}`,
 			crumb: title,
 			description,
 			path,
@@ -155,7 +156,7 @@ function ProjectDetail({
 	const place = position(projects, project, origin);
 	const facts = [
 		{ label: "My role", value: project.role.trim() },
-		{ label: "Period", value: project.year.trim() },
+		{ label: "Period", value: formatRange(project.year) },
 	].filter((fact) => fact.value);
 	const status = project.status.trim();
 	const hasFacts = Boolean(facts.length || status || tags.length || links.length);
@@ -191,7 +192,7 @@ function ProjectDetail({
 							<dt className="order-2 text-caption text-muted-foreground">
 								<DatedLabel label={metric.label} href={metric.href} />
 							</dt>
-							<dd className="order-1 m-0 text-[clamp(2rem,4vw,2.75rem)] leading-none font-[620] tracking-[-0.04em] text-foreground">
+							<dd className="order-1 m-0 text-[clamp(2rem,4vw,2.75rem)] leading-none font-[620] tracking-[-0.03em] text-foreground">
 								<CountUp value={metric.value} />
 							</dd>
 						</div>

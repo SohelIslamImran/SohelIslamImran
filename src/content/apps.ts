@@ -11,7 +11,7 @@ export const apps = [
 		link: "/apps/remac",
 		action: "Explore Remac",
 		theme: "#fffaf7",
-		title: "Remac — Mac remote for iPhone and iPad",
+		title: "Remac: Mac remote for iPhone and iPad",
 		description:
 			"Move the pointer, type and present from your iPhone or iPad. Try four interactive demos of Remac.",
 	},
@@ -25,7 +25,7 @@ export const apps = [
 		link: "/apps/sdm",
 		action: "Explore SDM",
 		theme: "#03181b",
-		title: "SDM — a download manager for iPhone, iPad and Mac",
+		title: "SDM: a download manager for iPhone, iPad and Mac",
 		description:
 			"Copy a link and walk away. Watch SDM split a download across parallel connections and keep going after you leave.",
 	},
@@ -39,7 +39,7 @@ export const apps = [
 		link: "/apps/gphotos",
 		action: "Explore GPhotos",
 		theme: "#eef5ff",
-		title: "GPhotos — one library for your Mac and Google Photos",
+		title: "GPhotos: one library for your Mac and Google Photos",
 		description:
 			"Merge the photos on your Mac with Google Photos in one timeline, and back up watched folders at original quality.",
 	},
@@ -53,7 +53,7 @@ export const apps = [
 		link: "/apps/rizq",
 		action: "Explore Rizq",
 		theme: "#07382d",
-		title: "Rizq — a quieter way to plan spending",
+		title: "Rizq: a quieter way to plan spending",
 		description:
 			"Log a purchase in a tap and watch the month’s budget wane like the moon. Your entries stay on your device.",
 	},

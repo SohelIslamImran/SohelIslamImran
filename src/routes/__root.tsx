@@ -117,7 +117,7 @@ export const Route = createRootRouteWithContext<{
 							rel: "alternate",
 							type: "application/rss+xml",
 							href: "/rss.xml",
-							title: "Sohel Islam Imran — Writing",
+							title: "Sohel Islam Imran · Writing",
 						},
 					],
 				},
@@ -567,8 +567,8 @@ function NotFoundPage() {
 	};
 	return (
 		<StatusPage
-			documentTitle="Page not found — Sohel Islam Imran"
-			eyebrow="404 — Route not found"
+			documentTitle="Page not found · Sohel Islam Imran"
+			eyebrow="404 · Route not found"
 			title="This trail ends here."
 			body="I couldn't find that page. The request got past the interface, but the router had nowhere to send it. Try one of these instead."
 			layers={[
@@ -654,7 +654,7 @@ function NotFoundPage() {
 function RootErrorPage() {
 	return (
 		<StatusPage
-			documentTitle="Something went wrong — Sohel Islam Imran"
+			documentTitle="Something went wrong · Sohel Islam Imran"
 			eyebrow="Trace paused"
 			title="The page needs another try."
 			body="Something stopped this page from loading. Try again, or head home."

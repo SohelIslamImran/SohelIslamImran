@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useScroll } from "motion/react";
 import type { ExperienceContent } from "../types/content";
-import { dateTimeFromPeriod } from "../lib/content-dates";
+import { dateTimeFromPeriod, formatRange } from "../lib/content-dates";
 import { careerSummary, groupExperienceByCompany } from "../lib/experience";
 import { cn, pluralize } from "../lib/utils";
 import { CAREER_LAYERS, layersTouched, type CareerLayerId } from "./home/sections/career-layers";
@@ -107,7 +107,7 @@ function DepthGauge({ role, layers }: { role?: ExperienceContent; layers: Career
 					</span>
 				</p>
 				<p className="mono-label m-0 text-muted-foreground">
-					{role ? `${role.company.trim()} · ${role.period.trim()}` : ""}
+					{role ? `${role.company.trim()} · ${formatRange(role.period)}` : ""}
 				</p>
 			</div>
 		</div>
@@ -167,7 +167,6 @@ export function CareerTimeline({
 					<div className="lg:sticky lg:top-[calc(var(--dock-space-top)+40px)]">
 						<SectionHeading
 							id={titleId}
-							index="02"
 							eyebrow="Path"
 							title={title}
 							description={summary}
@@ -217,7 +216,7 @@ export function CareerTimeline({
 											className="inline-block max-w-full"
 											dateTime={dateTimeFromPeriod(group.period)}
 										>
-											{group.period}
+											{formatRange(group.period)}
 										</time>
 										{group.roles.length > 1 ? (
 											<span>
@@ -287,7 +286,7 @@ export function CareerTimeline({
 																		{group.roles.length > 1 ? (
 																			<MonoLabel className="tabular-nums whitespace-nowrap md:min-w-[23ch] md:text-right">
 																				<time dateTime={dateTimeFromPeriod(role.period)}>
-																					{role.period}
+																					{formatRange(role.period)}
 																				</time>
 																			</MonoLabel>
 																		) : (

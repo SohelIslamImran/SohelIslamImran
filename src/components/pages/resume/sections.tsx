@@ -1,5 +1,5 @@
 import { ProjectPreviewLink } from "@/components/work/ProjectPreviewLink";
-import { dateTimeFromPeriod } from "@/lib/content-dates";
+import { dateTimeFromPeriod, formatRange } from "@/lib/content-dates";
 import type {
 	CredentialContent,
 	ExperienceContent,
@@ -52,7 +52,7 @@ export function groupByCompany(experience: ExperienceContent[]) {
 function companySpan(roles: ExperienceContent[]) {
 	const newest = splitPeriod(roles[0].period);
 	const oldest = splitPeriod(roles.at(-1)?.period ?? "");
-	return newest && oldest ? `${oldest[0]} — ${newest[1]}` : null;
+	return newest && oldest ? `${oldest[0]} – ${newest[1]}` : null;
 }
 
 function Role({ role }: { role: ExperienceContent }) {
@@ -80,7 +80,7 @@ function Role({ role }: { role: ExperienceContent }) {
 						className="mono-label shrink-0 text-muted-foreground"
 						dateTime={dateTimeFromPeriod(role.period)}
 					>
-						{role.period}
+						{formatRange(role.period)}
 					</time>
 				</div>
 				{role.summary.trim() ? (
@@ -266,7 +266,9 @@ function Project({ project }: { project: ProjectContent }) {
 					) : null}
 				</h3>
 				{project.year.trim() ? (
-					<span className="mono-label shrink-0 text-muted-foreground">{project.year}</span>
+					<span className="mono-label shrink-0 text-muted-foreground">
+						{formatRange(project.year)}
+					</span>
 				) : null}
 			</div>
 			{project.summary.trim() ? (

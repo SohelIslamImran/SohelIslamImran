@@ -28,13 +28,7 @@ export function BackgroundSection({ title, paragraphs, facts }: BackgroundSectio
 			<div className="grid min-w-0 gap-x-[clamp(40px,6vw,96px)] gap-y-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
 				<div className="min-w-0">
 					<div className="lg:sticky lg:top-[calc(var(--dock-space-top)+56px)]">
-						<SectionHeading
-							id="about-title"
-							index="04"
-							eyebrow="Background"
-							title={title}
-							className="mb-0"
-						/>
+						<SectionHeading id="about-title" eyebrow="Background" title={title} className="mb-0" />
 						{visibleFacts.length > 0 ? (
 							<dl className="m-0 mt-10 grid max-w-[420px] grid-cols-2 gap-x-6 border-t border-line pt-6">
 								{visibleFacts.map((fact, index) => (

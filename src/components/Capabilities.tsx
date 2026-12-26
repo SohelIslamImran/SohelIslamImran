@@ -139,7 +139,6 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 		>
 			<SectionHeading
 				id="approach-title"
-				index="03"
 				eyebrow="How I work"
 				title="What a feature stands on."
 				description="Pull a support out to see what your users would feel, and what I do about it."

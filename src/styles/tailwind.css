@@ -14,13 +14,13 @@
 		"Geist Mono Variable", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
 	--text-display: clamp(2.6rem, 7.2vw, 6.25rem);
-	--text-display--line-height: 0.98;
-	--text-display--letter-spacing: -0.045em;
-	--text-display--font-weight: 620;
+	--text-display--line-height: 1.02;
+	--text-display--letter-spacing: -0.032em;
+	--text-display--font-weight: 600;
 	--text-title: clamp(2rem, 4.4vw, 3.5rem);
-	--text-title--line-height: 1.02;
-	--text-title--letter-spacing: -0.038em;
-	--text-title--font-weight: 620;
+	--text-title--line-height: 1.06;
+	--text-title--letter-spacing: -0.028em;
+	--text-title--font-weight: 600;
 	--text-headline: clamp(1.375rem, 2.1vw, 1.75rem);
 	--text-headline--line-height: 1.16;
 	--text-headline--letter-spacing: -0.022em;
@@ -465,8 +465,8 @@
 	--page-max: 1200px;
 	--page-max-wide: 1320px;
 	--reading-max: 680px;
-	--section-space: clamp(88px, 12vw, 168px);
-	--section-space-sm: clamp(56px, 8vw, 104px);
+	--section-space: clamp(112px, 14vw, 200px);
+	--section-space-sm: clamp(72px, 9vw, 128px);
 
 	--z-raised: 10;
 	--z-sticky: 30;
@@ -836,17 +836,6 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	&:active:not(:disabled, [aria-disabled="true"]) {
 		scale: 0.97;
 	}
-}
-
-@utility text-accent-gradient {
-	background-image: linear-gradient(
-		100deg,
-		var(--theme-accent-text),
-		color-mix(in srgb, var(--theme-accent-text) 55%, var(--theme-ink))
-	);
-	-webkit-background-clip: text;
-	background-clip: text;
-	color: transparent;
 }
 
 @utility skeleton {

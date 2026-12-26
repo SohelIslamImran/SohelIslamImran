@@ -145,13 +145,11 @@ export function ContactSection({
 				<div className="grid min-w-0 gap-x-[clamp(48px,6vw,96px)] gap-y-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
 					<div className="min-w-0">
 						<p className="mono-label m-0 flex items-center gap-2.5 text-muted-foreground">
-							<span className="text-primary-text">05</span>
-							<span aria-hidden="true" className="h-px w-5 bg-line-strong" />
-							<span>Contact</span>
+							Contact
 						</p>
 						<h2
 							id="contact-title"
-							className="mt-6 mb-0 max-w-[13ch] text-[clamp(2.75rem,6.4vw,6rem)] leading-[0.96] font-[620] tracking-[-0.05em] text-balance wrap-anywhere"
+							className="mt-6 mb-0 max-w-[13ch] text-[clamp(2.75rem,6.4vw,6rem)] leading-[0.96] font-[620] tracking-[-0.035em] text-balance wrap-anywhere"
 						>
 							{title}
 						</h2>
