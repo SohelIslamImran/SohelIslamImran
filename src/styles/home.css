@@ -4,8 +4,8 @@
 			transform: perspective(1200px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
 			transition:
 				transform 700ms var(--theme-ease),
-				box-shadow 300ms var(--theme-ease),
-				border-color 300ms var(--theme-ease);
+				box-shadow var(--motion-surface) var(--theme-ease),
+				border-color var(--motion-surface) var(--theme-ease);
 		}
 		.depth-tile[data-tilting] {
 			transition-duration: var(--motion-quick), var(--motion-surface), var(--motion-surface);
@@ -73,7 +73,7 @@
 				0 0 0 1px var(--theme-line);
 			transform: translateZ(0) translateY(26px);
 			transition:
-				opacity 380ms var(--theme-ease),
+				opacity var(--motion-surface) var(--theme-ease),
 				transform 620ms var(--theme-ease);
 		}
 		.phone-float-card[data-on] {
@@ -82,7 +82,7 @@
 		}
 		.phone-store {
 			transition:
-				opacity 360ms var(--theme-ease),
+				opacity var(--motion-surface) var(--theme-ease),
 				translate 520ms var(--theme-ease);
 		}
 		.phone-toast {
@@ -143,8 +143,8 @@
 
 .rmap-arc {
 	transition:
-		opacity 220ms var(--theme-ease),
-		stroke-width 220ms var(--theme-ease);
+		opacity var(--motion-control) var(--theme-ease),
+		stroke-width var(--motion-control) var(--theme-ease);
 }
 .rmap [data-armed] .rmap-arc {
 	stroke-dasharray: 1;
@@ -361,10 +361,10 @@
 	font-weight: 540;
 	cursor: pointer;
 	transition:
-		color 220ms var(--ease),
-		border-color 220ms var(--ease),
-		background-color 220ms var(--ease),
-		scale 220ms var(--ease);
+		color var(--motion-control) var(--ease),
+		border-color var(--motion-control) var(--ease),
+		background-color var(--motion-control) var(--ease),
+		scale var(--motion-control) var(--ease);
 }
 .st-pull > svg {
 	width: 15px;
@@ -530,10 +530,10 @@
 		translate 720ms var(--glide),
 		scale 720ms var(--glide),
 		opacity 420ms var(--ease),
-		color 320ms var(--ease),
-		border-color 320ms var(--ease),
-		background-color 320ms var(--ease),
-		box-shadow 320ms var(--ease);
+		color var(--motion-surface) var(--ease),
+		border-color var(--motion-surface) var(--ease),
+		background-color var(--motion-surface) var(--ease),
+		box-shadow var(--motion-surface) var(--ease);
 }
 html:not([data-theme-resolved="dark"]) .st-plane:not([data-active]) {
 	opacity: 0.97;
@@ -721,8 +721,8 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	cursor: pointer;
 	transition:
 		translate 720ms var(--glide),
-		color 220ms var(--ease),
-		scale 220ms var(--ease);
+		color var(--motion-control) var(--ease),
+		scale var(--motion-control) var(--ease);
 }
 .st-tabs > .st-tab {
 	translate: 0
@@ -760,8 +760,8 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	background: var(--theme-line-strong);
 	transform-origin: left;
 	transition:
-		background-color 260ms var(--ease),
-		scale 360ms var(--ease);
+		background-color var(--motion-surface) var(--ease),
+		scale var(--motion-surface) var(--ease);
 }
 .st-tab[data-lit] .st-tab-lead {
 	background: color-mix(in srgb, var(--theme-accent-line) 45%, var(--theme-line-strong));
@@ -851,9 +851,9 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	color: var(--theme-muted);
 	cursor: pointer;
 	transition:
-		color 200ms var(--ease),
-		background-color 200ms var(--ease),
-		scale 200ms var(--ease);
+		color var(--motion-control) var(--ease),
+		background-color var(--motion-control) var(--ease),
+		scale var(--motion-control) var(--ease);
 }
 .st-play > svg {
 	width: 12px;
@@ -895,9 +895,9 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	opacity: 0;
 	translate: 0 var(--off, 8px);
 	transition:
-		opacity 160ms var(--ease),
-		translate 240ms var(--ease),
-		visibility 0s linear 240ms;
+		opacity var(--motion-quick) var(--ease),
+		translate var(--motion-control) var(--ease),
+		visibility 0s linear var(--motion-control);
 }
 .st-panel[data-pos="before"] {
 	--off: -8px;
@@ -910,8 +910,8 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	opacity: 1;
 	translate: 0 0;
 	transition:
-		opacity 360ms var(--ease) 170ms,
-		translate 560ms var(--glide) 150ms,
+		opacity var(--motion-surface) var(--ease) 170ms,
+		translate 560ms var(--glide) var(--motion-quick),
 		visibility 0s;
 }
 .st-panel > * {
@@ -1507,7 +1507,7 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	transform-origin: left center;
 	transition:
 		scale 0ms linear,
-		opacity 200ms var(--theme-ease);
+		opacity var(--motion-control) var(--theme-ease);
 }
 .ws-bar[data-state="now"],
 .ws-bar[data-state="done"] {
@@ -1536,7 +1536,7 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	.ws-bar[data-state="now"] {
 		transition:
 			scale var(--d, 520ms) cubic-bezier(0.3, 0.7, 0.4, 1),
-			opacity 160ms var(--theme-ease);
+			opacity var(--motion-quick) var(--theme-ease);
 	}
 	.ws-caret[data-blink] {
 		animation: ws-blink 1s steps(1, end) infinite;

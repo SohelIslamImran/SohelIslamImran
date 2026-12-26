@@ -286,9 +286,9 @@
 
 	.cms-dialog-popup {
 		transition:
-			opacity 200ms var(--ease-trace),
-			scale 220ms var(--ease-trace),
-			translate 220ms var(--ease-trace);
+			opacity var(--motion-control) var(--ease-trace),
+			scale var(--motion-control) var(--ease-trace),
+			translate var(--motion-control) var(--ease-trace);
 	}
 	.cms-dialog-popup[data-starting-style],
 	.cms-dialog-popup[data-ending-style] {
@@ -299,8 +299,8 @@
 
 	.cms-drawer-popup {
 		transition:
-			opacity 220ms var(--ease-trace),
-			translate 240ms var(--ease-trace);
+			opacity var(--motion-control) var(--ease-trace),
+			translate var(--motion-control) var(--ease-trace);
 	}
 	.cms-drawer-popup[data-starting-style],
 	.cms-drawer-popup[data-ending-style] {
@@ -323,8 +323,8 @@
 		opacity: 0;
 		scale: 1 0.4;
 		transition:
-			opacity 180ms var(--ease-trace),
-			scale 220ms var(--ease-trace);
+			opacity var(--motion-quick) var(--ease-trace),
+			scale var(--motion-control) var(--ease-trace);
 	}
 
 	.cms-field[data-changed] > .cms-trace-mark {
