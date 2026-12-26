@@ -174,14 +174,14 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 					<div className="hw-readout" data-on={gone < 0 ? "" : undefined} inert={gone >= 0}>
 						<p
 							className={cn(
-								"mono-label m-0 flex items-center gap-2 transition-colors duration-300",
+								"mono-label m-0 flex items-center gap-2 transition-colors duration-(--motion-surface)",
 								building ? "text-primary-text" : "text-muted-foreground",
 							)}
 						>
 							<span
 								aria-hidden="true"
 								className={cn(
-									"size-1.5 rounded-full transition-colors duration-300",
+									"size-1.5 rounded-full transition-colors duration-(--motion-surface)",
 									building ? "bg-primary" : "bg-success",
 								)}
 							/>

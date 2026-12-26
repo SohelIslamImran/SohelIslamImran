@@ -107,8 +107,8 @@ export function ProjectCard({
 			data-variant={variant}
 			data-poster-host=""
 			className={cn(
-				"group/card relative flex h-full min-w-0 flex-col p-2 transition-[box-shadow,border-color,translate,scale] duration-[480ms] ease-trace",
-				"has-[[data-card-link]:active]:scale-[0.99] has-[[data-card-link]:active]:duration-[140ms]",
+				"group/card relative flex h-full min-w-0 flex-col p-2 transition-[box-shadow,border-color,translate,scale] duration-(--motion-surface) ease-trace",
+				"has-[[data-card-link]:active]:scale-[0.99] has-[[data-card-link]:active]:duration-(--motion-quick)",
 				"pointer-fine:hover:border-line-strong pointer-fine:hover:shadow-surface motion-safe:pointer-fine:hover:-translate-y-0.5",
 				"has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-4 has-[[data-card-link]:focus-visible]:outline-ring",
 				split && "lg:grid lg:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)] lg:gap-2",
@@ -169,7 +169,7 @@ export function ProjectCard({
 						</p>
 					) : null}
 					{role || year ? (
-						<p className="mono-label m-0 mt-1 min-w-0 text-muted-foreground wrap-anywhere">
+						<p className="m-0 mt-1 min-w-0 text-[14px] text-muted-foreground wrap-anywhere">
 							{role}
 							{role && year ? " " : null}
 							{year ? (
@@ -201,7 +201,7 @@ export function ProjectCard({
 							<span className="sr-only">, {title}</span>
 							<ArrowRightIcon
 								aria-hidden="true"
-								className="size-4 transition-transform duration-300 ease-trace motion-safe:group-hover/card:translate-x-1"
+								className="size-4 transition-transform duration-(--motion-surface) ease-trace motion-safe:group-hover/card:translate-x-1"
 							/>
 						</Link>
 					) : null}

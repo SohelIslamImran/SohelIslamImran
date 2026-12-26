@@ -178,7 +178,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 								type="button"
 								onClick={invite}
 								data-pressed={pressed || undefined}
-								className="pressable relative inline-flex h-7 min-w-[62px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-[11.5px] font-semibold text-primary-foreground transition-[scale,opacity] duration-150 before:absolute before:-inset-2 before:content-[''] data-pressed:scale-[0.94]"
+								className="pressable relative inline-flex h-7 min-w-[62px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-[11.5px] font-semibold text-primary-foreground transition-[scale,opacity] duration-(--motion-quick) before:absolute before:-inset-2 before:content-[''] data-pressed:scale-[0.94]"
 							>
 								{running ? <span aria-hidden="true" className="ws-spin" /> : null}
 								Invite
@@ -317,7 +317,7 @@ function SpanRow({
 		<li className="grid min-w-0 grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)_2.2rem] items-center gap-2">
 			<span
 				className={cn(
-					"min-w-0 truncate transition-colors duration-300",
+					"min-w-0 truncate transition-colors duration-(--motion-surface)",
 					depth === 1 && "pl-2.5",
 					state === "idle"
 						? "text-muted-foreground"
@@ -346,7 +346,7 @@ function SpanRow({
 			</span>
 			<span
 				className={cn(
-					"text-right tabular-nums transition-opacity duration-300",
+					"text-right tabular-nums transition-opacity duration-(--motion-surface)",
 					state === "done" ? "text-muted-foreground opacity-100" : "opacity-0",
 				)}
 			>

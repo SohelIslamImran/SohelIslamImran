@@ -458,7 +458,10 @@
 	--theme-radius-surface: 28px;
 	--theme-radius-shell: 22px;
 	--theme-ease: cubic-bezier(0.22, 1, 0.36, 1);
-	--motion-control: 220ms;
+	--motion-press: 90ms;
+	--motion-quick: 150ms;
+	--motion-control: 200ms;
+	--motion-surface: 300ms;
 	--motion-reveal: 620ms;
 	--motion-stagger: 55ms;
 	--page-gutter: clamp(1.25rem, 4vw, 2.5rem);

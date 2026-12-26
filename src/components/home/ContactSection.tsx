@@ -43,7 +43,7 @@ function CopyEmail({ email }: { email: string }) {
 				transition={SPRING}
 				aria-label={`Copy my email address, ${email}`}
 				data-wisp-target="contact-email"
-				className="peer group/copy relative isolate inline-flex min-h-16 max-w-full items-center gap-3 rounded-full bg-primary py-3 pr-2.5 pl-5 text-left text-primary-foreground shadow-accent outline-offset-4 transition-[box-shadow] duration-[260ms] ease-route pointer-fine:hover:shadow-[var(--shadow-accent),0_0_0_6px_color-mix(in_srgb,var(--theme-accent)_14%,transparent)] sm:gap-4 sm:pr-3 sm:pl-7"
+				className="peer group/copy relative isolate inline-flex min-h-16 max-w-full items-center gap-3 rounded-full bg-primary py-3 pr-2.5 pl-5 text-left text-primary-foreground shadow-accent outline-offset-4 transition-[box-shadow] duration-(--motion-surface) ease-route pointer-fine:hover:shadow-[var(--shadow-accent),0_0_0_6px_color-mix(in_srgb,var(--theme-accent)_14%,transparent)] sm:gap-4 sm:pr-3 sm:pl-7"
 			>
 				<AnimatePresence>
 					{burst > 0 && !reduceMotion ? (
@@ -106,7 +106,7 @@ function CopyEmail({ email }: { email: string }) {
 				) : failed ? (
 					<span className="text-destructive">Couldn't copy. Use the mail link.</span>
 				) : (
-					<span className="font-sans text-[13px] tracking-normal normal-case opacity-0 transition-opacity duration-200 pointer-coarse:opacity-100 [.peer:hover~*_&]:opacity-100 [.peer:focus-visible~*_&]:opacity-100">
+					<span className="font-sans text-[13px] tracking-normal normal-case opacity-0 transition-opacity duration-(--motion-control) pointer-coarse:opacity-100 [.peer:hover~*_&]:opacity-100 [.peer:focus-visible~*_&]:opacity-100">
 						Press to copy the address.
 					</span>
 				)}
@@ -127,7 +127,7 @@ export function ContactSection({
 }: ContactSectionProps) {
 	const spotlight = useSpotlight<HTMLDivElement>({ size: 640 });
 	const rowClass =
-		"group/row flex min-h-14 w-full min-w-0 items-center justify-between gap-4 border-b border-line py-3 text-[15.5px] font-medium text-foreground no-underline transition-colors duration-200 pointer-fine:hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+		"group/row flex min-h-14 w-full min-w-0 items-center justify-between gap-4 border-b border-line py-3 text-[15.5px] font-medium text-foreground no-underline transition-colors duration-(--motion-control) pointer-fine:hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 	return (
 		<Section aria-labelledby="contact-title" id="contact">
 			<div

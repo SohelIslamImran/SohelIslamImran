@@ -13,9 +13,9 @@ import { TraceStack } from "./StatusScene";
 import { hasPublicNotes } from "@/lib/field-notes";
 
 const footerLinkClassName =
-	"inline-flex min-h-11 items-center text-[15px] text-ink-soft no-underline transition-colors duration-200 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9";
+	"inline-flex min-h-11 items-center text-[15px] text-ink-soft no-underline transition-colors duration-(--motion-control) hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9";
 const bottomLinkClassName =
-	"inline-flex min-h-11 items-center text-ink-soft no-underline transition-colors duration-200 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-6";
+	"inline-flex min-h-11 items-center text-ink-soft no-underline transition-colors duration-(--motion-control) hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-6";
 const wordmarkTypeClass =
 	"block text-[clamp(2rem,12.8cqi,14rem)] leading-[0.9] font-[640] tracking-[-0.04em] whitespace-nowrap";
 

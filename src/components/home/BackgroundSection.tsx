@@ -50,7 +50,7 @@ export function BackgroundSection({ title, paragraphs, facts }: BackgroundSectio
 							Read the whole story
 							<span
 								aria-hidden="true"
-								className="transition-transform duration-300 ease-trace group-hover/story:translate-x-0.5"
+								className="transition-transform duration-(--motion-surface) ease-trace group-hover/story:translate-x-0.5"
 							>
 								→
 							</span>

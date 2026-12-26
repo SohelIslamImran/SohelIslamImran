@@ -177,7 +177,7 @@ function RootComponent() {
 					<CommandPaletteProvider>
 						<a
 							data-slot="skip-link"
-							className="fixed z-(--z-skip) min-h-11 -translate-y-[200%] rounded-full bg-foreground px-4 py-2.5 text-[13px] font-semibold text-background no-underline shadow-float transition-transform duration-200 ease-trace focus-visible:translate-y-0 focus-visible:transition-none"
+							className="fixed z-(--z-skip) min-h-11 -translate-y-[200%] rounded-full bg-foreground px-4 py-2.5 text-[13px] font-semibold text-background no-underline shadow-float transition-transform duration-(--motion-control) ease-trace focus-visible:translate-y-0 focus-visible:transition-none"
 							href="#main-content"
 							aria-controls="main-content"
 						>
@@ -623,7 +623,7 @@ function NotFoundPage() {
 											{destination.path}
 											<span
 												aria-hidden="true"
-												className="text-primary-text transition-transform duration-200 ease-trace group-hover/route:translate-x-0.5"
+												className="text-primary-text transition-transform duration-(--motion-control) ease-trace group-hover/route:translate-x-0.5"
 											>
 												→
 											</span>

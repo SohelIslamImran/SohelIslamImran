@@ -202,7 +202,7 @@ function ProjectDetail({
 				>
 					<ArrowRightIcon
 						aria-hidden="true"
-						className="size-4 rotate-180 transition-transform duration-300 ease-trace group-hover/back:-translate-x-0.5"
+						className="size-4 rotate-180 transition-transform duration-(--motion-surface) ease-trace group-hover/back:-translate-x-0.5"
 					/>
 					{originLabel}
 				</Link>
@@ -337,7 +337,7 @@ function ProjectDetail({
 						>
 							<ArrowRightIcon
 								aria-hidden="true"
-								className="size-4 shrink-0 rotate-180 transition-transform duration-300 ease-trace group-hover/prev:-translate-x-0.5"
+								className="size-4 shrink-0 rotate-180 transition-transform duration-(--motion-surface) ease-trace group-hover/prev:-translate-x-0.5"
 							/>
 							<span className="text-muted-foreground">Previous</span>
 							<span className="min-w-0 truncate font-medium text-foreground">
@@ -373,7 +373,7 @@ function NextProject({ project, origin }: { project: ProjectContent; origin: Wor
 			onClick={primeWorkTransition}
 			className={cn(
 				"group/next surface-card relative grid min-w-0 overflow-hidden p-2 text-foreground no-underline",
-				"transition-[box-shadow,translate,scale] duration-300 ease-trace active:scale-[.99] active:duration-150",
+				"transition-[box-shadow,translate,scale] duration-(--motion-surface) ease-trace active:scale-[.99] active:duration-(--motion-quick)",
 				"pointer-fine:hover:-translate-y-1 pointer-fine:hover:shadow-surface",
 				"md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:items-center",
 			)}
@@ -392,7 +392,7 @@ function NextProject({ project, origin }: { project: ProjectContent; origin: Wor
 					View project
 					<ArrowRightIcon
 						aria-hidden="true"
-						className="size-4 transition-transform duration-300 ease-trace group-hover/next:translate-x-1"
+						className="size-4 transition-transform duration-(--motion-surface) ease-trace group-hover/next:translate-x-1"
 					/>
 				</span>
 			</span>

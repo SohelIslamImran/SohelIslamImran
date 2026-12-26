@@ -109,7 +109,7 @@ export function DatedLabel({ label, href }: { label: string; href?: string }) {
 	if (href)
 		return (
 			<a
-				className="text-inherit underline decoration-current/40 underline-offset-4 hover:text-primary-text"
+				className="inline-block py-1 text-inherit underline decoration-current/40 underline-offset-4 hover:text-primary-text"
 				href={href}
 			>
 				<DatedLabel label={label} />
@@ -314,7 +314,7 @@ export function Section({
 }
 
 const surfaceVariants = cva(
-	"min-w-0 rounded-card border transition-[background-color,border-color,box-shadow,transform,translate,scale,rotate] duration-300 ease-trace",
+	"min-w-0 rounded-card border transition-[background-color,border-color,box-shadow,transform,translate,scale,rotate] duration-(--motion-surface) ease-trace",
 	{
 		variants: {
 			variant: {

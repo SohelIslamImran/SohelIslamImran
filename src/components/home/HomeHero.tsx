@@ -170,12 +170,12 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 							{offersResume ? (
 								<Link
 									to="/resume"
-									className="group/resume inline-flex min-h-11 items-center gap-1.5 px-2 text-[15px] font-medium text-ink-soft no-underline transition-colors duration-200 hover:text-foreground max-sm:justify-center"
+									className="group/resume inline-flex min-h-11 items-center gap-1.5 px-2 text-[15px] font-medium text-ink-soft no-underline transition-colors duration-(--motion-control) hover:text-foreground max-sm:justify-center"
 								>
 									Résumé
 									<span
 										aria-hidden="true"
-										className="transition-transform duration-200 ease-trace motion-safe:group-hover/resume:translate-x-0.5"
+										className="transition-transform duration-(--motion-control) ease-trace motion-safe:group-hover/resume:translate-x-0.5"
 									>
 										→
 									</span>

@@ -175,7 +175,7 @@ export function NavDock() {
 					event.currentTarget.style.setProperty("--dock-x", `${event.clientX - rect.left}px`);
 				}}
 				className={cn(
-					"glass relative isolate flex items-center rounded-full p-1 transition-[box-shadow,background-color,scale,translate] duration-300 ease-trace",
+					"glass relative isolate flex items-center rounded-full p-1 transition-[box-shadow,background-color,scale,translate] duration-(--motion-surface) ease-trace",
 					"max-md:grid max-md:h-(--dock-height-mobile) max-md:grid-cols-[minmax(0,1fr)_minmax(0,4fr)_minmax(0,1fr)] max-md:gap-0.5 max-md:rounded-[24px] max-md:p-[5px]",
 					"max-md:group-data-[scroll-dir=down]/dock:translate-y-1 max-md:group-data-[scroll-dir=down]/dock:scale-[.96]",
 					"md:h-(--dock-height) md:gap-0.5",
@@ -185,7 +185,7 @@ export function NavDock() {
 				<span
 					aria-hidden="true"
 					data-slot="dock-light"
-					className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-200 ease-trace max-md:hidden pointer-fine:group-hover/dock:opacity-100"
+					className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-(--motion-control) ease-trace max-md:hidden pointer-fine:group-hover/dock:opacity-100"
 				/>
 				<span
 					aria-hidden="true"
@@ -218,8 +218,8 @@ export function NavDock() {
 						Home
 					</span>
 					<span className="relative grid place-items-center max-md:hidden" aria-hidden="true">
-						<span className="absolute inset-0 rounded-full bg-primary opacity-0 transition-[translate,opacity] duration-200 ease-trace group-hover/mark:translate-x-[3px] group-hover/mark:translate-y-[2px] group-hover/mark:opacity-60 group-focus-visible/mark:translate-x-[3px] group-focus-visible/mark:translate-y-[2px] group-focus-visible/mark:opacity-60" />
-						<Monogram className="transition-transform duration-200 ease-trace group-hover/mark:-translate-x-px group-hover/mark:-translate-y-px" />
+						<span className="absolute inset-0 rounded-full bg-primary opacity-0 transition-[translate,opacity] duration-(--motion-control) ease-trace group-hover/mark:translate-x-[3px] group-hover/mark:translate-y-[2px] group-hover/mark:opacity-60 group-focus-visible/mark:translate-x-[3px] group-focus-visible/mark:translate-y-[2px] group-focus-visible/mark:opacity-60" />
+						<Monogram className="transition-transform duration-(--motion-control) ease-trace group-hover/mark:-translate-x-px group-hover/mark:-translate-y-px" />
 					</span>
 				</Link>
 				<span aria-hidden="true" className="mx-1.5 h-5 w-px bg-line-strong max-md:hidden" />

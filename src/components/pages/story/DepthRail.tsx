@@ -22,8 +22,7 @@ function activeChapter(chapters: StoryChapterItem[], activeId: string) {
 }
 
 export function depthText(chapter: StoryChapterItem | undefined) {
-	if (!chapter || chapter.reached.length === 0) return "Before the stack";
-	const deepest = [...STORY_LAYERS].reverse().find((layer) => chapter.reached.includes(layer.id));
+	const deepest = STORY_LAYERS[deepestReached(chapter)];
 	return deepest ? `Reached ${deepest.label}` : "Before the stack";
 }
 
@@ -38,9 +37,10 @@ function layerState(
 
 export function deepestReached(chapter: StoryChapterItem | undefined) {
 	if (!chapter) return -1;
+	const reached = new Set(chapter.reached);
 	let deepest = -1;
 	STORY_LAYERS.forEach((layer, index) => {
-		if (chapter.reached.includes(layer.id)) deepest = index;
+		if (reached.has(layer.id)) deepest = index;
 	});
 	return deepest;
 }
@@ -79,7 +79,7 @@ function LayerStack({
 					{entries.map((entry, index) => {
 						const state = layerState(active, entry.id);
 						const linkClass =
-							"sd-depth-link group/dlink grid min-h-[34px] grid-cols-[76px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[10px] pr-2 text-[13.5px] text-muted-foreground transition-colors duration-300 ease-route group-data-[state]/drow:text-ink-soft group-data-[state=here]/drow:font-semibold group-data-[state=here]/drow:text-primary-text motion-reduce:transition-none";
+							"sd-depth-link group/dlink grid min-h-[34px] grid-cols-[76px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[10px] pr-2 text-[13.5px] text-muted-foreground transition-colors duration-(--motion-surface) ease-route group-data-[state]/drow:text-ink-soft group-data-[state=here]/drow:font-semibold group-data-[state=here]/drow:text-primary-text motion-reduce:transition-none";
 						const inner = (
 							<>
 								<span aria-hidden="true" className="relative self-stretch">
@@ -281,7 +281,7 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 					<svg
 						viewBox="0 0 16 16"
 						aria-hidden="true"
-						className="size-4 shrink-0 text-muted-foreground transition-[rotate] duration-250 ease-trace group-[[open]:not([data-state=closed])]/bar:rotate-180"
+						className="size-4 shrink-0 text-muted-foreground transition-[rotate] duration-(--motion-control) ease-trace group-[[open]:not([data-state=closed])]/bar:rotate-180"
 					>
 						<path
 							d="m4.5 6.25 3.5 3.5 3.5-3.5"

@@ -134,7 +134,7 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 									onBlur={() => setPreview(null)}
 									className={cn(
 										"pressable group/layer flex size-full min-w-0 items-center gap-3 rounded-inner-sm px-2.5 text-left sm:px-3",
-										"transition-[background-color,color,scale] duration-200 ease-trace",
+										"transition-[background-color,color,scale] duration-(--motion-control) ease-trace",
 										"pointer-fine:hover:bg-ink/5",
 										isSelected && "bg-primary-soft pointer-fine:hover:bg-primary-soft",
 									)}
@@ -142,7 +142,7 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 									<span
 										aria-hidden="true"
 										className={cn(
-											"size-2 shrink-0 rounded-full transition-[scale,background-color] duration-300 ease-trace",
+											"size-2 shrink-0 rounded-full transition-[scale,background-color] duration-(--motion-surface) ease-trace",
 											layer.touched
 												? "bg-primary"
 												: "border border-dashed border-line-strong bg-transparent",
@@ -246,7 +246,7 @@ export function HighlightList({
 						id={prefix ? `${prefix}-highlight-${index}` : undefined}
 						tabIndex={prefix ? -1 : undefined}
 						className={cn(
-							"relative grid min-w-0 grid-cols-[32px_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-inner border border-line bg-surface-solid p-4 transition-[background-color,border-color,translate] duration-220 ease-trace sm:grid-cols-[40px_minmax(0,1fr)] sm:p-5",
+							"relative grid min-w-0 grid-cols-[32px_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-inner border border-line bg-surface-solid p-4 transition-[background-color,border-color,translate] duration-(--motion-control) ease-trace sm:grid-cols-[40px_minmax(0,1fr)] sm:p-5",
 							lit && "border-primary-line motion-safe:translate-x-1",
 							dim && "border-transparent bg-transparent",
 						)}
@@ -254,7 +254,7 @@ export function HighlightList({
 						<span aria-hidden="true" className="grid size-8 place-items-center sm:size-10">
 							<span
 								className={cn(
-									"size-2 rounded-full bg-line-strong transition-[background-color,box-shadow] duration-300 ease-trace",
+									"size-2 rounded-full bg-line-strong transition-[background-color,box-shadow] duration-(--motion-surface) ease-trace",
 									lit &&
 										"bg-primary shadow-[0_0_0_4px_color-mix(in_srgb,var(--theme-accent)_18%,transparent)]",
 								)}

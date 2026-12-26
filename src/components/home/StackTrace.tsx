@@ -60,8 +60,8 @@ const TOUR_MS = 4500;
 const SEND_STEP_MS = 760;
 const SEND_LAND_MS = 1500;
 const STILL_STEP_MS = 260;
-const AUTO_RUN_LOAD_MS = 900;
-const AUTO_RUN_SCROLL_MS = 350;
+const AUTO_RUN_IDLE_MS = 4000;
+const AUTO_RUN_NUDGED_MS = 350;
 
 export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps) {
 	const baseId = useId();
@@ -116,6 +116,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 				setSelected(last);
 				dispatch({ type: "finish" });
 				if (autoRun !== "playing") setAnnouncement(`The request reached ${lastLayerName}.`);
+				else setTouring(false);
 				setAutoRun("off");
 			}
 		}, stepMs);
@@ -123,6 +124,20 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 	}, [sending, runPaused, count, active, last, lastLayerName, run.key, stepMs, autoRun]);
 
 	const holding = pointerInside || focusWithin;
+	const [nudged, setNudged] = useState(false);
+	useEffect(() => {
+		if (nudged || autoRun !== "pending") return;
+		const nudge = () => setNudged(true);
+		const options = { once: true, passive: true } as const;
+		window.addEventListener("pointermove", nudge, options);
+		window.addEventListener("scroll", nudge, options);
+		window.addEventListener("keydown", nudge, options);
+		return () => {
+			window.removeEventListener("pointermove", nudge);
+			window.removeEventListener("scroll", nudge);
+			window.removeEventListener("keydown", nudge);
+		};
+	}, [nudged, autoRun]);
 	useEffect(() => {
 		if (!firstView || autoRun !== "pending" || reducedMotion || holding || !runVisible) return;
 		const timer = window.setTimeout(
@@ -130,10 +145,10 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 				setAutoRun("playing");
 				dispatch({ type: "send" });
 			},
-			firstView === "load" ? AUTO_RUN_LOAD_MS : AUTO_RUN_SCROLL_MS,
+			nudged || firstView === "scroll" ? AUTO_RUN_NUDGED_MS : AUTO_RUN_IDLE_MS,
 		);
 		return () => window.clearTimeout(timer);
-	}, [firstView, autoRun, reducedMotion, holding, runVisible]);
+	}, [firstView, autoRun, reducedMotion, holding, runVisible, nudged]);
 
 	if (count === 0) return null;
 
