@@ -14,11 +14,11 @@ each page, section and control on their own, without seeing each other's notes:
 
 They rated the site again after each round of changes.
 
-| Critic                   | R1  | R2  | R3  | R4  | R5  | R6  | R7  | R8  | R9  | R10 | R11 | R12 |
-| ------------------------ | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Creative director        | 6.5 | 7.2 | 7.6 | 7.9 | 8.0 | 8.1 | 8.2 | 8.4 | 8.5 | 8.7 | 8.6 | 8.7 |
-| UX and hiring            | 6.5 | 7.0 | 7.5 | 8.0 | 8.1 | 8.2 | 8.4 | 8.7 | 8.8 | 8.9 | 8.9 | 9.0 |
-| Motion and accessibility | 6.0 | 6.8 | 7.4 | 7.8 | 8.0 | 8.5 | 8.7 | 8.9 | 9.0 | 9.2 | 9.2 | 9.3 |
+| Critic                   | R1  | R2  | R3  | R4  | R5  | R6  | R7  | R8  | R9  | R10 | R11 | R12 | R13 | R14 | R15 |
+| ------------------------ | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Creative director        | 6.5 | 7.2 | 7.6 | 7.9 | 8.0 | 8.1 | 8.2 | 8.4 | 8.5 | 8.7 | 8.6 | 8.7 | 8.9 | 8.9 | 9.0 | 9.1 | 9.2 | 9.2 |
+| UX and hiring            | 6.5 | 7.0 | 7.5 | 8.0 | 8.1 | 8.2 | 8.4 | 8.7 | 8.8 | 8.9 | 8.9 | 9.0 | 9.1 | 9.2 | 9.2 |
+| Motion and accessibility | 6.0 | 6.8 | 7.4 | 7.8 | 8.0 | 8.5 | 8.7 | 8.9 | 9.0 | 9.2 | 9.2 | 9.3 | 9.5 | 9.6 | 9.6 |
 
 Each round's reports sit in its folder, as `creative-director.md`,
 `ux-hiring.md` and `motion-a11y.md`: [round 1](round-1/creative-director.md),
@@ -27,7 +27,8 @@ Each round's reports sit in its folder, as `creative-director.md`,
 [round 6](round-6/creative-director.md), [round 7](round-7/creative-director.md),
 [round 8](round-8/creative-director.md), [round 9](round-9/creative-director.md),
 [round 10](round-10/creative-director.md), [round 11](round-11/creative-director.md),
-[round 12](round-12/creative-director.md).
+[round 12](round-12/creative-director.md), [round 13](round-13/creative-director.md),
+[round 14](round-14/creative-director.md), [round 15](round-15/creative-director.md).
 
 ## Taken
 
@@ -63,6 +64,10 @@ Each round's reports sit in its folder, as `creative-director.md`,
   from gaps or rests at a heading's end. Its motes and fireflies fade over
   text, and under reduced motion it neither sparkles nor glints.
 - Loops pause until they are well inside the window.
+- Only one project illustration plays at a time: the one most in view and
+  nearest the window's middle.
+- The pillar controls stack in one column on phones and three on tablets; the
+  stack tour ends back on Interface, and its panels crossfade.
 
 ## Not taken, and why
 
@@ -76,8 +81,9 @@ Each round's reports sit in its folder, as `creative-director.md`,
   content, kept in the CMS.
 - A saturated accent with white text on primary buttons. The dark theme's
   pastel accent belongs to a palette of six accents a visitor can pick.
-- Pausing each illustration loop on /work while off screen beyond what the
-  section pause already does: most of them are on screen together.
+- Wisp right after "layer" on a phone. With this copy the second line
+  ("end to end, secure") runs past the third, so a drop standing on the last
+  line would sit on "secure"; it rests at the nearest clear spot instead.
 - Removing the résumé year slider and skill counts, the pastel dark accent
   and the email pill. Those reverse choices the owner made.
 - Hero copy, the dated open-source figures and the Kuno layer notes are

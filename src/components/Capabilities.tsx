@@ -269,7 +269,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 				<div
 					role="group"
 					aria-labelledby={`${baseId}-controls`}
-					className="mt-4 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] md:gap-[clamp(8px,2vw,20px)]"
+					className="mt-4 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] lg:gap-[clamp(8px,2vw,20px)]"
 				>
 					<p id={`${baseId}-controls`} className="sr-only">
 						Pull one out

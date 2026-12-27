@@ -20,7 +20,8 @@ function layerEvidence(layer: AnatomyLayer) {
 			</>
 		);
 	}
-	if (layer.notes.length > 0) return "In the highlights";
+	if (layer.notes.length > 0)
+		return layer.notes.length === 1 ? "In 1 highlight" : `In ${layer.notes.length} highlights`;
 	return "In the overview";
 }
 

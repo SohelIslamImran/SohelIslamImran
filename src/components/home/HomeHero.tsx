@@ -134,13 +134,13 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 
 					<h1
 						id="hero-title"
-						className="mt-8 mb-0 min-w-0 text-display max-sm:text-[clamp(2rem,9.9vw,2.6rem)] lg:text-[clamp(2.75rem,4vw,3.6rem)]"
+						className="mt-8 mb-0 min-w-0 text-display [@media(min-width:1024px)_and_(max-height:800px)]:mt-6 max-sm:text-[clamp(2rem,9.9vw,2.6rem)] lg:text-[clamp(2.75rem,4vw,3.6rem)]"
 					>
 						<Headline title={hero.title} />
 					</h1>
 
 					<p
-						className="hero-fade mt-10 mb-0 max-w-[40ch] text-lead text-ink-soft"
+						className="hero-fade mt-10 mb-0 [@media(min-width:1024px)_and_(max-height:800px)]:mt-7 max-w-[40ch] text-lead text-ink-soft"
 						style={delay(afterTitle + 80)}
 					>
 						{hero.intro}
@@ -148,7 +148,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 
 					{actions.length > 0 ? (
 						<div
-							className="hero-fade mt-12 flex min-w-0 flex-wrap items-center gap-3 max-sm:grid max-sm:grid-cols-1"
+							className="hero-fade mt-12 [@media(min-width:1024px)_and_(max-height:800px)]:mt-8 flex min-w-0 flex-wrap items-center gap-3 max-sm:grid max-sm:grid-cols-1"
 							style={delay(afterTitle + 180)}
 						>
 							{actions.map((action, index) => {

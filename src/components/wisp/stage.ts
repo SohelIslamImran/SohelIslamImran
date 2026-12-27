@@ -415,7 +415,7 @@ export function floatSpot(radius: number, layer: Element, peek = true): FloatSpo
 	if (right > radius * 3.5) candidates.push({ x: vw - right / 2, peek: false });
 	if (left > radius * 3.5) candidates.push({ x: left / 2, peek: false });
 	candidates.push({ x: bounds.right - radius * 1.85, peek: false });
-	if (peek) candidates.push({ x: vw - radius * 0.85, peek: true });
+	if (peek) candidates.push({ x: vw - radius * 0.25, peek: true });
 	let best: FloatSpot | undefined;
 	let least = Infinity;
 	for (const candidate of candidates) {

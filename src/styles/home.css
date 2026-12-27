@@ -918,7 +918,7 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	opacity: 1;
 	translate: 0 0;
 	transition:
-		opacity var(--motion-surface) var(--ease) 90ms,
+		opacity var(--motion-surface) var(--ease) 30ms,
 		translate 560ms var(--glide) var(--motion-quick),
 		visibility 0s;
 }

@@ -202,6 +202,8 @@ into a full stop on the page, in that text's ink).
   the top edge of each `[data-perch]`. `lib/wisp/perch.ts` scores them: a
   comfortable hop away, away from the pointer, not where it just was, and
   ahead of a scrolling visitor.
+- **Window edge:** a card-top spot and a heading's line end keep Wisp's
+  whole footprint at least 8px inside the stage, so a perch is never clipped.
 - **Clearance:** 3×3 samples under the footprint, grown by 8px, with
   `elementsFromPoint`. Text counts 1, the perch's own card included; links,
   controls, media, code and the dock count 3. A spot with any coverage is not
@@ -210,7 +212,8 @@ into a full stop on the page, in that text's ink).
 - **Floating:** with no perch, it looks for a real margin (outside `main`'s
   padding, at least 3.5 radii wide) and then a clear
   spot fully inside the viewport. While silent it can peek in from the
-  window's right edge as a last resort. A spot over a card or any other
+  window's right edge as a last resort, about half of it showing, so it
+  reads as a peek and not a clip. A spot over a card or any other
   filled or bordered surface counts 1 more, checked across its whole body,
   so on a phone it peeks from a gap between cards. A surface at least 85% of
   the window wide and 1.5 windows tall (the résumé sheet) counts as the page. It takes the first spot that covers nothing. When every
