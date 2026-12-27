@@ -33,9 +33,9 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 		metrics: [
 			{ value: "Since 2021", label: "building production software" },
 			{
-				value: "79,185",
-				label: "npm downloads of expo-in-app-updates · Oct 19–25, 2026",
-				href: "https://api.npmjs.org/downloads/point/2026-10-19:2026-10-25/expo-in-app-updates",
+				value: "204,483",
+				label: "npm downloads of expo-in-app-updates · Dec 20–26, 2026",
+				href: "https://api.npmjs.org/downloads/point/2026-12-20:2026-12-26/expo-in-app-updates",
 			},
 			{
 				value: "302",
@@ -165,9 +165,9 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 					href: "https://github.com/SohelIslamImran/expo-in-app-updates/stargazers",
 				},
 				{
-					value: "79,185",
-					label: "npm downloads · Oct 19–25, 2026",
-					href: "https://api.npmjs.org/downloads/point/2026-10-19:2026-10-25/expo-in-app-updates",
+					value: "204,483",
+					label: "npm downloads · Dec 20–26, 2026",
+					href: "https://api.npmjs.org/downloads/point/2026-12-20:2026-12-26/expo-in-app-updates",
 				},
 			],
 			highlights: [
