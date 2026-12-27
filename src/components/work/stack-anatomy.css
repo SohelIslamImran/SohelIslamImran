@@ -83,7 +83,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
 	.anatomy-excerpt {
-		animation: anatomy-excerpt-in 220ms var(--theme-ease);
+		animation: anatomy-excerpt-in var(--motion-control) var(--theme-ease);
 	}
 	[data-anatomy-stack] .anatomy-pulse {
 		animation: an-pulse 3.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;

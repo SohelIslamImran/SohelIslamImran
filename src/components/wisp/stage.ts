@@ -389,6 +389,9 @@ function onCard(box: Box, layer: Element): boolean {
 }
 
 function surface(element: Element): boolean {
+	const rect = element.getBoundingClientRect();
+	const vw = document.documentElement.clientWidth;
+	if (rect.width >= vw * 0.85 && rect.height >= window.innerHeight * 1.5) return false;
 	const style = getComputedStyle(element);
 	const fill = readColor(style.backgroundColor);
 	if (fill && fill[3] > 0.04) return true;

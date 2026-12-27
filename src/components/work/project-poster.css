@@ -53,7 +53,7 @@ html[data-theme-resolved="dark"] [data-poster] {
 		scale 700ms var(--wp-ease);
 }
 [data-poster][data-tilt] [data-poster-stage] {
-	transition-duration: 240ms, 700ms;
+	transition-duration: var(--motion-control), 700ms;
 }
 [data-poster] [data-plane] {
 	position: absolute;

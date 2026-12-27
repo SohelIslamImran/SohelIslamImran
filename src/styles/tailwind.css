@@ -153,8 +153,8 @@
 		0.998 50%,
 		1
 	);
-	--animate-popover-in: popover-in 240ms var(--theme-ease) both;
-	--animate-popover-out: popover-out 180ms var(--theme-ease) both;
+	--animate-popover-in: popover-in var(--motion-control) var(--theme-ease) both;
+	--animate-popover-out: popover-out var(--motion-quick) var(--theme-ease) both;
 	--animate-fade-in: fade-in 320ms var(--theme-ease) both;
 	--animate-rise-in: rise-in 600ms var(--theme-ease) both;
 	--animate-trace-y: trace-travel-y var(--trace-duration, 3.2s) var(--ease-in-out-soft) infinite;

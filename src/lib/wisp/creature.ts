@@ -403,6 +403,7 @@ export class Creature {
 	}
 
 	glint() {
+		if (this.#calm) return;
 		this.#glintAt = this.time;
 	}
 

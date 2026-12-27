@@ -71,6 +71,9 @@ interface Firefly {
 	rate: number;
 	angle: number;
 	shown: number;
+	clear: number;
+	over: boolean;
+	checkAt: number;
 }
 
 const MOTES = 12;
@@ -328,8 +331,11 @@ export class Habitat {
 			} else if (f.now > fly.retargetAt) {
 				fly.retargetAt = f.now + 4 + Math.random() * 6;
 				if (Math.random() < 0.2) {
-					fly.tx = f.x + (Math.random() - 0.5) * f.radius * 6;
-					fly.ty = f.y + (Math.random() - 0.5) * f.radius * 4;
+					for (let attempt = 0; attempt < 5; attempt++) {
+						fly.tx = f.x + (Math.random() - 0.5) * f.radius * 6;
+						fly.ty = f.y + (Math.random() - 0.5) * f.radius * 4;
+						if (!overText(fly.tx, fly.ty)) break;
+					}
 				} else {
 					for (let attempt = 0; attempt < 5; attempt++) {
 						fly.tx = vw * (0.08 + Math.random() * 0.84);
@@ -369,7 +375,15 @@ export class Habitat {
 			fly.y += fly.vy * f.dt;
 			fly.phase += f.dt * fly.rate;
 			const blink = Math.pow(Math.max(0, Math.sin(fly.phase)), 3);
-			const glow = (0.18 + 0.82 * blink) * fly.shown;
+			if (f.now > fly.checkAt) {
+				fly.checkAt = f.now + 0.2;
+				fly.over = overText(fly.x, fly.y);
+				if (fly.over) fly.retargetAt = Math.min(fly.retargetAt, f.now + 0.4);
+			}
+			fly.clear = fly.over
+				? Math.max(0, fly.clear - f.dt * 5)
+				: Math.min(1, fly.clear + f.dt * 1.5);
+			const glow = (0.18 + 0.82 * blink) * fly.shown * fly.clear;
 			fly.el.style.transform = `translate3d(${fly.x.toFixed(1)}px, ${fly.y.toFixed(1)}px, 0) scale(${(0.7 + 0.3 * blink).toFixed(2)})`;
 			fly.el.style.opacity = glow.toFixed(2);
 		}
@@ -396,6 +410,9 @@ export class Habitat {
 			rate: 1.1 + Math.random() * 0.9,
 			angle: (this.#flies.length / FIREFLIES) * Math.PI * 2,
 			shown: 0,
+			clear: 1,
+			over: false,
+			checkAt: 0,
 		};
 		el.style.opacity = "0";
 		this.#flies.push(fly);

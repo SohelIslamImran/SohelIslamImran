@@ -16,7 +16,7 @@ components/wisp/Wisp.tsx            static, tiny: settings at hydration, the sti
       │  ├─ lib/wisp/locomotion.ts   hops, glides, throws (pure maths)
       │  ├─ lib/wisp/play.ts         petting, dizziness, tricks (pure rules)
       │  ├─ lib/wisp/spatial.ts      where its words go: the bubble's side and spot
-      │  └─ habitat.ts               its light on the page: lantern, rings, motes (never shed over text)
+      │  └─ habitat.ts               its light on the page: lantern, rings, motes and fireflies (they fade over text)
       ├─ session.ts (WispSession)    one conversation: microphone, turns, playback
       │  ├─ audio.ts, voice-chain.ts, speech-player.ts, mouth.ts, sounds.ts
       │  ├─ ears: server │ local-ears.ts (Moonshine, Whistle or Kirinki workers) │ browser-ears.ts
@@ -209,8 +209,9 @@ into a full stop on the page, in that text's ink).
   padding, at least 3.5 radii wide) and then a clear
   spot fully inside the viewport. While silent it can peek in from the
   window's right edge as a last resort. A spot over a card or any other
-  filled or bordered surface counts 1 more (a peek does not), so on a phone it
-  would rather peek than float on a card. It takes the first spot that covers nothing, or
+  filled or bordered surface counts 1 more, checked across its whole body,
+  so on a phone it peeks from a gap between cards. A surface as wide as the
+  page and taller than the window (the résumé sheet) counts as the page. It takes the first spot that covers nothing, or
   else the one that covers least.
 - **Hiding dots:** for hide and seek, `hidingDots` finds full stops after a
   letter in `main`'s text that are on screen and in plain sight, away from

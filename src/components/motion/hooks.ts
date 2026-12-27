@@ -56,7 +56,7 @@ export function useOffscreenPause(ref: RefObject<HTMLElement | null>, enabled = 
 				visible = entry?.isIntersecting ?? true;
 				apply();
 			},
-			{ rootMargin: "120px" },
+			{ rootMargin: "-12% 0px" },
 		);
 		observer.observe(element);
 		document.addEventListener("visibilitychange", apply);
