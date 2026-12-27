@@ -64,6 +64,12 @@ Each round's reports sit in its folder, as `creative-director.md`,
   from gaps or rests at a heading's end. Its motes and fireflies fade over
   text, and under reduced motion it neither sparkles nor glints.
 - Loops pause until they are well inside the window.
+- The headline breaks as "I build products end / to end, secure / at every
+  layer." on phones and keeps "secure at every layer." on its own line from
+  480px, so Wisp is its full stop at every width from 360px.
+- Story chapter cards lose their raised shadow and their mono labels; the
+  plane motion stays. Kuno's layer rows name the work their highlights
+  mention.
 - Only one project illustration plays at a time: the one most in view and
   nearest the window's middle.
 - The pillar controls stack in one column on phones and three on tablets; the
@@ -81,9 +87,8 @@ Each round's reports sit in its folder, as `creative-director.md`,
   content, kept in the CMS.
 - A saturated accent with white text on primary buttons. The dark theme's
   pastel accent belongs to a palette of six accents a visitor can pick.
-- Wisp right after "layer" on a phone. With this copy the second line
-  ("end to end, secure") runs past the third, so a drop standing on the last
-  line would sit on "secure"; it rests at the nearest clear spot instead.
+- Changing the résumé year slider and skill counts. They are the owner's
+  way to scan the record by year; the critics find them busy, not broken.
 - Removing the résumé year slider and skill counts, the pastel dark accent
   and the email pill. Those reverse choices the owner made.
 - Hero copy, the dated open-source figures and the Kuno layer notes are

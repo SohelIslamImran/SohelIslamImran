@@ -2,6 +2,7 @@ import type { Rgb } from "../../lib/wisp/palette";
 import { footprint, inside, overlaps, type Box, type PerchSpot } from "../../lib/wisp/perch";
 
 const HOME_SELECTOR = "main [data-wisp-home], [data-wisp-home]:not(html)";
+const CLEARANCE = 8;
 const HEADING_SELECTOR = "main h1, main h2, main h3";
 const PERCH_SELECTOR = "main [data-perch]";
 const UNTOUCHABLE =
@@ -248,23 +249,35 @@ function glyphRects(element: Element): DOMRect[] {
 	return rects;
 }
 
+const LINE_DROPS = [0.24, 0.14, 0.04];
+
 function lineSpot(heading: Element, radius: number): PerchSpot | null {
 	const lines = glyphRects(heading);
 	const r = lines.at(-1);
 	if (!r) return null;
 	const size = Number.parseFloat(getComputedStyle(heading).fontSize) || 20;
-	const y = r.bottom - size * 0.24;
-	const edge = lines.reduce(
-		(right, rect) => (rect.bottom > y - radius * 3.4 ? Math.max(right, rect.right) : right),
-		r.right,
-	);
 	const room = stageBounds().right - radius * 1.7 - 8;
-	return {
-		element: heading,
-		kind: "line",
-		x: Math.max(edge + radius * 1.25, Math.min(edge + radius * 1.7 + 9, room)),
-		y,
-	};
+	let first: PerchSpot | null = null;
+	for (const drop of LINE_DROPS) {
+		const y = r.bottom - size * drop;
+		const edge = lines.reduce(
+			(right, rect) =>
+				rect.bottom > y - radius * 2.86 - CLEARANCE ? Math.max(right, rect.right) : right,
+			r.right,
+		);
+		const x = Math.max(edge + radius * 1.25, Math.min(edge + radius * 1.7 + 9, room));
+		const spot: PerchSpot = { element: heading, kind: "line", x, y };
+		first ??= spot;
+		const box = footprint(x, y, radius);
+		const clear = {
+			left: box.left - CLEARANCE,
+			right: box.right + CLEARANCE,
+			top: box.top - CLEARANCE,
+			bottom: box.bottom + CLEARANCE,
+		};
+		if (!lines.some((line) => overlaps(clear, line))) return spot;
+	}
+	return first;
 }
 
 function edgeSpots(card: Element, radius: number): PerchSpot[] {
@@ -337,8 +350,6 @@ export function coverage(box: Box, layer: Element, limit = Infinity): number {
 	}
 	return score;
 }
-
-const CLEARANCE = 8;
 
 export function blocked(box: Box, layer: Element): boolean {
 	const clear = {

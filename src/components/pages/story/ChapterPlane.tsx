@@ -15,10 +15,12 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 			className="py-[clamp(48px,7vw,104px)] first:pt-0 focus-visible:rounded-card focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-primary-line max-lg:scroll-mt-[calc(var(--dock-space-top)+76px)]!"
 		>
 			<div className="relative isolate perspective-distant perspective-origin-top">
-				<header className="sd-plane relative z-10 grid origin-bottom grid-cols-[minmax(0,1fr)] items-start gap-3.5 rounded-card border border-line bg-surface-solid p-[clamp(22px,3.4vw,40px)] shadow-raised">
+				<header className="sd-plane relative z-10 grid origin-bottom grid-cols-[minmax(0,1fr)] items-start gap-3.5 rounded-card border border-line bg-surface-solid p-[clamp(22px,3.4vw,40px)]">
 					<div className="min-w-0">
 						{eyebrow && title ? (
-							<p className="mono-label m-0 text-primary-text wrap-anywhere">{eyebrow}</p>
+							<p className="m-0 text-[14px] font-medium text-primary-text wrap-anywhere">
+								{eyebrow}
+							</p>
 						) : null}
 						<h2
 							id={chapter.titleId}
@@ -28,7 +30,7 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 							{chapter.label}
 						</h2>
 						{named.length > 0 ? (
-							<p className="mono-label mt-4 mb-0 text-muted-foreground lg:hidden">
+							<p className="mt-4 mb-0 text-[14px] text-muted-foreground lg:hidden">
 								<span className="sr-only">Layers named in this chapter: </span>
 								{named.join(" · ")}
 							</p>
@@ -52,7 +54,9 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 
 			{artifact ? (
 				<figure className="relative mt-[clamp(28px,4vw,40px)] mr-0 mb-0 ml-[clamp(4px,3.4vw,40px)] max-w-[600px] rounded-[20px] border border-primary-line/28 bg-[color-mix(in_srgb,var(--theme-accent-soft)_70%,var(--theme-surface-solid))] pt-5 pr-6 pb-[22px] pl-7 before:absolute before:inset-y-[18px] before:left-[-1px] before:w-[3px] before:rounded-[3px] before:bg-primary before:content-['']">
-					<figcaption className="mono-label text-primary-text">What stayed with me</figcaption>
+					<figcaption className="text-[14px] font-medium text-primary-text">
+						What stayed with me
+					</figcaption>
 					<blockquote className="m-0">
 						<p className="mt-2 mb-0 text-[clamp(1.125rem,1.6vw,1.35rem)] leading-[1.35] font-semibold tracking-[-0.02em] text-foreground">
 							{artifact}

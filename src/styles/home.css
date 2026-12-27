@@ -263,13 +263,16 @@
 	overflow-wrap: anywhere;
 }
 #hero-title {
-	text-wrap: balance;
+	text-wrap: wrap;
 }
-@media (min-width: 1024px) {
+@media (min-width: 480px) {
 	.hero-lead,
 	.hero-accent {
 		display: block;
 		text-wrap: balance;
+	}
+	.hero-lead {
+		max-width: 8em;
 	}
 }
 .hero-group {

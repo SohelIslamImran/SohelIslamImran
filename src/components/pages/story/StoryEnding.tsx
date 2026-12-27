@@ -24,7 +24,7 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 	return (
 		<section className="pt-[clamp(64px,9vw,128px)]" aria-labelledby="story-end-title">
 			<div className="relative overflow-hidden rounded-tile border border-line bg-surface-solid bg-[radial-gradient(circle_at_88%_0%,color-mix(in_srgb,var(--theme-accent)_13%,transparent),transparent_55%)] p-[clamp(28px,5vw,64px)] shadow-surface">
-				<p className="mono-label m-0 text-muted-foreground">End of the story</p>
+				<p className="m-0 text-[14px] text-muted-foreground">End of the story</p>
 				<h2 id="story-end-title" className="mt-5 mb-0 max-w-[18ch] text-title">
 					{line || "Thanks for reading."}
 				</h2>
@@ -38,7 +38,7 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 						target={source.external ? "_blank" : undefined}
 						rel={source.external ? "noopener noreferrer" : undefined}
 					>
-						<span className="mono-label text-muted-foreground">Source</span>
+						<span className="text-[14px] text-muted-foreground">Source</span>
 						<span className="min-w-0 wrap-anywhere">
 							{content.story.sourceLabel.trim() || "Read the source"}
 							<span aria-hidden="true">&nbsp;{source.arrow}</span>
@@ -54,7 +54,7 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 			>
 				<li className="min-w-0">
 					<SpotlightCard as="article" className={cardClass}>
-						<span className="mono-label pr-[52px] text-muted-foreground">Next · Work</span>
+						<span className="pr-[52px] text-[14px] text-muted-foreground">Next · Work</span>
 						<h3 className="mt-1.5 mb-0 pr-[52px] text-headline">
 							<Link to="/work" search={{ group: "all" }} className={handoffLinkClass}>
 								See the work
@@ -70,7 +70,7 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 				</li>
 				<li className="min-w-0">
 					<SpotlightCard as="article" className={cardClass}>
-						<span className="mono-label pr-[52px] text-muted-foreground">
+						<span className="pr-[52px] text-[14px] text-muted-foreground">
 							Résumé
 							{resumeUpdated ? (
 								<>
@@ -94,7 +94,7 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 				</li>
 				<li className="min-w-0">
 					<SpotlightCard as="article" className={cardClass}>
-						<span className="mono-label pr-[52px] text-muted-foreground">Contact</span>
+						<span className="pr-[52px] text-[14px] text-muted-foreground">Contact</span>
 						<h3 className="mt-1.5 mb-0 pr-[52px] text-headline">{contactTitle}</h3>
 						{contactIntro ? (
 							<p className="m-0 text-[15.5px] leading-normal text-muted-foreground">

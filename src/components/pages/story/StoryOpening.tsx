@@ -60,7 +60,7 @@ export function StoryOpening({
 					<dl className="mt-8 mb-0 flex flex-wrap gap-x-9 gap-y-3.5">
 						{publishedAt ? (
 							<div className="grid gap-1">
-								<dt className="mono-label text-muted-foreground">First published</dt>
+								<dt className="text-[14px] text-muted-foreground">First published</dt>
 								<dd className="m-0 text-[15px] text-foreground">
 									<time dateTime={publishedAt}>{formatVisibleDate(publishedAt)}</time>
 								</dd>
@@ -68,13 +68,13 @@ export function StoryOpening({
 						) : null}
 						{readingTime ? (
 							<div className="grid gap-1">
-								<dt className="mono-label text-muted-foreground">Reading time</dt>
+								<dt className="text-[14px] text-muted-foreground">Reading time</dt>
 								<dd className="m-0 text-[15px] text-foreground">{readingTime}</dd>
 							</div>
 						) : null}
 						{location ? (
 							<div className="grid gap-1">
-								<dt className="mono-label text-muted-foreground">From</dt>
+								<dt className="text-[14px] text-muted-foreground">From</dt>
 								<dd className="m-0 text-[15px] text-foreground">{location}</dd>
 							</div>
 						) : null}

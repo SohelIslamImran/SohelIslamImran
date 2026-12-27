@@ -199,7 +199,8 @@ into a full stop on the page, in that text's ink).
   asleep Wisp is that glyph: same size, baseline and ink.
 - **Perches:** the end of each `main h1`–`h3`'s last line, measured from its
   text (its gap clears that line by 1px past the 8px clearance, and shrinks
-  to 1.25 radii when the window's edge is near), and two spots on
+  to 1.25 radii when the window's edge is near; where a longer line above
+  would touch it, it sits up to a fifth of an em lower on its line), and two spots on
   the top edge of each `[data-perch]`. `lib/wisp/perch.ts` scores them: a
   comfortable hop away, away from the pointer, not where it just was, and
   ahead of a scrolling visitor.

@@ -10,6 +10,18 @@ import { nonEmpty } from "./project-utils";
 
 const ROW = 60;
 
+function singular(word: string) {
+	return word.toLowerCase().replace(/s$/u, "");
+}
+
+function highlightTerms(layer: AnatomyLayer) {
+	const generic = new Set([singular(layer.id), singular(layer.name)]);
+	const specific = layer.terms.filter((term) => !generic.has(singular(term)));
+	const shown = (specific.length > 0 ? specific : layer.terms).slice(0, 2);
+	const text = shown.join(" · ");
+	return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 function layerEvidence(layer: AnatomyLayer) {
 	if (!layer.touched) return "Not covered here";
 	if (layer.tags.length > 0) {
@@ -20,8 +32,7 @@ function layerEvidence(layer: AnatomyLayer) {
 			</>
 		);
 	}
-	if (layer.notes.length > 0)
-		return layer.notes.length === 1 ? "In 1 highlight" : `In ${layer.notes.length} highlights`;
+	if (layer.notes.length > 0) return highlightTerms(layer);
 	return "In the overview";
 }
 
