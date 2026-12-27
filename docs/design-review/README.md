@@ -14,17 +14,20 @@ each page, section and control on their own, without seeing each other's notes:
 
 They rated the site again after each round of changes.
 
-| Critic                   | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 | Round 7 |
-| ------------------------ | ------- | ------- | ------- | ------- | ------- | ------- | ------- |
-| Creative director        | 6.5     | 7.2     | 7.6     | 7.9     | 8.0     | 8.1     | 8.2     |
-| UX and hiring            | 6.5     | 7.0     | 7.5     | 8.0     | 8.1     | 8.2     | 8.4     |
-| Motion and accessibility | 6.0     | 6.8     | 7.4     | 7.8     | 8.0     | 8.5     | 8.7     |
+| Critic                   | R1  | R2  | R3  | R4  | R5  | R6  | R7  | R8  | R9  | R10 | R11 | R12 |
+| ------------------------ | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Creative director        | 6.5 | 7.2 | 7.6 | 7.9 | 8.0 | 8.1 | 8.2 | 8.4 | 8.5 | 8.7 | 8.6 | 8.7 |
+| UX and hiring            | 6.5 | 7.0 | 7.5 | 8.0 | 8.1 | 8.2 | 8.4 | 8.7 | 8.8 | 8.9 | 8.9 | 9.0 |
+| Motion and accessibility | 6.0 | 6.8 | 7.4 | 7.8 | 8.0 | 8.5 | 8.7 | 8.9 | 9.0 | 9.2 | 9.2 | 9.3 |
 
 Each round's reports sit in its folder, as `creative-director.md`,
 `ux-hiring.md` and `motion-a11y.md`: [round 1](round-1/creative-director.md),
 [round 2](round-2/creative-director.md), [round 3](round-3/creative-director.md),
 [round 4](round-4/creative-director.md), [round 5](round-5/creative-director.md),
-[round 6](round-6/creative-director.md), [round 7](round-7/creative-director.md).
+[round 6](round-6/creative-director.md), [round 7](round-7/creative-director.md),
+[round 8](round-8/creative-director.md), [round 9](round-9/creative-director.md),
+[round 10](round-10/creative-director.md), [round 11](round-11/creative-director.md),
+[round 12](round-12/creative-director.md).
 
 ## Taken
 
@@ -54,6 +57,12 @@ Each round's reports sit in its folder, as `creative-director.md`,
 - 44px targets on the trace controls, skill chips and story handoff links;
   dates and captions in plain sans; the résumé header states facts instead of
   counting roles.
+- The hero leads with the role, status and location; the headline sets in
+  three lines with Wisp as its full stop.
+- Wisp perches on the page, never on cards or over copy; on a phone it peeks
+  from gaps or rests at a heading's end. Its motes and fireflies fade over
+  text, and under reduced motion it neither sparkles nor glints.
+- Loops pause until they are well inside the window.
 
 ## Not taken, and why
 
@@ -67,10 +76,9 @@ Each round's reports sit in its folder, as `creative-director.md`,
   content, kept in the CMS.
 - A saturated accent with white text on primary buttons. The dark theme's
   pastel accent belongs to a palette of six accents a visitor can pick.
-- Moving Wisp's perches off cards and its motes off copy, and drawing only on
-  change under reduced motion. Its rest points and expressions are its
-  character; that needs its own change with the Wisp docs.
 - Pausing each illustration loop on /work while off screen beyond what the
   section pause already does: most of them are on screen together.
-- Reordering the hero (role first, no log grid) and removing the résumé
-  slider. Those reverse choices the owner made.
+- Removing the résumé year slider and skill counts, the pastel dark accent
+  and the email pill. Those reverse choices the owner made.
+- Hero copy, the dated open-source figures and the Kuno layer notes are
+  content, kept in the CMS.
