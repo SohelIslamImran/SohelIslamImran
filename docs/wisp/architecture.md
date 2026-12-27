@@ -103,8 +103,9 @@ by `lib/wisp/welcome.ts` (never the AI), from what
 `WispLife` runs one `requestAnimationFrame` loop. With reduced motion, while
 Wisp rests or floats with the microphone closed, no pointer near and no
 scroll, the next frame waits 125 ms (`REST_FRAME_MS`): at rest it does not
-breathe, ripple or sparkle, and what is left (blinks, a change of expression,
-a slow shift of colour) 8 frames a second carries; speech, a
+breathe, ripple or sparkle, and what is left (blinks, a change of expression
+only after a press, a pointer or speech, and a colour that eases over
+seconds) 8 frames a second carries; speech, a
 press, a pointer or a scroll bring back every frame. Each
 frame it:
 

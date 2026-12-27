@@ -511,7 +511,7 @@ export class Creature {
 				drop.value = Math.min(drop.value, 0.02);
 			}
 		});
-		const k = 1 - Math.exp(-dt * 3.5);
+		const k = 1 - Math.exp(-dt * (calm ? 0.3 : 3.5));
 		for (let i = 0; i < 4; i++) this.phase[i]! += (this.phaseTarget[i]! - this.phase[i]!) * k;
 		this.#stepWaves(dt, random, calm);
 		this.#stepSlosh(dt, calm);

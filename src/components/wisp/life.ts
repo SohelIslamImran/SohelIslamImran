@@ -1933,7 +1933,14 @@ export class WispLife {
 	}
 
 	#feel(face: Face, seconds: number) {
-		this.#transient = { face, until: this.#now() + seconds };
+		const now = this.#now();
+		if (this.#reduced && !this.#engaged(now)) return;
+		this.#transient = { face, until: now + seconds };
+	}
+
+	#engaged(now: number): boolean {
+		if (this.#press || this.#hooks.phase() !== "closed") return true;
+		return Boolean(this.#pointer && now - this.#pointer.at < 3);
 	}
 
 	#bindInputs() {

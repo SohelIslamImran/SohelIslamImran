@@ -42,7 +42,7 @@ export function isInViewport(element: Element, bottomInset = 0): boolean {
 	return rect.top < height - bottomInset && rect.bottom > 0;
 }
 
-export function useOffscreenPause(ref: RefObject<HTMLElement | null>, enabled = true) {
+export function useOffscreenPause(ref: RefObject<HTMLElement | null>, enabled = true, share = 0) {
 	useEffect(() => {
 		const element = ref.current;
 		if (!element || !enabled || typeof IntersectionObserver === "undefined") return;
@@ -53,10 +53,10 @@ export function useOffscreenPause(ref: RefObject<HTMLElement | null>, enabled = 
 		};
 		const observer = new IntersectionObserver(
 			([entry]) => {
-				visible = entry?.isIntersecting ?? true;
+				visible = entry ? entry.isIntersecting && entry.intersectionRatio >= share - 0.01 : true;
 				apply();
 			},
-			{ rootMargin: "-12% 0px" },
+			share > 0 ? { threshold: [0, share, 1] } : { rootMargin: "-12% 0px" },
 		);
 		apply();
 		observer.observe(element);
@@ -66,7 +66,7 @@ export function useOffscreenPause(ref: RefObject<HTMLElement | null>, enabled = 
 			document.removeEventListener("visibilitychange", apply);
 			element.removeAttribute("data-paused");
 		};
-	}, [ref, enabled]);
+	}, [ref, enabled, share]);
 }
 
 export function useEnterViewportOnce(

@@ -40,7 +40,7 @@ export function ProjectPoster({
 	const uid = `wp${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 	const cover = project.cover;
 	const coverSrc = mediaHref(cover);
-	useOffscreenPause(ref, !coverSrc);
+	useOffscreenPause(ref, !coverSrc, 0.6);
 	useDepthTilt(ref, !coverSrc && depth !== "flat");
 	const vtSlug = transition ? projectSlug(project) || undefined : undefined;
 
@@ -85,6 +85,7 @@ export function ProjectPoster({
 			ref={ref}
 			data-slot="project-poster"
 			data-poster={project.id}
+			data-paused=""
 			data-depth={depth}
 			data-vt-poster={vtSlug}
 			aria-hidden="true"
