@@ -42,7 +42,7 @@ export function isInViewport(element: Element, bottomInset = 0): boolean {
 	return rect.top < height - bottomInset && rect.bottom > 0;
 }
 
-export function useOffscreenPause(ref: RefObject<HTMLElement | null>, enabled = true, share = 0) {
+export function useOffscreenPause(ref: RefObject<HTMLElement | null>, enabled = true) {
 	useEffect(() => {
 		const element = ref.current;
 		if (!element || !enabled || typeof IntersectionObserver === "undefined") return;
@@ -53,10 +53,10 @@ export function useOffscreenPause(ref: RefObject<HTMLElement | null>, enabled = 
 		};
 		const observer = new IntersectionObserver(
 			([entry]) => {
-				visible = entry ? entry.isIntersecting && entry.intersectionRatio >= share - 0.01 : true;
+				visible = entry?.isIntersecting ?? true;
 				apply();
 			},
-			share > 0 ? { threshold: [0, share, 1] } : { rootMargin: "-12% 0px" },
+			{ rootMargin: "-12% 0px" },
 		);
 		apply();
 		observer.observe(element);
@@ -66,7 +66,7 @@ export function useOffscreenPause(ref: RefObject<HTMLElement | null>, enabled = 
 			document.removeEventListener("visibilitychange", apply);
 			element.removeAttribute("data-paused");
 		};
-	}, [ref, enabled, share]);
+	}, [ref, enabled]);
 }
 
 export function useEnterViewportOnce(
@@ -133,4 +133,57 @@ export function useStuckAttribute(ref: RefObject<HTMLElement | null>) {
 			window.removeEventListener("resize", schedule);
 		};
 	}, [ref]);
+}
+
+const soloPlayers = new Set<HTMLElement>();
+let soloFrame = 0;
+
+function pickSoloPlayer() {
+	soloFrame = 0;
+	const vh = window.innerHeight;
+	let best: HTMLElement | undefined;
+	let bestScore = -Infinity;
+	for (const element of soloPlayers) {
+		const rect = element.getBoundingClientRect();
+		const shown = Math.max(0, Math.min(rect.bottom, vh) - Math.max(rect.top, 0));
+		const share = rect.height > 0 ? shown / Math.min(rect.height, vh) : 0;
+		if (share < 0.6 || document.visibilityState !== "visible") continue;
+		const score = share * 2 - Math.abs((rect.top + rect.bottom) / 2 - vh / 2) / vh;
+		if (score > bestScore) {
+			bestScore = score;
+			best = element;
+		}
+	}
+	for (const element of soloPlayers) {
+		if (element === best) element.removeAttribute("data-paused");
+		else element.setAttribute("data-paused", "");
+	}
+}
+
+function scheduleSoloPlayer() {
+	if (!soloFrame) soloFrame = requestAnimationFrame(pickSoloPlayer);
+}
+
+export function useSoloPlayer(ref: RefObject<HTMLElement | null>, enabled = true) {
+	useEffect(() => {
+		const element = ref.current;
+		if (!element || !enabled) return;
+		soloPlayers.add(element);
+		if (soloPlayers.size === 1) {
+			window.addEventListener("scroll", scheduleSoloPlayer, { passive: true });
+			window.addEventListener("resize", scheduleSoloPlayer, { passive: true });
+			document.addEventListener("visibilitychange", scheduleSoloPlayer);
+		}
+		scheduleSoloPlayer();
+		return () => {
+			soloPlayers.delete(element);
+			element.removeAttribute("data-paused");
+			if (soloPlayers.size === 0) {
+				window.removeEventListener("scroll", scheduleSoloPlayer);
+				window.removeEventListener("resize", scheduleSoloPlayer);
+				document.removeEventListener("visibilitychange", scheduleSoloPlayer);
+			}
+			scheduleSoloPlayer();
+		};
+	}, [ref, enabled]);
 }

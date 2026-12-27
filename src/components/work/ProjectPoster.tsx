@@ -4,7 +4,7 @@ import type { ProjectContent } from "../../types/content";
 import { mediaHref } from "../../lib/media";
 import { cn } from "../../lib/utils";
 import { PortfolioImage } from "../PortfolioImage";
-import { useOffscreenPause } from "../motion";
+import { useSoloPlayer } from "../motion";
 import { POSTER_HEIGHT, POSTER_WIDTH, posterLayers } from "./poster-art";
 import { hashString, projectSlug } from "./project-utils";
 import { useDepthTilt } from "./useDepthTilt";
@@ -40,7 +40,7 @@ export function ProjectPoster({
 	const uid = `wp${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 	const cover = project.cover;
 	const coverSrc = mediaHref(cover);
-	useOffscreenPause(ref, !coverSrc, 0.6);
+	useSoloPlayer(ref, !coverSrc);
 	useDepthTilt(ref, !coverSrc && depth !== "flat");
 	const vtSlug = transition ? projectSlug(project) || undefined : undefined;
 

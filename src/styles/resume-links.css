@@ -207,7 +207,7 @@
 		@media (pointer: coarse) {
 			[data-slot="resume-years"] input[type="range"] {
 				--thumb: 24px;
-				height: 40px;
+				height: 44px;
 			}
 		}
 		[data-page="resume"] [data-era="later"] {

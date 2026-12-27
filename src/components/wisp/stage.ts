@@ -248,10 +248,11 @@ function lineSpot(heading: Element, radius: number): PerchSpot | null {
 		(right, rect) => (rect.bottom > y - radius * 3.4 ? Math.max(right, rect.right) : right),
 		r.right,
 	);
+	const room = stageBounds().right - radius * 1.7;
 	return {
 		element: heading,
 		kind: "line",
-		x: edge + radius * 1.85 + 4,
+		x: Math.max(edge + radius * 1.25, Math.min(edge + radius * 1.85 + 4, room)),
 		y,
 	};
 }
