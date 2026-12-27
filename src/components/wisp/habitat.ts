@@ -25,6 +25,28 @@ export interface HabitatOptions {
 	fireflies: boolean;
 }
 
+const TEXT_CLEARANCE = 10;
+
+function overText(x: number, y: number): boolean {
+	const hit = document.elementFromPoint(x, y);
+	if (!hit || hit === document.body || hit === document.documentElement) return false;
+	for (const child of hit.childNodes) {
+		if (child.nodeType !== Node.TEXT_NODE || !child.textContent?.trim()) continue;
+		const range = document.createRange();
+		range.selectNodeContents(child);
+		for (const r of range.getClientRects()) {
+			if (
+				x > r.left - TEXT_CLEARANCE &&
+				x < r.right + TEXT_CLEARANCE &&
+				y > r.top - TEXT_CLEARANCE &&
+				y < r.bottom + TEXT_CLEARANCE
+			)
+				return true;
+		}
+	}
+	return false;
+}
+
 interface Mote {
 	el: HTMLSpanElement;
 	x: number;
@@ -239,6 +261,7 @@ export class Habitat {
 	}
 
 	#spawn(x: number, y: number, vx: number, vy: number, life: number, size: number) {
+		if (overText(x, y)) return;
 		let el = this.#spare.pop();
 		if (!el) {
 			const oldest = this.#motes.shift();

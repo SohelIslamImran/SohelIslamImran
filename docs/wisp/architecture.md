@@ -16,7 +16,7 @@ components/wisp/Wisp.tsx            static, tiny: settings at hydration, the sti
       │  ├─ lib/wisp/locomotion.ts   hops, glides, throws (pure maths)
       │  ├─ lib/wisp/play.ts         petting, dizziness, tricks (pure rules)
       │  ├─ lib/wisp/spatial.ts      where its words go: the bubble's side and spot
-      │  └─ habitat.ts               its light on the page: lantern, rings, motes
+      │  └─ habitat.ts               its light on the page: lantern, rings, motes (never shed over text)
       ├─ session.ts (WispSession)    one conversation: microphone, turns, playback
       │  ├─ audio.ts, voice-chain.ts, speech-player.ts, mouth.ts, sounds.ts
       │  ├─ ears: server │ local-ears.ts (Moonshine, Whistle or Kirinki workers) │ browser-ears.ts
@@ -199,14 +199,18 @@ into a full stop on the page, in that text's ink).
   the top edge of each `[data-perch]`. `lib/wisp/perch.ts` scores them: a
   comfortable hop away, away from the pointer, not where it just was, and
   ahead of a scrolling visitor.
-- **Clearance:** 3×3 samples under the footprint with `elementsFromPoint`.
-  Text counts 1; links, controls, media, code and the dock count 3. A spot
-  with any coverage is not a perch.
+- **Clearance:** 3×3 samples under the footprint, grown by 8px, with
+  `elementsFromPoint`. Text counts 1, the perch's own card included; links,
+  controls, media, code and the dock count 3. A spot with any coverage is not
+  a perch, and neither is one whose middle lies on a card or any other filled
+  or bordered surface: Wisp perches on the page, not on what sits in it.
 - **Floating:** with no perch, it looks for a real margin (outside `main`'s
   padding, at least 3.5 radii wide) and then a clear
   spot fully inside the viewport. While silent it can peek in from the
-  window's right edge as a last resort. It takes
-  the first spot that covers nothing, or else the one that covers least.
+  window's right edge as a last resort. A spot over a card or any other
+  filled or bordered surface counts 1 more (a peek does not), so on a phone it
+  would rather peek than float on a card. It takes the first spot that covers nothing, or
+  else the one that covers least.
 - **Hiding dots:** for hide and seek, `hidingDots` finds full stops after a
   letter in `main`'s text that are on screen and in plain sight, away from
   controls and far from where Wisp is. It skips text that changes by itself

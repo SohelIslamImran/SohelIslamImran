@@ -78,7 +78,7 @@ Check light and dark at a desktop size (1280×800) and on a phone
   Verify the breathing full stop becomes the rendered drop, gathers light
   and hops into view before either request finishes. Expect no separate
   face, microphone request or JSEP download.
-- **Perches:** Wisp sits at heading ends and card edges. Check that
+- **Perches:** Wisp sits at heading ends and on top of card edges, never on a card or a tile. Check that
   the drop and its light drawing clear the preceding line of a wrapped heading. On a phone it tries
   to fit completely before peeking from the edge.
 - **Handover** The real renderer replaces the dot at the same size and baseline.

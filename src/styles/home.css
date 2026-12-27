@@ -435,7 +435,7 @@
 	position: relative;
 	display: grid;
 	grid-template-columns: 60cqw minmax(0, 1fr);
-	height: 80cqw;
+	height: 72cqw;
 	margin-top: 4px;
 }
 .st-scene {

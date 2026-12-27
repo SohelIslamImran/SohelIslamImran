@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import type { HeroContent, IdentityContent } from "../../types/content";
 import { Magnetic } from "@/components/motion";
 import { buttonVariants } from "@/components/ui/button";
-import { MonoLabel, StatusDot } from "@/components/ui/portfolio";
+import { StatusDot } from "@/components/ui/portfolio";
 import { cn } from "@/lib/utils";
 import { PortfolioImage } from "../PortfolioImage";
 import { groupShortWords, splitHeadline, splitStop } from "./hero/headline";
@@ -72,6 +72,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 	const actions = hero.actions.filter((action) => action.href.trim()).slice(0, 2);
 	const offersResume = !actions.some((action) => action.href.trim().startsWith("/resume"));
 	const availability = identity.availability.trim();
+	const location = identity.location.trim();
 	const wordCount = hero.title.split(/\s+/u).filter(Boolean).length;
 	const afterTitle = WORD_START_MS + Math.min(wordCount, MAX_STAGGERED_WORDS) * WORD_STEP_MS;
 	const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
@@ -82,7 +83,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 			aria-labelledby="hero-title"
 			data-slot="home-hero"
 			data-wisp-target="hero"
-			className="relative -mr-[max(var(--page-gutter),env(safe-area-inset-right))] -ml-[max(var(--page-gutter),env(safe-area-inset-left))] min-w-0 overflow-x-clip pr-[max(var(--page-gutter),env(safe-area-inset-right))] pl-[max(var(--page-gutter),env(safe-area-inset-left))] pt-[clamp(16px,3vw,40px)] pb-[calc(var(--section-space)/2)] lg:flex lg:min-h-[min(calc(100svh-var(--dock-space-top)),980px)] lg:flex-col lg:justify-center lg:pb-[clamp(72px,8vw,112px)]"
+			className="relative -mr-[max(var(--page-gutter),env(safe-area-inset-right))] -ml-[max(var(--page-gutter),env(safe-area-inset-left))] min-w-0 overflow-x-clip pr-[max(var(--page-gutter),env(safe-area-inset-right))] pl-[max(var(--page-gutter),env(safe-area-inset-left))] pt-[clamp(16px,3vw,40px)] pb-[calc(var(--section-space)/2)] lg:pt-4 lg:flex lg:min-h-[min(calc(100svh-var(--dock-space-top)),980px)] lg:flex-col lg:justify-center lg:pb-[clamp(72px,8vw,112px)]"
 		>
 			<div className="grid min-w-0 items-center gap-x-[clamp(32px,5vw,72px)] gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
 				<div className="hero-copy min-w-0">
@@ -105,29 +106,35 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 							/>
 						</span>
 						<span className="grid min-w-0 gap-0.5 leading-tight">
-							<span className="text-[16px] font-semibold tracking-[-0.015em] text-pretty text-foreground [overflow-wrap:anywhere]">
+							<span className="text-[15px] text-pretty text-muted-foreground [overflow-wrap:anywhere]">
 								{identity.name}
 							</span>
-							<span className="line-clamp-2 text-[14px] text-muted-foreground" title={hero.eyebrow}>
+							<span
+								className="line-clamp-2 text-[17px] font-semibold tracking-[-0.015em] text-foreground"
+								title={hero.eyebrow}
+							>
 								{hero.eyebrow}
 							</span>
 						</span>
 					</div>
 
-					{availability ? (
-						<MonoLabel
-							tone="muted"
-							className="hero-fade mt-8 flex min-w-0 items-start gap-2.5 text-ink-soft"
+					{availability || location ? (
+						<p
+							className="hero-fade mt-6 mb-0 flex min-w-0 items-start gap-2.5 text-[15px] text-ink-soft"
 							style={delay(70)}
 						>
-							<StatusDot className="mt-[calc((1lh-0.5rem)/2)]" />
-							{availability}
-						</MonoLabel>
+							{availability ? <StatusDot className="mt-[calc((1lh-0.5rem)/2)]" /> : null}
+							<span className="min-w-0">
+								{[availability, location ? `Remote from ${location}` : ""]
+									.filter(Boolean)
+									.join(" · ")}
+							</span>
+						</p>
 					) : null}
 
 					<h1
 						id="hero-title"
-						className="mt-6 mb-0 min-w-0 text-display lg:text-[clamp(3.25rem,5vw,5.25rem)]"
+						className="mt-8 mb-0 min-w-0 text-display lg:text-[clamp(3.25rem,5vw,5.25rem)]"
 					>
 						<Headline title={hero.title} />
 					</h1>

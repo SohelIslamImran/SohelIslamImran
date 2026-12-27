@@ -305,7 +305,7 @@ function textRects(element: Element, cache: Map<Element, DOMRect[]>): DOMRect[] 
 	return list;
 }
 
-export function coverage(box: Box, layer: Element, own?: Element, limit = Infinity): number {
+export function coverage(box: Box, layer: Element, limit = Infinity): number {
 	const texts = new Map<Element, DOMRect[]>();
 	const cols = 3;
 	const rows = 3;
@@ -317,7 +317,6 @@ export function coverage(box: Box, layer: Element, own?: Element, limit = Infini
 			const hit = document.elementsFromPoint(x, y).find((el) => !layer.contains(el));
 			if (!hit || hit === document.body || hit === document.documentElement) continue;
 			if (hit.closest(UNTOUCHABLE)) score += 3;
-			else if (own && own.contains(hit) && own.matches("[data-perch]")) continue;
 			else if (textRects(hit, texts).some((r) => overlaps(box, r))) score += 1;
 			if (score >= limit) return score;
 		}
@@ -325,8 +324,16 @@ export function coverage(box: Box, layer: Element, own?: Element, limit = Infini
 	return score;
 }
 
-export function blocked(box: Box, layer: Element, own?: Element): boolean {
-	return coverage(box, layer, own, 1) > 0;
+const CLEARANCE = 8;
+
+export function blocked(box: Box, layer: Element): boolean {
+	const clear = {
+		left: box.left - CLEARANCE,
+		right: box.right + CLEARANCE,
+		top: box.top - CLEARANCE,
+		bottom: box.bottom + CLEARANCE,
+	};
+	return coverage(clear, layer, 1) > 0;
 }
 
 export function spotsBy(element: Element, radius: number, layer: Element): PerchSpot[] {
@@ -336,7 +343,7 @@ export function spotsBy(element: Element, radius: number, layer: Element): Perch
 		: lineSpot(element, radius);
 	return [...(line ? [line] : []), ...edgeSpots(element, radius)].filter((spot) => {
 		const box = footprint(spot.x, spot.y, radius);
-		return inside(box, bounds) && !blocked(box, layer, element);
+		return inside(box, bounds) && !blocked(box, layer) && !onCard(box, layer);
 	});
 }
 
@@ -344,7 +351,7 @@ export function clearPerches(radius: number, layer: Element): PerchSpot[] {
 	const bounds = stageBounds();
 	return findPerches(radius).filter((spot) => {
 		const box = footprint(spot.x, spot.y, radius);
-		return inside(box, bounds) && !blocked(box, layer, spot.element);
+		return inside(box, bounds) && !blocked(box, layer) && !onCard(box, layer);
 	});
 }
 
@@ -362,6 +369,24 @@ function contentColumn(vw: number): { left: number; right: number } | undefined 
 	const left = rect.left + Number.parseFloat(style.paddingLeft);
 	const right = rect.right - Number.parseFloat(style.paddingRight);
 	return right - left < vw - 120 ? { left, right } : undefined;
+}
+
+function onCard(box: Box, layer: Element): boolean {
+	const x = (box.left + box.right) / 2;
+	const y = (box.top + box.bottom) / 2;
+	let el = document.elementsFromPoint(x, y).find((hit) => !layer.contains(hit)) ?? null;
+	while (el && el !== document.body && !el.matches("main")) {
+		if (surface(el)) return true;
+		el = el.parentElement;
+	}
+	return false;
+}
+
+function surface(element: Element): boolean {
+	const style = getComputedStyle(element);
+	const fill = readColor(style.backgroundColor);
+	if (fill && fill[3] > 0.04) return true;
+	return Number.parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== "none";
 }
 
 export function floatSpot(radius: number, layer: Element, peek = true): FloatSpot {
@@ -382,7 +407,8 @@ export function floatSpot(radius: number, layer: Element, peek = true): FloatSpo
 	for (const candidate of candidates) {
 		for (const share of shares) {
 			const y = bounds.top + height * share;
-			const score = coverage(footprint(candidate.x, y, radius), layer, undefined, least);
+			const box = footprint(candidate.x, y, radius);
+			const score = coverage(box, layer, least) + (!candidate.peek && onCard(box, layer) ? 1 : 0);
 			if (score < least) {
 				least = score;
 				best = { x: candidate.x, y, peek: candidate.peek };
