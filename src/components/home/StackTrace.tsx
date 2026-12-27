@@ -120,7 +120,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			if (active < last) {
 				dispatch({ type: "step", last });
 			} else {
-				setSelected(last);
+				setSelected(autoRun === "playing" ? 0 : last);
 				dispatch({ type: "finish" });
 				if (autoRun !== "playing") setAnnouncement(`The request reached ${lastLayerName}.`);
 				else setTouring(false);

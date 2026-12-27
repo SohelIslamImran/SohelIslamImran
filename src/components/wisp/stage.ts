@@ -248,7 +248,7 @@ function lineSpot(heading: Element, radius: number): PerchSpot | null {
 		(right, rect) => (rect.bottom > y - radius * 3.4 ? Math.max(right, rect.right) : right),
 		r.right,
 	);
-	const room = stageBounds().right - radius * 1.7;
+	const room = stageBounds().right - radius * 1.7 - 8;
 	return {
 		element: heading,
 		kind: "line",
@@ -259,10 +259,13 @@ function lineSpot(heading: Element, radius: number): PerchSpot | null {
 
 function edgeSpots(card: Element, radius: number): PerchSpot[] {
 	const r = card.getBoundingClientRect();
+	const bounds = stageBounds();
 	const inset = Math.min(r.width * 0.22, 56) + radius;
+	const keep = (x: number) =>
+		Math.min(Math.max(x, bounds.left + radius * 1.7 + 8), bounds.right - radius * 1.7 - 8);
 	return [
-		{ element: card, kind: "edge", x: r.right - inset, y: r.top + 1 },
-		{ element: card, kind: "edge", x: r.left + inset, y: r.top + 1 },
+		{ element: card, kind: "edge", x: keep(r.right - inset), y: r.top + 1 },
+		{ element: card, kind: "edge", x: keep(r.left + inset), y: r.top + 1 },
 	];
 }
 
