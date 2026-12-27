@@ -236,10 +236,20 @@ function visible(element: Element) {
 	return r.bottom > 0 && r.top < window.innerHeight && r.width > 0;
 }
 
-function lineSpot(heading: Element, radius: number): PerchSpot | null {
+function glyphRects(element: Element): DOMRect[] {
+	const rects: DOMRect[] = [];
+	const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
 	const range = document.createRange();
-	range.selectNodeContents(heading);
-	const lines = [...range.getClientRects()].filter((r) => r.width > 1);
+	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+		if (!node.textContent?.trim()) continue;
+		range.selectNodeContents(node);
+		for (const rect of range.getClientRects()) if (rect.width > 1) rects.push(rect);
+	}
+	return rects;
+}
+
+function lineSpot(heading: Element, radius: number): PerchSpot | null {
+	const lines = glyphRects(heading);
 	const r = lines.at(-1);
 	if (!r) return null;
 	const size = Number.parseFloat(getComputedStyle(heading).fontSize) || 20;

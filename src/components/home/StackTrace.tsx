@@ -187,20 +187,20 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 	};
 
 	const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-		const row = (rootRef.current?.offsetWidth ?? Infinity) <= 480 ? 2 : 1;
+		const column = (rootRef.current?.offsetWidth ?? Infinity) <= 480 ? Math.ceil(count / 2) : 0;
 		let next: number;
 		switch (event.key) {
 			case "ArrowDown":
-				next = Math.min(count - 1, index + row);
+				next = Math.min(count - 1, index + 1);
 				break;
 			case "ArrowRight":
-				next = (index + 1) % count;
+				next = column ? Math.min(count - 1, index + column) : (index + 1) % count;
 				break;
 			case "ArrowUp":
-				next = Math.max(0, index - row);
+				next = Math.max(0, index - 1);
 				break;
 			case "ArrowLeft":
-				next = (index - 1 + count) % count;
+				next = column ? Math.max(0, index - column) : (index - 1 + count) % count;
 				break;
 			case "Home":
 				next = 0;
