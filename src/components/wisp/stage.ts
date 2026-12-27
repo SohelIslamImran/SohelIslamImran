@@ -262,7 +262,7 @@ function lineSpot(heading: Element, radius: number): PerchSpot | null {
 	return {
 		element: heading,
 		kind: "line",
-		x: Math.max(edge + radius * 1.25, Math.min(edge + radius * 1.85 + 4, room)),
+		x: Math.max(edge + radius * 1.25, Math.min(edge + radius * 1.7 + 9, room)),
 		y,
 	};
 }

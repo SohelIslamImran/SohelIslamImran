@@ -17,6 +17,7 @@ import { useFirstView } from "./hero/use-first-view";
 import { useRunVisibility } from "./hero/use-run-visibility";
 import { traceLineFor } from "./request-trace";
 import { STACK_LAYERS, type StackLayer } from "./stack-layers";
+import { tabStep } from "./tab-step";
 
 interface StackTraceProps {
 	layers?: readonly StackLayer[];
@@ -187,30 +188,13 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 	};
 
 	const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-		const column = (rootRef.current?.offsetWidth ?? Infinity) <= 480 ? Math.ceil(count / 2) : 0;
-		let next: number;
-		switch (event.key) {
-			case "ArrowDown":
-				next = Math.min(count - 1, index + 1);
-				break;
-			case "ArrowRight":
-				next = column ? Math.min(count - 1, index + column) : (index + 1) % count;
-				break;
-			case "ArrowUp":
-				next = Math.max(0, index - 1);
-				break;
-			case "ArrowLeft":
-				next = column ? Math.max(0, index - column) : (index - 1 + count) % count;
-				break;
-			case "Home":
-				next = 0;
-				break;
-			case "End":
-				next = count - 1;
-				break;
-			default:
-				return;
-		}
+		const next = tabStep(
+			event.key,
+			index,
+			count,
+			(rootRef.current?.offsetWidth ?? Infinity) <= 480 ? 2 : 1,
+		);
+		if (next === null) return;
 		event.preventDefault();
 		select(next, { focus: true });
 	};
