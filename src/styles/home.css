@@ -265,10 +265,12 @@
 #hero-title {
 	text-wrap: balance;
 }
-.hero-lead,
-.hero-accent {
-	display: block;
-	text-wrap: balance;
+@media (min-width: 1024px) {
+	.hero-lead,
+	.hero-accent {
+		display: block;
+		text-wrap: balance;
+	}
 }
 .hero-group {
 	white-space: nowrap;
@@ -1573,7 +1575,7 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	}
 }
 
-@media (min-width: 1024px) and (max-height: 860px) {
+@media (min-width: 1024px) and (max-height: 880px) {
 	.st-log {
 		display: none;
 	}
