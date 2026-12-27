@@ -24,14 +24,7 @@ function highlightTerms(layer: AnatomyLayer) {
 
 function layerEvidence(layer: AnatomyLayer) {
 	if (!layer.touched) return "Not covered here";
-	if (layer.tags.length > 0) {
-		return (
-			<>
-				<span className="max-[359px]:hidden">Built with </span>
-				{layer.tags[0]}
-			</>
-		);
-	}
+	if (layer.tags.length > 0) return layer.tags[0];
 	if (layer.notes.length > 0) return highlightTerms(layer);
 	return "In the overview";
 }

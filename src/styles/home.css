@@ -263,9 +263,13 @@
 	overflow-wrap: anywhere;
 }
 #hero-title {
+	max-width: 9.5em;
 	text-wrap: wrap;
 }
-@media (min-width: 480px) {
+@media (min-width: 640px) {
+	#hero-title {
+		max-width: none;
+	}
 	.hero-lead,
 	.hero-accent {
 		display: block;

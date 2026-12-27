@@ -14,11 +14,11 @@ each page, section and control on their own, without seeing each other's notes:
 
 They rated the site again after each round of changes.
 
-| Critic                   | R1  | R2  | R3  | R4  | R5  | R6  | R7  | R8  | R9  | R10 | R11 | R12 | R13 | R14 | R15 | R16 | R17 | R18 | R19 | R20 |
-| ------------------------ | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Creative director        | 6.5 | 7.2 | 7.6 | 7.9 | 8.0 | 8.1 | 8.2 | 8.4 | 8.5 | 8.7 | 8.6 | 8.7 | 8.9 | 8.9 | 9.0 | 9.1 | 9.2 | 9.3 | 9.4 | 9.4 |
-| UX and hiring            | 6.5 | 7.0 | 7.5 | 8.0 | 8.1 | 8.2 | 8.4 | 8.7 | 8.8 | 8.9 | 8.9 | 9.0 | 9.1 | 9.2 | 9.2 | 9.3 | 9.3 | 9.4 | 9.5 | 9.5 |
-| Motion and accessibility | 6.0 | 6.8 | 7.4 | 7.8 | 8.0 | 8.5 | 8.7 | 8.9 | 9.0 | 9.2 | 9.2 | 9.3 | 9.5 | 9.6 | 9.6 | 9.7 | 9.7 | 9.8 | 9.8 | 9.8 |
+| Critic                   | R1  | R2  | R3  | R4  | R5  | R6  | R7  | R8  | R9  | R10 | R11 | R12 | R13 | R14 | R15 | R16 | R17 | R18 | R19 | R20 | R21 |
+| ------------------------ | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Creative director        | 6.5 | 7.2 | 7.6 | 7.9 | 8.0 | 8.1 | 8.2 | 8.4 | 8.5 | 8.7 | 8.6 | 8.7 | 8.9 | 8.9 | 9.0 | 9.1 | 9.2 | 9.3 | 9.4 | 9.4 | 9.5 |
+| UX and hiring            | 6.5 | 7.0 | 7.5 | 8.0 | 8.1 | 8.2 | 8.4 | 8.7 | 8.8 | 8.9 | 8.9 | 9.0 | 9.1 | 9.2 | 9.2 | 9.3 | 9.3 | 9.4 | 9.5 | 9.5 | 9.6 |
+| Motion and accessibility | 6.0 | 6.8 | 7.4 | 7.8 | 8.0 | 8.5 | 8.7 | 8.9 | 9.0 | 9.2 | 9.2 | 9.3 | 9.5 | 9.6 | 9.6 | 9.7 | 9.7 | 9.8 | 9.8 | 9.8 | 9.8 |
 
 Each round's reports sit in its folder, as `creative-director.md`,
 `ux-hiring.md` and `motion-a11y.md`: [round 1](round-1/creative-director.md),
@@ -28,7 +28,7 @@ Each round's reports sit in its folder, as `creative-director.md`,
 [round 8](round-8/creative-director.md), [round 9](round-9/creative-director.md),
 [round 10](round-10/creative-director.md), [round 11](round-11/creative-director.md),
 [round 12](round-12/creative-director.md), [round 13](round-13/creative-director.md),
-[round 14](round-14/creative-director.md), [round 15](round-15/creative-director.md), [round 16](round-16/creative-director.md), [round 17](round-17/creative-director.md), [round 18](round-18/creative-director.md), [round 19](round-19/creative-director.md), [round 20](round-20/creative-director.md).
+[round 14](round-14/creative-director.md), [round 15](round-15/creative-director.md), [round 16](round-16/creative-director.md), [round 17](round-17/creative-director.md), [round 18](round-18/creative-director.md), [round 19](round-19/creative-director.md), [round 20](round-20/creative-director.md), [round 21](round-21/creative-director.md).
 
 ## Taken
 
@@ -65,8 +65,8 @@ Each round's reports sit in its folder, as `creative-director.md`,
   text, and under reduced motion it neither sparkles nor glints.
 - Loops pause until they are well inside the window.
 - The headline breaks as "I build products end / to end, secure / at every
-  layer." on phones and keeps "secure at every layer." on its own line from
-  480px, so Wisp is its full stop at every width from 360px.
+  layer." below 640px and keeps "secure at every layer." on its own line
+  above it, so Wisp is its full stop at every width from 360px.
 - Story chapter cards lose their raised shadow and their mono labels; the
   plane motion stays. Kuno's layer rows name the work their highlights
   mention.

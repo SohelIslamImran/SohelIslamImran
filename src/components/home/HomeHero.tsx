@@ -134,7 +134,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 
 					<h1
 						id="hero-title"
-						className="mt-8 mb-0 min-w-0 text-display [@media(min-width:1024px)_and_(max-height:800px)]:mt-6 max-sm:text-[clamp(1.85rem,9.9vw,2.6rem)] lg:text-[clamp(2.75rem,4vw,3.6rem)]"
+						className="mt-8 mb-0 min-w-0 text-display [@media(min-width:1024px)_and_(max-height:800px)]:mt-6 max-sm:text-[clamp(1.85rem,9.9vw,2.6rem)] lg:text-[clamp(2.75rem,4vw,3.6rem)] lg:max-xl:text-[3.6vw]"
 					>
 						<Headline title={hero.title} />
 					</h1>
