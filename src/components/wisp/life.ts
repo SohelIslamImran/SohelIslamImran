@@ -1314,7 +1314,16 @@ export class WispLife {
 
 	#floatPoint(): PerchSpot {
 		const talking = this.#hooks.phase() !== "closed";
-		const { x, y } = floatSpot(this.#radius, this.#el.root, !talking);
+		const { x, y, score } = floatSpot(this.#radius, this.#el.root, !talking);
+		if (score > 0) {
+			const from = { x: this.#creature.x - window.scrollX, y: this.#creature.y - window.scrollY };
+			const nearest = clearPerches(this.#radius, this.#el.root, true)
+				.filter((spot) => spot.kind === "line")
+				.sort(
+					(a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y),
+				)[0];
+			if (nearest) return nearest;
+		}
 		return { x, y, kind: "float" };
 	}
 

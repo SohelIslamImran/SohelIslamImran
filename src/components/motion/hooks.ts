@@ -46,7 +46,7 @@ export function useOffscreenPause(ref: RefObject<HTMLElement | null>, enabled = 
 	useEffect(() => {
 		const element = ref.current;
 		if (!element || !enabled || typeof IntersectionObserver === "undefined") return;
-		let visible = true;
+		let visible = false;
 		const apply = () => {
 			if (visible && document.visibilityState === "visible") element.removeAttribute("data-paused");
 			else element.setAttribute("data-paused", "");
@@ -58,6 +58,7 @@ export function useOffscreenPause(ref: RefObject<HTMLElement | null>, enabled = 
 			},
 			{ rootMargin: "-12% 0px" },
 		);
+		apply();
 		observer.observe(element);
 		document.addEventListener("visibilitychange", apply);
 		return () => {

@@ -210,9 +210,11 @@ into a full stop on the page, in that text's ink).
   spot fully inside the viewport. While silent it can peek in from the
   window's right edge as a last resort. A spot over a card or any other
   filled or bordered surface counts 1 more, checked across its whole body,
-  so on a phone it peeks from a gap between cards. A surface as wide as the
-  page and taller than the window (the résumé sheet) counts as the page. It takes the first spot that covers nothing, or
-  else the one that covers least.
+  so on a phone it peeks from a gap between cards. A surface at least 85% of
+  the window wide and 1.5 windows tall (the résumé sheet) counts as the page. It takes the first spot that covers nothing. When every
+  spot covers something, it rests at the end of the nearest heading line that
+  clears all text, even inside a card, and only then at the spot that covers
+  least.
 - **Hiding dots:** for hide and seek, `hidingDots` finds full stops after a
   letter in `main`'s text that are on screen and in plain sight, away from
   controls and far from where Wisp is. It skips text that changes by itself

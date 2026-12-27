@@ -347,11 +347,11 @@ export function spotsBy(element: Element, radius: number, layer: Element): Perch
 	});
 }
 
-export function clearPerches(radius: number, layer: Element): PerchSpot[] {
+export function clearPerches(radius: number, layer: Element, onCards = false): PerchSpot[] {
 	const bounds = stageBounds();
 	return findPerches(radius).filter((spot) => {
 		const box = footprint(spot.x, spot.y, radius);
-		return inside(box, bounds) && !blocked(box, layer) && !onCard(box, layer);
+		return inside(box, bounds) && !blocked(box, layer) && (onCards || !onCard(box, layer));
 	});
 }
 
@@ -359,6 +359,7 @@ export interface FloatSpot {
 	x: number;
 	y: number;
 	peek: boolean;
+	score: number;
 }
 
 function contentColumn(vw: number): { left: number; right: number } | undefined {
@@ -420,10 +421,17 @@ export function floatSpot(radius: number, layer: Element, peek = true): FloatSpo
 			const score = coverage(box, layer, least) + (onCard(box, layer) ? 1 : 0);
 			if (score < least) {
 				least = score;
-				best = { x: candidate.x, y, peek: candidate.peek };
+				best = { x: candidate.x, y, peek: candidate.peek, score };
 				if (score === 0) return best;
 			}
 		}
 	}
-	return best ?? { x: bounds.right - radius * 1.6, y: bounds.top + height * 0.72, peek: false };
+	return (
+		best ?? {
+			x: bounds.right - radius * 1.6,
+			y: bounds.top + height * 0.72,
+			peek: false,
+			score: Infinity,
+		}
+	);
 }

@@ -265,6 +265,11 @@
 #hero-title {
 	text-wrap: balance;
 }
+.hero-lead,
+.hero-accent {
+	display: block;
+	text-wrap: balance;
+}
 .hero-group {
 	white-space: nowrap;
 }
@@ -1565,5 +1570,11 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	from {
 		opacity: 0;
 		scale: 0.92;
+	}
+}
+
+@media (min-width: 1024px) and (max-height: 860px) {
+	.st-log {
+		display: none;
 	}
 }
