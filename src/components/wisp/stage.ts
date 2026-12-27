@@ -422,7 +422,7 @@ export function floatSpot(radius: number, layer: Element, peek = true): FloatSpo
 		for (const share of shares) {
 			const y = bounds.top + height * share;
 			const box = footprint(candidate.x, y, radius);
-			const score = coverage(box, layer, least) + (onCard(box, layer) ? 1 : 0);
+			const score = coverage(box, layer, least) + (onCard(box, layer) ? 3 : 0);
 			if (score < least) {
 				least = score;
 				best = { x: candidate.x, y, peek: candidate.peek, score };

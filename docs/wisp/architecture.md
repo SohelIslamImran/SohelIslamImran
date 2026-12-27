@@ -214,7 +214,7 @@ into a full stop on the page, in that text's ink).
   spot fully inside the viewport. While silent it can peek in from the
   window's right edge as a last resort, about half of it showing, so it
   reads as a peek and not a clip. A spot over a card or any other
-  filled or bordered surface counts 1 more, checked across its whole body,
+  filled or bordered surface counts 3 more, checked across its whole body,
   so on a phone it peeks from a gap between cards. A surface at least 85% of
   the window wide and 1.5 windows tall (the résumé sheet) counts as the page. It takes the first spot that covers nothing. When every
   spot covers something, it rests at the end of the nearest heading line that

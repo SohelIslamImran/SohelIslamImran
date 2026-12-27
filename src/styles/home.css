@@ -903,9 +903,9 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	opacity: 0;
 	translate: 0 var(--off, 8px);
 	transition:
-		opacity var(--motion-quick) var(--ease),
+		opacity var(--motion-surface) var(--ease),
 		translate var(--motion-control) var(--ease),
-		visibility 0s linear var(--motion-control);
+		visibility 0s linear var(--motion-surface);
 }
 .st-panel[data-pos="before"] {
 	--off: -8px;
@@ -918,7 +918,7 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	opacity: 1;
 	translate: 0 0;
 	transition:
-		opacity var(--motion-surface) var(--ease) 30ms,
+		opacity var(--motion-surface) var(--ease),
 		translate 560ms var(--glide) var(--motion-quick),
 		visibility 0s;
 }
@@ -1049,6 +1049,8 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	.st-tabs {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-rows: repeat(3, auto);
+		grid-auto-flow: column;
 		gap: 2px 6px;
 		height: auto;
 		margin-top: 4px;
