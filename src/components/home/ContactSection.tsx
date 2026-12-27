@@ -29,6 +29,7 @@ function CopyEmail({ email }: { email: string }) {
 	const { status, copy } = useCopyToClipboard(2400);
 	const reduceMotion = usePrefersReducedMotion();
 	const [burst, setBurst] = useState(0);
+	const [taught, setTaught] = useState(false);
 	const copied = status === "copied";
 	const failed = status === "failed";
 	return (
@@ -37,6 +38,7 @@ function CopyEmail({ email }: { email: string }) {
 				type="button"
 				onClick={async () => {
 					const ok = await copy(email);
+					if (ok) setTaught(true);
 					if (ok && !reduceMotion) setBurst((value) => value + 1);
 				}}
 				whileTap={reduceMotion ? undefined : { scale: 0.96 }}
@@ -105,7 +107,7 @@ function CopyEmail({ email }: { email: string }) {
 					<span className="text-success">Email address copied.</span>
 				) : failed ? (
 					<span className="text-destructive">Couldn't copy. Use the mail link.</span>
-				) : (
+				) : taught ? null : (
 					<span className="font-sans text-[13px] tracking-normal normal-case opacity-0 transition-opacity duration-(--motion-control) pointer-coarse:opacity-100 [.peer:hover~*_&]:opacity-100 [.peer:focus-visible~*_&]:opacity-100">
 						Press to copy the address.
 					</span>
