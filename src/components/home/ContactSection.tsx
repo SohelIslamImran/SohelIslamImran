@@ -1,5 +1,5 @@
 import { withListKeys } from "../list-keys";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
 import type { LinkContent } from "../../types/content";
 import {
@@ -23,6 +23,24 @@ interface ContactSectionProps {
 	city?: string;
 }
 
+const TAUGHT_KEY = "copy-email-taught";
+
+function wasTaught(): boolean {
+	try {
+		return sessionStorage.getItem(TAUGHT_KEY) !== null;
+	} catch {
+		return false;
+	}
+}
+
+function rememberTaught() {
+	try {
+		sessionStorage.setItem(TAUGHT_KEY, "1");
+	} catch {
+		return;
+	}
+}
+
 const SPRING = { type: "spring", stiffness: 420, damping: 26, mass: 0.7 } as const;
 
 function CopyEmail({ email }: { email: string }) {
@@ -30,6 +48,9 @@ function CopyEmail({ email }: { email: string }) {
 	const reduceMotion = usePrefersReducedMotion();
 	const [burst, setBurst] = useState(0);
 	const [taught, setTaught] = useState(false);
+	useEffect(() => {
+		if (wasTaught()) setTaught(true);
+	}, []);
 	const copied = status === "copied";
 	const failed = status === "failed";
 	return (
@@ -38,7 +59,10 @@ function CopyEmail({ email }: { email: string }) {
 				type="button"
 				onClick={async () => {
 					const ok = await copy(email);
-					if (ok) setTaught(true);
+					if (ok) {
+						setTaught(true);
+						rememberTaught();
+					}
 					if (ok && !reduceMotion) setBurst((value) => value + 1);
 				}}
 				whileTap={reduceMotion ? undefined : { scale: 0.96 }}

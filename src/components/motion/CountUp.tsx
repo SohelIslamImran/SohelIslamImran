@@ -64,26 +64,30 @@ export function CountUp({ value, duration = 1.4, className }: CountUpProps) {
 	const liveRef = useRef<HTMLSpanElement>(null);
 	const parsed = parseCount(value);
 
-	useEnterViewportOnce(rootRef, (wasVisibleOnMount) => {
-		const live = liveRef.current;
-		if (!parsed || !live || wasVisibleOnMount || prefersReducedMotion()) return;
-		if (countedBefore(value)) return;
-		setText(live, formatCount(parsed, 0));
-		const stop = tween(
-			parsed.value,
-			duration,
-			(latest) => {
-				setText(live, formatCount(parsed, parsed.decimals ? latest : Math.round(latest)));
-			},
-			() => {
+	useEnterViewportOnce(
+		rootRef,
+		(wasVisibleOnMount) => {
+			const live = liveRef.current;
+			if (!parsed || !live || wasVisibleOnMount || prefersReducedMotion()) return;
+			if (countedBefore(value)) return;
+			setText(live, formatCount(parsed, 0));
+			const stop = tween(
+				parsed.value,
+				duration,
+				(latest) => {
+					setText(live, formatCount(parsed, parsed.decimals ? latest : Math.round(latest)));
+				},
+				() => {
+					setText(live, value);
+				},
+			);
+			return () => {
+				stop();
 				setText(live, value);
-			},
-		);
-		return () => {
-			stop();
-			setText(live, value);
-		};
-	});
+			};
+		},
+		{ rootMargin: "0px" },
+	);
 
 	return (
 		<span ref={rootRef} data-slot="count-up" className={cn("inline-grid tabular-nums", className)}>
