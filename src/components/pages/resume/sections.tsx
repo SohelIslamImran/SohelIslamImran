@@ -66,7 +66,7 @@ function Role({ role }: { role: ExperienceContent }) {
 						{role.role}
 					</h3>
 					<time
-						className="mono-label shrink-0 text-muted-foreground"
+						className="shrink-0 text-[14px] text-muted-foreground"
 						dateTime={dateTimeFromPeriod(role.period)}
 					>
 						{formatRange(role.period)}
@@ -132,7 +132,7 @@ export function ExperienceSection({
 											Current
 										</span>
 									) : null}
-									{span ? <span className="mono-label text-muted-foreground">{span}</span> : null}
+									{span ? <span className="text-[14px] text-muted-foreground">{span}</span> : null}
 								</div>
 								{product ? <CompanyProduct project={product} /> : null}
 								<ol
@@ -247,7 +247,7 @@ function Project({ project }: { project: ProjectContent }) {
 					) : null}
 				</h3>
 				{project.year.trim() ? (
-					<span className="mono-label shrink-0 text-muted-foreground">
+					<span className="shrink-0 text-[14px] text-muted-foreground">
 						{formatRange(project.year)}
 					</span>
 				) : null}
@@ -329,7 +329,7 @@ export function ReferenceSection({
 								href={testimonial.href.trim()}
 								target="_blank"
 								rel="noopener noreferrer"
-								className="font-semibold text-primary-text"
+								className="inline-block py-2.5 font-semibold text-primary-text"
 							>
 								Read on LinkedIn<span className="sr-only">, opens in a new tab</span>
 								<span aria-hidden="true"> ↗</span>

@@ -66,7 +66,7 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 					aria-hidden="true"
 					data-anatomy-stack=""
 					className="relative min-w-0 perspective-[1000px]"
-					style={{ height: ROW * 6 + 32 }}
+					style={{ height: ROW * 6 + 48 }}
 				>
 					<span className="anatomy-glow" />
 					{touchedIndexes.length > 1 ? (

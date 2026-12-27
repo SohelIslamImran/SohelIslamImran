@@ -330,10 +330,10 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 								const state = layerState(active, entry.id);
 								const pillClass =
 									state === "here"
-										? "inline-flex min-h-9 items-center rounded-full border border-primary bg-primary px-3 text-[13px] text-primary-foreground"
+										? "inline-flex min-h-11 items-center rounded-full border border-primary bg-primary px-3.5 text-[13px] text-primary-foreground"
 										: state
-											? "inline-flex min-h-9 items-center rounded-full border border-primary-line bg-primary-soft px-3 text-[13px] text-primary-text"
-											: "inline-flex min-h-9 items-center rounded-full border border-line px-3 text-[13px] text-muted-foreground";
+											? "inline-flex min-h-11 items-center rounded-full border border-primary-line bg-primary-soft px-3.5 text-[13px] text-primary-text"
+											: "inline-flex min-h-11 items-center rounded-full border border-line px-3.5 text-[13px] text-muted-foreground";
 								return (
 									<li key={entry.id} data-state={state}>
 										{entry.chapter ? (

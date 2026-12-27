@@ -174,7 +174,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 					<div className="hw-readout" data-on={gone < 0 ? "" : undefined} inert={gone >= 0}>
 						<p
 							className={cn(
-								"mono-label m-0 flex items-center gap-2 transition-colors duration-(--motion-surface)",
+								"m-0 flex items-center gap-2 text-[14px] transition-colors duration-(--motion-surface)",
 								building ? "text-primary-text" : "text-muted-foreground",
 							)}
 						>
@@ -190,9 +190,8 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 							</span>
 							<span className="sr-only">All {count} in place</span>
 						</p>
-						<p className={supportHeadlineClass}>Your users never notice any of this.</p>
-						<p className="m-0 mt-4 max-w-[58ch] text-body text-ink-soft">
-							That’s the point. Pull one out below.
+						<p className="m-0 mt-4 max-w-[58ch] text-lead text-ink-soft">
+							Your users never notice any of this. That’s the point: pull one out below.
 						</p>
 					</div>
 					{supports.map((support, index) => (

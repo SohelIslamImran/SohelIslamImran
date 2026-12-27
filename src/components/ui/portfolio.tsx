@@ -109,7 +109,7 @@ export function DatedLabel({ label, href }: { label: string; href?: string }) {
 	if (href)
 		return (
 			<a
-				className="inline-block py-1 text-inherit underline decoration-current/40 underline-offset-4 hover:text-primary-text"
+				className="-my-2 inline-block py-3 text-inherit underline decoration-current/40 underline-offset-4 hover:text-primary-text"
 				href={href}
 			>
 				<DatedLabel label={label} />
