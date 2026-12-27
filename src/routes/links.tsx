@@ -145,7 +145,7 @@ function LinkListItem({
 					<span
 						aria-hidden="true"
 						data-row-arrow=""
-						className="grid w-6 place-items-center text-lg text-primary-text transition-[translate] duration-[220ms] ease-route pointer-fine:group-hover:translate-x-0.5 pointer-fine:group-hover:-translate-y-0.5 motion-reduce:transition-none"
+						className="grid w-6 place-items-center text-lg text-primary-text transition-[translate] duration-(--motion-control) ease-route pointer-fine:group-hover:translate-x-0.5 pointer-fine:group-hover:-translate-y-0.5 motion-reduce:transition-none"
 					>
 						{destinationArrows[destination]}
 					</span>

@@ -287,6 +287,8 @@ export class Habitat {
 				this.#release(mote);
 				continue;
 			}
+			if (Math.random() < 0.2 && overText(mote.x, mote.y))
+				mote.age = Math.max(mote.age, mote.life * 0.85);
 			mote.vx *= drag;
 			mote.vy = mote.vy * drag - 14 * f.dt;
 			mote.x += mote.vx * f.dt;
@@ -329,8 +331,11 @@ export class Habitat {
 					fly.tx = f.x + (Math.random() - 0.5) * f.radius * 6;
 					fly.ty = f.y + (Math.random() - 0.5) * f.radius * 4;
 				} else {
-					fly.tx = vw * (0.08 + Math.random() * 0.84);
-					fly.ty = vh * (0.12 + Math.random() * 0.76);
+					for (let attempt = 0; attempt < 5; attempt++) {
+						fly.tx = vw * (0.08 + Math.random() * 0.84);
+						fly.ty = vh * (0.12 + Math.random() * 0.76);
+						if (!overText(fly.tx, fly.ty)) break;
+					}
 				}
 			}
 			let ax = fly.tx - fly.x;

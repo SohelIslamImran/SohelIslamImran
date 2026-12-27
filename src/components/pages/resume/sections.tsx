@@ -329,7 +329,7 @@ export function ReferenceSection({
 								href={testimonial.href.trim()}
 								target="_blank"
 								rel="noopener noreferrer"
-								className="inline-block py-2.5 font-semibold text-primary-text"
+								className="-my-3 inline-block py-3.5 font-semibold text-primary-text"
 							>
 								Read on LinkedIn<span className="sr-only">, opens in a new tab</span>
 								<span aria-hidden="true"> ↗</span>

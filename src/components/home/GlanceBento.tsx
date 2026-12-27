@@ -81,7 +81,7 @@ function NowTile({
 				</p>
 			) : null}
 			<WebStack role={lead} className="mt-7 flex-1 content-between" />
-			<p className="mono-label mt-6 mb-0 text-muted-foreground">{formatRange(lead.period)}</p>
+			<p className="mt-6 mb-0 text-[14px] text-muted-foreground">{formatRange(lead.period)}</p>
 		</TiltTile>
 	);
 }
@@ -223,7 +223,7 @@ function RemoteTile({
 	const teams: RemoteMapTeam[] = REMOTE_TEAMS.flatMap((team) => {
 		const group = groups.find((item) => item.company.trim() === team.company);
 		if (!group) return [];
-		return [{ ...team, period: formatRange(group.period).replace(/\bpresent\b/u, "now") }];
+		return [{ ...team, period: formatRange(group.period) }];
 	});
 	if (teams.length === 0) return null;
 	return (

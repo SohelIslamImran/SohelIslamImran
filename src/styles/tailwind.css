@@ -1187,7 +1187,7 @@ html[data-theme-transitioning="fallback"] body::before {
 	pointer-events: none;
 	content: "";
 	background: var(--theme-transition-from);
-	animation: theme-fallback-wash 260ms var(--theme-ease) both;
+	animation: theme-fallback-wash var(--motion-surface) var(--theme-ease) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1600,7 +1600,7 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 }
 
 [data-route-enter] {
-	animation: route-outlet-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	animation: route-outlet-enter var(--motion-control) cubic-bezier(0.22, 1, 0.36, 1) both;
 	--route-enter-distance: 8px;
 }
 
@@ -1614,7 +1614,7 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 @media (prefers-reduced-motion: reduce) {
 	[data-route-enter] {
 		--route-enter-distance: 0px;
-		animation-duration: 120ms;
+		animation-duration: var(--motion-quick);
 	}
 }
 
@@ -1652,11 +1652,11 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		}
 		html[data-route-vt]:not([data-theme-transitioning])::view-transition-old(root) {
 			z-index: 1;
-			animation: chrome-route-recede 240ms var(--theme-ease) both;
+			animation: chrome-route-recede var(--motion-control) var(--theme-ease) both;
 		}
 		html[data-route-vt]:not([data-theme-transitioning])::view-transition-new(root) {
 			z-index: 2;
-			animation: chrome-route-rise 280ms var(--theme-ease) 30ms both;
+			animation: chrome-route-rise var(--motion-surface) var(--theme-ease) 30ms both;
 		}
 		html[data-route-vt="back"]:not([data-theme-transitioning])::view-transition-old(root) {
 			animation-name: chrome-route-sink;

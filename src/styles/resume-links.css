@@ -74,7 +74,7 @@
 			transform: translate(-12px, 28px) rotate(-2deg);
 		}
 		[data-page="resume"] [data-status="lifting"] [data-paper] {
-			animation: resume-paper 340ms var(--theme-ease) both;
+			animation: resume-paper var(--motion-surface) var(--theme-ease) both;
 		}
 		@keyframes resume-settle {
 			from {

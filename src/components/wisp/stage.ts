@@ -372,12 +372,18 @@ function contentColumn(vw: number): { left: number; right: number } | undefined 
 }
 
 function onCard(box: Box, layer: Element): boolean {
-	const x = (box.left + box.right) / 2;
-	const y = (box.top + box.bottom) / 2;
-	let el = document.elementsFromPoint(x, y).find((hit) => !layer.contains(hit)) ?? null;
-	while (el && el !== document.body && !el.matches("main")) {
-		if (surface(el)) return true;
-		el = el.parentElement;
+	const vw = document.documentElement.clientWidth;
+	const xs = [box.left + 2, (box.left + box.right) / 2, box.right - 2];
+	const ys = [box.top + 2, (box.top + box.bottom) / 2, box.bottom - 2];
+	for (const x of xs) {
+		if (x < 0 || x >= vw) continue;
+		for (const y of ys) {
+			let el = document.elementsFromPoint(x, y).find((hit) => !layer.contains(hit)) ?? null;
+			while (el && el !== document.body && !el.matches("main")) {
+				if (surface(el)) return true;
+				el = el.parentElement;
+			}
+		}
 	}
 	return false;
 }
@@ -408,7 +414,7 @@ export function floatSpot(radius: number, layer: Element, peek = true): FloatSpo
 		for (const share of shares) {
 			const y = bounds.top + height * share;
 			const box = footprint(candidate.x, y, radius);
-			const score = coverage(box, layer, least) + (!candidate.peek && onCard(box, layer) ? 1 : 0);
+			const score = coverage(box, layer, least) + (onCard(box, layer) ? 1 : 0);
 			if (score < least) {
 				least = score;
 				best = { x: candidate.x, y, peek: candidate.peek };

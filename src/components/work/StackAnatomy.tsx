@@ -12,7 +12,6 @@ const ROW = 60;
 
 function layerEvidence(layer: AnatomyLayer) {
 	if (!layer.touched) return "Not covered here";
-	if (layer.notes.length > 0) return "In the highlights";
 	if (layer.tags.length > 0) {
 		return (
 			<>
@@ -21,6 +20,7 @@ function layerEvidence(layer: AnatomyLayer) {
 			</>
 		);
 	}
+	if (layer.notes.length > 0) return "In the highlights";
 	return "In the overview";
 }
 
