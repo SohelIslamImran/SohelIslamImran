@@ -753,7 +753,7 @@ export default function CommandPalette({
 							)}
 						/>
 						{terminal ? (
-							<span className="mono-label shrink-0 rounded-full bg-primary-soft px-2.5 py-1 text-primary-text">
+							<span className="quiet-label shrink-0 rounded-full bg-primary-soft px-2.5 py-1 text-primary-text">
 								~/sohel
 							</span>
 						) : (
@@ -1036,7 +1036,7 @@ function PaletteSection({
 					<span
 						aria-hidden="true"
 						data-slot="palette-kind"
-						className="mono-label shrink-0 text-muted-foreground @max-[19.5rem]:hidden"
+						className="quiet-label shrink-0 text-muted-foreground @max-[19.5rem]:hidden"
 					>
 						{kindTag}
 					</span>
@@ -1044,7 +1044,7 @@ function PaletteSection({
 					<span
 						aria-hidden="true"
 						className={cn(
-							"mono-label shrink-0 text-muted-foreground transition-opacity duration-(--motion-quick) max-md:hidden",
+							"quiet-label shrink-0 text-muted-foreground transition-opacity duration-(--motion-quick) max-md:hidden",
 							active ? "opacity-100" : "opacity-0",
 						)}
 					>
@@ -1058,7 +1058,7 @@ function PaletteSection({
 	if (!group) return <>{options}</>;
 	return (
 		<div role="group" aria-labelledby={headingId} className="pb-1.5 not-first:pt-1.5">
-			<div id={headingId} className="mono-label px-3 pt-2 pb-1.5 text-muted-foreground">
+			<div id={headingId} className="quiet-label px-3 pt-2 pb-1.5 text-muted-foreground">
 				{group}
 			</div>
 			{options}

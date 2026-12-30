@@ -36,7 +36,7 @@ export function LayerStrip({
 			{caption === "none" ? (
 				<p className="sr-only">Layers of the stack in this project: {touched.join(", ")}.</p>
 			) : (
-				<p className="mono-label m-0 min-w-0 text-balance text-muted-foreground">
+				<p className="quiet-label m-0 min-w-0 text-balance text-muted-foreground">
 					<span className="sr-only">Layers of the stack in this project: </span>
 					{caption === "names" ? (
 						touched.join("\u00a0· ")

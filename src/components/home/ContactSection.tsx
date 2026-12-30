@@ -133,7 +133,7 @@ function CopyEmail({ email }: { email: string }) {
 					</AnimatePresence>
 				</span>
 			</m.button>
-			<p className="mono-label m-0 min-h-5 text-muted-foreground" aria-live="polite">
+			<p className="quiet-label m-0 min-h-5 text-muted-foreground" aria-live="polite">
 				{copied ? (
 					<span className="text-success">Email address copied.</span>
 				) : failed ? (

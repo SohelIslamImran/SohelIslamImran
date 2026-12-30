@@ -204,7 +204,12 @@ function ProjectDetail({
 	}
 
 	return (
-		<PageShell data-page="project" aria-label={`${title} project`} spacing="compact">
+		<PageShell
+			data-page="project"
+			data-hue={project.id}
+			aria-label={`${title} project`}
+			spacing="compact"
+		>
 			<nav aria-label="Breadcrumb" className="mb-8 md:mb-10">
 				<Link
 					to="/work"
@@ -219,30 +224,36 @@ function ProjectDetail({
 				</Link>
 			</nav>
 
-			<header data-wisp-target="project-title" className="grid min-w-0 gap-6 md:gap-7">
-				<h1 className="m-0 max-w-[16ch] min-w-0 text-display wrap-break-word">
-					{title.split(/(?=\.\S)/u).map((part, index) => (
-						<Fragment key={index}>
-							{index > 0 ? <wbr /> : null}
-							{part}
-						</Fragment>
-					))}
-				</h1>
-				{summary ? (
-					<p className="m-0 max-w-[40ch] text-lead text-ink-soft md:text-[1.5rem] md:leading-[1.4]">
-						{summary}
-					</p>
-				) : null}
-			</header>
-
-			<figure data-wisp-target="project-poster" className="m-0 mt-10 md:mt-14">
-				<div data-poster-host="" data-vt-hero="" className="overflow-hidden rounded-tile">
+			<div
+				data-vt-hero=""
+				data-poster-host=""
+				data-field=""
+				data-hue={project.id}
+				className="overflow-hidden rounded-tile"
+			>
+				<header
+					data-wisp-target="project-title"
+					className="grid min-w-0 gap-5 px-[clamp(24px,5vw,72px)] pt-[clamp(36px,5vw,72px)]"
+				>
+					<h1 className="m-0 max-w-[16ch] min-w-0 text-display wrap-break-word">
+						{title.split(/(?=\.\S)/u).map((part, index) => (
+							<Fragment key={index}>
+								{index > 0 ? <wbr /> : null}
+								{part}
+							</Fragment>
+						))}
+					</h1>
+					{summary ? (
+						<p className="m-0 max-w-[36ch] text-lead text-ink-soft md:text-[1.5rem] md:leading-[1.35]">
+							{summary}
+						</p>
+					) : null}
+				</header>
+				<div data-wisp-target="project-poster">
 					<ProjectPoster project={project} size="hero" depth="hero" priority />
 				</div>
-				<figcaption className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1">
-					<LayerStrip project={project} />
-				</figcaption>
-			</figure>
+			</div>
+			<LayerStrip project={project} className="mt-4 px-1" />
 
 			<div
 				className={cn(
@@ -256,7 +267,7 @@ function ProjectDetail({
 						data-wisp-target="project-facts"
 						className="min-w-0 lg:sticky lg:top-[calc(var(--dock-space-top)+24px)] lg:self-start"
 					>
-						<div className="surface-card grid min-w-0 gap-6 p-6">
+						<div className="grid min-w-0 gap-6 border-t border-line pt-6">
 							<h2 id="project-facts-title" className="sr-only">
 								Project facts
 							</h2>

@@ -127,7 +127,7 @@ export function ExperienceSection({
 										{group.company}
 									</p>
 									{current ? (
-										<span className="mono-label inline-flex items-center gap-1.5 text-primary-text">
+										<span className="quiet-label inline-flex items-center gap-1.5 text-primary-text">
 											<StatusDot pulse={false} />
 											Current
 										</span>

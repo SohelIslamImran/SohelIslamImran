@@ -51,7 +51,7 @@ export default function ProjectPreviewCard({
 		>
 			<ProjectPoster project={project} size="compact" depth="flat" className="rounded-[20px]" />
 			<div className="grid min-w-0 gap-2 px-3 pt-3.5 pb-3">
-				<p className="mono-label m-0 flex min-w-0 items-center gap-2.5 text-muted-foreground">
+				<p className="quiet-label m-0 flex min-w-0 items-center gap-2.5 text-muted-foreground">
 					<span className="text-primary-text">{categoryLabels[project.category]}</span>
 					{year ? (
 						<>

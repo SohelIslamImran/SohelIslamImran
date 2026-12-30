@@ -116,7 +116,7 @@ function CmsSection() {
 function CmsNotFound() {
 	return (
 		<div className="cms-panel grid max-w-[520px] gap-3 p-6">
-			<p className="mono-label m-0 text-destructive">404 · route</p>
+			<p className="quiet-label m-0 text-destructive">404 · route</p>
 			<h1 className="m-0 text-headline">No console page here.</h1>
 			<p className="m-0 text-[14px] text-muted-foreground">Pick a section from the rail.</p>
 		</div>

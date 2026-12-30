@@ -162,7 +162,7 @@ export function DepthRail({ chapters, activeId, onSelect, progress }: RailProps)
 	return (
 		<nav className="sticky top-[calc(var(--dock-space-top)+28px)]" aria-label="Story chapters">
 			<div className="border-b border-line pb-3">
-				<span className="mono-label text-muted-foreground">Depth</span>
+				<span className="quiet-label text-muted-foreground">Depth</span>
 			</div>
 			<LayerStack chapters={chapters} active={active} onSelect={onSelect} />
 			<div className="relative mt-5 border-t border-line pt-4 pl-4">
@@ -321,7 +321,7 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 						))}
 					</ol>
 					<div className="grid gap-2.5 border-t border-line px-4 pt-3 pb-4">
-						<p className="mono-label m-0 text-muted-foreground">{depthText(active)}</p>
+						<p className="quiet-label m-0 text-muted-foreground">{depthText(active)}</p>
 						<ul
 							className="m-0 flex list-none flex-wrap gap-1.5 p-0"
 							aria-label="Jump to the chapter where a layer first appears"

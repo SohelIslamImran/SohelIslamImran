@@ -340,7 +340,7 @@
 		margin-top: 2mm !important;
 		font-size: 8.4pt !important;
 	}
-	[data-page="resume"] .mono-label {
+	[data-page="resume"] .quiet-label {
 		font-size: 6.8pt !important;
 	}
 	[data-page="resume"] [data-slot="resume-glance"] {

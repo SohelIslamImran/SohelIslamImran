@@ -284,7 +284,7 @@ export function YearScrubber() {
 	return (
 		<div data-slot="resume-years" className="mb-3 min-w-0 print:hidden">
 			<div className="flex items-baseline justify-between gap-3">
-				<label htmlFor={id} className="mono-label text-muted-foreground">
+				<label htmlFor={id} className="quiet-label text-muted-foreground">
 					By year
 				</label>
 				<p className="m-0 text-right text-caption text-ink-soft">
@@ -334,7 +334,7 @@ export function YearScrubber() {
 			<div className="mt-2 grid min-h-[5.75rem] content-start justify-items-start gap-1.5 pointer-coarse:min-h-[7.25rem]">
 				{running.length > 0 ? (
 					<>
-						<span className="mono-label text-muted-foreground">Working then</span>
+						<span className="quiet-label text-muted-foreground">Working then</span>
 						{running.slice(0, 2).map((target, index) => (
 							<span key={target.id} className="flex max-w-full min-w-0 items-center gap-2">
 								<a

@@ -197,7 +197,7 @@ export function NotFoundPrompt({
 					submit();
 				}}
 			>
-				<label htmlFor={`${id}-prompt`} className="mono-label block text-muted-foreground">
+				<label htmlFor={`${id}-prompt`} className="quiet-label block text-muted-foreground">
 					Where to?
 				</label>
 				<div className="relative mt-2">

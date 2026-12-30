@@ -67,6 +67,8 @@ html[data-theme-resolved="dark"] [data-hue] {
 	background-color: var(--hue-ground);
 	--theme-line-strong: color-mix(in srgb, var(--theme-ink) 34%, transparent);
 	--theme-focus: var(--theme-ink);
+	--theme-success: var(--theme-ink);
+	--theme-signal: var(--theme-ink);
 }
 [data-field] [data-poster] {
 	background-color: transparent;

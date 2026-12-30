@@ -135,7 +135,7 @@ export function UpdateFlow({ model }: { model: UpdateFlowModel }) {
 					)}
 				>
 					{model.root.language ? (
-						<span className="mono-label text-primary-text">{model.root.language}</span>
+						<span className="quiet-label text-primary-text">{model.root.language}</span>
 					) : null}
 					<span className="text-[17px] leading-tight font-semibold tracking-[-0.01em] text-foreground">
 						{model.root.title}
@@ -183,7 +183,7 @@ export function UpdateFlow({ model }: { model: UpdateFlowModel }) {
 							)}
 						>
 							<div className="grid min-w-0 gap-0.5">
-								<span className="mono-label text-primary-text">{branch.language}</span>
+								<span className="quiet-label text-primary-text">{branch.language}</span>
 								<span className="text-[16px] leading-tight font-semibold text-foreground">
 									{branch.platform}
 								</span>
@@ -276,13 +276,13 @@ export function UpdateFlow({ model }: { model: UpdateFlowModel }) {
 								<span
 									aria-hidden="true"
 									className={cn(
-										"mono-label row-span-2 grid size-8 place-items-center rounded-full border text-foreground sm:size-10",
+										"quiet-label row-span-2 grid size-8 place-items-center rounded-full border text-foreground sm:size-10",
 										isLit ? "border-primary-line text-primary-text" : "border-line-strong",
 									)}
 								>
 									{String(index + 1).padStart(2, "0")}
 								</span>
-								<span className="mono-label text-primary-text">{side}</span>
+								<span className="quiet-label text-primary-text">{side}</span>
 								<span className="max-w-prose text-[16px] leading-[1.55] text-ink-soft sm:text-body">
 									{highlight.text}
 								</span>

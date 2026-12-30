@@ -57,7 +57,7 @@ export default function AppearancePopover({
 					<PopoverHeader className="sr-only">
 						<PopoverTitle>Appearance</PopoverTitle>
 					</PopoverHeader>
-					<p className="mono-label px-1 pt-0.5 text-muted-foreground" aria-hidden="true">
+					<p className="quiet-label px-1 pt-0.5 text-muted-foreground" aria-hidden="true">
 						Theme
 					</p>
 					<div
@@ -88,7 +88,7 @@ export default function AppearancePopover({
 							</button>
 						))}
 					</div>
-					<p className="mono-label flex items-baseline justify-between px-1 pt-1 text-muted-foreground">
+					<p className="quiet-label flex items-baseline justify-between px-1 pt-1 text-muted-foreground">
 						<span aria-hidden="true">Accent</span>
 						<span className="normal-case tracking-normal text-foreground" aria-hidden="true">
 							{currentAccent.name}

@@ -93,7 +93,7 @@ function ConflictDialogBody() {
 						<AlertTriangleIcon className="size-4" />
 					</span>
 					<div className="grid gap-1">
-						<p className="mono-label m-0 text-[10.5px] text-destructive">Revision conflict</p>
+						<p className="quiet-label m-0 text-[10.5px] text-destructive">Revision conflict</p>
 						<AlertDialog.Title className={cmsModalTitleClass}>
 							The draft changed in another session.
 						</AlertDialog.Title>
@@ -106,12 +106,12 @@ function ConflictDialogBody() {
 
 				<div className="grid gap-2.5 sm:grid-cols-2">
 					<div className="rounded-[12px] border border-primary-line bg-primary-soft/60 p-3">
-						<p className="mono-label m-0 text-[10px] text-primary-text">Your tab</p>
+						<p className="quiet-label m-0 text-[10px] text-primary-text">Your tab</p>
 						<p className={revisionValueClass}>Draft r{draftRevision}</p>
 						<p className={revisionMetaClass}>Base {formatUtcTimestamp(draftUpdatedAt)}</p>
 					</div>
 					<div className="rounded-[12px] border border-line-strong bg-surface-solid p-3">
-						<p className="mono-label m-0 text-[10px] text-muted-foreground">Server</p>
+						<p className="quiet-label m-0 text-[10px] text-muted-foreground">Server</p>
 						<p className={revisionValueClass}>Draft r{conflict.draftRevision}</p>
 						<p className={revisionMetaClass}>
 							Updated {formatUtcTimestamp(conflict.draftUpdatedAt)}
@@ -288,7 +288,7 @@ function PublishConfirmDialogBody({
 						<PublishIcon className="size-4" />
 					</span>
 					<div className="grid gap-1">
-						<p className="mono-label m-0 text-[10.5px] text-primary-text">
+						<p className="quiet-label m-0 text-[10.5px] text-primary-text">
 							Release · {dirty ? "Draft" : <span className="normal-case">r{draftRevision}</span>}{" "}
 							replaces live <span className="normal-case">r{publishedRevision}</span>
 						</p>
@@ -307,7 +307,7 @@ function PublishConfirmDialogBody({
 
 				{changedSections.length > 0 ? (
 					<div className="rounded-[12px] border border-line bg-surface-solid px-3.5 py-2.5 text-[12.5px]">
-						<p className="mono-label m-0 text-[10px] text-muted-foreground">
+						<p className="quiet-label m-0 text-[10px] text-muted-foreground">
 							{changedSections.length} {changedSections.length === 1 ? "section" : "sections"}{" "}
 							changed
 						</p>

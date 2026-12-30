@@ -66,7 +66,7 @@ export function FeaturedTiles({ links, kind }: { links: ProfileLinkContent[]; ki
 	if (!links.length) return null;
 	return (
 		<section aria-labelledby="featured-links-title" data-slot="links-featured">
-			<h2 id="featured-links-title" className="mono-label m-0 mb-4 text-muted-foreground">
+			<h2 id="featured-links-title" className="quiet-label m-0 mb-4 text-muted-foreground">
 				Good places to start
 			</h2>
 			<ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:gap-4">

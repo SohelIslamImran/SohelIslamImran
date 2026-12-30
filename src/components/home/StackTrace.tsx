@@ -193,7 +193,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			event.key,
 			index,
 			count,
-			(stageRef.current?.offsetWidth ?? Infinity) <= 440 ? 2 : 1,
+			(stageRef.current?.offsetWidth ?? Infinity) <= 400 ? 2 : 1,
 		);
 		if (next === null) return;
 		event.preventDefault();

@@ -89,7 +89,7 @@ export function FilterStrip<T extends string>({
 	return (
 		<div data-slot="filter-strip" className={cn("min-w-0", className)}>
 			<div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
-				<p className="mono-label m-0 min-w-0 text-muted-foreground" id={labelId}>
+				<p className="quiet-label m-0 min-w-0 text-muted-foreground" id={labelId}>
 					{label}
 				</p>
 				<p
@@ -100,7 +100,7 @@ export function FilterStrip<T extends string>({
 						Selected: {labels[value]}. Use the left and right arrow keys to change the filter.
 					</span>
 					{edges.overflows ? (
-						<span aria-hidden="true" className="mono-label inline-flex items-center gap-1">
+						<span aria-hidden="true" className="quiet-label inline-flex items-center gap-1">
 							Swipe for more <span>→</span>
 						</span>
 					) : null}

@@ -139,10 +139,10 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 				</h1>
 			</div>
 
-			<div className="mt-[clamp(36px,4.4vw,60px)] grid min-w-0 gap-x-[clamp(32px,5vw,72px)] gap-y-16 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+			<div className="mt-[clamp(36px,4.4vw,60px)] grid min-w-0 gap-x-[clamp(32px,5vw,72px)] gap-y-16 min-[1180px]:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
 				<div className="hero-copy min-w-0">
 					<p
-						className="hero-fade m-0 max-w-[36ch] text-lead text-ink-soft"
+						className="hero-fade m-0 max-w-[42ch] text-lead text-ink-soft"
 						style={delay(afterTitle + 80)}
 					>
 						{hero.intro}
@@ -158,7 +158,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 									<SmartLink
 										link={action}
 										className={cn(
-											buttonVariants({ variant: index === 0 ? "ink" : "outline", size: "lg" }),
+											buttonVariants({ variant: index === 0 ? "ink" : "outline", size: "default" }),
 											"gap-2.5 max-sm:w-full",
 										)}
 									/>
@@ -179,7 +179,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 							{offersResume ? (
 								<Link
 									to="/resume"
-									className="group/resume inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring font-medium text-ink-soft no-underline transition-[color] duration-(--motion-control) hover:text-foreground max-sm:justify-center"
+									className="group/resume inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring font-medium text-ink-soft no-underline transition-[color] duration-(--motion-control) hover:text-foreground max-sm:justify-center"
 								>
 									Résumé
 									<span

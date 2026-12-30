@@ -85,16 +85,16 @@ export function PageShell({
 	);
 }
 
-export function MonoLabel({
+export function QuietLabel({
 	className,
 	tone = "muted",
 	...props
 }: React.ComponentProps<"span"> & { tone?: "muted" | "accent" | "ink" }) {
 	return (
 		<span
-			data-slot="mono-label"
+			data-slot="quiet-label"
 			className={cn(
-				"mono-label",
+				"quiet-label",
 				tone === "muted" && "text-muted-foreground",
 				tone === "accent" && "text-primary-text",
 				tone === "ink" && "text-foreground",
@@ -129,7 +129,7 @@ export function Eyebrow({ className, ...props }: React.ComponentProps<"p">) {
 		<p
 			data-slot="eyebrow"
 			className={cn(
-				"mono-label mb-4 min-w-0 max-w-full text-primary-text wrap-anywhere",
+				"quiet-label mb-4 min-w-0 max-w-full text-primary-text wrap-anywhere",
 				className,
 			)}
 			{...props}
@@ -253,7 +253,7 @@ export function SectionHeading({
 		<header
 			data-slot="section-heading"
 			className={cn(
-				"mb-[clamp(48px,7vw,96px)] grid min-w-0 gap-x-10 gap-y-6",
+				"mb-[clamp(36px,5vw,72px)] grid min-w-0 gap-x-10 gap-y-6",
 				actions && !centered && "md:grid-cols-[minmax(0,1fr)_auto] md:items-end",
 				centered && "justify-items-center text-center",
 				className,

@@ -39,7 +39,7 @@ export function NotesEmpty({
 	return (
 		<div className="fn-empty grid grid-cols-[minmax(0,1fr)] items-center gap-[clamp(48px,7vw,104px)] min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
 			<div className="min-w-0">
-				<p className="mono-label m-0 text-primary-text">{eyebrow}</p>
+				<p className="quiet-label m-0 text-muted-foreground">{eyebrow}</p>
 				<h1 className="mt-6 mb-0 max-w-[14ch] text-display wrap-anywhere">{title}</h1>
 				<p className="mt-7 mb-0 max-w-[48ch] text-lead text-ink-soft wrap-anywhere">
 					Until the first one is ready, start with my work or my story.

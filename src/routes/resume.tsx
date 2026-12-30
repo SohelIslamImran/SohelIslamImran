@@ -147,7 +147,7 @@ function Resume() {
 				className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 md:mb-8"
 			>
 				<div className="min-w-0">
-					<p className="mono-label m-0 text-primary-text">Résumé · A4</p>
+					<p className="quiet-label m-0 text-muted-foreground">Résumé · A4</p>
 					{updatedAt ? (
 						<p className="m-0 mt-1 text-caption text-muted-foreground">
 							Updated <time dateTime={updatedAt}>{formatUpdatedDate(updatedAt)}</time>
@@ -184,7 +184,7 @@ function Resume() {
 					className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 gap-y-5 max-sm:grid-cols-1"
 				>
 					<div className="min-w-0 wrap-anywhere">
-						<p data-slot="eyebrow" className="mono-label m-0 text-primary-text">
+						<p data-slot="eyebrow" className="quiet-label m-0 text-muted-foreground">
 							{employer ? `${role} · ${employer}` : role}
 						</p>
 						<h1
@@ -293,7 +293,7 @@ function Resume() {
 								}
 								className="min-w-0 bg-surface-solid p-4 break-words max-lg:data-wide:col-span-2"
 							>
-								<dt className="mono-label text-muted-foreground">{item.label}</dt>
+								<dt className="quiet-label text-muted-foreground">{item.label}</dt>
 								<dd className="m-0 mt-1.5 text-[15px] font-semibold leading-snug text-foreground">
 									{item.label === "Status" ? (
 										<span className="inline-flex items-baseline gap-2">

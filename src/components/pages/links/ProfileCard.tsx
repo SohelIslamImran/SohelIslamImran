@@ -146,7 +146,7 @@ export function ProfileCard({
 						/>
 					</div>
 					<div className="min-w-0 grow basis-48">
-						<p className="mono-label m-0 text-primary-text wrap-anywhere">
+						<p className="quiet-label m-0 text-muted-foreground wrap-anywhere">
 							Links{handle ? ` · @${handle}` : ""}
 						</p>
 						<h1

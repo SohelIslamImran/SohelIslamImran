@@ -123,10 +123,10 @@ export function GhostReplay() {
 						<span className="size-2.5 rounded-full bg-[#febc2e]" />
 						<span className="size-2.5 rounded-full bg-[#28c840]" />
 					</span>
-					<span className="mono-label min-w-0 flex-1 truncate text-center text-muted-foreground">
+					<span className="quiet-label min-w-0 flex-1 truncate text-center text-muted-foreground">
 						ghosttime
 					</span>
-					<span aria-live="polite" className="mono-label shrink-0 text-muted-foreground">
+					<span aria-live="polite" className="quiet-label shrink-0 text-muted-foreground">
 						<span
 							aria-hidden="true"
 							className={cn(

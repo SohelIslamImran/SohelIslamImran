@@ -264,7 +264,7 @@ function Links() {
 							/>
 						</div>
 						<div className="mt-5 mb-3 flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1">
-							<h2 id="link-results-title" className="mono-label m-0 text-muted-foreground">
+							<h2 id="link-results-title" className="quiet-label m-0 text-muted-foreground">
 								{listTitle}
 							</h2>
 							<p className="sr-only" role="status" aria-atomic="true">

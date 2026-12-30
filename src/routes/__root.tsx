@@ -479,7 +479,7 @@ function StatusPage({
 				className="shell grid min-h-[calc(100svh-var(--dock-space-top)-var(--dock-space-bottom))] content-center items-center gap-x-[clamp(32px,6vw,96px)] gap-y-6 py-[clamp(40px,8vw,112px)] md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]"
 			>
 				<div className="min-w-0">
-					<p className="mono-label m-0 mb-5 text-primary-text">{eyebrow}</p>
+					<p className="quiet-label m-0 mb-5 text-primary-text">{eyebrow}</p>
 					<h1 id={titleId} className="m-0 max-w-[14ch] text-display text-balance">
 						{title}
 					</h1>
@@ -590,7 +590,7 @@ function NotFoundPage() {
 			aside={
 				suggestions.length ? (
 					<nav aria-labelledby={listId} className="mt-10 max-w-[440px]">
-						<p id={listId} className="mono-label m-0 mb-2 text-muted-foreground">
+						<p id={listId} className="quiet-label m-0 mb-2 text-muted-foreground">
 							Reroute to
 						</p>
 						<ul className="m-0 grid list-none gap-1 p-0">

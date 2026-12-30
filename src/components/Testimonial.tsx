@@ -54,7 +54,7 @@ export function Testimonial({
 				variant === "plain" && className,
 			)}
 		>
-			{label ? <p className="mono-label m-0 mb-5 text-muted-foreground">{label}</p> : null}
+			{label ? <p className="quiet-label m-0 mb-5 text-muted-foreground">{label}</p> : null}
 			<span
 				aria-hidden="true"
 				className="block font-serif text-[3.25rem] leading-[0.5] text-primary-text opacity-70 print:hidden"

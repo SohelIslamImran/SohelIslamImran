@@ -164,11 +164,6 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 				data-armed={phase === "armed" && !reducedMotion ? "" : undefined}
 				data-build-skipped={buildSkipped ? "" : undefined}
 			>
-				<div
-					aria-hidden="true"
-					className="hw-glow pointer-events-none absolute inset-x-0 -top-40 -z-10 mx-auto h-[420px] w-[min(900px,100%)] rounded-full"
-				/>
-
 				<div className="grid min-w-0" aria-live={announce ? "polite" : "off"} aria-atomic="true">
 					<div className="hw-readout" data-on={gone < 0 ? "" : undefined} inert={gone >= 0}>
 						<p
@@ -200,7 +195,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 							data-on={index === gone ? "" : undefined}
 							inert={index !== gone}
 						>
-							<p className="mono-label m-0 flex items-center gap-2 text-signal">
+							<p className="quiet-label m-0 flex items-center gap-2 text-signal">
 								<span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
 								Without {support.label.toLowerCase()}
 							</p>

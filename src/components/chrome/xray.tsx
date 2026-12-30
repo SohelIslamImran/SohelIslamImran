@@ -77,7 +77,7 @@ export function XrayEasterEgg() {
 					data-slot="xray-badge"
 					className="glass fixed top-[calc(var(--dock-inset-top)+4px)] left-[max(12px,env(safe-area-inset-left))] z-(--z-overlay) flex items-center gap-2.5 rounded-full py-1.5 pr-1.5 pl-3.5 text-[12px] text-ink-soft motion-safe:animate-rise-in max-md:top-[max(10px,env(safe-area-inset-top))]"
 				>
-					<span className="mono-label text-primary-text">X-ray</span>
+					<span className="quiet-label text-primary-text">X-ray</span>
 					<span className="max-sm:hidden">The boxes behind the interface.</span>
 					<button
 						type="button"
