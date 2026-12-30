@@ -93,3 +93,16 @@ Each round's reports sit in its folder, as `creative-director.md`,
   and the email pill. Those reverse choices the owner made.
 - Hero copy, the dated open-source figures and the Kuno layer notes are
   content, kept in the CMS.
+
+## Round 24 (not rated)
+
+Fixes for what the round 23 critics listed, checked by measurement only. The scores above are for round 23.
+
+- Wisp ends the headline at every phone width sampled, 320 included, and rests after the name on the desktop résumé.
+- The hero and its trace card fit 1366×768 and 1279×768. Between 801 and 880px tall the card shows the current trace line instead of hiding the log.
+- The headline drops from 53px to 44px at the 1023/1024 breakpoint, down from 74px to 44px.
+- The Now card no longer repeats the Path section's bullets.
+- GitHub stars and npm downloads in the seed are dated December 2026.
+- Tried and reverted: keeping "end to end" on one phone line. The longer second line pushed Wisp off the full stop at 320 to 639px.
+
+Still open: Wisp's peek touches "201 · 84ms" in the Now demo on a 390px phone, the /work poster for sdm runs 20 loops, and the uppercase mono labels on story and testimonials remain.

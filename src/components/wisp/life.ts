@@ -1314,8 +1314,8 @@ export class WispLife {
 
 	#floatPoint(): PerchSpot {
 		const talking = this.#hooks.phase() !== "closed";
-		const { x, y, score } = floatSpot(this.#radius, this.#el.root, !talking);
-		if (score > 0) {
+		const { x, y, covers } = floatSpot(this.#radius, this.#el.root, !talking);
+		if (covers > 0) {
 			const from = { x: this.#creature.x - window.scrollX, y: this.#creature.y - window.scrollY };
 			const nearest = clearPerches(this.#radius, this.#el.root, true)
 				.filter((spot) => spot.kind === "line")

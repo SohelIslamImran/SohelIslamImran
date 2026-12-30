@@ -115,15 +115,18 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 				<g className="wp-drop">
 					<rect x={55} y={76} width={174} height={108} rx={13} className="wp-surface" />
 				</g>
-				<rect
-					x={55}
-					y={76}
-					width={174}
-					height={108}
-					rx={13}
-					className="wp-as wp-kuno-ring-a"
-					strokeWidth={1.75}
-				/>
+				<g className="wp-kuno-ring-a">
+					<rect
+						x={55}
+						y={76}
+						width={174}
+						height={108}
+						rx={13}
+						className="wp-as"
+						strokeWidth={1.75}
+					/>
+					<circle cx={213} cy={166} r={3} className="wp-a" />
+				</g>
 				<rect x={65} y={85} width={26} height={16} rx={8} className="wp-a1" />
 				{waveA.map((bar) => (
 					<rect
@@ -149,21 +152,22 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 				<circle cx={142} cy={121} r={24} className="wp-as-soft" strokeWidth={1.2} />
 				<Bar x={67} y={163} w={50} h={5.5} className="wp-k3" />
 				<Bar x={123} y={163.5} w={28} h={4.5} className="wp-k2" />
-				<circle cx={213} cy={166} r={3} className="wp-a wp-kuno-ring-a" />
 
 				<g className="wp-drop">
 					<rect x={251} y={76} width={174} height={108} rx={13} className="wp-surface" />
 				</g>
-				<rect
-					x={251}
-					y={76}
-					width={174}
-					height={108}
-					rx={13}
-					className="wp-as wp-kuno-ring-b"
-					strokeWidth={1.75}
-					opacity={0}
-				/>
+				<g className="wp-kuno-ring-b" opacity={0}>
+					<rect
+						x={251}
+						y={76}
+						width={174}
+						height={108}
+						rx={13}
+						className="wp-as"
+						strokeWidth={1.75}
+					/>
+					<circle cx={409} cy={166} r={3} className="wp-a" />
+				</g>
 				<rect x={389} y={85} width={26} height={16} rx={8} className="wp-k1" />
 				{waveB.map((bar) => (
 					<rect
@@ -189,7 +193,6 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 				<circle cx={338} cy={121} r={24} className="wp-ln" />
 				<Bar x={263} y={163} w={56} h={5.5} className="wp-k3" />
 				<Bar x={325} y={163.5} w={24} h={4.5} className="wp-k2" />
-				<circle cx={409} cy={166} r={3} className="wp-a wp-kuno-ring-b" opacity={0} />
 
 				<circle cx={240} cy={130} r={12} className="wp-as wp-ping wp-h" strokeWidth={1.3} />
 				<g className="wp-drop">
@@ -399,7 +402,7 @@ const ticketPath =
 
 const ticketCode = ["111011", "100101", "101110", "011001", "110111", "101011"];
 
-function TilleliArt({ uid }: PosterArtProps): PosterLayers {
+function TilleliArt(): PosterLayers {
 	return {
 		back: (
 			<>
@@ -525,7 +528,7 @@ function TilleliArt({ uid }: PosterArtProps): PosterLayers {
 	};
 }
 
-function PortfolioArt({ uid }: PosterArtProps): PosterLayers {
+function PortfolioArt(): PosterLayers {
 	const chunks: { x: number; y: number; w: number; h: number; className: string }[] = [
 		{ x: 22, y: 48, w: 176, h: 16, className: "wp-k3" },
 		{ x: 22, y: 70, w: 122, h: 16, className: "wp-k3" },
@@ -691,7 +694,7 @@ function ghostLine(row: string, rowIndex: number, x0: number) {
 	return { text: chars.join(""), x: xs.join(" ") };
 }
 
-function GhosttimeArt({ uid }: PosterArtProps): PosterLayers {
+function GhosttimeArt(): PosterLayers {
 	const x0 = 56 + (368 - 16 * 8) / 2 + 4;
 	const lines = ghostRows.map((row, index) => ({
 		...ghostLine(row, index, x0),
@@ -756,7 +759,7 @@ function GhosttimeArt({ uid }: PosterArtProps): PosterLayers {
 	};
 }
 
-function TailSyncArt({ uid }: PosterArtProps): PosterLayers {
+function TailSyncArt(): PosterLayers {
 	const tiles: { x: number; y: number; className: string }[] = [];
 	for (let row = 0; row < 4; row += 1) {
 		for (let column = 0; column < 3; column += 1) {
@@ -1037,7 +1040,7 @@ function AndroidMacDisplayArt({ uid }: PosterArtProps): PosterLayers {
 	};
 }
 
-function ImportCostArt({ uid }: PosterArtProps): PosterLayers {
+function ImportCostArt(): PosterLayers {
 	const costs = [
 		{ y: 56, value: "18.2 kB", ratio: 0.62, heavy: false },
 		{ y: 76, value: "3.1 kB", ratio: 0.16, heavy: false },
@@ -1181,7 +1184,7 @@ function Check({ x, y, r = 9, delay }: { x: number; y: number; r?: number; delay
 	);
 }
 
-function RizqArt({ uid }: PosterArtProps): PosterLayers {
+function RizqArt(): PosterLayers {
 	const rows = [
 		{ y: 150, dot: "wp-a", name: 46 },
 		{ y: 172, dot: "wp-k3", name: 34 },
@@ -1329,7 +1332,7 @@ function RizqArt({ uid }: PosterArtProps): PosterLayers {
 	};
 }
 
-function SdmArt({ uid }: PosterArtProps): PosterLayers {
+function SdmArt(): PosterLayers {
 	const lanes = [0, 1, 2, 3, 4, 5];
 	const segments = [0, 1, 2, 3, 4, 5, 6, 7];
 	return {
@@ -1526,7 +1529,7 @@ function LibraryTile({ tile }: { tile: (typeof LIBRARY_TILES)[number] }) {
 	);
 }
 
-function GPhotosArt({ uid }: PosterArtProps): PosterLayers {
+function GPhotosArt(): PosterLayers {
 	return {
 		back: (
 			<>
@@ -1652,7 +1655,7 @@ function GPhotosArt({ uid }: PosterArtProps): PosterLayers {
 	};
 }
 
-function GenericArt({ uid, id, title }: PosterArtProps): PosterLayers {
+function GenericArt({ id, title }: PosterArtProps): PosterLayers {
 	const seed = hashString(`${id}:${title}`);
 	const random = seededRandom(seed);
 	const initials = monogram(title || id);

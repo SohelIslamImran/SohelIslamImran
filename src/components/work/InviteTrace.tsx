@@ -1,3 +1,4 @@
+import "./invite-trace.css";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePrefersReducedMotion } from "@/components/motion";
 import { cn } from "@/lib/utils";

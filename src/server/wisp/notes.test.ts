@@ -41,7 +41,7 @@ describe("Wisp's notes (answers without AI)", () => {
 
 	it("follows a project question to the living part of its page", () => {
 		const numbers = answer("show me the numbers", "/work/expo-in-app-updates");
-		expect(numbers[0]?.text).toContain("302 GitHub stars");
+		expect(numbers[0]?.text).toContain("310 GitHub stars");
 		expect(numbers[0]?.actions).toEqual([{ kind: "show", target: "project-numbers" }]);
 		const demo = answer("show me how it works", "/work/expo-in-app-updates");
 		expect(demo[0]?.actions).toEqual([{ kind: "show", target: "project-how-it-works" }]);
