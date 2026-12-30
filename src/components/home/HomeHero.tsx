@@ -85,7 +85,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 			data-wisp-target="hero"
 			className="relative -mr-[max(var(--page-gutter),env(safe-area-inset-right))] -ml-[max(var(--page-gutter),env(safe-area-inset-left))] min-w-0 overflow-x-clip pr-[max(var(--page-gutter),env(safe-area-inset-right))] pl-[max(var(--page-gutter),env(safe-area-inset-left))] pt-[clamp(16px,3vw,40px)] pb-[calc(var(--section-space)/2)] lg:pt-4 lg:flex lg:min-h-[min(calc(100svh-var(--dock-space-top)),980px)] lg:flex-col lg:justify-center lg:pb-[clamp(72px,8vw,112px)]"
 		>
-			<div className="grid min-w-0 items-center gap-x-[clamp(32px,5vw,72px)] gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:max-xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+			<div className="grid min-w-0 items-center gap-x-[clamp(32px,5vw,72px)] gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:max-xl:items-start lg:max-xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
 				<div className="hero-copy min-w-0">
 					<div className="hero-fade flex min-w-0 items-center gap-4" style={delay(0)}>
 						<span className="relative block size-14 shrink-0 rounded-full p-[3px] shadow-[0_0_0_1px_var(--theme-line),0_10px_24px_-8px_var(--theme-shadow-strong)]">
@@ -134,7 +134,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 
 					<h1
 						id="hero-title"
-						className="mt-8 mb-0 min-w-0 text-display [@media(min-width:1024px)_and_(max-height:800px)]:mt-6 max-sm:text-[clamp(1.85rem,9.9vw,2.6rem)] lg:text-[clamp(2.75rem,4vw,3.6rem)]"
+						className="mt-8 mb-0 min-w-0 text-display [@media(min-width:1024px)_and_(max-height:800px)]:mt-6 max-sm:text-[clamp(1.85rem,9.6vw,2.6rem)] sm:max-lg:text-[clamp(2.6rem,7.2vw,3.3rem)] lg:text-[clamp(2.75rem,4vw,3.6rem)]"
 					>
 						<Headline title={hero.title} />
 					</h1>
@@ -192,7 +192,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 					) : null}
 				</div>
 
-				<div className="hero-side min-w-0 w-full max-lg:mx-auto max-lg:max-w-[560px]">
+				<div className="hero-side min-w-0 w-full max-lg:mx-auto max-lg:max-w-[560px] [@media(min-width:1024px)_and_(max-height:880px)]:mx-auto [@media(min-width:1024px)_and_(max-height:880px)]:max-w-[max(26.5rem,63svh)]">
 					<StackTrace />
 				</div>
 			</div>

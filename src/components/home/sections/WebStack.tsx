@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import type { ExperienceContent } from "../../../types/content";
 import { usePrefersReducedMotion } from "@/components/motion";
 import { cn } from "@/lib/utils";
 import { isAbort, useOnScreen, wait } from "./hooks";
@@ -48,7 +47,7 @@ const MEMBERS = [
 	},
 ] as const;
 
-export function WebStack({ role, className }: { role: ExperienceContent; className?: string }) {
+export function WebStack({ className }: { className?: string }) {
 	const rootRef = useRef<HTMLDivElement>(null);
 	const onScreen = useOnScreen(rootRef);
 	const reduceMotion = usePrefersReducedMotion();
@@ -109,12 +108,11 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 	const inserted = phase > 2 || done;
 	const queued = done;
 	const seatsLeft = inserted ? SEATS - 1 : SEATS;
-	const highlights = role.highlights.map((item) => item.trim()).filter(Boolean);
 	const spanState = (index: number) => (phase > index ? "done" : phase === index ? "now" : "idle");
 	const totalRun = (LAST + 1) * SPAN_MS;
 
 	return (
-		<div ref={rootRef} className={cn("grid min-w-0 gap-6", className)}>
+		<div ref={rootRef} className={cn("grid min-w-0", className)}>
 			<div className="grid min-w-0 items-start gap-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
 				<div
 					role="group"
@@ -280,20 +278,6 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 					{announce}
 				</p>
 			</div>
-
-			{highlights.length > 0 ? (
-				<ul aria-label="What I work on" className="m-0 grid list-none gap-2.5 p-0">
-					{highlights.map((item) => (
-						<li
-							key={item}
-							className="grid grid-cols-[14px_minmax(0,1fr)] gap-2 text-[15px] leading-[1.5] text-ink-soft"
-						>
-							<span aria-hidden="true" className="mt-[0.7em] h-px w-2.5 bg-primary-line" />
-							{item}
-						</li>
-					))}
-				</ul>
-			) : null}
 		</div>
 	);
 }

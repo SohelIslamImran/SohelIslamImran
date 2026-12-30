@@ -297,12 +297,8 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			}}
 		>
 			<div className="st-head">
-				<p className="mono-label m-0 min-w-0 text-muted-foreground">
-					<span className="text-primary-text">Stack trace</span>
-					<span className="st-head-sub">
-						<span aria-hidden="true"> · </span>
-						One request, {count === 6 ? "six" : count} layers
-					</span>
+				<p className="m-0 min-w-0 text-[14px] text-muted-foreground">
+					One request, {count === 6 ? "six" : count} layers
 				</p>
 				<div className="st-actions">
 					<button

@@ -250,12 +250,18 @@ function glyphRects(element: Element): DOMRect[] {
 }
 
 const LINE_DROPS = [0.24, 0.14, 0.04];
+const LINE_DESCENT = 0.22;
 
 function lineSpot(heading: Element, radius: number): PerchSpot | null {
-	const lines = glyphRects(heading);
-	const r = lines.at(-1);
+	const rects = glyphRects(heading);
+	const r = rects.at(-1);
 	if (!r) return null;
 	const size = Number.parseFloat(getComputedStyle(heading).fontSize) || 20;
+	const lines = rects.map((rect) =>
+		rect.bottom < r.top + 1
+			? new DOMRect(rect.x, rect.y, rect.width, rect.height - size * LINE_DESCENT)
+			: rect,
+	);
 	const room = stageBounds().right - radius * 1.7 - 8;
 	let first: PerchSpot | null = null;
 	for (const drop of LINE_DROPS) {
@@ -385,6 +391,7 @@ export interface FloatSpot {
 	y: number;
 	peek: boolean;
 	score: number;
+	covers: number;
 }
 
 function contentColumn(vw: number): { left: number; right: number } | undefined {
@@ -417,7 +424,7 @@ function onCard(box: Box, layer: Element): boolean {
 function surface(element: Element): boolean {
 	const rect = element.getBoundingClientRect();
 	const vw = document.documentElement.clientWidth;
-	if (rect.width >= vw * 0.85 && rect.height >= window.innerHeight * 1.5) return false;
+	if (rect.width >= vw * 0.6 && rect.height >= window.innerHeight * 1.5) return false;
 	const style = getComputedStyle(element);
 	const fill = readColor(style.backgroundColor);
 	if (fill && fill[3] > 0.04) return true;
@@ -443,10 +450,11 @@ export function floatSpot(radius: number, layer: Element, peek = true): FloatSpo
 		for (const share of shares) {
 			const y = bounds.top + height * share;
 			const box = footprint(candidate.x, y, radius);
-			const score = coverage(box, layer, least) + (onCard(box, layer) ? 3 : 0);
+			const covers = coverage(box, layer, least);
+			const score = covers + (onCard(box, layer) ? 3 : 0);
 			if (score < least) {
 				least = score;
-				best = { x: candidate.x, y, peek: candidate.peek, score };
+				best = { x: candidate.x, y, peek: candidate.peek, score, covers };
 				if (score === 0) return best;
 			}
 		}
@@ -457,6 +465,7 @@ export function floatSpot(radius: number, layer: Element, peek = true): FloatSpo
 			y: bounds.top + height * 0.72,
 			peek: false,
 			score: Infinity,
+			covers: Infinity,
 		}
 	);
 }

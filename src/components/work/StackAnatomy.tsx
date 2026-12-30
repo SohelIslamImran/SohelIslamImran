@@ -268,7 +268,7 @@ export function HighlightList({
 						<div className="grid min-w-0 gap-2.5">
 							<HighlightText text={highlight} layer={lit ? active : null} />
 							{layers.length > 0 ? (
-								<p className="mono-label m-0 flex min-w-0 flex-wrap gap-x-2 gap-y-1 text-muted-foreground">
+								<p className="m-0 flex min-w-0 flex-wrap gap-x-2 gap-y-1 text-[14px] text-muted-foreground">
 									<span className="sr-only">Layers: </span>
 									{layers.map((id, layerIndex) => (
 										<span key={id} className={cn(active === id && "text-primary-text")}>

@@ -80,7 +80,7 @@ function NowTile({
 					{lead.summary.trim()}
 				</p>
 			) : null}
-			<WebStack role={lead} className="mt-7 flex-1 content-between" />
+			<WebStack className="mt-7 flex-1 content-center" />
 			<p className="mt-6 mb-0 text-[14px] text-muted-foreground">{formatRange(lead.period)}</p>
 		</TiltTile>
 	);

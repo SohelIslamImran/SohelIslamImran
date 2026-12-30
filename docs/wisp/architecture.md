@@ -200,7 +200,8 @@ into a full stop on the page, in that text's ink).
 - **Perches:** the end of each `main h1`–`h3`'s last line, measured from its
   text (its gap clears that line by 1px past the 8px clearance, and shrinks
   to 1.25 radii when the window's edge is near; where a longer line above
-  would touch it, it sits up to a fifth of an em lower on its line), and two spots on
+  would touch it, it sits up to a fifth of an em lower on its line, and
+  the empty descent under the lines above is left out of the check), and two spots on
   the top edge of each `[data-perch]`. `lib/wisp/perch.ts` scores them: a
   comfortable hop away, away from the pointer, not where it just was, and
   ahead of a scrolling visitor.
@@ -219,11 +220,11 @@ into a full stop on the page, in that text's ink).
   filled or bordered surface counts 3 more, checked across its whole body,
   so on a phone it peeks at a height between cards when one is clear; where
   a card runs to the window's edge at every height, its peek overlaps that
-  card's border, never its words. A surface at least 85% of
+  card's border, never its words. A surface at least 60% of
   the window wide and 1.5 windows tall (the résumé sheet) counts as the page. It takes the first spot that covers nothing. When every
-  spot covers something, it rests at the end of the nearest heading line that
+  spot covers text, it rests at the end of the nearest heading line that
   clears all text, even inside a card, and only then at the spot that covers
-  least.
+  least; a spot that only overlaps a card's border stays a peek.
 - **Hiding dots:** for hide and seek, `hidingDots` finds full stops after a
   letter in `main`'s text that are on screen and in plain sight, away from
   controls and far from where Wisp is. It skips text that changes by itself
