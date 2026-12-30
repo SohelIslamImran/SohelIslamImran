@@ -36,7 +36,6 @@ export function Testimonial({
 		return (
 			<FeatureQuote
 				className={className}
-				label={label}
 				quote={quote}
 				author={author}
 				role={role}
@@ -114,7 +113,6 @@ export function Testimonial({
 
 function FeatureQuote({
 	className,
-	label,
 	quote,
 	author,
 	role,
@@ -123,7 +121,6 @@ function FeatureQuote({
 	link,
 }: {
 	className?: string;
-	label?: string;
 	quote: string;
 	author: string;
 	role: string;
@@ -132,33 +129,22 @@ function FeatureQuote({
 	link?: { href: string; kind: ReturnType<typeof classifyLink>; label: string; external: boolean };
 }) {
 	return (
-		<figure
-			data-slot="testimonial"
-			className={cn("relative isolate m-0 min-w-0 pt-[clamp(24px,5vw,64px)]", className)}
-		>
-			{label ? (
-				<p className="mono-label m-0 flex items-center gap-2.5 text-muted-foreground">
-					<span aria-hidden="true" className="h-px w-5 bg-line-strong" />
-					{label}
-				</p>
-			) : null}
-			<span
-				aria-hidden="true"
-				className="pointer-events-none mt-[clamp(16px,2.4vw,28px)] block h-[0.42em] overflow-visible font-serif text-[clamp(5.5rem,11vw,9rem)] leading-[0.82] text-primary-text opacity-40 select-none"
-			>
-				“
-			</span>
-			<blockquote className="m-0 mt-0 min-w-0 max-w-[18ch] text-[clamp(2.5rem,6.6vw,5.75rem)] leading-none font-[620] tracking-[-0.032em] text-balance text-foreground wrap-anywhere">
+		<figure data-slot="testimonial" className={cn("relative isolate m-0 min-w-0 ", className)}>
+			<blockquote className="m-0 mt-0 min-w-0 max-w-[16ch] text-display text-balance text-foreground wrap-anywhere">
+				<span aria-hidden="true" className="-ml-[0.42em]">
+					“
+				</span>
 				{quote}
+				<span aria-hidden="true">”</span>
 			</blockquote>
-			<figcaption className="mt-[clamp(32px,5vw,56px)] flex min-w-0 max-w-full flex-wrap items-center gap-x-4 gap-y-3 border-t border-line pt-6 text-[15px] text-muted-foreground">
+			<figcaption className="mt-[clamp(32px,5vw,56px)] flex min-w-0 max-w-full flex-wrap items-center gap-x-4 gap-y-3 text-[15px] text-muted-foreground">
 				<span
 					aria-hidden="true"
-					className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft text-[13px] font-semibold tracking-[0.02em] text-primary-text"
+					className="grid size-11 shrink-0 place-items-center rounded-full bg-ink/7 text-[13px] font-semibold tracking-[0.02em] text-ink-soft"
 				>
 					{initials || "“"}
 				</span>
-				<span className="grid min-w-0 flex-1 basis-48 gap-0.5">
+				<span className="grid min-w-0 gap-0.5">
 					<span className="min-w-0 font-semibold text-foreground wrap-anywhere">{author}</span>
 					<span className="min-w-0 wrap-anywhere">
 						{role}
@@ -168,7 +154,7 @@ function FeatureQuote({
 				{link ? (
 					<a
 						aria-label={`${link.label}, ${LINK_DESTINATIONS[link.kind]}`}
-						className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-full text-[15px] font-medium text-primary-text no-underline underline-offset-4 hover:underline"
+						className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-full text-[15px] sm:ml-6 font-medium text-primary-text no-underline underline-offset-4 hover:underline"
 						href={link.href}
 						target={link.external ? "_blank" : undefined}
 						rel={link.external ? "noopener noreferrer" : undefined}

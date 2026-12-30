@@ -10,28 +10,7 @@
 	position: relative;
 	isolation: isolate;
 	overflow: hidden;
-	background-color: color-mix(in srgb, var(--theme-ink) 2.5%, var(--theme-surface-solid));
-	background-image:
-		radial-gradient(
-			var(--wp-glow-size, 70%) 80% at var(--wp-glow-x, 82%) var(--wp-glow-y, 8%),
-			color-mix(in srgb, var(--theme-accent) 13%, transparent),
-			transparent 70%
-		),
-		radial-gradient(
-			circle at 1px 1px,
-			color-mix(in srgb, var(--theme-ink) 9%, transparent) 1px,
-			transparent 1.2px
-		);
-	background-size:
-		100% 100%,
-		18px 18px;
-	background-position:
-		0 0,
-		9px 9px;
-	box-shadow: inset 0 0 0 1px var(--theme-line);
-}
-html[data-theme-resolved="dark"] [data-poster] {
-	background-color: color-mix(in srgb, var(--theme-ink) 3.5%, var(--theme-surface-solid));
+	background-color: var(--hue-ground);
 }
 [data-poster] {
 	--wp-sep: 5px;

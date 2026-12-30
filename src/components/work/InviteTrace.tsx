@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import type { ExperienceContent } from "../../../types/content";
 import { usePrefersReducedMotion } from "@/components/motion";
 import { cn } from "@/lib/utils";
-import { isAbort, useOnScreen, wait } from "./hooks";
+import { isAbort, useOnScreen, wait } from "./demo-hooks";
 
 const EMAIL = "maya@example.com";
 const SEATS = 3;
@@ -48,7 +47,7 @@ const MEMBERS = [
 	},
 ] as const;
 
-export function WebStack({ role, className }: { role: ExperienceContent; className?: string }) {
+export function InviteTrace() {
 	const rootRef = useRef<HTMLDivElement>(null);
 	const onScreen = useOnScreen(rootRef);
 	const reduceMotion = usePrefersReducedMotion();
@@ -109,17 +108,15 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 	const inserted = phase > 2 || done;
 	const queued = done;
 	const seatsLeft = inserted ? SEATS - 1 : SEATS;
-	const highlights = role.highlights.map((item) => item.trim()).filter(Boolean);
 	const spanState = (index: number) => (phase > index ? "done" : phase === index ? "now" : "idle");
 	const totalRun = (LAST + 1) * SPAN_MS;
 
 	return (
-		<div ref={rootRef} className={cn("grid min-w-0 gap-6", className)}>
+		<div ref={rootRef} className="min-w-0">
 			<div className="grid min-w-0 items-start gap-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
 				<div
 					role="group"
 					aria-label="A small web app: invite a teammate"
-					data-par="1"
 					className="relative z-0 w-full min-w-0 overflow-hidden rounded-[16px] border border-line-strong bg-surface-solid shadow-[0_24px_50px_-28px_color-mix(in_srgb,var(--theme-ink)_45%,transparent)]"
 				>
 					<div
@@ -232,10 +229,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 					</div>
 				</div>
 
-				<figure
-					data-par="2"
-					className="relative z-1 m-0 min-w-0 rounded-[14px] border border-line-strong bg-surface-solid/92 p-3 shadow-[0_28px_60px_-30px_color-mix(in_srgb,var(--theme-ink)_55%,transparent)] backdrop-blur-md sm:-ml-4 sm:mt-12"
-				>
+				<figure className="relative z-1 m-0 min-w-0 rounded-[14px] border border-line-strong bg-surface-solid/92 p-3 shadow-[0_28px_60px_-30px_color-mix(in_srgb,var(--theme-ink)_55%,transparent)] backdrop-blur-md sm:-ml-4 sm:mt-12">
 					<figcaption className="flex min-w-0 items-center justify-between gap-2 font-mono text-[11px]">
 						<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
 							<span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary-line" />
@@ -280,20 +274,6 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 					{announce}
 				</p>
 			</div>
-
-			{highlights.length > 0 ? (
-				<ul aria-label="What I work on" className="m-0 grid list-none gap-2.5 p-0">
-					{highlights.map((item) => (
-						<li
-							key={item}
-							className="grid grid-cols-[14px_minmax(0,1fr)] gap-2 text-[15px] leading-[1.5] text-ink-soft"
-						>
-							<span aria-hidden="true" className="mt-[0.7em] h-px w-2.5 bg-primary-line" />
-							{item}
-						</li>
-					))}
-				</ul>
-			) : null}
 		</div>
 	);
 }

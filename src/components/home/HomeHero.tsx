@@ -83,12 +83,15 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 			aria-labelledby="hero-title"
 			data-slot="home-hero"
 			data-wisp-target="hero"
-			className="relative -mr-[max(var(--page-gutter),env(safe-area-inset-right))] -ml-[max(var(--page-gutter),env(safe-area-inset-left))] min-w-0 overflow-x-clip pr-[max(var(--page-gutter),env(safe-area-inset-right))] pl-[max(var(--page-gutter),env(safe-area-inset-left))] pt-[clamp(16px,3vw,40px)] pb-[calc(var(--section-space)/2)] lg:pt-4 lg:flex lg:min-h-[min(calc(100svh-var(--dock-space-top)),980px)] lg:flex-col lg:justify-center lg:pb-[clamp(72px,8vw,112px)]"
+			className="relative -mr-[max(var(--page-gutter),env(safe-area-inset-right))] -ml-[max(var(--page-gutter),env(safe-area-inset-left))] min-w-0 overflow-x-clip pr-[max(var(--page-gutter),env(safe-area-inset-right))] pl-[max(var(--page-gutter),env(safe-area-inset-left))] pt-[clamp(20px,3.4vw,48px)] pb-[calc(var(--section-space)/2)]"
 		>
-			<div className="grid min-w-0 items-center gap-x-[clamp(32px,5vw,72px)] gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:max-xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-				<div className="hero-copy min-w-0">
-					<div className="hero-fade flex min-w-0 items-center gap-4" style={delay(0)}>
-						<span className="relative block size-14 shrink-0 rounded-full p-[3px] shadow-[0_0_0_1px_var(--theme-line),0_10px_24px_-8px_var(--theme-shadow-strong)]">
+			<div className="hero-copy grid min-w-0 gap-[clamp(28px,3.4vw,44px)]">
+				<div
+					className="hero-fade flex min-w-0 flex-wrap items-center justify-between gap-x-8 gap-y-4"
+					style={delay(0)}
+				>
+					<div className="flex min-w-0 items-center gap-4">
+						<span className="relative block size-12 shrink-0 rounded-full p-[3px] shadow-[0_0_0_1px_var(--theme-line),0_10px_24px_-8px_var(--theme-shadow-strong)]">
 							<PortfolioImage
 								src={portraitSrc ?? FALLBACK_PORTRAIT}
 								alt={portraitAlt}
@@ -96,7 +99,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 								height={112}
 								loading="eager"
 								fetchPriority="high"
-								sizes="56px"
+								sizes="48px"
 								srcSet={
 									portraitSrc
 										? undefined
@@ -117,12 +120,8 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 							</span>
 						</span>
 					</div>
-
 					{availability || location ? (
-						<p
-							className="hero-fade mt-6 mb-0 flex min-w-0 items-start gap-2.5 text-[15px] text-ink-soft"
-							style={delay(70)}
-						>
+						<p className="m-0 flex min-w-0 items-start gap-2.5 text-[15px] text-ink-soft">
 							{availability ? <StatusDot className="mt-[calc((1lh-0.5rem)/2)]" /> : null}
 							<span className="min-w-0">
 								{[availability, location ? `Remote from ${location}` : ""]
@@ -131,16 +130,19 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 							</span>
 						</p>
 					) : null}
+				</div>
+				<h1
+					id="hero-title"
+					className="m-0 min-w-0 text-display text-[clamp(2.6rem,11.4vw,4.5rem)] sm:text-[clamp(3rem,6.6vw,5.75rem)]"
+				>
+					<Headline title={hero.title} />
+				</h1>
+			</div>
 
-					<h1
-						id="hero-title"
-						className="mt-8 mb-0 min-w-0 text-display [@media(min-width:1024px)_and_(max-height:800px)]:mt-6 max-sm:text-[clamp(1.85rem,9.9vw,2.6rem)] lg:text-[clamp(2.75rem,4vw,3.6rem)]"
-					>
-						<Headline title={hero.title} />
-					</h1>
-
+			<div className="mt-[clamp(36px,4.4vw,60px)] grid min-w-0 gap-x-[clamp(32px,5vw,72px)] gap-y-16 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+				<div className="hero-copy min-w-0">
 					<p
-						className="hero-fade mt-10 mb-0 [@media(min-width:1024px)_and_(max-height:800px)]:mt-7 max-w-[40ch] text-lead text-ink-soft"
+						className="hero-fade m-0 max-w-[36ch] text-lead text-ink-soft"
 						style={delay(afterTitle + 80)}
 					>
 						{hero.intro}
@@ -148,7 +150,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 
 					{actions.length > 0 ? (
 						<div
-							className="hero-fade mt-12 [@media(min-width:1024px)_and_(max-height:800px)]:mt-8 flex min-w-0 flex-wrap items-center gap-3 max-sm:grid max-sm:grid-cols-1"
+							className="hero-fade mt-9 flex min-w-0 flex-wrap items-center gap-3 max-sm:grid max-sm:grid-cols-1"
 							style={delay(afterTitle + 180)}
 						>
 							{actions.map((action, index) => {
@@ -156,7 +158,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 									<SmartLink
 										link={action}
 										className={cn(
-											buttonVariants({ variant: index === 0 ? "default" : "outline", size: "lg" }),
+											buttonVariants({ variant: index === 0 ? "ink" : "outline", size: "lg" }),
 											"gap-2.5 max-sm:w-full",
 										)}
 									/>
@@ -192,7 +194,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 					) : null}
 				</div>
 
-				<div className="hero-side min-w-0 w-full max-lg:mx-auto max-lg:max-w-[560px]">
+				<div className="hero-side w-full min-w-0">
 					<StackTrace />
 				</div>
 			</div>

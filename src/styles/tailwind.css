@@ -13,18 +13,18 @@
 	--font-mono:
 		"Geist Mono Variable", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
-	--text-display: clamp(2.6rem, 7.2vw, 6.25rem);
-	--text-display--line-height: 1.02;
-	--text-display--letter-spacing: -0.032em;
-	--text-display--font-weight: 600;
-	--text-title: clamp(2rem, 4.4vw, 3.5rem);
-	--text-title--line-height: 1.06;
-	--text-title--letter-spacing: -0.028em;
-	--text-title--font-weight: 600;
-	--text-headline: clamp(1.375rem, 2.1vw, 1.75rem);
-	--text-headline--line-height: 1.16;
-	--text-headline--letter-spacing: -0.022em;
-	--text-headline--font-weight: 600;
+	--text-display: clamp(2.75rem, 8vw, 7.25rem);
+	--text-display--line-height: 0.96;
+	--text-display--letter-spacing: -0.05em;
+	--text-display--font-weight: 540;
+	--text-title: clamp(2.25rem, 5.4vw, 4.75rem);
+	--text-title--line-height: 0.98;
+	--text-title--letter-spacing: -0.045em;
+	--text-title--font-weight: 540;
+	--text-headline: clamp(1.5rem, 2.3vw, 2rem);
+	--text-headline--line-height: 1.1;
+	--text-headline--letter-spacing: -0.032em;
+	--text-headline--font-weight: 560;
 	--text-lead: clamp(1.125rem, 0.6vw + 0.95rem, 1.3125rem);
 	--text-lead--line-height: 1.5;
 	--text-lead--letter-spacing: -0.012em;
@@ -288,7 +288,7 @@
 @property --theme-paper {
 	syntax: "<color>";
 	inherits: true;
-	initial-value: #fbfbfd;
+	initial-value: #f4f5f6;
 }
 @property --theme-ink {
 	syntax: "<color>";
@@ -417,7 +417,7 @@
 }
 
 :root {
-	--theme-paper: #fbfbfd;
+	--theme-paper: #f4f5f6;
 	--theme-ink: #1d1d1f;
 	--theme-ink-soft: #424245;
 	--theme-muted: color-mix(in oklab, var(--theme-accent) 8%, #6b6b70);
@@ -439,7 +439,6 @@
 	--theme-shadow: color-mix(in srgb, var(--theme-shade) 6%, transparent);
 	--theme-shadow-soft: color-mix(in srgb, var(--theme-shade) 4%, transparent);
 	--theme-shadow-strong: color-mix(in srgb, var(--theme-shade) 10%, transparent);
-	--theme-ambient: color-mix(in srgb, var(--theme-accent) 7%, transparent);
 	--theme-signal: #b4361e;
 	--theme-success: #18733e;
 	--theme-destructive: #c4211a;
@@ -547,7 +546,6 @@ html[data-theme-resolved="dark"] {
 	--theme-shadow: color-mix(in srgb, var(--theme-shade) 30%, transparent);
 	--theme-shadow-soft: color-mix(in srgb, var(--theme-shade) 20%, transparent);
 	--theme-shadow-strong: color-mix(in srgb, var(--theme-shade) 50%, transparent);
-	--theme-ambient: color-mix(in srgb, var(--theme-accent) 9%, transparent);
 	--theme-signal: #ff9f84;
 	--theme-success: #4cd387;
 	--theme-destructive: #ff8a80;
@@ -635,6 +633,39 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 	--theme-focus: #a1d5bf;
 }
 
+[data-ending] {
+	--theme-paper: #0c0d0f;
+	--theme-ink: #f5f5f7;
+	--theme-ink-soft: #d2d3d8;
+	--theme-muted: #a3a5ad;
+	--theme-line: #ffffff24;
+	--theme-line-strong: #ffffff42;
+	--theme-surface-solid: #0c0d0f;
+	--theme-surface-raised: #1b1d21;
+	--theme-highlight: #ffffff14;
+	--theme-focus: #ffffff;
+	--theme-accent-text: #f5f5f7;
+	--theme-success: #4cd387;
+	--theme-destructive: #ff8a80;
+	color: var(--theme-ink);
+	background: var(--theme-paper);
+}
+html[data-theme-resolved="dark"] [data-ending] {
+	--theme-paper: #eeeff1;
+	--theme-ink: #131417;
+	--theme-ink-soft: #3a3b40;
+	--theme-muted: #5d5f66;
+	--theme-line: #0000001f;
+	--theme-line-strong: #0000003d;
+	--theme-surface-solid: #eeeff1;
+	--theme-surface-raised: #ffffff;
+	--theme-highlight: #ffffff99;
+	--theme-focus: #131417;
+	--theme-accent-text: #131417;
+	--theme-success: #18733e;
+	--theme-destructive: #c4211a;
+}
+
 @layer base {
 	*,
 	*::before,
@@ -693,10 +724,7 @@ html[data-theme-resolved="dark"][data-accent="mint"] {
 		min-width: 0;
 		min-height: 100dvh;
 		margin: 0;
-		background:
-			radial-gradient(120% 100% at 50% 0%, var(--theme-ambient), transparent 70%) top / 100%
-				min(1100px, 130svh) no-repeat,
-			var(--theme-paper);
+		background: var(--theme-paper);
 		color: var(--theme-ink);
 		font-size: 1rem;
 		line-height: 1.5;
@@ -1890,7 +1918,7 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 	}
 
 	.footer-wordmark__front {
-		color: color-mix(in srgb, var(--theme-ink) 13%, var(--theme-paper));
+		color: var(--theme-ink);
 	}
 	@supports (animation-timeline: view()) {
 		@media (prefers-reduced-motion: no-preference) {
@@ -1913,8 +1941,7 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 	}
 	.footer-wordmark__light {
 		--wm-r: clamp(5rem, 14cqi, 12rem);
-		color: transparent;
-		-webkit-text-stroke: 1.25px var(--theme-accent-line);
+		color: var(--theme-accent-line);
 		-webkit-mask-image: radial-gradient(
 			circle var(--wm-r) at var(--wm-x, 50%) var(--wm-y, 50%),
 			#000 35%,

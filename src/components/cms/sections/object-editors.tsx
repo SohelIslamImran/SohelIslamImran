@@ -122,7 +122,10 @@ export function HeroEditor() {
 			>
 				<LinksField path="hero.actions" label="Actions" labelHidden itemLabel="Action" />
 			</EditorGroup>
-			<EditorGroup title="Metrics" description="Shown in the home page's at-a-glance section.">
+			<EditorGroup
+				title="Metrics"
+				description="Wisp uses these to answer questions. They aren't shown on the home page."
+			>
 				<MetricsField path="hero.metrics" label="Metrics" labelHidden itemLabel="Metric" />
 			</EditorGroup>
 		</>

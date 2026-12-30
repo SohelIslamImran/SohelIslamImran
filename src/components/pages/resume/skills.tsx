@@ -459,16 +459,7 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 														<span className="sr-only">, first named after {year}</span>
 													) : null}
 													{count ? (
-														<>
-															<span
-																data-count=""
-																aria-hidden="true"
-																className="inline-grid h-[17px] min-w-[17px] place-items-center rounded-full bg-ink/7 px-1 font-mono text-[10px] text-muted-foreground tabular-nums group-aria-pressed/chip:bg-primary-foreground/22 group-aria-pressed/chip:text-primary-foreground"
-															>
-																{count}
-															</span>
-															<span className="sr-only">, used in {pluralize(count, "place")}</span>
-														</>
+														<span className="sr-only">, used in {pluralize(count, "place")}</span>
 													) : null}
 												</button>
 											</li>

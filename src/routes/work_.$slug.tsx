@@ -11,6 +11,7 @@ import { DatedLabel, PageShell, TagList } from "../components/ui/portfolio";
 import { LayerStrip } from "../components/work/LayerStrip";
 import { ProjectPoster } from "../components/work/ProjectPoster";
 import { ProjectPreviewLink } from "../components/work/ProjectPreviewLink";
+import { InviteTrace } from "../components/work/InviteTrace";
 import { GhostReplay } from "../components/work/GhostReplay";
 import { HighlightList, StackAnatomy } from "../components/work/StackAnatomy";
 import { UpdateFlow, updateFlowModel } from "../components/work/UpdateFlow";
@@ -99,6 +100,16 @@ const DEMO_BLOCKS: Record<CaseDemo, (project: ProjectContent) => Omit<CaseBlock,
 		if (!flow) return null;
 		return { title: "One API, two platforms", lead: flow.lead, body: <UpdateFlow model={flow} /> };
 	},
+	invite: (project) => ({
+		title: "One invite, checked all the way down",
+		lead: "A small model of the idea. Press Invite and the trace shows what the server does before it says yes.",
+		body: (
+			<div className="grid min-w-0 gap-14">
+				<InviteTrace />
+				<StackAnatomy project={project} />
+			</div>
+		),
+	}),
 	"try-it": (project) => ({
 		title: "Try it here",
 		lead: "A small replay in the browser. Type the command or press Replay.",
@@ -209,7 +220,6 @@ function ProjectDetail({
 			</nav>
 
 			<header data-wisp-target="project-title" className="grid min-w-0 gap-6 md:gap-7">
-				<p className="mono-label m-0 text-primary-text">{categoryLabels[project.category]}</p>
 				<h1 className="m-0 max-w-[16ch] min-w-0 text-display wrap-break-word">
 					{title.split(/(?=\.\S)/u).map((part, index) => (
 						<Fragment key={index}>
@@ -226,21 +236,11 @@ function ProjectDetail({
 			</header>
 
 			<figure data-wisp-target="project-poster" className="m-0 mt-10 md:mt-14">
-				<div
-					data-poster-host=""
-					data-vt-hero=""
-					className="overflow-hidden rounded-tile shadow-surface"
-				>
+				<div data-poster-host="" data-vt-hero="" className="overflow-hidden rounded-tile">
 					<ProjectPoster project={project} size="hero" depth="hero" priority />
 				</div>
 				<figcaption className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1">
 					<LayerStrip project={project} />
-					<span
-						aria-hidden="true"
-						className="mono-label text-muted-foreground max-sm:hidden motion-reduce:hidden"
-					>
-						Tilt for depth
-					</span>
 				</figcaption>
 			</figure>
 
@@ -257,8 +257,8 @@ function ProjectDetail({
 						className="min-w-0 lg:sticky lg:top-[calc(var(--dock-space-top)+24px)] lg:self-start"
 					>
 						<div className="surface-card grid min-w-0 gap-6 p-6">
-							<h2 id="project-facts-title" className="mono-label m-0 text-muted-foreground">
-								At a glance
+							<h2 id="project-facts-title" className="sr-only">
+								Project facts
 							</h2>
 							{facts.length > 0 || status ? (
 								<dl className="m-0 grid min-w-0 gap-4">
@@ -369,18 +369,19 @@ function NextProject({ project, origin }: { project: ProjectContent; origin: Wor
 			params={{ slug: projectSlug(project) }}
 			state={{ workGroup: origin }}
 			data-poster-host=""
+			data-hue={project.id}
+			data-field=""
 			viewTransition
 			onClick={primeWorkTransition}
 			className={cn(
-				"group/next surface-card relative grid min-w-0 overflow-hidden p-2 text-foreground no-underline",
+				"group/next relative grid min-w-0 overflow-hidden rounded-tile text-foreground no-underline",
 				"transition-[box-shadow,translate,scale] duration-(--motion-surface) ease-trace active:scale-[.99] active:duration-(--motion-quick)",
-				"pointer-fine:hover:-translate-y-1 pointer-fine:hover:shadow-surface",
 				"md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:items-center",
 			)}
 		>
-			<span className="grid min-w-0 gap-3 px-4 pt-5 pb-6 md:order-1 md:px-8 md:py-8">
-				<span className="mono-label text-muted-foreground">Next project</span>
-				<span className="text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.04] font-[620] tracking-[-0.035em] wrap-anywhere">
+			<span className="grid min-w-0 gap-3 px-4 pt-5 pb-6 md:order-1 md:px-10 md:py-10">
+				<span className="text-[15px] text-ink-soft">Next project</span>
+				<span className="text-[clamp(2.25rem,4.6vw,4rem)] leading-[0.96] font-[540] tracking-[-0.05em] wrap-anywhere">
 					{title}
 				</span>
 				{summary ? (
@@ -396,7 +397,7 @@ function NextProject({ project, origin }: { project: ProjectContent; origin: Wor
 					/>
 				</span>
 			</span>
-			<ProjectPoster project={project} transition className="rounded-[20px] md:order-2" />
+			<ProjectPoster project={project} transition className="md:order-2" />
 		</Link>
 	);
 }

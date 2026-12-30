@@ -1,12 +1,13 @@
+import "./project-hue.css";
 import "./project-poster.css";
-import { useId, useRef, type CSSProperties } from "react";
+import { useId, useRef } from "react";
 import type { ProjectContent } from "../../types/content";
 import { mediaHref } from "../../lib/media";
 import { cn } from "../../lib/utils";
 import { PortfolioImage } from "../PortfolioImage";
 import { useSoloPlayer } from "../motion";
 import { POSTER_HEIGHT, POSTER_WIDTH, posterLayers } from "./poster-art";
-import { hashString, projectSlug } from "./project-utils";
+import { projectSlug } from "./project-utils";
 import { useDepthTilt } from "./useDepthTilt";
 
 export type PosterSize = "feature" | "compact" | "hero" | "fill";
@@ -73,11 +74,6 @@ export function ProjectPoster({
 		);
 	}
 
-	const seed = hashString(`${project.id}:${project.title}`);
-	const style = {
-		"--wp-glow-x": `${18 + (seed % 64)}%`,
-		"--wp-glow-y": `${(seed >>> 8) % 24}%`,
-	} as CSSProperties;
 	const layers = posterLayers({ uid, id: project.id, title: project.title });
 
 	return (
@@ -85,12 +81,12 @@ export function ProjectPoster({
 			ref={ref}
 			data-slot="project-poster"
 			data-poster={project.id}
+			data-hue={project.id}
 			data-paused=""
 			data-depth={depth}
 			data-vt-poster={vtSlug}
 			aria-hidden="true"
 			className={cn(sizeClasses[size], className)}
-			style={style}
 		>
 			<div data-poster-stage="">
 				{planes.map((plane) => (

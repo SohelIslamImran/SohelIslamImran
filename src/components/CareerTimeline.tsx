@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useScroll } from "motion/react";
 import type { ExperienceContent } from "../types/content";
 import { dateTimeFromPeriod, formatRange } from "../lib/content-dates";
 import { careerSummary, groupExperienceByCompany } from "../lib/experience";
 import { cn } from "../lib/utils";
-import { CAREER_LAYERS, layersTouched, type CareerLayerId } from "./home/sections/career-layers";
+import { RemoteMap, type RemoteMapTeam } from "./home/RemoteMap";
+import { REMOTE_TEAMS } from "./home/remote-map";
 import { SmoothDetails } from "./home/sections/SmoothDetails";
 import { TraceLine } from "./motion/TraceLine";
 import {
@@ -38,57 +39,11 @@ function ChevronIcon({ className }: { className?: string }) {
 	);
 }
 
-function layerNames(layers: CareerLayerId[]) {
-	const activeLayers = new Set(layers);
-	return CAREER_LAYERS.filter((layer) => activeLayers.has(layer.id)).map((layer) => layer.label);
-}
-
-function DepthGauge({ role, layers }: { role?: ExperienceContent; layers: CareerLayerId[] }) {
-	const deepest = CAREER_LAYERS.reduce(
-		(max, layer, index) => (layers.includes(layer.id) ? index : max),
-		0,
-	);
-	const gap = 14 + layers.length * 3;
-	return (
-		<div className="mt-12 hidden lg:block" aria-hidden="true">
-			<div className="grid h-[300px] place-items-center perspective-[1000px]">
-				<div
-					className="depth-gauge-stack relative size-[168px]"
-					style={{ "--gap": `${gap}px` } as CSSProperties}
-				>
-					{CAREER_LAYERS.map((layer, index) => (
-						<div
-							key={layer.id}
-							className="depth-gauge-plane absolute inset-0 flex items-end rounded-[22px] border border-line-strong bg-surface-solid/82 px-3 py-2.5 text-muted-foreground data-[lit]:border-primary-line/70 data-[lit]:bg-primary-soft/88 data-[lit]:text-primary-text data-[lit]:shadow-[0_0_22px_color-mix(in_srgb,var(--theme-accent)_14%,transparent)]"
-							data-lit={layers.includes(layer.id) ? "" : undefined}
-							style={{ "--i": index } as CSSProperties}
-						>
-							{layer.id === "interface" ? (
-								<span className="absolute inset-x-0 top-0 flex h-5 items-center gap-1 border-b border-current px-3 opacity-60">
-									<i className="size-[5px] rounded-full bg-current" />
-									<i className="size-[5px] rounded-full bg-current" />
-									<i className="size-[5px] rounded-full bg-current" />
-								</span>
-							) : null}
-							<span className="mono-label text-[11px]">{layer.label}</span>
-						</div>
-					))}
-					<div
-						className="depth-gauge-probe absolute top-1/2 left-1/2 -mt-1.5 -ml-1.5 size-3 rounded-full bg-primary-line ring-[5px] ring-primary/18"
-						style={{ "--i": deepest } as CSSProperties}
-					/>
-				</div>
-			</div>
-			<div className="mt-2 grid gap-1.5 border-t border-line pt-5">
-				<p className="m-0 text-[15px] font-medium text-foreground wrap-anywhere">
-					{role?.role.trim() || "–"}
-				</p>
-				<p className="m-0 text-[14px] text-muted-foreground">
-					{role ? `${role.company.trim()} · ${formatRange(role.period)}` : ""}
-				</p>
-			</div>
-		</div>
-	);
+function remoteTeams(groups: ReturnType<typeof groupExperienceByCompany>): RemoteMapTeam[] {
+	return REMOTE_TEAMS.flatMap((team) => {
+		const group = groups.find((item) => item.company.trim() === team.company);
+		return group ? [{ ...team, period: formatRange(group.period) }] : [];
+	});
 }
 
 export function CareerTimeline({
@@ -105,6 +60,7 @@ export function CareerTimeline({
 	const groups = groupExperienceByCompany(experience)
 		.map((group) => ({ ...group, roles: [...group.roles].reverse() }))
 		.reverse();
+	const teams = remoteTeams(groups);
 	const roles = groups.flatMap((group) => group.roles);
 	const currentId = (roles.find((role) => role.current) ?? roles.at(-1))?.id;
 	const [activeId, setActiveId] = useState(currentId);
@@ -142,15 +98,9 @@ export function CareerTimeline({
 			<div className="grid min-w-0 gap-x-[clamp(40px,6vw,96px)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
 				<div className="min-w-0">
 					<div className="lg:sticky lg:top-[calc(var(--dock-space-top)+40px)]">
-						<SectionHeading
-							id={titleId}
-							eyebrow="Path"
-							title={title}
-							description={summary}
-							className="lg:mb-0"
-						/>
-						{roles.length > 0 ? (
-							<DepthGauge role={active} layers={active ? layersTouched(active) : []} />
+						<SectionHeading id={titleId} title={title} description={summary} className="lg:mb-0" />
+						{teams.length > 0 ? (
+							<RemoteMap teams={teams} current={active?.company.trim()} className="mt-12" />
 						) : null}
 					</div>
 				</div>
@@ -200,8 +150,6 @@ export function CareerTimeline({
 									<ol className="m-0 mt-5 grid min-w-0 list-none gap-1 p-0">
 										{group.roles.map((role) => {
 											const isCurrent = role.current === true;
-											const layers = layersTouched(role);
-											const names = layerNames(layers);
 											return (
 												<li
 													key={role.id}
@@ -234,7 +182,7 @@ export function CareerTimeline({
 															}
 															if (pressedId.current === role.id) pressedId.current = null;
 														}}
-														className="group/role min-w-0 rounded-[20px] transition-[background-color,box-shadow] duration-(--motion-surface) ease-trace open:bg-surface-solid open:shadow-raised"
+														className="group/role min-w-0 rounded-[20px] transition-[background-color,box-shadow] duration-(--motion-surface) ease-trace open:bg-surface-solid"
 														summaryClassName="relative flex min-h-14 cursor-pointer items-center gap-x-4 gap-y-1 rounded-[20px] px-4 py-3 select-none transition-[background-color,scale] duration-(--motion-control) ease-trace active:scale-[0.99] pointer-fine:hover:bg-ink/4 group-open/role:pointer-fine:hover:bg-transparent sm:px-5"
 														summary={
 															<>
@@ -274,11 +222,6 @@ export function CareerTimeline({
 														}
 													>
 														<div className="min-w-0 px-4 pb-6 sm:px-5">
-															{names.length > 0 ? (
-																<p className="mono-label m-0 mb-3 pt-2 text-muted-foreground wrap-anywhere">
-																	Layers · {names.join(" · ")}
-																</p>
-															) : null}
 															{role.summary.trim() ? (
 																<p className="m-0 max-w-[60ch] text-body text-ink-soft">
 																	{role.summary.trim()}

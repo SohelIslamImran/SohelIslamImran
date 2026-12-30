@@ -46,21 +46,6 @@ function TrafficLights({ x, y }: { x: number; y: number }) {
 	);
 }
 
-function Glow({ uid, cx, cy, r }: { uid: string; cx: number; cy: number; r: number }) {
-	const id = `${uid}-glow`;
-	return (
-		<>
-			<defs>
-				<radialGradient id={id}>
-					<stop offset="0%" style={{ stopColor: "var(--theme-accent)", stopOpacity: 0.28 }} />
-					<stop offset="100%" style={{ stopColor: "var(--theme-accent)", stopOpacity: 0 }} />
-				</radialGradient>
-			</defs>
-			<circle cx={cx} cy={cy} r={r} fill={`url(#${id})`} className="wp-glow" />
-		</>
-	);
-}
-
 function KunoArt({ uid }: PosterArtProps): PosterLayers {
 	const peerAClip = `${uid}-peer-a`;
 	const peerBClip = `${uid}-peer-b`;
@@ -83,7 +68,6 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 	return {
 		back: (
 			<>
-				<Glow uid={uid} cx={240} cy={138} r={168} />
 				<g className="wp-drop-lg">
 					<rect x={39} y={22} width={402} height={218} rx={16} className="wp-raised" />
 				</g>
@@ -301,7 +285,6 @@ function InAppUpdatesArt({ uid }: PosterArtProps): PosterLayers {
 	return {
 		back: (
 			<>
-				<Glow uid={uid} cx={300} cy={170} r={150} />
 				<g transform="translate(92 52) rotate(-9 59 118)">
 					<g className="wp-drop">
 						<rect width={118} height={236} rx={22} className="wp-raised" />
@@ -431,7 +414,6 @@ function TilleliArt({ uid }: PosterArtProps): PosterLayers {
 				<rect x={176} y={238} width={44} height={30} rx={6} className="wp-k1" />
 				<rect x={412} y={92} width={40} height={52} rx={6} className="wp-k1" />
 				<rect x={22} y={12} width={52} height={36} rx={6} className="wp-k1" />
-				<Glow uid={uid} cx={386} cy={130} r={110} />
 
 				<path
 					d="M318 206 C 352 214, 356 170, 384 150"
@@ -555,7 +537,6 @@ function PortfolioArt({ uid }: PosterArtProps): PosterLayers {
 	return {
 		back: (
 			<>
-				<Glow uid={uid} cx={402} cy={120} r={110} />
 				<line x1={360} y1={115} x2={392} y2={115} className="wp-ln2" />
 				{[0, 0.58, 1.16].map((delay) => (
 					<rect
@@ -719,7 +700,6 @@ function GhosttimeArt({ uid }: PosterArtProps): PosterLayers {
 	return {
 		back: (
 			<>
-				<Glow uid={uid} cx={240} cy={170} r={130} />
 				<g transform="translate(56 34)">
 					<g className="wp-drop-lg">
 						<rect width={368} height={232} rx={14} className="wp-raised" />
@@ -791,7 +771,6 @@ function TailSyncArt({ uid }: PosterArtProps): PosterLayers {
 	return {
 		back: (
 			<>
-				<Glow uid={uid} cx={236} cy={140} r={120} />
 				<line
 					x1={168}
 					y1={112}
@@ -1012,12 +991,7 @@ function AndroidMacDisplayArt({ uid }: PosterArtProps): PosterLayers {
 		</>
 	);
 	return {
-		back: (
-			<>
-				<Glow uid={uid} cx={300} cy={180} r={130} />
-				{cable}
-			</>
-		),
+		back: <>{cable}</>,
 		mid: (
 			<>
 				<g transform="translate(30 46)">
@@ -1072,7 +1046,6 @@ function ImportCostArt({ uid }: PosterArtProps): PosterLayers {
 	return {
 		back: (
 			<>
-				<Glow uid={uid} cx={360} cy={110} r={120} />
 				<g transform="translate(40 34)">
 					<g className="wp-drop-lg">
 						<rect width={400} height={232} rx={14} className="wp-raised" />
@@ -1222,7 +1195,6 @@ function RizqArt({ uid }: PosterArtProps): PosterLayers {
 	return {
 		back: (
 			<>
-				<Glow uid={uid} cx={300} cy={130} r={150} />
 				<path
 					d="M176 92 C 196 92, 196 80, 216 80"
 					className="wp-ln2"
@@ -1363,7 +1335,6 @@ function SdmArt({ uid }: PosterArtProps): PosterLayers {
 	return {
 		back: (
 			<>
-				<Glow uid={uid} cx={210} cy={150} r={160} />
 				<g transform="translate(22 88)">
 					<g className="wp-drop">
 						<rect width={54} height={124} rx={8} className="wp-raised" />
@@ -1559,7 +1530,6 @@ function GPhotosArt({ uid }: PosterArtProps): PosterLayers {
 	return {
 		back: (
 			<>
-				<Glow uid={uid} cx={360} cy={80} r={130} />
 				<path
 					d="M282 112 C 318 112, 330 92, 360 88"
 					className="wp-ln2"
@@ -1702,7 +1672,7 @@ function GenericArt({ uid, id, title }: PosterArtProps): PosterLayers {
 			};
 		});
 		return {
-			back: <Glow uid={uid} cx={240} cy={150} r={140} />,
+			back: null,
 			mid: (
 				<g className="wp-spin" style={{ animationDuration: `${22 + Math.floor(random() * 10)}s` }}>
 					{Array.from({ length: rings }, (_, ring) => (
@@ -1765,7 +1735,6 @@ function GenericArt({ uid, id, title }: PosterArtProps): PosterLayers {
 	return {
 		back: (
 			<>
-				<Glow uid={uid} cx={240} cy={110} r={140} />
 				<line x1={240} y1={34} x2={240} y2={272} className="wp-ln2" />
 				{run}
 			</>

@@ -4,7 +4,6 @@ import { CareerTimeline } from "../components/CareerTimeline";
 import { SelectedWork } from "../components/SelectedWork";
 import { BackgroundSection } from "../components/home/BackgroundSection";
 import { ContactSection } from "../components/home/ContactSection";
-import { GlanceBento } from "../components/home/GlanceBento";
 import { HomeHero } from "../components/home/HomeHero";
 import { Testimonial } from "../components/Testimonial";
 import { PageShell, Section } from "../components/ui/portfolio";
@@ -69,21 +68,12 @@ function Home() {
 			<SelectedWork projects={content.projects} />
 			{testimonial ? (
 				<Section aria-label="From a client">
-					<Testimonial testimonial={testimonial} variant="feature" label="From a client" />
+					<Testimonial testimonial={testimonial} variant="feature" />
 				</Section>
 			) : null}
-			<GlanceBento
-				metrics={content.hero.metrics}
-				experience={content.experience}
-				projects={content.projects}
-			/>
 			<CareerTimeline experience={content.experience} />
 			<HowIWork capabilities={content.capabilities} />
-			<BackgroundSection
-				title={aboutTitle}
-				paragraphs={aboutParagraphs}
-				facts={content.about.facts}
-			/>
+			<BackgroundSection title={aboutTitle} paragraphs={aboutParagraphs} />
 			<ContactSection
 				title={contactTitle}
 				intro={contactIntro}

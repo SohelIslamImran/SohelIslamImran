@@ -45,7 +45,6 @@ function Work() {
 	return (
 		<PageShell data-page="work">
 			<PageHeader
-				eyebrow="Work"
 				title="Shipped, maintained, and still experimenting."
 				description="Open a project to see the problem, my part in it, and the decisions behind it."
 			/>

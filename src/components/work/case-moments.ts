@@ -3,6 +3,7 @@ import type { ProjectContent } from "../../types/content";
 export const CASE_DEMOS = {
 	"expo-in-app-updates": "how-it-works",
 	ghosttime: "try-it",
+	kuno: "invite",
 } as const satisfies Readonly<Record<string, string>>;
 
 export type CaseDemo = (typeof CASE_DEMOS)[keyof typeof CASE_DEMOS];

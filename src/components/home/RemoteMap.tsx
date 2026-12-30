@@ -25,7 +25,15 @@ const ALL_LAND = dotsPath(LAND_DOTS);
 
 const toPercent = (value: number, total: number) => `${((value / total) * 100).toFixed(2)}%`;
 
-export function RemoteMap({ teams, className }: { teams: RemoteMapTeam[]; className?: string }) {
+export function RemoteMap({
+	teams,
+	current,
+	className,
+}: {
+	teams: RemoteMapTeam[];
+	current?: string;
+	className?: string;
+}) {
 	const home = project(HOME);
 	const mapRef = useRef<SVGSVGElement>(null);
 	const [armed, setArmed] = useState(false);
@@ -37,7 +45,10 @@ export function RemoteMap({ teams, className }: { teams: RemoteMapTeam[]; classN
 	const [pin, setPin] = useState<{ company: string; packet: number | null } | null>(null);
 	const pinCount = useRef(0);
 	const interactive = teams.length > 1;
-	const active = interactive ? ((pointerFine ? hovered : null) ?? focused ?? pin?.company) : null;
+	const followed = teams.some((team) => team.company === current) ? current : undefined;
+	const active = interactive
+		? ((pointerFine ? hovered : null) ?? focused ?? pin?.company ?? followed)
+		: null;
 
 	useEffect(() => {
 		const map = mapRef.current;
@@ -169,7 +180,7 @@ export function RemoteMap({ teams, className }: { teams: RemoteMapTeam[]; classN
 							key={key}
 							aria-hidden="true"
 							className={cn(
-								"mono-label pointer-events-none absolute mt-2.5 -translate-x-1/2 text-[11px] whitespace-nowrap",
+								"pointer-events-none absolute mt-2.5 -translate-x-1/2 text-[13px] font-medium whitespace-nowrap",
 								key === "home" || key === active ? "text-foreground" : "text-ink-soft",
 							)}
 							style={{

@@ -5,8 +5,13 @@ import { cn, pluralize } from "../lib/utils";
 import { ArrowRightIcon } from "./chrome/icons";
 import { ProjectCard } from "./ProjectCard";
 import { buttonVariants } from "./ui/button";
+import { CopyButton } from "./motion";
 import { EmptyState, Section, SectionHeading } from "./ui/portfolio";
 import { linkableProjects } from "./work/project-utils";
+
+const INSTALL_COMMANDS: Readonly<Record<string, string>> = {
+	"expo-in-app-updates": "npx expo install expo-in-app-updates",
+};
 
 const PHONE_ARTWORK = new Set(["expo-in-app-updates"]);
 
@@ -73,6 +78,25 @@ function useDeckDepth(listRef: React.RefObject<HTMLOListElement | null>) {
 	}, [listRef]);
 }
 
+function InstallLine({ command }: { command: string }) {
+	return (
+		<div className="relative z-3 flex min-w-0 items-center gap-2 rounded-inner bg-ink/8 py-1 pr-1 pl-4">
+			<code className="min-w-0 flex-1 py-2 text-[13px] leading-[1.45] text-foreground wrap-anywhere">
+				{command}
+			</code>
+			<CopyButton
+				value={command}
+				label={null}
+				aria-label="Copy install command"
+				announcement="Install command copied."
+				variant="ghost"
+				size="icon"
+				className="shrink-0"
+			/>
+		</div>
+	);
+}
+
 export function SelectedWork({
 	projects,
 	className,
@@ -93,7 +117,6 @@ export function SelectedWork({
 		<Section id="work" aria-labelledby="selected-work-title" className={className}>
 			<SectionHeading
 				id="selected-work-title"
-				eyebrow="Work"
 				title="Work I've shipped."
 				description="Products I've stayed with for years, and open source other teams install."
 				actions={
@@ -115,7 +138,7 @@ export function SelectedWork({
 					ref={listRef}
 					data-work-deck=""
 					aria-label="Selected projects"
-					className="m-0 grid min-w-0 list-none gap-4 p-0 md:gap-5 motion-safe:[@media(min-width:1024px)_and_(min-height:760px)]:gap-[14vh]"
+					className="m-0 grid min-w-0 list-none gap-5 p-0 md:gap-6 motion-safe:[@media(min-width:1024px)_and_(min-height:760px)]:gap-[14vh]"
 				>
 					{picks.map((project, index) => (
 						<li
@@ -124,7 +147,7 @@ export function SelectedWork({
 							className={cn(
 								"relative min-w-0 origin-top motion-safe:[@media(min-width:1024px)_and_(min-height:760px)]:sticky motion-safe:[@media(min-width:1024px)_and_(min-height:760px)]:top-(--deck-top)",
 								"motion-safe:[scale:calc(1-var(--cover,0)*0.06)] has-[:focus-visible]:z-5 has-[:focus-visible]:scale-none",
-								"after:pointer-events-none after:absolute after:inset-0 after:z-4 after:rounded-card after:bg-paper after:opacity-[calc(var(--cover,0)*0.45)] after:content-[''] has-[:focus-visible]:after:opacity-0",
+								"after:pointer-events-none after:absolute after:inset-0 after:z-4 after:rounded-tile after:bg-paper after:opacity-[calc(var(--cover,0)*0.45)] after:content-[''] has-[:focus-visible]:after:opacity-0",
 							)}
 							style={
 								{
@@ -136,8 +159,12 @@ export function SelectedWork({
 								project={project}
 								variant="split"
 								reverse={index % 2 === 1}
-								className="shadow-surface"
-							/>
+								headingLevel={3}
+							>
+								{INSTALL_COMMANDS[project.id] ? (
+									<InstallLine command={INSTALL_COMMANDS[project.id]!} />
+								) : null}
+							</ProjectCard>
 						</li>
 					))}
 				</ol>

@@ -82,6 +82,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 	const hydrated = useHydrated();
 	const reducedMotion = usePrefersReducedMotion();
 	const rootRef = useRef<HTMLDivElement>(null);
+	const stageRef = useRef<HTMLDivElement>(null);
 	const rigRef = useRef<HTMLDivElement>(null);
 	const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 	const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
@@ -192,7 +193,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			event.key,
 			index,
 			count,
-			(rootRef.current?.offsetWidth ?? Infinity) <= 480 ? 2 : 1,
+			(stageRef.current?.offsetWidth ?? Infinity) <= 440 ? 2 : 1,
 		);
 		if (next === null) return;
 		event.preventDefault();
@@ -275,8 +276,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 					"--active": active,
 					"--to": Math.min(active + 1, last),
 					"--step": `${stepMs}ms`,
-					"--col": Math.floor(active / 3),
-					"--row": active % 3,
 				} as CSSProperties
 			}
 			onPointerEnter={(event) => {
@@ -296,14 +295,97 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 					setFocusWithin(false);
 			}}
 		>
-			<div className="st-head">
-				<p className="mono-label m-0 min-w-0 text-muted-foreground">
-					<span className="text-primary-text">Stack trace</span>
-					<span className="st-head-sub">
-						<span aria-hidden="true"> · </span>
-						One request, {count === 6 ? "six" : count} layers
-					</span>
-				</p>
+			<div ref={stageRef} className="st-stage">
+				<div className="st-body">
+					<div
+						className="st-scene"
+						aria-hidden="true"
+						onPointerEnter={(event) => {
+							if (!reducedMotion && event.pointerType === "mouse") setHovering(true);
+						}}
+						onPointerLeave={() => setHovering(false)}
+						onPointerDown={onScenePointerDown}
+						onPointerMove={onScenePointerMove}
+						onPointerUp={endDrag}
+						onPointerCancel={endDrag}
+					>
+						<span className="st-glow" />
+						<div ref={rigRef} className="st-rig" data-dragging={dragging ? "" : undefined}>
+							{layers.map((layer, index) => (
+								<span
+									key={`shadow-${layer.id}`}
+									className="st-shadow"
+									data-active={index === active ? "" : undefined}
+									data-floor={index === last ? "" : undefined}
+									style={{ "--i": index } as CSSProperties}
+								/>
+							))}
+							<span className="st-wire" />
+							<span className="st-wire st-wire-lit" />
+							{layers.map((layer, index) => (
+								<div
+									key={layer.id}
+									className="st-plane"
+									data-active={index === active ? "" : undefined}
+									data-lit={index < active ? "" : undefined}
+									data-hover={index === hovered ? "" : undefined}
+									style={{ "--i": index } as CSSProperties}
+									onClick={() => {
+										if (!suppressClick.current) select(index);
+									}}
+								>
+									<span className="st-plane-name">{layer.name}</span>
+									<svg viewBox="0 0 100 100" className="st-mini" focusable="false">
+										<LayerMini id={layer.id} />
+									</svg>
+								</div>
+							))}
+							<span key={`dot-${run.key}-${active}-${moving}`} className="st-dot">
+								<span className="st-dot-core" />
+							</span>
+							<span key={`land-${active}`} className="st-land" />
+						</div>
+					</div>
+
+					<div
+						role="tablist"
+						aria-orientation="vertical"
+						aria-label="Layers of a product"
+						className="st-tabs"
+					>
+						{layers.map((layer, index) => {
+							const selected = index === active;
+							return (
+								<button
+									key={layer.id}
+									ref={(element) => {
+										tabRefs.current[index] = element;
+									}}
+									type="button"
+									role="tab"
+									id={tabId(index)}
+									aria-selected={selected}
+									aria-controls={panelId(index)}
+									tabIndex={selected ? 0 : -1}
+									className="st-tab"
+									data-active={selected ? "" : undefined}
+									data-lit={index < active ? "" : undefined}
+									style={{ "--i": index } as CSSProperties}
+									onClick={() => select(index)}
+									data-hover={index === hovered ? "" : undefined}
+									onPointerEnter={(event) => {
+										if (event.pointerType === "mouse") setHovered(index);
+									}}
+									onPointerLeave={() => setHovered(null)}
+									onKeyDown={(event) => onTabKeyDown(event, index)}
+								>
+									<span className="st-tab-lead" aria-hidden="true" />
+									<span className="st-tab-name">{layer.name}</span>
+								</button>
+							);
+						})}
+					</div>
+				</div>
 				<div className="st-actions">
 					<button
 						type="button"
@@ -336,97 +418,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 						</svg>
 						<span>Pull apart</span>
 					</button>
-				</div>
-			</div>
-
-			<div className="st-body">
-				<div
-					className="st-scene"
-					aria-hidden="true"
-					onPointerEnter={(event) => {
-						if (!reducedMotion && event.pointerType === "mouse") setHovering(true);
-					}}
-					onPointerLeave={() => setHovering(false)}
-					onPointerDown={onScenePointerDown}
-					onPointerMove={onScenePointerMove}
-					onPointerUp={endDrag}
-					onPointerCancel={endDrag}
-				>
-					<span className="st-glow" />
-					<div ref={rigRef} className="st-rig" data-dragging={dragging ? "" : undefined}>
-						{layers.map((layer, index) => (
-							<span
-								key={`shadow-${layer.id}`}
-								className="st-shadow"
-								data-active={index === active ? "" : undefined}
-								data-floor={index === last ? "" : undefined}
-								style={{ "--i": index } as CSSProperties}
-							/>
-						))}
-						<span className="st-wire" />
-						<span className="st-wire st-wire-lit" />
-						{layers.map((layer, index) => (
-							<div
-								key={layer.id}
-								className="st-plane"
-								data-active={index === active ? "" : undefined}
-								data-lit={index < active ? "" : undefined}
-								data-hover={index === hovered ? "" : undefined}
-								style={{ "--i": index } as CSSProperties}
-								onClick={() => {
-									if (!suppressClick.current) select(index);
-								}}
-							>
-								<span className="st-plane-name">{layer.name}</span>
-								<svg viewBox="0 0 100 100" className="st-mini" focusable="false">
-									<LayerMini id={layer.id} />
-								</svg>
-							</div>
-						))}
-						<span key={`dot-${run.key}-${active}-${moving}`} className="st-dot">
-							<span className="st-dot-core" />
-						</span>
-						<span key={`land-${active}`} className="st-land" />
-					</div>
-				</div>
-
-				<div
-					role="tablist"
-					aria-orientation="vertical"
-					aria-label="Layers of a product"
-					className="st-tabs"
-				>
-					{layers.map((layer, index) => {
-						const selected = index === active;
-						return (
-							<button
-								key={layer.id}
-								ref={(element) => {
-									tabRefs.current[index] = element;
-								}}
-								type="button"
-								role="tab"
-								id={tabId(index)}
-								aria-selected={selected}
-								aria-controls={panelId(index)}
-								tabIndex={selected ? 0 : -1}
-								className="st-tab"
-								data-active={selected ? "" : undefined}
-								data-lit={index < active ? "" : undefined}
-								style={{ "--i": index } as CSSProperties}
-								onClick={() => select(index)}
-								data-hover={index === hovered ? "" : undefined}
-								onPointerEnter={(event) => {
-									if (event.pointerType === "mouse") setHovered(index);
-								}}
-								onPointerLeave={() => setHovered(null)}
-								onKeyDown={(event) => onTabKeyDown(event, index)}
-							>
-								<span className="st-tab-lead" aria-hidden="true" />
-								<span className="st-tab-name">{layer.name}</span>
-							</button>
-						);
-					})}
 				</div>
 			</div>
 

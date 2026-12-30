@@ -134,7 +134,6 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 		<Section aria-labelledby="approach-title" id="how-i-work" className="text-foreground">
 			<SectionHeading
 				id="approach-title"
-				eyebrow="How I work"
 				title="What a feature stands on."
 				description="Pull a support out to see what your users would feel, and what I do about it."
 			/>

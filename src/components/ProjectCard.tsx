@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { ProjectContent } from "../types/content";
 import { formatRange } from "../lib/content-dates";
@@ -9,7 +10,6 @@ import { StatusBadge } from "./ui/portfolio";
 import { ProjectPoster } from "./work/ProjectPoster";
 import { primeWorkTransition } from "./work/view-transition";
 import {
-	categoryLabels,
 	projectLinkName,
 	projectLinks,
 	projectSlug,
@@ -81,6 +81,7 @@ export function ProjectCard({
 	reverse = false,
 	fromGroup,
 	className,
+	children,
 }: {
 	project: ProjectContent;
 	variant?: ProjectCardVariant;
@@ -88,6 +89,7 @@ export function ProjectCard({
 	reverse?: boolean;
 	fromGroup?: WorkGroup;
 	className?: string;
+	children?: ReactNode;
 }) {
 	const Heading = `h${headingLevel}` as "h3";
 	const title = project.title.trim() || "Untitled project";
@@ -101,20 +103,23 @@ export function ProjectCard({
 	return (
 		<SpotlightCard
 			as="article"
+			variant="plain"
 			data-slot="project-card"
 			data-wisp-target={`project:${slug}`}
 			data-perch=""
 			data-variant={variant}
+			data-hue={split ? project.id : undefined}
+			data-field={split ? "" : undefined}
 			data-poster-host=""
 			className={cn(
-				"group/card relative flex h-full min-w-0 flex-col p-2 transition-[box-shadow,border-color,translate,scale] duration-(--motion-surface) ease-trace",
+				"group/card relative flex h-full min-w-0 flex-col transition-[box-shadow,border-color,translate,scale] duration-(--motion-surface) ease-trace",
 				"has-[[data-card-link]:active]:scale-[0.99] has-[[data-card-link]:active]:duration-(--motion-quick)",
-				"pointer-fine:hover:border-line-strong pointer-fine:hover:shadow-surface motion-safe:pointer-fine:hover:-translate-y-0.5",
+				split ? "overflow-clip rounded-tile" : "rounded-tile",
 				"has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-4 has-[[data-card-link]:focus-visible]:outline-ring",
-				split && "lg:grid lg:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)] lg:gap-2",
+				split && "lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]",
 				split &&
 					reverse &&
-					"lg:grid-cols-[minmax(0,1fr)_minmax(0,1.18fr)] lg:[&>[data-slot=project-poster]]:order-2",
+					"lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:[&>[data-slot=project-poster]]:order-2",
 				className,
 			)}
 		>
@@ -123,25 +128,21 @@ export function ProjectCard({
 				transition
 				size={split ? "feature" : compact ? "compact" : "feature"}
 				className={cn(
-					"shrink-0 rounded-[20px]",
-					split && "lg:aspect-auto lg:h-full lg:min-h-[400px]",
+					"shrink-0",
+					split ? "lg:aspect-auto lg:h-full lg:min-h-[min(560px,64svh)]" : "rounded-tile",
 				)}
 			/>
 			<div
 				className={cn(
 					"flex min-w-0 flex-1 flex-col",
 					compact
-						? "gap-3 px-3 pt-5 pb-3 sm:px-4 sm:pb-4"
-						: "gap-4 px-3 pt-5 pb-3 sm:px-5 sm:pt-6 sm:pb-5",
-					split && "lg:justify-center lg:px-8 lg:py-8",
+						? "gap-3 px-1 pt-5 pb-3"
+						: split
+							? "gap-5 px-6 pt-2 pb-7 sm:px-9 sm:pb-9 lg:justify-between lg:px-10 lg:py-10"
+							: "gap-4 px-1 pt-6 pb-3",
 				)}
 			>
-				<div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-					<p className="mono-label m-0 min-w-0 text-primary-text">
-						{categoryLabels[project.category]}
-					</p>
-					<ProjectStatus status={project.status} />
-				</div>
+				{split ? <ProjectStatus status={project.status} className="self-start" /> : null}
 				<div className="grid min-w-0 gap-2">
 					<Heading
 						className={cn(
@@ -149,7 +150,7 @@ export function ProjectCard({
 							compact
 								? "text-[1.25rem] leading-[1.2] font-semibold tracking-[-0.02em]"
 								: split
-									? "text-[clamp(1.6rem,3vw,2.375rem)] leading-[1.06] font-[620] tracking-[-0.035em]"
+									? "text-[clamp(2.25rem,4.6vw,4rem)] leading-[0.96] font-[540] tracking-[-0.05em]"
 									: "text-headline",
 						)}
 					>
@@ -175,6 +176,7 @@ export function ProjectCard({
 							{year ? <span className="inline-block max-w-full">{year}</span> : null}
 						</p>
 					) : null}
+					{children ? <div className="mt-3 min-w-0">{children}</div> : null}
 				</div>
 				<div
 					className={cn(

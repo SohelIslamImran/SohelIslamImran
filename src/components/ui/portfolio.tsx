@@ -226,7 +226,6 @@ export function PageHeader({
 }
 
 export function SectionHeading({
-	eyebrow,
 	title,
 	description,
 	actions,
@@ -237,7 +236,6 @@ export function SectionHeading({
 	titleClassName,
 	...props
 }: {
-	eyebrow?: React.ReactNode;
 	title: React.ReactNode;
 	description?: React.ReactNode;
 	actions?: React.ReactNode;
@@ -250,7 +248,6 @@ export function SectionHeading({
 	const Heading = level === 2 ? "h2" : "h3";
 	const resolvedTitle = hasRenderableContent(title) ? title : "Untitled section";
 	const resolvedDescription = hasRenderableContent(description) ? description : undefined;
-	const hasEyebrow = hasRenderableContent(eyebrow);
 	const centered = align === "center";
 	return (
 		<header
@@ -264,11 +261,10 @@ export function SectionHeading({
 			{...props}
 		>
 			<div className={cn("min-w-0", centered && "flex flex-col items-center")}>
-				{hasEyebrow ? <p className="mono-label m-0 mb-5 text-muted-foreground">{eyebrow}</p> : null}
 				<Heading
 					id={id}
 					className={cn(
-						"m-0 min-w-0 max-w-[22ch] text-title text-balance wrap-anywhere",
+						"m-0 min-w-0 max-w-[16ch] text-title text-balance wrap-anywhere",
 						centered && "mx-auto",
 						titleClassName,
 					)}
@@ -278,7 +274,7 @@ export function SectionHeading({
 				{resolvedDescription ? (
 					<p
 						className={cn(
-							"mt-5 mb-0 min-w-0 max-w-[58ch] text-lead text-muted-foreground wrap-anywhere",
+							"mt-6 mb-0 min-w-0 max-w-[46ch] text-lead text-ink-soft wrap-anywhere",
 							centered && "mx-auto",
 						)}
 					>

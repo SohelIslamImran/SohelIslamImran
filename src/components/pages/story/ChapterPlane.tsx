@@ -15,17 +15,12 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 			className="py-[clamp(48px,7vw,104px)] first:pt-0 focus-visible:rounded-card focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-primary-line max-lg:scroll-mt-[calc(var(--dock-space-top)+76px)]!"
 		>
 			<div className="relative isolate perspective-distant perspective-origin-top">
-				<header className="sd-plane relative z-10 grid origin-bottom grid-cols-[minmax(0,1fr)] items-start gap-3.5 rounded-card border border-line bg-surface-solid p-[clamp(22px,3.4vw,40px)]">
+				<header className="sd-plane relative z-10 origin-bottom">
 					<div className="min-w-0">
 						{eyebrow && title ? (
-							<p className="m-0 text-[14px] font-medium text-primary-text wrap-anywhere">
-								{eyebrow}
-							</p>
+							<p className="m-0 text-[15px] text-muted-foreground wrap-anywhere">{eyebrow}</p>
 						) : null}
-						<h2
-							id={chapter.titleId}
-							className="mt-3 mb-0 text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.04] font-[640] tracking-[-0.03em] wrap-anywhere"
-						>
+						<h2 id={chapter.titleId} className="mt-3 mb-0 text-title text-balance wrap-anywhere">
 							<span className="sr-only">Chapter {chapter.numeral}: </span>
 							{chapter.label}
 						</h2>
@@ -40,7 +35,7 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 			</div>
 
 			{chapter.paragraphs.length > 0 ? (
-				<div className="mt-[clamp(32px,4vw,48px)] max-w-[680px] px-[clamp(4px,3.4vw,40px)]">
+				<div className="mt-[clamp(32px,4vw,48px)] max-w-[680px]">
 					{chapter.paragraphs.map((paragraph, paragraphIndex) => (
 						<p
 							key={`${chapter.domId}-${paragraphIndex}`}
@@ -53,12 +48,10 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 			) : null}
 
 			{artifact ? (
-				<figure className="relative mt-[clamp(28px,4vw,40px)] mr-0 mb-0 ml-[clamp(4px,3.4vw,40px)] max-w-[600px] rounded-[20px] border border-primary-line/28 bg-[color-mix(in_srgb,var(--theme-accent-soft)_70%,var(--theme-surface-solid))] pt-5 pr-6 pb-[22px] pl-7 before:absolute before:inset-y-[18px] before:left-[-1px] before:w-[3px] before:rounded-[3px] before:bg-primary before:content-['']">
-					<figcaption className="text-[14px] font-medium text-primary-text">
-						What stayed with me
-					</figcaption>
+				<figure className="mt-[clamp(36px,4.4vw,56px)] mr-0 mb-0 ml-0 max-w-[680px] border-t border-line pt-6">
+					<figcaption className="text-[15px] text-muted-foreground">What stayed with me</figcaption>
 					<blockquote className="m-0">
-						<p className="mt-2 mb-0 text-[clamp(1.125rem,1.6vw,1.35rem)] leading-[1.35] font-semibold tracking-[-0.02em] text-foreground">
+						<p className="mt-2 mb-0 max-w-[28ch] text-headline text-balance text-foreground">
 							{artifact}
 						</p>
 					</blockquote>

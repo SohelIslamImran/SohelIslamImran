@@ -1,15 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { CopyButton } from "../motion/CopyButton";
 import { usePointerFine, usePrefersReducedMotion } from "../motion/hooks";
 import { TraceLine } from "../motion/TraceLine";
-import { Kbd, MonoLabel, StatusDot } from "../ui/portfolio";
+import { Kbd, StatusDot } from "../ui/portfolio";
 import { buttonVariants } from "../ui/button";
 import { cn } from "@/lib/utils";
 import { useCommandPalette } from "./CommandPaletteProvider";
 import { ArrowRightIcon } from "./icons";
 import { useRoutePublicContent } from "./public-content";
-import { TraceStack } from "./StatusScene";
 import { hasPublicNotes } from "@/lib/field-notes";
 
 const footerLinkClassName =
@@ -17,16 +16,7 @@ const footerLinkClassName =
 const bottomLinkClassName =
 	"inline-flex min-h-11 items-center text-ink-soft no-underline transition-colors duration-(--motion-control) hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-6";
 const wordmarkTypeClass =
-	"block text-[clamp(2rem,12.8cqi,14rem)] leading-[0.9] font-[640] tracking-[-0.04em] whitespace-nowrap";
-
-const END_LAYERS = [
-	{ label: "Interface" },
-	{ label: "API" },
-	{ label: "Data" },
-	{ label: "Security" },
-	{ label: "Infrastructure" },
-	{ label: "Release", note: "end of trace", tone: "accent" as const },
-];
+	"block text-[clamp(2rem,12.8cqi,14rem)] leading-[0.86] font-[540] tracking-[-0.06em] whitespace-nowrap";
 
 const SOURCE_HREF = "https://github.com/SohelIslamImran/SohelIslamImran";
 
@@ -39,7 +29,6 @@ export function SiteFooter() {
 	const compact = pathname === "/" || pathname === "/story" || pathname === "/links";
 	const content = useRoutePublicContent();
 	const palette = useCommandPalette();
-	const [spread, setSpread] = useState(false);
 	const wordmarkRef = useRef<HTMLParagraphElement>(null);
 	const pointerFine = usePointerFine();
 	const reduceMotion = usePrefersReducedMotion();
@@ -117,31 +106,24 @@ export function SiteFooter() {
 			className="relative mt-section-sm min-w-0 overflow-x-clip pb-[calc(var(--dock-space-bottom)+28px)] md:pb-10"
 		>
 			<div className="shell">
-				<TraceLine orientation="horizontal" duration={5.5} restAt={0.18} className="w-full" />
 				{!compact && (
 					<div
-						className="grid min-w-0 items-center gap-x-10 gap-y-6 pt-[clamp(40px,6vw,80px)] md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]"
-						onPointerEnter={(event) => {
-							if (event.pointerType === "mouse") setSpread(true);
-						}}
-						onPointerLeave={() => setSpread(false)}
-						onFocus={() => setSpread(true)}
-						onBlur={(event) => {
-							if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-								setSpread(false);
-						}}
+						data-ending=""
+						className="min-w-0 rounded-tile px-[clamp(24px,5vw,72px)] py-[clamp(40px,5vw,72px)]"
 					>
 						<div className="min-w-0">
-							<MonoLabel tone="muted" className="flex items-center gap-2.5">
-								<StatusDot />
-								<span>{availability || "Contact"}</span>
-							</MonoLabel>
-							<h2 className="mt-5 mb-0 max-w-[16ch] text-title text-balance">
+							<h2 className="m-0 max-w-[12ch] text-display text-balance">
 								What is your team building?
 							</h2>
-							<p className="mt-4 mb-0 max-w-[44ch] text-lead text-muted-foreground">
+							<p className="mt-7 mb-0 max-w-[44ch] text-lead text-ink-soft">
 								Hiring? Tell me what the team will own. Email reaches me fastest.
 							</p>
+							{availability ? (
+								<p className="mt-4 mb-0 flex items-center gap-2.5 text-[15px] text-ink-soft">
+									<StatusDot />
+									{availability}
+								</p>
+							) : null}
 							<div className="mt-8 flex min-w-0 flex-wrap items-center gap-3">
 								{email ? (
 									<CopyButton
@@ -170,21 +152,20 @@ export function SiteFooter() {
 								)}
 							</div>
 						</div>
-						<div className="relative min-w-0 max-md:-mx-4 max-md:-mb-4">
-							<TraceStack
-								layers={END_LAYERS}
-								open={spread}
-								className="trace-stack--footer h-[300px] w-full md:h-[380px]"
-							/>
-						</div>
 					</div>
 				)}
+				<TraceLine
+					orientation="horizontal"
+					duration={5.5}
+					restAt={0.18}
+					className={cn("w-full", !compact && "mt-[clamp(48px,7vw,88px)]")}
+				/>
 				<nav
 					aria-label="Footer"
-					className="mt-[clamp(48px,7vw,88px)] grid min-w-0 grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3"
+					className="mt-[clamp(32px,4vw,56px)] grid min-w-0 grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3"
 				>
 					<div className="min-w-0">
-						<MonoLabel className="mb-3 block">Site</MonoLabel>
+						<h3 className="m-0 mb-3 text-[14px] font-normal text-muted-foreground">Site</h3>
 						<ul className="m-0 grid list-none p-0">
 							<li>
 								<Link preload={false} to="/" className={footerLinkClassName}>
@@ -214,7 +195,7 @@ export function SiteFooter() {
 						</ul>
 					</div>
 					<div className="min-w-0">
-						<MonoLabel className="mb-3 block">More</MonoLabel>
+						<h3 className="m-0 mb-3 text-[14px] font-normal text-muted-foreground">More</h3>
 						<ul className="m-0 grid list-none p-0">
 							<li>
 								<Link
@@ -252,7 +233,7 @@ export function SiteFooter() {
 						</ul>
 					</div>
 					<div className="min-w-0 max-sm:col-span-2">
-						<MonoLabel className="mb-3 block">Search</MonoLabel>
+						<h3 className="m-0 mb-3 text-[14px] font-normal text-muted-foreground">Search</h3>
 						{palette ? (
 							<button
 								type="button"
