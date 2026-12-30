@@ -52,7 +52,7 @@ export function SmartLink({
 		<>
 			{children ?? label}
 			{arrow ? (
-				<span aria-hidden="true" className="translate-y-[-0.5px]">
+				<span aria-hidden="true" data-arrow="" className="inline-block translate-y-[-0.5px]">
 					{LINK_ARROWS[kind]}
 				</span>
 			) : null}

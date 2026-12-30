@@ -379,6 +379,6 @@ describe("portfolio content validation", () => {
 			"kuno-full-stack",
 			"kuno-mobile",
 		]);
-		expect(groups[0].period).toBe("Dec 2023 — present");
+		expect(groups[0].period).toBe("Dec 2023 – present");
 	});
 });

@@ -236,7 +236,7 @@ function UpdatePhoneDevice({
 							) : null}
 						</div>
 						<div
-							className="pointer-events-none absolute inset-0 grid place-content-center justify-items-center bg-surface-solid opacity-0 transition-opacity duration-[360ms] ease-route data-[on]:opacity-100"
+							className="pointer-events-none absolute inset-0 grid place-content-center justify-items-center bg-surface-solid opacity-0 transition-opacity duration-(--motion-surface) ease-route data-[on]:opacity-100"
 							data-on={step === "restarting" ? "" : undefined}
 						>
 							<PhoneSpinner />
@@ -310,7 +310,7 @@ function UpdatePhonePlatformToggle() {
 					aria-pressed={platform === item}
 					onClick={() => choosePlatform(item)}
 					className={cn(
-						"pressable min-h-11 rounded-full px-4 text-[13.5px] font-medium transition-[background-color,color,scale] duration-200",
+						"pressable min-h-11 rounded-full px-4 text-[13.5px] font-medium transition-[background-color,color,scale] duration-(--motion-control)",
 						platform === item
 							? "bg-surface-solid text-foreground shadow-[0_1px_3px_rgb(0_0_0/0.12)]"
 							: "text-muted-foreground pointer-fine:hover:text-foreground",
@@ -332,7 +332,7 @@ function UpdatePhoneReplayButton({ iconOnly = false }: { iconOnly?: boolean }) {
 			onClick={reduceMotion ? stepForward : replay}
 			title={iconOnly ? label : undefined}
 			className={cn(
-				"pressable inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full text-[13.5px] font-medium text-primary-text transition-[background-color,scale] duration-200 pointer-fine:hover:bg-primary-soft",
+				"pressable inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full text-[13.5px] font-medium text-primary-text transition-[background-color,scale] duration-(--motion-control) pointer-fine:hover:bg-primary-soft",
 				iconOnly ? "min-w-11 text-[16px]" : "px-3.5",
 			)}
 		>
@@ -367,7 +367,7 @@ function UpdatePhoneStages({
 						<span
 							aria-current={index === current ? "step" : undefined}
 							className={cn(
-								"mono-label inline-flex items-center gap-1 transition-colors duration-300",
+								"mono-label inline-flex items-center gap-1 transition-colors duration-(--motion-surface)",
 								index < current || (index === current && (step === "done" || step === "store"))
 									? "text-success"
 									: index === current

@@ -1,5 +1,5 @@
 import { withListKeys } from "../list-keys";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { AnimatePresence, m } from "motion/react";
 import type { LinkContent } from "../../types/content";
 import {
@@ -23,12 +23,41 @@ interface ContactSectionProps {
 	city?: string;
 }
 
+const TAUGHT_KEY = "copy-email-taught";
+
+function wasTaught(): boolean {
+	try {
+		return sessionStorage.getItem(TAUGHT_KEY) !== null;
+	} catch {
+		return false;
+	}
+}
+
+function subscribeNever() {
+	return () => undefined;
+}
+
+function notTaught() {
+	return false;
+}
+
+function rememberTaught() {
+	try {
+		sessionStorage.setItem(TAUGHT_KEY, "1");
+	} catch {
+		return;
+	}
+}
+
 const SPRING = { type: "spring", stiffness: 420, damping: 26, mass: 0.7 } as const;
 
 function CopyEmail({ email }: { email: string }) {
 	const { status, copy } = useCopyToClipboard(2400);
 	const reduceMotion = usePrefersReducedMotion();
 	const [burst, setBurst] = useState(0);
+	const [copiedHere, setCopiedHere] = useState(false);
+	const taughtBefore = useSyncExternalStore(subscribeNever, wasTaught, notTaught);
+	const taught = copiedHere || taughtBefore;
 	const copied = status === "copied";
 	const failed = status === "failed";
 	return (
@@ -37,13 +66,17 @@ function CopyEmail({ email }: { email: string }) {
 				type="button"
 				onClick={async () => {
 					const ok = await copy(email);
+					if (ok) {
+						setCopiedHere(true);
+						rememberTaught();
+					}
 					if (ok && !reduceMotion) setBurst((value) => value + 1);
 				}}
 				whileTap={reduceMotion ? undefined : { scale: 0.96 }}
 				transition={SPRING}
 				aria-label={`Copy my email address, ${email}`}
 				data-wisp-target="contact-email"
-				className="group/copy relative isolate inline-flex min-h-16 max-w-full items-center gap-3 rounded-full bg-primary py-3 pr-2.5 pl-5 text-left text-primary-foreground shadow-accent outline-offset-4 transition-[box-shadow] duration-[260ms] ease-route pointer-fine:hover:shadow-[var(--shadow-accent),0_0_0_6px_color-mix(in_srgb,var(--theme-accent)_14%,transparent)] sm:gap-4 sm:pr-3 sm:pl-7"
+				className="peer group/copy relative isolate inline-flex min-h-16 max-w-full items-center gap-3 rounded-full bg-primary py-3 pr-2.5 pl-5 text-left text-primary-foreground shadow-accent outline-offset-4 transition-[box-shadow] duration-(--motion-surface) ease-route pointer-fine:hover:shadow-[var(--shadow-accent),0_0_0_6px_color-mix(in_srgb,var(--theme-accent)_14%,transparent)] sm:gap-4 sm:pr-3 sm:pl-7"
 			>
 				<AnimatePresence>
 					{burst > 0 && !reduceMotion ? (
@@ -105,8 +138,10 @@ function CopyEmail({ email }: { email: string }) {
 					<span className="text-success">Email address copied.</span>
 				) : failed ? (
 					<span className="text-destructive">Couldn't copy. Use the mail link.</span>
-				) : (
-					<span>Press to copy</span>
+				) : taught ? null : (
+					<span className="font-sans text-[13px] tracking-normal normal-case opacity-0 transition-opacity duration-(--motion-control) pointer-coarse:opacity-100 [.peer:hover~*_&]:opacity-100 [.peer:focus-visible~*_&]:opacity-100">
+						Press to copy the address.
+					</span>
 				)}
 			</p>
 		</>
@@ -125,7 +160,7 @@ export function ContactSection({
 }: ContactSectionProps) {
 	const spotlight = useSpotlight<HTMLDivElement>({ size: 640 });
 	const rowClass =
-		"group/row flex min-h-14 w-full min-w-0 items-center justify-between gap-4 border-b border-line py-3 text-[15.5px] font-medium text-foreground no-underline transition-colors duration-200 pointer-fine:hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+		"group/row flex min-h-14 w-full min-w-0 items-center justify-between gap-4 border-b border-line py-3 text-[15.5px] font-medium text-foreground no-underline transition-colors duration-(--motion-control) pointer-fine:hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 	return (
 		<Section aria-labelledby="contact-title" id="contact">
 			<div
@@ -145,13 +180,11 @@ export function ContactSection({
 				<div className="grid min-w-0 gap-x-[clamp(48px,6vw,96px)] gap-y-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
 					<div className="min-w-0">
 						<p className="mono-label m-0 flex items-center gap-2.5 text-muted-foreground">
-							<span className="text-primary-text">05</span>
-							<span aria-hidden="true" className="h-px w-5 bg-line-strong" />
-							<span>Contact</span>
+							Contact
 						</p>
 						<h2
 							id="contact-title"
-							className="mt-6 mb-0 max-w-[13ch] text-[clamp(2.75rem,6.4vw,6rem)] leading-[0.96] font-[620] tracking-[-0.05em] text-balance wrap-anywhere"
+							className="mt-6 mb-0 max-w-[13ch] text-[clamp(2.75rem,6.4vw,6rem)] leading-[0.96] font-[620] tracking-[-0.035em] text-balance wrap-anywhere"
 						>
 							{title}
 						</h2>

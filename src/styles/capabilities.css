@@ -7,9 +7,9 @@
 		opacity: 0;
 		translate: 0 10px;
 		transition:
-			opacity 240ms var(--ease-trace),
-			translate 380ms var(--ease-trace),
-			visibility 0s linear 380ms;
+			opacity var(--motion-control) var(--ease-trace),
+			translate var(--motion-surface) var(--ease-trace),
+			visibility 0s linear var(--motion-surface);
 	}
 	.hw-readout[data-on] {
 		visibility: visible;
@@ -35,14 +35,14 @@
 		transition:
 			rotate 1000ms var(--ease-spring),
 			translate 1000ms var(--ease-spring),
-			border-color 320ms var(--ease-trace);
+			border-color var(--motion-surface) var(--ease-trace);
 	}
 	.hw-plate-dot {
 		background: var(--theme-success);
 		box-shadow: 0 0 0 4px color-mix(in srgb, var(--theme-success) 16%, transparent);
 		transition:
-			background-color 300ms var(--ease-trace),
-			box-shadow 300ms var(--ease-trace);
+			background-color var(--motion-surface) var(--ease-trace),
+			box-shadow var(--motion-surface) var(--ease-trace);
 	}
 	.hw[data-broken] .hw-plate-dot {
 		background: var(--theme-signal);
@@ -73,8 +73,8 @@
 		opacity: 0;
 		vector-effect: non-scaling-stroke;
 		transition:
-			opacity 200ms var(--ease-trace),
-			stroke-dashoffset 0s linear 200ms;
+			opacity var(--motion-control) var(--ease-trace),
+			stroke-dashoffset 0s linear var(--motion-control);
 	}
 	.hw-crack path {
 		vector-effect: non-scaling-stroke;
@@ -83,7 +83,7 @@
 		opacity: 1;
 		stroke-dashoffset: 0;
 		transition:
-			opacity 160ms var(--ease-trace) 260ms,
+			opacity var(--motion-quick) var(--ease-trace) 260ms,
 			stroke-dashoffset 520ms var(--ease-trace) 260ms;
 	}
 	.hw-pillar-body,
@@ -106,14 +106,14 @@
 		transition:
 			translate 560ms var(--ease-trace),
 			opacity 420ms var(--ease-trace),
-			border-color 260ms var(--ease-trace),
-			background-color 260ms var(--ease-trace);
+			border-color var(--motion-surface) var(--ease-trace),
+			background-color var(--motion-surface) var(--ease-trace);
 	}
 	.hw-ghost {
 		border: 1.5px dashed color-mix(in srgb, var(--theme-signal) 55%, transparent);
 		border-top: 0;
 		opacity: 0;
-		transition: opacity 240ms var(--ease-trace);
+		transition: opacity var(--motion-control) var(--ease-trace);
 	}
 	.hw-pillar[data-out] .hw-pillar-body {
 		translate: 0 104%;
@@ -139,8 +139,8 @@
 		transition:
 			translate 700ms var(--ease-trace),
 			opacity 420ms var(--ease-trace),
-			border-color 260ms var(--ease-trace),
-			background-color 260ms var(--ease-trace);
+			border-color var(--motion-surface) var(--ease-trace),
+			background-color var(--motion-surface) var(--ease-trace);
 	}
 	@keyframes hw-land {
 		0%,
@@ -148,7 +148,7 @@
 			filter: drop-shadow(0 0 6px var(--theme-accent-line));
 		}
 	}
-	.hw[data-intro] .hw-pillar:not([data-pending]) .hw-pillar-index {
+	.hw[data-intro] .hw-pillar:not([data-pending]) .hw-pillar-body {
 		animation: hw-land 900ms var(--ease-trace) 380ms both;
 	}
 	@keyframes hw-impact {
@@ -243,7 +243,7 @@
 		.hw-ghost {
 			transition: none !important;
 		}
-		.hw :is(.hw-pillar-index, .hw-impact),
+		.hw :is(.hw-pillar-body, .hw-impact),
 		.hw .hw-sweep::before,
 		.hw .hw-plate-dot::after {
 			animation: none !important;
@@ -274,20 +274,20 @@
 	}
 	.hw-control {
 		transition:
-			border-color 220ms var(--ease-trace),
-			background-color 220ms var(--ease-trace),
-			scale 220ms var(--ease-trace);
+			border-color var(--motion-control) var(--ease-trace),
+			background-color var(--motion-control) var(--ease-trace),
+			scale var(--motion-control) var(--ease-trace);
 	}
 	.hw-control-icon {
 		transition:
-			rotate 360ms var(--ease-spring),
-			color 220ms var(--ease-trace);
+			rotate var(--motion-surface) var(--ease-spring),
+			color var(--motion-control) var(--ease-trace);
 	}
 	.hw-reset {
 		transition:
-			opacity 240ms var(--ease-trace),
-			translate 360ms var(--ease-trace),
-			color 200ms var(--ease-trace);
+			opacity var(--motion-control) var(--ease-trace),
+			translate var(--motion-surface) var(--ease-trace),
+			color var(--motion-control) var(--ease-trace);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.hw-control,

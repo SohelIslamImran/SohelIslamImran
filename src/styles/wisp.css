@@ -257,7 +257,7 @@
 	outline: 2px dashed color-mix(in srgb, var(--theme-accent) 70%, transparent);
 	outline-offset: 6px;
 	border-radius: 12px;
-	transition: outline-color 150ms var(--theme-ease);
+	transition: outline-color var(--motion-quick) var(--theme-ease);
 }
 
 @media (prefers-reduced-motion: reduce) {

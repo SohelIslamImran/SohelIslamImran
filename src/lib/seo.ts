@@ -105,7 +105,7 @@ export function pageHead(content: PortfolioContent, options: PageHeadOptions) {
 	const canonical = absolute(path);
 	const image = resolveImage(options.image);
 	const imageUrl = absolute(image.href);
-	const imageAlt = image.alt ?? (title.includes(name) ? title : `${name} — ${title}`);
+	const imageAlt = image.alt ?? (title.includes(name) ? title : `${name} · ${title}`);
 	const twitter = twitterHandle(content);
 	const [firstName, ...rest] = name.split(/\s+/u);
 

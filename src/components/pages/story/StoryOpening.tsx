@@ -5,7 +5,7 @@ import { useDepthTilt } from "../../work/useDepthTilt";
 import { mediaHref } from "../../../lib/media";
 import type { IdentityContent, StoryContent, WritingContent } from "../../../types/content";
 import { formatVisibleDate, splitStoryTitle, type StoryChapterItem } from "./chapters";
-import { pluralize } from "@/lib/utils";
+import { formatRange } from "@/lib/content-dates";
 
 export function StoryOpening({
 	identity,
@@ -43,16 +43,12 @@ export function StoryOpening({
 			<div className="min-w-0">
 				<p className="mono-label m-0 flex items-center gap-3 text-primary-text">
 					<span>{eyebrow}</span>
-					{chapters.length > 0 ? (
-						<span className="text-muted-foreground">
-							{pluralize(chapters.length, "chapter")} · 2020 to now
-						</span>
-					) : null}
+					{chapters.length > 0 ? <span className="text-muted-foreground">2020 to now</span> : null}
 				</p>
 				<h1 id="story-title" className="mt-6 mb-0 max-w-[16ch] text-display wrap-anywhere">
 					{lead}
 					{rest ? (
-						<span className="mt-4 block max-w-[20ch] text-[clamp(1.5rem,3.2vw,2.4rem)] leading-[1.1] font-[620] tracking-[-0.04em] text-muted-foreground">
+						<span className="mt-4 block max-w-[20ch] text-[clamp(1.5rem,3.2vw,2.4rem)] leading-[1.1] font-[620] tracking-[-0.03em] text-muted-foreground">
 							{rest}
 						</span>
 					) : null}
@@ -64,7 +60,7 @@ export function StoryOpening({
 					<dl className="mt-8 mb-0 flex flex-wrap gap-x-9 gap-y-3.5">
 						{publishedAt ? (
 							<div className="grid gap-1">
-								<dt className="mono-label text-muted-foreground">First published</dt>
+								<dt className="text-[14px] text-muted-foreground">First published</dt>
 								<dd className="m-0 text-[15px] text-foreground">
 									<time dateTime={publishedAt}>{formatVisibleDate(publishedAt)}</time>
 								</dd>
@@ -72,13 +68,13 @@ export function StoryOpening({
 						) : null}
 						{readingTime ? (
 							<div className="grid gap-1">
-								<dt className="mono-label text-muted-foreground">Reading time</dt>
+								<dt className="text-[14px] text-muted-foreground">Reading time</dt>
 								<dd className="m-0 text-[15px] text-foreground">{readingTime}</dd>
 							</div>
 						) : null}
 						{location ? (
 							<div className="grid gap-1">
-								<dt className="mono-label text-muted-foreground">From</dt>
+								<dt className="text-[14px] text-muted-foreground">From</dt>
 								<dd className="m-0 text-[15px] text-foreground">{location}</dd>
 							</div>
 						) : null}
@@ -115,10 +111,10 @@ export function StoryOpening({
 								aria-hidden="true"
 								style={{ "--d": depth } as CSSProperties}
 							>
-								<span className="flex items-baseline gap-2.5 overflow-hidden px-[18px] py-2.5 font-mono text-[10.5px] tracking-[0.06em] whitespace-nowrap text-muted-foreground uppercase">
-									<span className="text-primary-text tabular-nums">{chapter.numeral}</span>
-									<span className="hidden overflow-hidden text-ellipsis min-[900px]:inline">
-										{chapter.eyebrow.trim() || chapter.label}
+								<span className="flex items-baseline gap-2.5 overflow-hidden px-[18px] py-2.5 font-mono text-[11px] tracking-[0.06em] whitespace-nowrap text-muted-foreground uppercase">
+									<span className="size-1.5 shrink-0 self-center rounded-full bg-primary" />
+									<span className="overflow-hidden text-ellipsis">
+										{formatRange(chapter.eyebrow) || chapter.label}
 									</span>
 								</span>
 							</div>

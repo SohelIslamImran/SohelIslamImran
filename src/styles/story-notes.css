@@ -5,7 +5,7 @@
 		transition: transform 800ms var(--theme-ease);
 	}
 	.sd-stack-rig[data-tilt] {
-		transition-duration: 220ms;
+		transition-duration: var(--motion-control);
 	}
 	.sd-plate {
 		--spread: 1;
@@ -137,7 +137,7 @@
 		);
 		opacity: 0;
 		pointer-events: none;
-		transition: opacity 200ms var(--theme-ease);
+		transition: opacity var(--motion-control) var(--theme-ease);
 	}
 	.sd-bar[data-stuck]::before {
 		opacity: 1;
@@ -170,7 +170,7 @@
 		transition: transform 800ms var(--theme-ease);
 	}
 	.fn-rig[data-tilt] {
-		transition-duration: 220ms;
+		transition-duration: var(--motion-control);
 	}
 	.fn-sheet {
 		--spread: 1;

@@ -9,6 +9,7 @@ export {
 	useOffscreenPause,
 	usePointerFine,
 	usePrefersReducedMotion,
+	useSoloPlayer,
 	useStuckAttribute,
 } from "./hooks";
 export { LocalTime, useLocalTime, type LocalTimeState } from "./LocalTime";

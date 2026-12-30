@@ -1,5 +1,5 @@
 import { ProjectPreviewLink } from "@/components/work/ProjectPreviewLink";
-import { dateTimeFromPeriod } from "@/lib/content-dates";
+import { dateTimeFromPeriod, formatRange } from "@/lib/content-dates";
 import type {
 	CredentialContent,
 	ExperienceContent,
@@ -7,27 +7,16 @@ import type {
 	TestimonialContent,
 } from "@/types/content";
 import { EmptyState, StatusDot } from "@/components/ui/portfolio";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Marked, TokenLine, useSkillTarget } from "./skills";
 
-export function SectionTitle({
-	id,
-	index,
-	children,
-}: {
-	id: string;
-	index: string;
-	children: string;
-}) {
+export function SectionTitle({ id, children }: { id: string; children: string }) {
 	return (
 		<h2
 			id={id}
 			data-slot="resume-section-title"
-			className="m-0 mb-5 flex items-baseline gap-3 border-b border-line pb-2.5 text-[13px] font-semibold uppercase tracking-[0.08em] text-foreground"
+			className="m-0 mb-5 border-b border-line pb-2.5 text-[13px] font-semibold uppercase tracking-[0.08em] text-foreground"
 		>
-			<span aria-hidden="true" className="font-mono text-[11px] font-normal text-primary-text">
-				{index}
-			</span>
 			{children}
 		</h2>
 	);
@@ -52,7 +41,7 @@ export function groupByCompany(experience: ExperienceContent[]) {
 function companySpan(roles: ExperienceContent[]) {
 	const newest = splitPeriod(roles[0].period);
 	const oldest = splitPeriod(roles.at(-1)?.period ?? "");
-	return newest && oldest ? `${oldest[0]} — ${newest[1]}` : null;
+	return newest && oldest ? `${oldest[0]} – ${newest[1]}` : null;
 }
 
 function Role({ role }: { role: ExperienceContent }) {
@@ -77,10 +66,10 @@ function Role({ role }: { role: ExperienceContent }) {
 						{role.role}
 					</h3>
 					<time
-						className="mono-label shrink-0 text-muted-foreground"
+						className="shrink-0 text-[14px] text-muted-foreground"
 						dateTime={dateTimeFromPeriod(role.period)}
 					>
-						{role.period}
+						{formatRange(role.period)}
 					</time>
 				</div>
 				{role.summary.trim() ? (
@@ -106,12 +95,10 @@ function Role({ role }: { role: ExperienceContent }) {
 export function ExperienceSection({
 	experience,
 	products,
-	number,
 	className,
 }: {
 	experience: ExperienceContent[];
 	products?: ReadonlyMap<string, ProjectContent>;
-	number: string;
 	className?: string;
 }) {
 	const groups = groupByCompany(experience);
@@ -122,9 +109,7 @@ export function ExperienceSection({
 			id="experience"
 			className={className}
 		>
-			<SectionTitle id="resume-experience-title" index={number}>
-				Experience
-			</SectionTitle>
+			<SectionTitle id="resume-experience-title">Experience</SectionTitle>
 			{groups.length ? (
 				<div className="grid gap-8 print:gap-[3mm]">
 					{groups.map((group) => {
@@ -147,11 +132,7 @@ export function ExperienceSection({
 											Current
 										</span>
 									) : null}
-									{span ? (
-										<span className="mono-label text-muted-foreground">
-											{pluralize(group.roles.length, "role")} · {span}
-										</span>
-									) : null}
+									{span ? <span className="text-[14px] text-muted-foreground">{span}</span> : null}
 								</div>
 								{product ? <CompanyProduct project={product} /> : null}
 								<ol
@@ -266,7 +247,9 @@ function Project({ project }: { project: ProjectContent }) {
 					) : null}
 				</h3>
 				{project.year.trim() ? (
-					<span className="mono-label shrink-0 text-muted-foreground">{project.year}</span>
+					<span className="shrink-0 text-[14px] text-muted-foreground">
+						{formatRange(project.year)}
+					</span>
 				) : null}
 			</div>
 			{project.summary.trim() ? (
@@ -294,11 +277,9 @@ function Project({ project }: { project: ProjectContent }) {
 
 export function ProjectsSection({
 	projects,
-	number,
 	className,
 }: {
 	projects: ProjectContent[];
-	number: string;
 	className?: string;
 }) {
 	if (!projects.length) return null;
@@ -309,9 +290,7 @@ export function ProjectsSection({
 			id="projects"
 			className={className}
 		>
-			<SectionTitle id="resume-projects-title" index={number}>
-				Selected projects
-			</SectionTitle>
+			<SectionTitle id="resume-projects-title">Selected projects</SectionTitle>
 			<div className="grid gap-5 print:gap-[2.4mm]">
 				{projects.map((project) => (
 					<Project key={project.id} project={project} />
@@ -323,11 +302,9 @@ export function ProjectsSection({
 
 export function ReferenceSection({
 	testimonial,
-	number,
 	className,
 }: {
 	testimonial: TestimonialContent;
-	number: string;
 	className?: string;
 }) {
 	const meta = [testimonial.role.trim(), testimonial.date?.trim()].filter(Boolean).join(" · ");
@@ -337,9 +314,7 @@ export function ReferenceSection({
 			aria-labelledby="resume-reference-title"
 			className={cn("min-w-0", className)}
 		>
-			<SectionTitle id="resume-reference-title" index={number}>
-				Reference
-			</SectionTitle>
+			<SectionTitle id="resume-reference-title">Reference</SectionTitle>
 			<figure className="m-0 grid gap-2 border-l-2 border-primary-line pl-4">
 				<blockquote className="m-0 text-[19px] font-medium leading-snug tracking-[-0.015em] text-foreground">
 					“{testimonial.quote.trim()}”
@@ -354,7 +329,7 @@ export function ReferenceSection({
 								href={testimonial.href.trim()}
 								target="_blank"
 								rel="noopener noreferrer"
-								className="font-semibold text-primary-text"
+								className="-my-3 inline-block py-3.5 font-semibold text-primary-text"
 							>
 								Read on LinkedIn<span className="sr-only">, opens in a new tab</span>
 								<span aria-hidden="true"> ↗</span>
@@ -369,11 +344,9 @@ export function ReferenceSection({
 
 export function CoursesSection({
 	credentials,
-	number,
 	className,
 }: {
 	credentials: CredentialContent[];
-	number: string;
 	className?: string;
 }) {
 	if (!credentials.length) return null;
@@ -383,9 +356,7 @@ export function CoursesSection({
 			data-slot="resume-courses"
 			className={cn("min-w-0", className)}
 		>
-			<SectionTitle id="resume-credentials-title" index={number}>
-				Courses
-			</SectionTitle>
+			<SectionTitle id="resume-credentials-title">Courses</SectionTitle>
 			<ul className="m-0 grid list-none gap-3 p-0 print:gap-[1.4mm]">
 				{credentials.map((credential) => (
 					<li key={credential.id} className="min-w-0 wrap-anywhere">

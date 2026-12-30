@@ -113,6 +113,7 @@ const DEFAULT_LIFE_OPTIONS: LifeOptions = {
 const SIZE_SCALE = { small: 0.84, medium: 1, large: 1.16 } as const;
 const ENERGY_BIAS = { calm: 0.6, lively: 1, bouncy: 1.4 } as const;
 const CANVAS_RADII = 5.4;
+const REST_FRAME_MS = 125;
 const GATHER_ALONE_S = 3.2;
 
 const GATHER_BREATH_S = 1.6;
@@ -317,6 +318,7 @@ export class WispLife {
 	#disposed = false;
 	#begun = false;
 	#raf = 0;
+	#restTimer = 0;
 	#last = 0;
 	#cleanup: (() => void)[] = [];
 	#timers = new Set<number>();
@@ -1109,6 +1111,7 @@ export class WispLife {
 		if (this.#move.kind === "orbit") this.#move.resolve();
 		if (this.#move.kind === "fly") this.#move.then?.();
 		cancelAnimationFrame(this.#raf);
+		clearTimeout(this.#restTimer);
 		this.#observer?.disconnect();
 		this.#themeObserver?.disconnect();
 		this.#bubbleObserver?.disconnect();
@@ -1311,7 +1314,16 @@ export class WispLife {
 
 	#floatPoint(): PerchSpot {
 		const talking = this.#hooks.phase() !== "closed";
-		const { x, y } = floatSpot(this.#radius, this.#el.root, !talking);
+		const { x, y, covers } = floatSpot(this.#radius, this.#el.root, !talking);
+		if (covers > 0) {
+			const from = { x: this.#creature.x - window.scrollX, y: this.#creature.y - window.scrollY };
+			const nearest = clearPerches(this.#radius, this.#el.root, true)
+				.filter((spot) => spot.kind === "line")
+				.sort(
+					(a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y),
+				)[0];
+			if (nearest) return nearest;
+		}
 		return { x, y, kind: "float" };
 	}
 
@@ -1921,7 +1933,14 @@ export class WispLife {
 	}
 
 	#feel(face: Face, seconds: number) {
-		this.#transient = { face, until: this.#now() + seconds };
+		const now = this.#now();
+		if (this.#reduced && !this.#engaged(now)) return;
+		this.#transient = { face, until: now + seconds };
+	}
+
+	#engaged(now: number): boolean {
+		if (this.#press || this.#hooks.phase() !== "closed") return true;
+		return Boolean(this.#pointer && now - this.#pointer.at < 3);
 	}
 
 	#bindInputs() {
@@ -2028,6 +2047,8 @@ export class WispLife {
 	#onVisibility = () => {
 		if (document.hidden) {
 			cancelAnimationFrame(this.#raf);
+			clearTimeout(this.#restTimer);
+			this.#restTimer = 0;
 			this.#raf = 0;
 			this.#hiddenAt = this.#now();
 			this.#creature.echo.stop();
@@ -2407,8 +2428,22 @@ export class WispLife {
 		this.#creature.step(dt, random, this.#reduced);
 		this.#voiceCues();
 		this.#draw(now, dt, phase);
-		this.#raf = requestAnimationFrame(this.#frame);
+		if (this.#resting(now, phase)) {
+			this.#restTimer = window.setTimeout(() => {
+				this.#restTimer = 0;
+				if (!this.#disposed && !document.hidden) this.#raf = requestAnimationFrame(this.#frame);
+			}, REST_FRAME_MS);
+		} else {
+			this.#raf = requestAnimationFrame(this.#frame);
+		}
 	};
+
+	#resting(now: number, phase: WispPhase): boolean {
+		if (!this.#reduced || phase !== "closed" || this.#press) return false;
+		if (this.#pointer && now - this.#pointer.at < 1) return false;
+		if (this.#attention.scrolling(now)) return false;
+		return this.#move.kind === "rest" || this.#move.kind === "float";
+	}
 
 	#stepEcho(now: number, phase: WispPhase) {
 		const c = this.#creature;

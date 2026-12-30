@@ -1,5 +1,4 @@
 import { m, useMotionValue, useTransform, type MotionValue } from "motion/react";
-import { RollingNumber } from "@/components/motion/RollingNumber";
 import { TraceLine } from "@/components/motion";
 import type { ReadingProgress } from "./reading-progress";
 import { useEffect, useRef, type CSSProperties } from "react";
@@ -23,8 +22,8 @@ function activeChapter(chapters: StoryChapterItem[], activeId: string) {
 }
 
 export function depthText(chapter: StoryChapterItem | undefined) {
-	if (!chapter || chapter.reached.length === 0) return "Before the stack";
-	return `${chapter.reached.length} of ${STORY_LAYERS.length} layers reached`;
+	const deepest = STORY_LAYERS[deepestReached(chapter)];
+	return deepest ? `Reached ${deepest.label}` : "Before the stack";
 }
 
 function layerState(
@@ -38,9 +37,10 @@ function layerState(
 
 export function deepestReached(chapter: StoryChapterItem | undefined) {
 	if (!chapter) return -1;
+	const reached = new Set(chapter.reached);
 	let deepest = -1;
 	STORY_LAYERS.forEach((layer, index) => {
-		if (chapter.reached.includes(layer.id)) deepest = index;
+		if (reached.has(layer.id)) deepest = index;
 	});
 	return deepest;
 }
@@ -79,21 +79,13 @@ function LayerStack({
 					{entries.map((entry, index) => {
 						const state = layerState(active, entry.id);
 						const linkClass =
-							"sd-depth-link group/dlink grid min-h-[34px] grid-cols-[76px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[10px] pr-2 text-[13.5px] text-muted-foreground transition-colors duration-300 ease-route group-data-[state]/drow:text-ink-soft group-data-[state=here]/drow:font-semibold group-data-[state=here]/drow:text-primary-text motion-reduce:transition-none";
+							"sd-depth-link group/dlink grid min-h-[34px] grid-cols-[76px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[10px] pr-2 text-[13.5px] text-muted-foreground transition-colors duration-(--motion-surface) ease-route group-data-[state]/drow:text-ink-soft group-data-[state=here]/drow:font-semibold group-data-[state=here]/drow:text-primary-text motion-reduce:transition-none";
 						const inner = (
 							<>
 								<span aria-hidden="true" className="relative self-stretch">
 									<span className="sd-depth-plane" />
 								</span>
 								<span>{entry.label}</span>
-								{entry.chapter ? (
-									<span
-										className="font-mono text-[11px] text-muted-foreground tabular-nums opacity-0 transition-opacity duration-200 ease-route group-hover/dlink:opacity-100 group-focus-visible/dlink:opacity-100 motion-reduce:transition-none"
-										aria-hidden="true"
-									>
-										{entry.chapter.numeral}
-									</span>
-								) : null}
 								<span className="sr-only">
 									{entry.chapter
 										? `, first named in chapter ${entry.chapter.numeral}, ${entry.chapter.label}${state ? ", reached" : ""}`
@@ -169,12 +161,8 @@ export function DepthRail({ chapters, activeId, onSelect, progress }: RailProps)
 
 	return (
 		<nav className="sticky top-[calc(var(--dock-space-top)+28px)]" aria-label="Story chapters">
-			<div className="flex items-baseline justify-between border-b border-line pb-3">
+			<div className="border-b border-line pb-3">
 				<span className="mono-label text-muted-foreground">Depth</span>
-				<span className="font-mono text-[26px] font-medium tracking-[-0.04em]" data-numeric="">
-					<RollingNumber value={activeIndex} pad={2} className="text-foreground" />
-					<span className="text-muted-foreground"> / {chapters.at(-1)?.numeral ?? "00"}</span>
-				</span>
 			</div>
 			<LayerStack chapters={chapters} active={active} onSelect={onSelect} />
 			<div className="relative mt-5 border-t border-line pt-4 pl-4">
@@ -194,9 +182,10 @@ export function DepthRail({ chapters, activeId, onSelect, progress }: RailProps)
 									data-passed={index < activeIndex ? "" : undefined}
 									className="group/rlink flex min-h-11 gap-3 rounded-[14px] px-2.5 py-[9px] text-muted-foreground transition-[background-color,color] duration-(--motion-control) ease-route data-[passed]:text-ink-soft aria-[current]:bg-ink/5 aria-[current]:text-foreground pointer-fine:hover:bg-ink/4 pointer-fine:hover:text-foreground"
 								>
-									<span className="shrink-0 pt-0.5 font-mono text-[12px] tabular-nums group-aria-[current]/rlink:text-primary-text">
-										{chapter.numeral}
-									</span>
+									<span
+										aria-hidden="true"
+										className="mt-[7px] size-1.5 shrink-0 rounded-full bg-line-strong transition-colors duration-(--motion-control) group-data-[passed]/rlink:bg-ink-soft group-aria-[current]/rlink:bg-primary"
+									/>
 									<span className="block min-w-0 text-[14.5px] leading-[1.3]">{chapter.label}</span>
 								</a>
 							</li>
@@ -280,9 +269,7 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 					}}
 					className="sd-bar-summary relative flex min-h-[52px] focus-visible:-outline-offset-3 focus-visible:rounded-[21px] cursor-pointer list-none items-center gap-3 px-4 select-none"
 				>
-					<span className="font-mono text-[13px] text-primary-text" data-numeric="">
-						<RollingNumber value={activeIndex} pad={2} />
-					</span>
+					<span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary" />
 					<span className="min-w-0 flex-1 truncate text-[15px] font-medium">
 						<span className="sr-only">
 							Chapter {activeIndex + 1} of {chapters.length}:{" "}
@@ -294,7 +281,7 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 					<svg
 						viewBox="0 0 16 16"
 						aria-hidden="true"
-						className="size-4 shrink-0 text-muted-foreground transition-[rotate] duration-250 ease-trace group-[[open]:not([data-state=closed])]/bar:rotate-180"
+						className="size-4 shrink-0 text-muted-foreground transition-[rotate] duration-(--motion-control) ease-trace group-[[open]:not([data-state=closed])]/bar:rotate-180"
 					>
 						<path
 							d="m4.5 6.25 3.5 3.5 3.5-3.5"
@@ -324,9 +311,10 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 										close();
 									}}
 								>
-									<span className="shrink-0 pt-0.5 font-mono text-[12px] tabular-nums group-aria-[current]/blink:text-primary-text">
-										{chapter.numeral}
-									</span>
+									<span
+										aria-hidden="true"
+										className="size-1.5 shrink-0 rounded-full bg-line-strong group-aria-[current]/blink:bg-primary"
+									/>
 									<span className="min-w-0">{chapter.label}</span>
 								</a>
 							</li>
@@ -342,10 +330,10 @@ export function DepthBar({ chapters, activeId, onSelect, progress }: RailProps) 
 								const state = layerState(active, entry.id);
 								const pillClass =
 									state === "here"
-										? "inline-flex min-h-9 items-center rounded-full border border-primary bg-primary px-3 text-[13px] text-primary-foreground"
+										? "inline-flex min-h-11 items-center rounded-full border border-primary bg-primary px-3.5 text-[13px] text-primary-foreground"
 										: state
-											? "inline-flex min-h-9 items-center rounded-full border border-primary-line bg-primary-soft px-3 text-[13px] text-primary-text"
-											: "inline-flex min-h-9 items-center rounded-full border border-line px-3 text-[13px] text-muted-foreground";
+											? "inline-flex min-h-11 items-center rounded-full border border-primary-line bg-primary-soft px-3.5 text-[13px] text-primary-text"
+											: "inline-flex min-h-11 items-center rounded-full border border-line px-3.5 text-[13px] text-muted-foreground";
 								return (
 									<li key={entry.id} data-state={state}>
 										{entry.chapter ? (

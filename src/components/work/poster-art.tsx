@@ -131,15 +131,18 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 				<g className="wp-drop">
 					<rect x={55} y={76} width={174} height={108} rx={13} className="wp-surface" />
 				</g>
-				<rect
-					x={55}
-					y={76}
-					width={174}
-					height={108}
-					rx={13}
-					className="wp-as wp-kuno-ring-a"
-					strokeWidth={1.75}
-				/>
+				<g className="wp-kuno-ring-a">
+					<rect
+						x={55}
+						y={76}
+						width={174}
+						height={108}
+						rx={13}
+						className="wp-as"
+						strokeWidth={1.75}
+					/>
+					<circle cx={213} cy={166} r={3} className="wp-a" />
+				</g>
 				<rect x={65} y={85} width={26} height={16} rx={8} className="wp-a1" />
 				{waveA.map((bar) => (
 					<rect
@@ -165,21 +168,22 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 				<circle cx={142} cy={121} r={24} className="wp-as-soft" strokeWidth={1.2} />
 				<Bar x={67} y={163} w={50} h={5.5} className="wp-k3" />
 				<Bar x={123} y={163.5} w={28} h={4.5} className="wp-k2" />
-				<circle cx={213} cy={166} r={3} className="wp-a wp-kuno-ring-a" />
 
 				<g className="wp-drop">
 					<rect x={251} y={76} width={174} height={108} rx={13} className="wp-surface" />
 				</g>
-				<rect
-					x={251}
-					y={76}
-					width={174}
-					height={108}
-					rx={13}
-					className="wp-as wp-kuno-ring-b"
-					strokeWidth={1.75}
-					opacity={0}
-				/>
+				<g className="wp-kuno-ring-b" opacity={0}>
+					<rect
+						x={251}
+						y={76}
+						width={174}
+						height={108}
+						rx={13}
+						className="wp-as"
+						strokeWidth={1.75}
+					/>
+					<circle cx={409} cy={166} r={3} className="wp-a" />
+				</g>
 				<rect x={389} y={85} width={26} height={16} rx={8} className="wp-k1" />
 				{waveB.map((bar) => (
 					<rect
@@ -205,7 +209,6 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 				<circle cx={338} cy={121} r={24} className="wp-ln" />
 				<Bar x={263} y={163} w={56} h={5.5} className="wp-k3" />
 				<Bar x={325} y={163.5} w={24} h={4.5} className="wp-k2" />
-				<circle cx={409} cy={166} r={3} className="wp-a wp-kuno-ring-b" opacity={0} />
 
 				<circle cx={240} cy={130} r={12} className="wp-as wp-ping wp-h" strokeWidth={1.3} />
 				<g className="wp-drop">

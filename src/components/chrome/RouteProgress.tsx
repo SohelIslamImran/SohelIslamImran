@@ -20,7 +20,7 @@ export function RouteProgress() {
 			data-slot="route-progress"
 			aria-hidden="true"
 			className={cn(
-				"pointer-events-none fixed inset-x-0 top-0 z-(--z-overlay) h-0.5 overflow-hidden transition-opacity duration-300 ease-trace",
+				"pointer-events-none fixed inset-x-0 top-0 z-(--z-overlay) h-0.5 overflow-hidden transition-opacity duration-(--motion-surface) ease-trace",
 				visible ? "opacity-100" : "opacity-0",
 			)}
 		>

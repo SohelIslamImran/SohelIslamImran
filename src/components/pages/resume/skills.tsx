@@ -288,13 +288,10 @@ export function YearScrubber() {
 					By year
 				</label>
 				<p className="m-0 text-right text-caption text-ink-soft">
-					{summary}{" "}
-					<span className="inline-block w-[4ch] font-mono font-semibold text-foreground tabular-nums">
+					Skills in use by{" "}
+					<span className="inline-block w-[4ch] font-semibold text-foreground tabular-nums">
 						{year}
 					</span>
-					{undatedText ? (
-						<span className="whitespace-nowrap text-muted-foreground"> · {undatedText}</span>
-					) : null}
 				</p>
 			</div>
 			<input
@@ -325,7 +322,7 @@ export function YearScrubber() {
 					<span
 						key={tick}
 						data-on={tick <= year ? "" : undefined}
-						className="absolute left-[calc(var(--at)*100%)] -translate-x-1/2 transition-colors duration-200 ease-route data-[on]:text-ink-soft motion-reduce:transition-none"
+						className="absolute left-[calc(var(--at)*100%)] -translate-x-1/2 transition-colors duration-(--motion-control) ease-route data-[on]:text-ink-soft motion-reduce:transition-none"
 						style={
 							{ "--at": (tick - timeline.min) / (timeline.max - timeline.min) } as CSSProperties
 						}
@@ -427,7 +424,7 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 							<div className="min-w-0">
 								<h3
 									id={groupId}
-									className="m-0 flex items-baseline gap-2 text-[13px] font-semibold tracking-tight text-foreground transition-colors duration-[260ms] ease-route group-data-[later]/layer:text-muted-foreground motion-reduce:transition-none"
+									className="m-0 flex items-baseline gap-2 text-[13px] font-semibold tracking-tight text-foreground transition-colors duration-(--motion-surface) ease-route group-data-[later]/layer:text-muted-foreground motion-reduce:transition-none"
 								>
 									{group.label}
 									<span className="text-caption font-normal text-muted-foreground print:hidden">
@@ -444,7 +441,7 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 													aria-pressed={pinned === skill.name}
 													aria-describedby={`${titleId}-hint`}
 													data-later={!usedBy(skill) || undefined}
-													className="skill-chip-motion group/chip inline-flex min-h-7 cursor-pointer items-center gap-[5px] rounded-full border border-line bg-surface-solid px-[9px] text-[12.5px] font-medium text-ink-soft pointer-coarse:min-h-10 pointer-coarse:px-[13px] pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-surface-tint-4 pointer-fine:hover:not-aria-pressed:text-foreground active:scale-[0.96] aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground data-[later]:border-dashed data-[later]:not-aria-pressed:text-muted-foreground"
+													className="skill-chip-motion group/chip inline-flex min-h-7 cursor-pointer items-center gap-[5px] rounded-full border border-line bg-surface-solid px-[9px] text-[12.5px] font-medium text-ink-soft pointer-coarse:min-h-11 pointer-coarse:px-[13px] pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-surface-tint-4 pointer-fine:hover:not-aria-pressed:text-foreground active:scale-[0.96] aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground data-[later]:border-dashed data-[later]:not-aria-pressed:text-muted-foreground"
 													onPointerEnter={(event) => {
 														if (event.pointerType === "mouse") preview(skill.name);
 													}}

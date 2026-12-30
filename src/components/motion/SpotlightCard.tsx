@@ -61,9 +61,9 @@ export function SpotlightCard({
 			style={{ ...spotlight.style, ...style }}
 			className={cn(
 				variant === "surface" &&
-					"min-w-0 rounded-card border border-line bg-surface-solid shadow-raised transition-[box-shadow,border-color,translate] duration-300 ease-trace",
+					"min-w-0 rounded-card border border-line bg-surface-solid shadow-raised transition-[box-shadow,border-color,translate] duration-(--motion-surface) ease-trace",
 				variant === "tile" &&
-					"min-w-0 rounded-tile border border-line bg-surface-solid shadow-raised transition-[box-shadow,border-color,translate] duration-300 ease-trace",
+					"min-w-0 rounded-tile border border-line bg-surface-solid shadow-raised transition-[box-shadow,border-color,translate] duration-(--motion-surface) ease-trace",
 				className,
 			)}
 		/>

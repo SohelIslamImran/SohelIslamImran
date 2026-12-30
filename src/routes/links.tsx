@@ -29,7 +29,7 @@ export const Route = createFileRoute("/links")({
 		const c = loaderData ?? EMPTY_PORTFOLIO_CONTENT;
 		const name = c.identity.name.trim() || "Sohel Islam Imran";
 		return pageHead(c, {
-			title: `${name} — Links`,
+			title: `${name} · Links`,
 			crumb: "Links",
 			description: "Where to find me: GitHub, LinkedIn, npm, Stack Overflow, and a direct email.",
 			path: "/links",
@@ -145,7 +145,7 @@ function LinkListItem({
 					<span
 						aria-hidden="true"
 						data-row-arrow=""
-						className="grid w-6 place-items-center text-lg text-primary-text transition-[translate] duration-[220ms] ease-route pointer-fine:group-hover:translate-x-0.5 pointer-fine:group-hover:-translate-y-0.5 motion-reduce:transition-none"
+						className="grid w-6 place-items-center text-lg text-primary-text transition-[translate] duration-(--motion-control) ease-route pointer-fine:group-hover:translate-x-0.5 pointer-fine:group-hover:-translate-y-0.5 motion-reduce:transition-none"
 					>
 						{destinationArrows[destination]}
 					</span>
@@ -267,11 +267,7 @@ function Links() {
 							<h2 id="link-results-title" className="mono-label m-0 text-muted-foreground">
 								{listTitle}
 							</h2>
-							<p
-								className="m-0 text-caption text-muted-foreground tabular-nums"
-								role="status"
-								aria-atomic="true"
-							>
+							<p className="sr-only" role="status" aria-atomic="true">
 								{status}
 							</p>
 						</div>

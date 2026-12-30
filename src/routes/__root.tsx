@@ -117,7 +117,7 @@ export const Route = createRootRouteWithContext<{
 							rel: "alternate",
 							type: "application/rss+xml",
 							href: "/rss.xml",
-							title: "Sohel Islam Imran — Writing",
+							title: "Sohel Islam Imran · Writing",
 						},
 					],
 				},
@@ -177,7 +177,7 @@ function RootComponent() {
 					<CommandPaletteProvider>
 						<a
 							data-slot="skip-link"
-							className="fixed z-(--z-skip) min-h-11 -translate-y-[200%] rounded-full bg-foreground px-4 py-2.5 text-[13px] font-semibold text-background no-underline shadow-float transition-transform duration-200 ease-trace focus-visible:translate-y-0 focus-visible:transition-none"
+							className="fixed z-(--z-skip) min-h-11 -translate-y-[200%] rounded-full bg-foreground px-4 py-2.5 text-[13px] font-semibold text-background no-underline shadow-float transition-transform duration-(--motion-control) ease-trace focus-visible:translate-y-0 focus-visible:transition-none"
 							href="#main-content"
 							aria-controls="main-content"
 						>
@@ -567,8 +567,8 @@ function NotFoundPage() {
 	};
 	return (
 		<StatusPage
-			documentTitle="Page not found — Sohel Islam Imran"
-			eyebrow="404 — Route not found"
+			documentTitle="Page not found · Sohel Islam Imran"
+			eyebrow="404 · Route not found"
 			title="This trail ends here."
 			body="I couldn't find that page. The request got past the interface, but the router had nowhere to send it. Try one of these instead."
 			layers={[
@@ -623,7 +623,7 @@ function NotFoundPage() {
 											{destination.path}
 											<span
 												aria-hidden="true"
-												className="text-primary-text transition-transform duration-200 ease-trace group-hover/route:translate-x-0.5"
+												className="text-primary-text transition-transform duration-(--motion-control) ease-trace group-hover/route:translate-x-0.5"
 											>
 												→
 											</span>
@@ -654,7 +654,7 @@ function NotFoundPage() {
 function RootErrorPage() {
 	return (
 		<StatusPage
-			documentTitle="Something went wrong — Sohel Islam Imran"
+			documentTitle="Something went wrong · Sohel Islam Imran"
 			eyebrow="Trace paused"
 			title="The page needs another try."
 			body="Something stopped this page from loading. Try again, or head home."

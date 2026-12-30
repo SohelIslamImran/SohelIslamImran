@@ -109,7 +109,7 @@ export function DatedLabel({ label, href }: { label: string; href?: string }) {
 	if (href)
 		return (
 			<a
-				className="text-inherit underline decoration-current/40 underline-offset-4 hover:text-primary-text"
+				className="-my-3 inline-block py-3.5 text-inherit underline decoration-current/40 underline-offset-4 hover:text-primary-text"
 				href={href}
 			>
 				<DatedLabel label={label} />
@@ -226,7 +226,6 @@ export function PageHeader({
 }
 
 export function SectionHeading({
-	index,
 	eyebrow,
 	title,
 	description,
@@ -238,7 +237,6 @@ export function SectionHeading({
 	titleClassName,
 	...props
 }: {
-	index?: React.ReactNode;
 	eyebrow?: React.ReactNode;
 	title: React.ReactNode;
 	description?: React.ReactNode;
@@ -252,13 +250,13 @@ export function SectionHeading({
 	const Heading = level === 2 ? "h2" : "h3";
 	const resolvedTitle = hasRenderableContent(title) ? title : "Untitled section";
 	const resolvedDescription = hasRenderableContent(description) ? description : undefined;
-	const hasEyebrow = hasRenderableContent(index) || hasRenderableContent(eyebrow);
+	const hasEyebrow = hasRenderableContent(eyebrow);
 	const centered = align === "center";
 	return (
 		<header
 			data-slot="section-heading"
 			className={cn(
-				"mb-[clamp(40px,6vw,72px)] grid min-w-0 gap-x-10 gap-y-6",
+				"mb-[clamp(48px,7vw,96px)] grid min-w-0 gap-x-10 gap-y-6",
 				actions && !centered && "md:grid-cols-[minmax(0,1fr)_auto] md:items-end",
 				centered && "justify-items-center text-center",
 				className,
@@ -266,17 +264,7 @@ export function SectionHeading({
 			{...props}
 		>
 			<div className={cn("min-w-0", centered && "flex flex-col items-center")}>
-				{hasEyebrow ? (
-					<p className="mono-label m-0 mb-5 flex items-center gap-2.5 text-muted-foreground">
-						{hasRenderableContent(index) ? (
-							<span className="text-primary-text">{index}</span>
-						) : null}
-						{hasRenderableContent(index) && hasRenderableContent(eyebrow) ? (
-							<span aria-hidden="true" className="h-px w-5 bg-line-strong" />
-						) : null}
-						{hasRenderableContent(eyebrow) ? <span>{eyebrow}</span> : null}
-					</p>
-				) : null}
+				{hasEyebrow ? <p className="mono-label m-0 mb-5 text-muted-foreground">{eyebrow}</p> : null}
 				<Heading
 					id={id}
 					className={cn(
@@ -307,9 +295,12 @@ export function Section({
 	className,
 	spacing = "default",
 	...props
-}: React.ComponentProps<"section"> & { spacing?: "default" | "compact" | "none" }) {
+}: Omit<React.ComponentProps<"section">, "ref"> & { spacing?: "default" | "compact" | "none" }) {
+	const ref = React.useRef<HTMLElement>(null);
+	useOffscreenPause(ref);
 	return (
 		<section
+			ref={ref}
 			data-slot="section"
 			className={cn(
 				"min-w-0",
@@ -323,7 +314,7 @@ export function Section({
 }
 
 const surfaceVariants = cva(
-	"min-w-0 rounded-card border transition-[background-color,border-color,box-shadow,transform,translate,scale,rotate] duration-300 ease-trace",
+	"min-w-0 rounded-card border transition-[background-color,border-color,box-shadow,transform,translate,scale,rotate] duration-(--motion-surface) ease-trace",
 	{
 		variants: {
 			variant: {

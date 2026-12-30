@@ -129,7 +129,7 @@ export function UpdateFlow({ model }: { model: UpdateFlowModel }) {
 			<figure className="uf-figure m-0 grid min-w-0 justify-items-center rounded-tile border border-line bg-[radial-gradient(circle_at_1px_1px,var(--theme-line)_1px,transparent_1.3px)] bg-size-[18px_18px] px-3 py-6 sm:px-6 sm:py-8">
 				<div
 					className={cn(
-						"relative z-1 grid min-w-0 justify-items-center gap-1 rounded-inner border bg-surface-solid px-5 py-3.5 text-center shadow-[0_10px_30px_-18px_var(--theme-shadow-strong)] transition-[border-color,box-shadow] duration-300 ease-trace",
+						"relative z-1 grid min-w-0 justify-items-center gap-1 rounded-inner border bg-surface-solid px-5 py-3.5 text-center shadow-[0_10px_30px_-18px_var(--theme-shadow-strong)] transition-[border-color,box-shadow] duration-(--motion-surface) ease-trace",
 						active ? "border-primary-line" : "border-line-strong",
 						active === "shared" && "shadow-[0_0_0_4px_var(--theme-accent-soft)]",
 					)}
@@ -153,7 +153,7 @@ export function UpdateFlow({ model }: { model: UpdateFlowModel }) {
 							type="button"
 							aria-pressed={branch === platform}
 							onClick={() => selectPlatform(platform)}
-							className="pressable min-h-11 rounded-full px-3 text-sm font-medium text-ink-soft transition-[scale] duration-220 ease-trace pointer-fine:hover:bg-muted aria-pressed:bg-primary-soft aria-pressed:text-primary-text"
+							className="pressable min-h-11 rounded-full px-3 text-sm font-medium text-ink-soft transition-[scale] duration-(--motion-control) ease-trace pointer-fine:hover:bg-muted aria-pressed:bg-primary-soft aria-pressed:text-primary-text"
 						>
 							{platformLabels[platform]}
 						</button>
@@ -176,7 +176,7 @@ export function UpdateFlow({ model }: { model: UpdateFlowModel }) {
 						<div
 							key={branch.id}
 							className={cn(
-								"grid min-w-0 content-start gap-3 rounded-inner border bg-surface-solid p-3.5 transition-[translate,border-color,box-shadow] duration-220 ease-trace sm:p-4",
+								"grid min-w-0 content-start gap-3 rounded-inner border bg-surface-solid p-3.5 transition-[translate,border-color,box-shadow] duration-(--motion-control) ease-trace sm:p-4",
 								matches(branch.id)
 									? "border-primary-line ring-4 ring-primary-soft motion-safe:-translate-y-0.5"
 									: "border-line",
@@ -262,7 +262,7 @@ export function UpdateFlow({ model }: { model: UpdateFlowModel }) {
 								onBlur={() => setPreview(null)}
 								className={cn(
 									"pressable grid w-full min-w-0 grid-cols-[32px_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-inner border bg-surface-solid p-4 text-left sm:grid-cols-[40px_minmax(0,1fr)] sm:p-5",
-									"transition-[scale] duration-220 ease-trace",
+									"transition-[scale] duration-(--motion-control) ease-trace",
 									"pointer-fine:hover:border-line-strong",
 									isLit || isSelected
 										? "border-primary-line pointer-fine:hover:border-primary-line"

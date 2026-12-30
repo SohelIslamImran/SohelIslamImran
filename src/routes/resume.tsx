@@ -7,7 +7,7 @@ import { PortfolioImage } from "../components/PortfolioImage";
 import { CopyButton } from "../components/motion/CopyButton";
 import { PageShell, StatusDot } from "../components/ui/portfolio";
 import { buttonVariants } from "../components/ui/button";
-import { cn, pluralize } from "../lib/utils";
+import { cn } from "../lib/utils";
 import { buildSkillIndex, buildSkillTimeline } from "../components/pages/resume/skill-map";
 import { SkillLayers, SkillProvider } from "../components/pages/resume/skills";
 import { PrintButton, ResumeDesk } from "../components/pages/resume/desk";
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/resume")({
 		const name = c.identity.name.trim() || "Sohel Islam Imran";
 		const role = c.identity.role.trim() || "Lead Full Stack Engineer";
 		return pageHead(c, {
-			title: `${name} — Résumé`,
+			title: `${name} · Résumé`,
 			crumb: "Résumé",
 			description: `${role}. Experience, skills by layer, and selected projects on one printable page.`,
 			path: "/resume",
@@ -103,8 +103,6 @@ function Resume() {
 		.flatMap((item) => item.period.match(/\b(?:19|20)\d{2}\b/gu) ?? [])
 		.map(Number);
 	const since = years.length ? Math.min(...years) : null;
-	const companies = new Set(content.experience.map((item) => item.company.trim().toLowerCase()))
-		.size;
 	const index = useMemo(
 		() => buildSkillIndex(content.capabilities, content.experience, projects),
 		[content.capabilities, content.experience, projects],
@@ -121,7 +119,6 @@ function Resume() {
 		testimonial ? "reference" : null,
 		content.credentials.length ? "courses" : null,
 	].filter((item) => item !== null);
-	const number = (key: string) => String(order.indexOf(key) + 1).padStart(2, "0");
 	const leftCount = order.length - (hasSkills ? 1 : 0);
 
 	const glance = [
@@ -129,7 +126,7 @@ function Resume() {
 			? {
 					label: "Shipping since",
 					value: String(since),
-					detail: `${pluralize(content.experience.length, "role")} · ${pluralize(companies, "company", "companies")}`,
+					detail: null,
 				}
 			: null,
 		location
@@ -192,7 +189,7 @@ function Resume() {
 						</p>
 						<h1
 							data-slot="resume-title"
-							className="m-0 mt-3 text-[clamp(2.4rem,5.4vw,4.25rem)] font-[640] leading-[0.98] tracking-[-0.045em]"
+							className="m-0 mt-3 text-[clamp(2.4rem,5.4vw,4.25rem)] font-[640] leading-[0.98] tracking-[-0.032em]"
 						>
 							{name}
 						</h1>
@@ -345,7 +342,6 @@ function Resume() {
 						<ExperienceSection
 							experience={content.experience}
 							products={products}
-							number={number("experience")}
 							className="min-w-0 lg:col-start-1"
 						/>
 						{hasSkills ? (
@@ -360,30 +356,16 @@ function Resume() {
 									data-slot="resume-skills"
 									className="min-w-0 lg:sticky lg:top-[var(--fit-top,calc(var(--dock-space-top)+16px))] lg:data-unpinned:static"
 								>
-									<SectionTitle id="resume-skills-title" index={number("skills")}>
-										Skills by layer
-									</SectionTitle>
+									<SectionTitle id="resume-skills-title">Skills by layer</SectionTitle>
 									<SkillLayers titleId="resume-skills" />
 								</FitSticky>
 							</aside>
 						) : null}
-						<ProjectsSection
-							projects={projects}
-							number={number("projects")}
-							className="min-w-0 lg:col-start-1"
-						/>
+						<ProjectsSection projects={projects} className="min-w-0 lg:col-start-1" />
 						{testimonial ? (
-							<ReferenceSection
-								testimonial={testimonial}
-								number={number("reference")}
-								className="lg:col-start-1"
-							/>
+							<ReferenceSection testimonial={testimonial} className="lg:col-start-1" />
 						) : null}
-						<CoursesSection
-							credentials={content.credentials}
-							number={number("courses")}
-							className="lg:col-start-1"
-						/>
+						<CoursesSection credentials={content.credentials} className="lg:col-start-1" />
 					</div>
 				</SkillProvider>
 			</ResumeDesk>

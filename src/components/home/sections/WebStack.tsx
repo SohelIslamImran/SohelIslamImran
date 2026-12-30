@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import type { ExperienceContent } from "../../../types/content";
 import { usePrefersReducedMotion } from "@/components/motion";
 import { cn } from "@/lib/utils";
 import { isAbort, useOnScreen, wait } from "./hooks";
@@ -48,7 +47,7 @@ const MEMBERS = [
 	},
 ] as const;
 
-export function WebStack({ role, className }: { role: ExperienceContent; className?: string }) {
+export function WebStack({ className }: { className?: string }) {
 	const rootRef = useRef<HTMLDivElement>(null);
 	const onScreen = useOnScreen(rootRef);
 	const reduceMotion = usePrefersReducedMotion();
@@ -109,12 +108,11 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 	const inserted = phase > 2 || done;
 	const queued = done;
 	const seatsLeft = inserted ? SEATS - 1 : SEATS;
-	const highlights = role.highlights.map((item) => item.trim()).filter(Boolean);
 	const spanState = (index: number) => (phase > index ? "done" : phase === index ? "now" : "idle");
 	const totalRun = (LAST + 1) * SPAN_MS;
 
 	return (
-		<div ref={rootRef} className={cn("grid min-w-0 gap-6", className)}>
+		<div ref={rootRef} className={cn("grid min-w-0", className)}>
 			<div className="grid min-w-0 items-start gap-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
 				<div
 					role="group"
@@ -129,7 +127,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 						{[0, 1, 2].map((dot) => (
 							<span key={dot} className="size-[7px] rounded-full bg-ink/18" />
 						))}
-						<span className="ml-2.5 flex-1 truncate rounded-full bg-ink/6 px-2.5 py-0.5 font-mono text-[9.5px] leading-[1.4] text-muted-foreground">
+						<span className="ml-2.5 flex-1 truncate rounded-full bg-ink/6 px-2.5 py-0.5 font-mono text-[11px] leading-[1.4] text-muted-foreground">
 							/settings/team
 						</span>
 					</div>
@@ -138,7 +136,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 							<span className="text-[12px] font-semibold tracking-tight text-foreground">Team</span>
 							<span
 								key={seatsLeft}
-								className="ws-pop font-mono text-[9.5px] text-muted-foreground tabular-nums"
+								className="ws-pop font-mono text-[11px] text-muted-foreground tabular-nums"
 							>
 								{seatsLeft} seats left
 							</span>
@@ -146,7 +144,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 						<div className="flex min-w-0 items-center gap-1.5">
 							<span
 								aria-hidden="true"
-								className="flex h-7 min-w-0 flex-1 items-center rounded-[8px] border border-line px-2 font-mono text-[10.5px] text-ink-soft"
+								className="flex h-7 min-w-0 flex-1 items-center rounded-[8px] border border-line px-2 font-mono text-[11px] text-ink-soft"
 							>
 								{typed === 0 ? (
 									<span className="truncate text-muted-foreground">name@example.com</span>
@@ -162,7 +160,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 							</span>
 							<span
 								aria-hidden="true"
-								className="hidden h-7 shrink-0 items-center gap-1 rounded-[8px] border border-line px-2 text-[10.5px] text-ink-soft min-[400px]:inline-flex"
+								className="hidden h-7 shrink-0 items-center gap-1 rounded-[8px] border border-line px-2 text-[11px] text-ink-soft min-[400px]:inline-flex"
 							>
 								Member
 								<svg viewBox="0 0 10 10" className="size-2" fill="none">
@@ -178,7 +176,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 								type="button"
 								onClick={invite}
 								data-pressed={pressed || undefined}
-								className="pressable relative inline-flex h-7 min-w-[62px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-[11.5px] font-semibold text-primary-foreground transition-[scale,opacity] duration-150 before:absolute before:-inset-2 before:content-[''] data-pressed:scale-[0.94]"
+								className="pressable relative inline-flex h-7 min-w-[62px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-[11.5px] font-semibold text-primary-foreground transition-[scale,opacity] duration-(--motion-quick) before:absolute before:-inset-2 before:content-[''] data-pressed:scale-[0.94]"
 							>
 								{running ? <span aria-hidden="true" className="ws-spin" /> : null}
 								Invite
@@ -195,12 +193,12 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 										<span className="grid size-[18px] shrink-0 place-items-center rounded-full bg-primary-soft text-[8.5px] font-semibold text-primary-text">
 											M
 										</span>
-										<span className="min-w-0 flex-1 truncate font-mono text-[10px] text-foreground">
+										<span className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground">
 											{EMAIL}
 										</span>
 										<span
 											className={cn(
-												"inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[9.5px] font-medium",
+												"inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-medium",
 												queued ? "bg-success/12 text-success" : "bg-primary-soft text-primary-text",
 											)}
 										>
@@ -223,7 +221,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 										{member.initials}
 									</span>
 									<span className={cn(bar, "h-1.5", member.width)} />
-									<span className="ml-auto shrink-0 text-[9.5px] text-muted-foreground">
+									<span className="ml-auto shrink-0 text-[11px] text-muted-foreground">
 										{member.role}
 									</span>
 								</li>
@@ -236,7 +234,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 					data-par="2"
 					className="relative z-1 m-0 min-w-0 rounded-[14px] border border-line-strong bg-surface-solid/92 p-3 shadow-[0_28px_60px_-30px_color-mix(in_srgb,var(--theme-ink)_55%,transparent)] backdrop-blur-md sm:-ml-4 sm:mt-12"
 				>
-					<figcaption className="flex min-w-0 items-center justify-between gap-2 font-mono text-[10px]">
+					<figcaption className="flex min-w-0 items-center justify-between gap-2 font-mono text-[11px]">
 						<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
 							<span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary-line" />
 							<span className="truncate uppercase tracking-[0.08em]">Trace</span>
@@ -253,7 +251,7 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 					</figcaption>
 					<ol
 						aria-label={`What one invite does, ${TOTAL_MS} milliseconds in total`}
-						className="m-0 mt-2.5 grid list-none gap-1.5 p-0 font-mono text-[10px]"
+						className="m-0 mt-2.5 grid list-none gap-1.5 p-0 font-mono text-[11px]"
 					>
 						<SpanRow
 							name="POST /invites"
@@ -280,20 +278,6 @@ export function WebStack({ role, className }: { role: ExperienceContent; classNa
 					{announce}
 				</p>
 			</div>
-
-			{highlights.length > 0 ? (
-				<ul aria-label="What I work on" className="m-0 grid list-none gap-2.5 p-0">
-					{highlights.map((item) => (
-						<li
-							key={item}
-							className="grid grid-cols-[14px_minmax(0,1fr)] gap-2 text-[15px] leading-[1.5] text-ink-soft"
-						>
-							<span aria-hidden="true" className="mt-[0.7em] h-px w-2.5 bg-primary-line" />
-							{item}
-						</li>
-					))}
-				</ul>
-			) : null}
 		</div>
 	);
 }
@@ -317,7 +301,7 @@ function SpanRow({
 		<li className="grid min-w-0 grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)_2.2rem] items-center gap-2">
 			<span
 				className={cn(
-					"min-w-0 truncate transition-colors duration-300",
+					"min-w-0 truncate transition-colors duration-(--motion-surface)",
 					depth === 1 && "pl-2.5",
 					state === "idle"
 						? "text-muted-foreground"
@@ -346,7 +330,7 @@ function SpanRow({
 			</span>
 			<span
 				className={cn(
-					"text-right tabular-nums transition-opacity duration-300",
+					"text-right tabular-nums transition-opacity duration-(--motion-surface)",
 					state === "done" ? "text-muted-foreground opacity-100" : "opacity-0",
 				)}
 			>

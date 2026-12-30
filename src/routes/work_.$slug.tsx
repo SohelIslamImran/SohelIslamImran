@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import { Link, createFileRoute, notFound, useLocation } from "@tanstack/react-router";
 import { absolute, jsonLd, mediaSocialImage, pageHead } from "../lib/seo";
+import { formatRange } from "../lib/content-dates";
 import { cn } from "../lib/utils";
 import { EMPTY_PORTFOLIO_CONTENT, type ProjectContent } from "../types/content";
 import { ProjectExternalLinks, ProjectStatus } from "../components/ProjectCard";
@@ -24,7 +25,6 @@ import {
 	projectLinks,
 	projectMetrics,
 	projectSlug,
-	projectsInGroup,
 	workGroupLabels,
 	type WorkGroup,
 } from "../components/work/project-utils";
@@ -41,7 +41,7 @@ export const Route = createFileRoute("/work_/$slug")({
 		const project = findProjectBySlug(c.projects, params.slug);
 		if (!project) {
 			return {
-				meta: [{ title: `Project not found — ${name}` }, { name: "robots", content: "noindex" }],
+				meta: [{ title: `Project not found · ${name}` }, { name: "robots", content: "noindex" }],
 			};
 		}
 		const title = project.title.trim();
@@ -55,7 +55,7 @@ export const Route = createFileRoute("/work_/$slug")({
 		const site = project.href?.trim();
 		const year = project.year.trim().match(/^\d{4}/u)?.[0];
 		return pageHead(c, {
-			title: `${title} — ${name}`,
+			title: `${title} · ${name}`,
 			crumb: title,
 			description,
 			path,
@@ -84,14 +84,6 @@ function ProjectPage() {
 	const project = findProjectBySlug(content.projects, slug);
 	if (!project) return null;
 	return <ProjectDetail key={projectSlug(project)} project={project} projects={content.projects} />;
-}
-
-function position(projects: ProjectContent[], project: ProjectContent, group: WorkGroup) {
-	const list = projectsInGroup(projects, projectSlug(project), group);
-	const index = list.findIndex((item) => projectSlug(item) === projectSlug(project));
-	return index === -1
-		? null
-		: `${String(index + 1).padStart(2, "0")} / ${String(list.length).padStart(2, "0")}`;
 }
 
 interface CaseBlock {
@@ -152,10 +144,9 @@ function ProjectDetail({
 	const tags = nonEmpty(project.tags);
 	const links = projectLinks(project);
 	const { previous, next } = adjacentProjects(projects, projectSlug(project), origin);
-	const place = position(projects, project, origin);
 	const facts = [
 		{ label: "My role", value: project.role.trim() },
-		{ label: "Period", value: project.year.trim() },
+		{ label: "Period", value: formatRange(project.year) },
 	].filter((fact) => fact.value);
 	const status = project.status.trim();
 	const hasFacts = Boolean(facts.length || status || tags.length || links.length);
@@ -191,7 +182,7 @@ function ProjectDetail({
 							<dt className="order-2 text-caption text-muted-foreground">
 								<DatedLabel label={metric.label} href={metric.href} />
 							</dt>
-							<dd className="order-1 m-0 text-[clamp(2rem,4vw,2.75rem)] leading-none font-[620] tracking-[-0.04em] text-foreground">
+							<dd className="order-1 m-0 text-[clamp(2rem,4vw,2.75rem)] leading-none font-[620] tracking-[-0.03em] text-foreground">
 								<CountUp value={metric.value} />
 							</dd>
 						</div>
@@ -211,25 +202,14 @@ function ProjectDetail({
 				>
 					<ArrowRightIcon
 						aria-hidden="true"
-						className="size-4 rotate-180 transition-transform duration-300 ease-trace group-hover/back:-translate-x-0.5"
+						className="size-4 rotate-180 transition-transform duration-(--motion-surface) ease-trace group-hover/back:-translate-x-0.5"
 					/>
 					{originLabel}
 				</Link>
 			</nav>
 
 			<header data-wisp-target="project-title" className="grid min-w-0 gap-6 md:gap-7">
-				<p className="mono-label m-0 flex flex-wrap items-center gap-x-3 gap-y-1">
-					<span className="text-primary-text">{categoryLabels[project.category]}</span>
-					{place ? (
-						<>
-							<span aria-hidden="true" className="h-px w-6 bg-line-strong" />
-							<span className="text-muted-foreground">
-								<span className="sr-only">Project </span>
-								{place}
-							</span>
-						</>
-					) : null}
-				</p>
+				<p className="mono-label m-0 text-primary-text">{categoryLabels[project.category]}</p>
 				<h1 className="m-0 max-w-[16ch] min-w-0 text-display wrap-break-word">
 					{title.split(/(?=\.\S)/u).map((part, index) => (
 						<Fragment key={index}>
@@ -328,13 +308,7 @@ function ProjectDetail({
 							)}
 						>
 							<div className="grid gap-2">
-								<h2
-									id={`project-${block.id}`}
-									className="m-0 flex items-baseline gap-3 text-headline"
-								>
-									<span aria-hidden="true" className="mono-label text-primary-text">
-										{String(index + 1).padStart(2, "0")}
-									</span>
+								<h2 id={`project-${block.id}`} className="m-0 text-headline">
 									{block.title}
 								</h2>
 								{block.lead ? (
@@ -352,9 +326,7 @@ function ProjectDetail({
 				data-wisp-target="project-next"
 				className="mt-[clamp(40px,6vw,80px)] grid min-w-0 gap-4 border-t border-line pt-10 md:pt-14"
 			>
-				{next ? (
-					<NextProject project={next} place={position(projects, next, origin)} origin={origin} />
-				) : null}
+				{next ? <NextProject project={next} origin={origin} /> : null}
 				<div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
 					{previous && previous !== next ? (
 						<ProjectPreviewLink
@@ -365,7 +337,7 @@ function ProjectDetail({
 						>
 							<ArrowRightIcon
 								aria-hidden="true"
-								className="size-4 shrink-0 rotate-180 transition-transform duration-300 ease-trace group-hover/prev:-translate-x-0.5"
+								className="size-4 shrink-0 rotate-180 transition-transform duration-(--motion-surface) ease-trace group-hover/prev:-translate-x-0.5"
 							/>
 							<span className="text-muted-foreground">Previous</span>
 							<span className="min-w-0 truncate font-medium text-foreground">
@@ -388,15 +360,7 @@ function ProjectDetail({
 	);
 }
 
-function NextProject({
-	project,
-	place,
-	origin,
-}: {
-	project: ProjectContent;
-	place: string | null;
-	origin: WorkGroup;
-}) {
+function NextProject({ project, origin }: { project: ProjectContent; origin: WorkGroup }) {
 	const title = project.title.trim();
 	const summary = project.summary.trim();
 	return (
@@ -409,21 +373,13 @@ function NextProject({
 			onClick={primeWorkTransition}
 			className={cn(
 				"group/next surface-card relative grid min-w-0 overflow-hidden p-2 text-foreground no-underline",
-				"transition-[box-shadow,translate,scale] duration-300 ease-trace active:scale-[.99] active:duration-150",
+				"transition-[box-shadow,translate,scale] duration-(--motion-surface) ease-trace active:scale-[.99] active:duration-(--motion-quick)",
 				"pointer-fine:hover:-translate-y-1 pointer-fine:hover:shadow-surface",
 				"md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:items-center",
 			)}
 		>
 			<span className="grid min-w-0 gap-3 px-4 pt-5 pb-6 md:order-1 md:px-8 md:py-8">
-				<span className="mono-label flex items-center gap-3 text-muted-foreground">
-					Next project
-					{place ? (
-						<>
-							<span aria-hidden="true" className="h-px w-6 bg-line-strong" />
-							{place}
-						</>
-					) : null}
-				</span>
+				<span className="mono-label text-muted-foreground">Next project</span>
 				<span className="text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.04] font-[620] tracking-[-0.035em] wrap-anywhere">
 					{title}
 				</span>
@@ -436,7 +392,7 @@ function NextProject({
 					View project
 					<ArrowRightIcon
 						aria-hidden="true"
-						className="size-4 transition-transform duration-300 ease-trace group-hover/next:translate-x-1"
+						className="size-4 transition-transform duration-(--motion-surface) ease-trace group-hover/next:translate-x-1"
 					/>
 				</span>
 			</span>

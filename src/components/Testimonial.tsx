@@ -148,7 +148,7 @@ function FeatureQuote({
 			>
 				“
 			</span>
-			<blockquote className="m-0 mt-0 min-w-0 max-w-[18ch] text-[clamp(2.5rem,6.6vw,5.75rem)] leading-none font-[620] tracking-[-0.045em] text-balance text-foreground wrap-anywhere">
+			<blockquote className="m-0 mt-0 min-w-0 max-w-[18ch] text-[clamp(2.5rem,6.6vw,5.75rem)] leading-none font-[620] tracking-[-0.032em] text-balance text-foreground wrap-anywhere">
 				{quote}
 			</blockquote>
 			<figcaption className="mt-[clamp(32px,5vw,56px)] flex min-w-0 max-w-full flex-wrap items-center gap-x-4 gap-y-3 border-t border-line pt-6 text-[15px] text-muted-foreground">

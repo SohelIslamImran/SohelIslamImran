@@ -17,6 +17,7 @@ import { useFirstView } from "./hero/use-first-view";
 import { useRunVisibility } from "./hero/use-run-visibility";
 import { traceLineFor } from "./request-trace";
 import { STACK_LAYERS, type StackLayer } from "./stack-layers";
+import { tabStep } from "./tab-step";
 
 interface StackTraceProps {
 	layers?: readonly StackLayer[];
@@ -56,14 +57,13 @@ function rubberbandSpin(raw: number): number {
 	return Math.sign(raw) * (free + (over * give * 0.55) / (give + 0.55 * over));
 }
 
-const pad = (value: number) => String(value).padStart(2, "0");
-
 const TOUR_MS = 4500;
 const SEND_STEP_MS = 760;
+const AUTO_STEP_MS = 1700;
 const SEND_LAND_MS = 1500;
 const STILL_STEP_MS = 260;
-const AUTO_RUN_LOAD_MS = 900;
-const AUTO_RUN_SCROLL_MS = 350;
+const AUTO_RUN_IDLE_MS = 4000;
+const AUTO_RUN_NUDGED_MS = 350;
 
 export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps) {
 	const baseId = useId();
@@ -102,11 +102,17 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			? STILL_STEP_MS
 			: active === last
 				? SEND_LAND_MS
-				: SEND_STEP_MS
+				: autoRun === "playing"
+					? AUTO_STEP_MS
+					: SEND_STEP_MS
 		: TOUR_MS;
 	const moving = (sending && !reducedMotion) || tourOn;
 	const autoplaying =
-		hydrated && touring && !reducedMotion && count > 1 && (sending ? autoRun === "playing" : true);
+		hydrated &&
+		touring &&
+		!reducedMotion &&
+		count > 1 &&
+		(sending ? autoRun === "playing" : !autoWaiting);
 
 	useEffect(() => {
 		if (!sending || runPaused || count === 0) return;
@@ -115,9 +121,10 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			if (active < last) {
 				dispatch({ type: "step", last });
 			} else {
-				setSelected(last);
+				setSelected(autoRun === "playing" ? 0 : last);
 				dispatch({ type: "finish" });
 				if (autoRun !== "playing") setAnnouncement(`The request reached ${lastLayerName}.`);
+				else setTouring(false);
 				setAutoRun("off");
 			}
 		}, stepMs);
@@ -125,6 +132,20 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 	}, [sending, runPaused, count, active, last, lastLayerName, run.key, stepMs, autoRun]);
 
 	const holding = pointerInside || focusWithin;
+	const [nudged, setNudged] = useState(false);
+	useEffect(() => {
+		if (nudged || autoRun !== "pending") return;
+		const nudge = () => setNudged(true);
+		const options = { once: true, passive: true } as const;
+		window.addEventListener("pointermove", nudge, options);
+		window.addEventListener("scroll", nudge, options);
+		window.addEventListener("keydown", nudge, options);
+		return () => {
+			window.removeEventListener("pointermove", nudge);
+			window.removeEventListener("scroll", nudge);
+			window.removeEventListener("keydown", nudge);
+		};
+	}, [nudged, autoRun]);
 	useEffect(() => {
 		if (!firstView || autoRun !== "pending" || reducedMotion || holding || !runVisible) return;
 		const timer = window.setTimeout(
@@ -132,10 +153,10 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 				setAutoRun("playing");
 				dispatch({ type: "send" });
 			},
-			firstView === "load" ? AUTO_RUN_LOAD_MS : AUTO_RUN_SCROLL_MS,
+			nudged || firstView === "scroll" ? AUTO_RUN_NUDGED_MS : AUTO_RUN_IDLE_MS,
 		);
 		return () => window.clearTimeout(timer);
-	}, [firstView, autoRun, reducedMotion, holding, runVisible]);
+	}, [firstView, autoRun, reducedMotion, holding, runVisible, nudged]);
 
 	if (count === 0) return null;
 
@@ -167,30 +188,13 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 	};
 
 	const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-		const row = (rootRef.current?.offsetWidth ?? Infinity) <= 480 ? 2 : 1;
-		let next: number;
-		switch (event.key) {
-			case "ArrowDown":
-				next = Math.min(count - 1, index + row);
-				break;
-			case "ArrowRight":
-				next = (index + 1) % count;
-				break;
-			case "ArrowUp":
-				next = Math.max(0, index - row);
-				break;
-			case "ArrowLeft":
-				next = (index - 1 + count) % count;
-				break;
-			case "Home":
-				next = 0;
-				break;
-			case "End":
-				next = count - 1;
-				break;
-			default:
-				return;
-		}
+		const next = tabStep(
+			event.key,
+			index,
+			count,
+			(rootRef.current?.offsetWidth ?? Infinity) <= 480 ? 2 : 1,
+		);
+		if (next === null) return;
 		event.preventDefault();
 		select(next, { focus: true });
 	};
@@ -293,12 +297,8 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			}}
 		>
 			<div className="st-head">
-				<p className="mono-label m-0 min-w-0 text-muted-foreground">
-					<span className="text-primary-text">Stack trace</span>
-					<span className="st-head-sub">
-						<span aria-hidden="true"> · </span>
-						One request, {count === 6 ? "six" : count} layers
-					</span>
+				<p className="m-0 min-w-0 text-[14px] text-muted-foreground">
+					One request, {count === 6 ? "six" : count} layers
 				</p>
 				<div className="st-actions">
 					<button
@@ -373,7 +373,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 									if (!suppressClick.current) select(index);
 								}}
 							>
-								<span className="st-plane-index">{pad(index + 1)}</span>
 								<span className="st-plane-name">{layer.name}</span>
 								<svg viewBox="0 0 100 100" className="st-mini" focusable="false">
 									<LayerMini id={layer.id} />
@@ -420,9 +419,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 								onKeyDown={(event) => onTabKeyDown(event, index)}
 							>
 								<span className="st-tab-lead" aria-hidden="true" />
-								<span className="st-tab-index" aria-hidden="true">
-									{pad(index + 1)}
-								</span>
 								<span className="st-tab-name">{layer.name}</span>
 							</button>
 						);
@@ -432,16 +428,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 
 			<div className="st-card">
 				<div className="st-card-head">
-					<span className="mono-label st-count text-muted-foreground" aria-hidden="true">
-						<span className="st-odo text-primary-text">
-							<span className="st-odo-strip">
-								{layers.map((layer, index) => (
-									<span key={layer.id}>{pad(index + 1)}</span>
-								))}
-							</span>
-						</span>
-						<span>/ {pad(count)}</span>
-					</span>
 					<span className="st-rail" aria-hidden="true">
 						{layers.map((layer, index) => (
 							<span
@@ -540,7 +526,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 								aria-current={index === active ? "step" : undefined}
 							>
 								<span className="st-log-i" aria-hidden="true">
-									{pad(index + 1)}
+									›
 								</span>
 								<span className="st-log-k">{trace.verb}</span>{" "}
 								<span className="st-log-d">{trace.detail}</span>

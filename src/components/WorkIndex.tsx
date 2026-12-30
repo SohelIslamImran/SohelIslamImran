@@ -5,7 +5,6 @@ import { cn } from "../lib/utils";
 import { FilterStrip } from "./FilterStrip";
 import { ProjectCard } from "./ProjectCard";
 import { Stagger } from "./motion";
-import { RollingNumber } from "@/components/motion/RollingNumber";
 import { Button } from "./ui/button";
 import { EmptyState } from "./ui/portfolio";
 import {
@@ -18,21 +17,16 @@ import {
 
 export { workGroups, type WorkGroup } from "./work/project-utils";
 
-const sections: { category: ProjectCategory; index: string; layout: "feature" | "lab" }[] = [
-	{ category: "product", index: "01", layout: "feature" },
-	{ category: "open-source", index: "02", layout: "feature" },
-	{ category: "experiment", index: "03", layout: "lab" },
+const sections: { category: ProjectCategory; layout: "feature" | "lab" }[] = [
+	{ category: "product", layout: "feature" },
+	{ category: "open-source", layout: "feature" },
+	{ category: "experiment", layout: "lab" },
 ];
 
 const spring = { type: "spring", stiffness: 380, damping: 38, mass: 0.9 } as const;
 
-function countLabel(count: number) {
-	return `${String(count).padStart(2, "0")} ${count === 1 ? "project" : "projects"}`;
-}
-
 function WorkSection({
 	category,
-	index,
 	layout,
 	items,
 	group,
@@ -40,7 +34,6 @@ function WorkSection({
 	ref,
 }: {
 	category: ProjectCategory;
-	index: string;
 	layout: "feature" | "lab";
 	items: ProjectContent[];
 	group: WorkGroup;
@@ -72,17 +65,13 @@ function WorkSection({
 		>
 			<header className="mb-6 flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-2 border-t border-line pt-6 md:mb-8">
 				<div className="min-w-0">
-					<h2 id={titleId} className="m-0 flex items-baseline gap-3 text-headline">
-						<span aria-hidden="true" className="mono-label text-primary-text">
-							{index}
-						</span>
+					<h2 id={titleId} className="m-0 text-headline">
 						{workGroupLabels[category]}
 					</h2>
 					<p className="m-0 mt-1.5 text-small text-muted-foreground">
 						{workGroupDescriptions[category]}
 					</p>
 				</div>
-				<p className="mono-label m-0 text-muted-foreground">{countLabel(items.length)}</p>
 			</header>
 			{layout === "lab" ? (
 				<Stagger as="ul" className="m-0 grid min-w-0 list-none gap-4 p-0 sm:grid-cols-2 sm:gap-5">
@@ -170,10 +159,6 @@ export function WorkIndex({
 		}))
 		.filter((section) => section.items.length > 0);
 	const total = visible.reduce((count, section) => count + section.items.length, 0);
-	const countFor = (option: WorkGroup) =>
-		option === "all"
-			? listed.length
-			: listed.filter((project) => project.category === option).length;
 
 	const listRef = useRef<HTMLDivElement>(null);
 	const [listHeight, setListHeight] = useState<number | null>(null);
@@ -208,31 +193,9 @@ export function WorkIndex({
 					onChange={onGroupChange}
 					resultsId="work-results"
 				/>
-				<div className="grid min-w-0 gap-2 px-1 xl:justify-items-end xl:pb-3 xl:text-right">
-					<p className="m-0 text-small text-muted-foreground">
-						<span className="mono-label mr-2 text-foreground">
-							<RollingNumber value={countFor(group)} pad={2} />
-						</span>
+				<div className="grid min-w-0 gap-1.5 px-1 xl:justify-items-end xl:pb-3 xl:text-right">
+					<p className="m-0 max-w-[46ch] text-small text-muted-foreground">
 						{workGroupDescriptions[group]}
-					</p>
-					<p className="mono-label m-0 flex min-w-0 items-start gap-2.5 text-muted-foreground xl:justify-end">
-						<svg
-							aria-hidden="true"
-							viewBox="0 0 20 16"
-							className="-mt-0.5 size-[18px] shrink-0 text-primary-text"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth={1.5}
-						>
-							<rect x={1.5} y={1.5} width={17} height={13} rx={2.5} />
-							<path d="M1.5 5.5h17" />
-							<circle cx={4.5} cy={3.5} r={0.6} fill="currentColor" />
-							<circle cx={6.8} cy={3.5} r={0.6} fill="currentColor" />
-						</svg>
-						<span className="min-w-0">
-							Each project shows which layers it touched: Interface → API → Data → Security →
-							Infrastructure → Release
-						</span>
 					</p>
 				</div>
 			</div>
@@ -254,7 +217,6 @@ export function WorkIndex({
 									<WorkSection
 										key={section.category}
 										category={section.category}
-										index={section.index}
 										layout={section.layout}
 										items={section.items}
 										group={group}

@@ -93,7 +93,6 @@ export function SelectedWork({
 		<Section id="work" aria-labelledby="selected-work-title" className={className}>
 			<SectionHeading
 				id="selected-work-title"
-				index="01"
 				eyebrow="Work"
 				title="Work I've shipped."
 				description="Products I've stayed with for years, and open source other teams install."
@@ -137,7 +136,6 @@ export function SelectedWork({
 								project={project}
 								variant="split"
 								reverse={index % 2 === 1}
-								layerCaption="none"
 								className="shadow-surface"
 							/>
 						</li>

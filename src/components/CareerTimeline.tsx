@@ -1,15 +1,14 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useScroll } from "motion/react";
 import type { ExperienceContent } from "../types/content";
-import { dateTimeFromPeriod } from "../lib/content-dates";
+import { dateTimeFromPeriod, formatRange } from "../lib/content-dates";
 import { careerSummary, groupExperienceByCompany } from "../lib/experience";
-import { cn, pluralize } from "../lib/utils";
+import { cn } from "../lib/utils";
 import { CAREER_LAYERS, layersTouched, type CareerLayerId } from "./home/sections/career-layers";
 import { SmoothDetails } from "./home/sections/SmoothDetails";
 import { TraceLine } from "./motion/TraceLine";
 import {
 	EmptyState,
-	MonoLabel,
 	Section,
 	SectionHeading,
 	StatusBadge,
@@ -44,25 +43,6 @@ function layerNames(layers: CareerLayerId[]) {
 	return CAREER_LAYERS.filter((layer) => activeLayers.has(layer.id)).map((layer) => layer.label);
 }
 
-function CoreSample({ layers, className }: { layers: CareerLayerId[]; className?: string }) {
-	return (
-		<span className={cn("inline-flex items-center gap-[3px]", className)}>
-			{CAREER_LAYERS.map((layer, index) => (
-				<span
-					key={layer.id}
-					aria-hidden="true"
-					className={cn(
-						"h-3 w-[5px] rounded-[2px] transition-[background-color,opacity] duration-300",
-						layers.includes(layer.id) ? "bg-primary" : "bg-ink/12",
-					)}
-					style={{ opacity: layers.includes(layer.id) ? 1 - index * 0.09 : 1 }}
-				/>
-			))}
-			<span className="sr-only">Layers: {layerNames(layers).join(", ") || "none listed"}.</span>
-		</span>
-	);
-}
-
 function DepthGauge({ role, layers }: { role?: ExperienceContent; layers: CareerLayerId[] }) {
 	const deepest = CAREER_LAYERS.reduce(
 		(max, layer, index) => (layers.includes(layer.id) ? index : max),
@@ -90,7 +70,7 @@ function DepthGauge({ role, layers }: { role?: ExperienceContent; layers: Career
 									<i className="size-[5px] rounded-full bg-current" />
 								</span>
 							) : null}
-							<span className="mono-label text-[10px]">{layer.label}</span>
+							<span className="mono-label text-[11px]">{layer.label}</span>
 						</div>
 					))}
 					<div
@@ -100,14 +80,11 @@ function DepthGauge({ role, layers }: { role?: ExperienceContent; layers: Career
 				</div>
 			</div>
 			<div className="mt-2 grid gap-1.5 border-t border-line pt-5">
-				<p className="m-0 flex items-baseline justify-between gap-4 text-[15px] font-medium text-foreground">
-					<span className="min-w-0 wrap-anywhere">{role?.role.trim() || "—"}</span>
-					<span className="mono-label shrink-0 text-primary-text">
-						{layers.length} / {CAREER_LAYERS.length} layers
-					</span>
+				<p className="m-0 text-[15px] font-medium text-foreground wrap-anywhere">
+					{role?.role.trim() || "–"}
 				</p>
-				<p className="mono-label m-0 text-muted-foreground">
-					{role ? `${role.company.trim()} · ${role.period.trim()}` : ""}
+				<p className="m-0 text-[14px] text-muted-foreground">
+					{role ? `${role.company.trim()} · ${formatRange(role.period)}` : ""}
 				</p>
 			</div>
 		</div>
@@ -167,7 +144,6 @@ export function CareerTimeline({
 					<div className="lg:sticky lg:top-[calc(var(--dock-space-top)+40px)]">
 						<SectionHeading
 							id={titleId}
-							index="02"
 							eyebrow="Path"
 							title={title}
 							description={summary}
@@ -212,20 +188,14 @@ export function CareerTimeline({
 										</h3>
 										{group.current ? <StatusBadge tone="accent">Current</StatusBadge> : null}
 									</div>
-									<MonoLabel className="mt-2 block">
+									<span className="mt-1.5 block text-[14px] text-muted-foreground">
 										<time
 											className="inline-block max-w-full"
 											dateTime={dateTimeFromPeriod(group.period)}
 										>
-											{group.period}
+											{formatRange(group.period)}
 										</time>
-										{group.roles.length > 1 ? (
-											<span>
-												{" · "}
-												{pluralize(group.roles.length, "role")}
-											</span>
-										) : null}
-									</MonoLabel>
+									</span>
 
 									<ol className="m-0 mt-5 grid min-w-0 list-none gap-1 p-0">
 										{group.roles.map((role) => {
@@ -264,8 +234,8 @@ export function CareerTimeline({
 															}
 															if (pressedId.current === role.id) pressedId.current = null;
 														}}
-														className="group/role min-w-0 rounded-[20px] transition-[background-color,box-shadow] duration-300 ease-trace open:bg-surface-solid open:shadow-raised"
-														summaryClassName="relative flex min-h-14 cursor-pointer items-center gap-x-4 gap-y-1 rounded-[20px] px-4 py-3 select-none transition-[background-color,scale] duration-200 ease-trace active:scale-[0.99] pointer-fine:hover:bg-ink/4 group-open/role:pointer-fine:hover:bg-transparent sm:px-5"
+														className="group/role min-w-0 rounded-[20px] transition-[background-color,box-shadow] duration-(--motion-surface) ease-trace open:bg-surface-solid open:shadow-raised"
+														summaryClassName="relative flex min-h-14 cursor-pointer items-center gap-x-4 gap-y-1 rounded-[20px] px-4 py-3 select-none transition-[background-color,scale] duration-(--motion-control) ease-trace active:scale-[0.99] pointer-fine:hover:bg-ink/4 group-open/role:pointer-fine:hover:bg-transparent sm:px-5"
 														summary={
 															<>
 																<span
@@ -275,7 +245,7 @@ export function CareerTimeline({
 																	{isCurrent ? (
 																		<StatusDot tone="success" />
 																	) : (
-																		<span className="size-2 rounded-full bg-paper shadow-[inset_0_0_0_1.5px_var(--theme-line-strong)] transition-[background-color,box-shadow] duration-300 group-open/role:bg-primary group-open/role:shadow-[0_0_0_3px_color-mix(in_srgb,var(--theme-accent)_16%,transparent)]" />
+																		<span className="size-2 rounded-full bg-paper shadow-[inset_0_0_0_1.5px_var(--theme-line-strong)] transition-[background-color,box-shadow] duration-(--motion-surface) group-open/role:bg-primary group-open/role:shadow-[0_0_0_3px_color-mix(in_srgb,var(--theme-accent)_16%,transparent)]" />
 																	)}
 																</span>
 																<span className="grid min-w-0 flex-1 gap-1 md:flex md:items-baseline md:justify-between md:gap-4">
@@ -283,13 +253,12 @@ export function CareerTimeline({
 																		{role.role.trim() || "Role"}
 																	</span>
 																	<span className="flex shrink-0 items-center gap-3">
-																		<CoreSample layers={layers} />
 																		{group.roles.length > 1 ? (
-																			<MonoLabel className="tabular-nums whitespace-nowrap md:min-w-[23ch] md:text-right">
+																			<span className="text-[14px] text-muted-foreground tabular-nums whitespace-nowrap md:min-w-[20ch] md:text-right">
 																				<time dateTime={dateTimeFromPeriod(role.period)}>
-																					{role.period}
+																					{formatRange(role.period)}
 																				</time>
-																			</MonoLabel>
+																			</span>
 																		) : (
 																			<span
 																				aria-hidden="true"
@@ -298,7 +267,7 @@ export function CareerTimeline({
 																		)}
 																	</span>
 																</span>
-																<span className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-[rotate,background-color] duration-300 ease-trace group-open/role:rotate-180 group-open/role:bg-ink/6">
+																<span className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-[rotate,background-color] duration-(--motion-surface) ease-trace group-open/role:rotate-180 group-open/role:bg-ink/6">
 																	<ChevronIcon className="size-4" />
 																</span>
 															</>
@@ -339,12 +308,6 @@ export function CareerTimeline({
 								</li>
 							))}
 						</ol>
-						<p className="mono-label mt-10 mb-0 flex items-center gap-3 pl-10 text-muted-foreground sm:pl-12">
-							<span aria-hidden="true">
-								<CoreSample layers={CAREER_LAYERS.map((layer) => layer.id)} />
-							</span>
-							<span>Every layer: {CAREER_LAYERS.map((layer) => layer.label).join(" → ")}</span>
-						</p>
 					</div>
 				) : (
 					<EmptyState

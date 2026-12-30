@@ -13,7 +13,7 @@ const BUILD_IN_VIEW = 0.6;
 const DEMO_HOLD_MS = 2600;
 const DEMO_REST_MS = 1300;
 const supportHeadlineClass =
-	"m-0 mt-4 max-w-[24ch] text-[clamp(1.75rem,3.6vw,3rem)] leading-[1.06] font-[620] tracking-[-0.035em] text-balance text-foreground";
+	"m-0 mt-3 max-w-[32ch] text-[clamp(1.25rem,2.2vw,1.75rem)] leading-[1.2] font-[600] tracking-[-0.022em] text-balance text-foreground";
 
 type Phase = "standing" | "waiting" | "armed" | "building" | "demonstrating";
 
@@ -131,15 +131,9 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 	const crackAt = gone < 0 ? 50 : ((gone + 0.5) / count) * 100;
 
 	return (
-		<Section
-			aria-labelledby="approach-title"
-			id="how-i-work"
-			spacing="compact"
-			className="text-foreground"
-		>
+		<Section aria-labelledby="approach-title" id="how-i-work" className="text-foreground">
 			<SectionHeading
 				id="approach-title"
-				index="03"
 				eyebrow="How I work"
 				title="What a feature stands on."
 				description="Pull a support out to see what your users would feel, and what I do about it."
@@ -147,7 +141,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 
 			<div
 				data-slot="supports"
-				className="hw group/hw relative isolate min-w-0 overflow-hidden rounded-tile border border-line bg-surface-solid px-[clamp(20px,4vw,56px)] pt-[clamp(28px,4vw,52px)] pb-[clamp(20px,3vw,36px)] shadow-raised"
+				className="hw group/hw relative isolate min-w-0 overflow-hidden pt-2 pb-[clamp(12px,2vw,24px)]"
 				style={
 					{
 						"--n": count,
@@ -180,25 +174,24 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 					<div className="hw-readout" data-on={gone < 0 ? "" : undefined} inert={gone >= 0}>
 						<p
 							className={cn(
-								"mono-label m-0 flex items-center gap-2 transition-colors duration-300",
-								building ? "text-primary-text" : "text-success",
+								"m-0 flex items-center gap-2 text-[14px] transition-colors duration-(--motion-surface)",
+								building ? "text-primary-text" : "text-muted-foreground",
 							)}
 						>
 							<span
 								aria-hidden="true"
 								className={cn(
-									"size-1.5 rounded-full transition-colors duration-300",
+									"size-1.5 rounded-full transition-colors duration-(--motion-surface)",
 									building ? "bg-primary" : "bg-success",
 								)}
 							/>
 							<span aria-hidden="true">
-								{building ? `${placed} of ${count} in place` : `All ${count} in place`}
+								{building ? "Putting the supports in place" : "Every support in place"}
 							</span>
 							<span className="sr-only">All {count} in place</span>
 						</p>
-						<p className={supportHeadlineClass}>Your users never notice any of this.</p>
-						<p className="m-0 mt-4 max-w-[58ch] text-body text-ink-soft">
-							That’s the point. Pull one out below.
+						<p className="m-0 mt-4 max-w-[58ch] text-lead text-ink-soft">
+							Your users never notice any of this. That’s the point: pull one out below.
 						</p>
 					</div>
 					{supports.map((support, index) => (
@@ -265,11 +258,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 								}
 							>
 								<span className="hw-ghost" />
-								<span className="hw-pillar-body flex items-end justify-center pb-2.5">
-									<span className="hw-pillar-index font-mono text-[10.5px] tracking-[0.08em] text-muted-foreground">
-										{String(index + 1).padStart(2, "0")}
-									</span>
-								</span>
+								<span className="hw-pillar-body" />
 								<span className="hw-impact pointer-events-none absolute bottom-0 left-1/2 h-0.5 w-[clamp(26px,38%,76px)] -translate-x-1/2 rounded-full bg-primary opacity-0 shadow-[0_0_10px_color-mix(in_srgb,var(--theme-accent)_60%,transparent)]" />
 							</span>
 						))}
@@ -280,7 +269,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 				<div
 					role="group"
 					aria-labelledby={`${baseId}-controls`}
-					className="mt-4 grid min-w-0 grid-cols-2 gap-2 md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] md:gap-[clamp(8px,2vw,20px)]"
+					className="mt-4 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] lg:gap-[clamp(8px,2vw,20px)]"
 				>
 					<p id={`${baseId}-controls`} className="sr-only">
 						Pull one out

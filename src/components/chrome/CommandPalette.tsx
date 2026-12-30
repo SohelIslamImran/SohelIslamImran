@@ -712,13 +712,13 @@ export default function CommandPalette({
 						<span className="relative grid size-5 shrink-0 place-items-center" aria-hidden="true">
 							<SearchIcon
 								className={cn(
-									"col-start-1 row-start-1 text-muted-foreground transition-[opacity,scale] duration-200 ease-trace",
+									"col-start-1 row-start-1 text-muted-foreground transition-[opacity,scale] duration-(--motion-control) ease-trace",
 									terminal ? "scale-50 opacity-0" : "scale-100 opacity-100",
 								)}
 							/>
 							<span
 								className={cn(
-									"col-start-1 row-start-1 font-mono text-[17px] leading-none text-primary-text transition-[opacity,scale] duration-200 ease-trace",
+									"col-start-1 row-start-1 font-mono text-[17px] leading-none text-primary-text transition-[opacity,scale] duration-(--motion-control) ease-trace",
 									terminal ? "scale-100 opacity-100" : "scale-50 opacity-0",
 								)}
 							>
@@ -811,7 +811,7 @@ export default function CommandPalette({
 											executeTerminal(command);
 											inputRef.current?.focus({ preventScroll: true });
 										}}
-										className="pressable min-h-9 rounded-full border-0 bg-transparent px-3 font-mono text-[12px] text-muted-foreground outline-hidden transition-[background-color,color,scale] duration-200 focus-visible:outline-2 focus-visible:outline-ring pointer-fine:hover:bg-ink/6 pointer-fine:hover:text-foreground max-md:min-h-11"
+										className="pressable min-h-9 rounded-full border-0 bg-transparent px-3 font-mono text-[12px] text-muted-foreground outline-hidden transition-[background-color,color,scale] duration-(--motion-control) focus-visible:outline-2 focus-visible:outline-ring pointer-fine:hover:bg-ink/6 pointer-fine:hover:text-foreground max-md:min-h-11"
 									>
 										<span className="sr-only">Run </span>
 										{command}
@@ -959,7 +959,7 @@ function SelectionHighlight({ targetId, resetKey }: { targetId: string | null; r
 			ref={ref}
 			aria-hidden="true"
 			data-slot="palette-highlight"
-			className="pointer-events-none absolute inset-x-2 top-0 rounded-[14px] bg-ink/7 opacity-0 transition-[translate,height,opacity] duration-200 ease-trace data-instant:transition-none motion-reduce:transition-none"
+			className="pointer-events-none absolute inset-x-2 top-0 rounded-[14px] bg-ink/7 opacity-0 transition-[translate,height,opacity] duration-(--motion-control) ease-trace data-instant:transition-none motion-reduce:transition-none"
 		/>
 	);
 }
@@ -1004,7 +1004,7 @@ function PaletteSection({
 			>
 				<span
 					className={cn(
-						"grid size-8 shrink-0 place-items-center rounded-[10px] text-ink-soft transition-[background-color,color,box-shadow] duration-200 ease-trace",
+						"grid size-8 shrink-0 place-items-center rounded-[10px] text-ink-soft transition-[background-color,color,box-shadow] duration-(--motion-control) ease-trace",
 						active ? "bg-surface-raised text-primary-text shadow-raised" : "bg-ink/5",
 					)}
 					aria-hidden="true"
@@ -1044,7 +1044,7 @@ function PaletteSection({
 					<span
 						aria-hidden="true"
 						className={cn(
-							"mono-label shrink-0 text-muted-foreground transition-opacity duration-150 max-md:hidden",
+							"mono-label shrink-0 text-muted-foreground transition-opacity duration-(--motion-quick) max-md:hidden",
 							active ? "opacity-100" : "opacity-0",
 						)}
 					>
