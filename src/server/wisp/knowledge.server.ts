@@ -1,4 +1,4 @@
-import { caseDemo, caseMomentTarget } from "../../components/work/case-moments";
+import { caseMoments, caseMomentTarget } from "../../components/work/case-moments";
 import {
 	linkableProjects,
 	projectLinks,
@@ -58,7 +58,7 @@ function projectParts(project: ProjectContent, others: number): string[] {
 	const parts = ["project-title", "project-poster", "project-facts"];
 	if (projectLinks(project).length) parts.push("project-links");
 	if (project.description.trim()) parts.push("project-overview");
-	parts.push(caseMomentTarget(caseDemo(project) ?? "anatomy"));
+	parts.push(...caseMoments(project).map(caseMomentTarget));
 	if (projectMetrics(project).length) parts.push("project-numbers");
 	if (others > 0) parts.push("project-next");
 	return parts;

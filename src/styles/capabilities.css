@@ -256,13 +256,6 @@
 			translate: none;
 		}
 	}
-	.hw-glow {
-		background: radial-gradient(
-			closest-side,
-			color-mix(in srgb, var(--theme-accent) 9%, transparent),
-			transparent
-		);
-	}
 	.hw-rule {
 		background: linear-gradient(
 			90deg,

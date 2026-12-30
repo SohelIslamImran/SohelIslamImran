@@ -15,6 +15,12 @@ export function caseDemo(project: Pick<ProjectContent, "id">): CaseDemo | undefi
 		: undefined;
 }
 
+export function caseMoments(project: Pick<ProjectContent, "id">): readonly CaseMoment[] {
+	const demo = caseDemo(project);
+	if (demo === "invite") return [demo, "anatomy"];
+	return [demo ?? "anatomy"];
+}
+
 export function caseMomentTarget(moment: CaseMoment): `project-${CaseMoment}` {
 	return `project-${moment}`;
 }

@@ -131,7 +131,7 @@ function FeatureQuote({
 	return (
 		<figure data-slot="testimonial" className={cn("relative isolate m-0 min-w-0 ", className)}>
 			<blockquote className="m-0 mt-0 min-w-0 max-w-[16ch] text-display text-balance text-foreground wrap-anywhere">
-				<span aria-hidden="true" className="-ml-[0.42em]">
+				<span aria-hidden="true" className="min-[1400px]:-ml-[0.42em]">
 					“
 				</span>
 				{quote}

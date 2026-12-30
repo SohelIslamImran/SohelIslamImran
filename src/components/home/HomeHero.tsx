@@ -139,7 +139,9 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 				</h1>
 			</div>
 
-			<div className="mt-[clamp(36px,4.4vw,60px)] grid min-w-0 gap-x-[clamp(32px,5vw,72px)] gap-y-16 min-[1180px]:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+			<div
+ data-slot="home-hero-stage"
+ className="mt-[clamp(36px,4.4vw,60px)] grid min-w-0 gap-x-[clamp(32px,5vw,72px)] gap-y-16 min-[1180px]:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
 				<div className="hero-copy min-w-0">
 					<p
 						className="hero-fade m-0 max-w-[42ch] text-lead text-ink-soft"

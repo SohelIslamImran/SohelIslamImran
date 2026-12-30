@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { INITIAL_PORTFOLIO_CONTENT } from "../../content/initial";
-import { CASE_DEMOS, CASE_MOMENT_TARGETS, caseDemo, caseMomentTarget } from "./case-moments";
+import { CASE_DEMOS, CASE_MOMENT_TARGETS, caseDemo, caseMoments, caseMomentTarget } from "./case-moments";
 
 describe("case moments", () => {
 	it("names each project's demo from one list, and the stack for the rest", () => {
@@ -10,6 +10,12 @@ describe("case moments", () => {
 		expect(caseDemo({ id: "tilleli" })).toBeUndefined();
 		expect(caseDemo({ id: "constructor" })).toBeUndefined();
 		expect(caseDemo({ id: "toString" })).toBeUndefined();
+	});
+
+	it("shows the stack under a demo that does not cover the whole project", () => {
+		expect(caseMoments({ id: "kuno" })).toEqual(["invite", "anatomy"]);
+		expect(caseMoments({ id: "ghosttime" })).toEqual(["try-it"]);
+		expect(caseMoments({ id: "tilleli" })).toEqual(["anatomy"]);
 	});
 
 	it("gives every interactive part its target name once", () => {

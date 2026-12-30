@@ -306,6 +306,7 @@ describe("knowledge", () => {
 		expect(knowledge.index).toContain("SHOW OR PERCH names:");
 		expect(knowledge.parts.get("ghosttime")).toContain("project-try-it");
 		expect(knowledge.parts.get("expo-in-app-updates")).toContain("project-how-it-works");
+		expect(knowledge.parts.get("kuno")).toContain("project-invite");
 		expect(knowledge.parts.get("kuno")).toContain("project-anatomy");
 		expect(knowledge.parts.get("kuno")).toContain("project-next");
 		expect(knowledge.parts.get("kuno")).not.toContain("project-numbers");
@@ -738,7 +739,7 @@ describe("actions", () => {
 			),
 		).toEqual([
 			{ kind: "navigate", href: "/work/kuno" },
-			{ kind: "perch", target: "project-anatomy" },
+			{ kind: "perch", target: "project-invite" },
 		]);
 	});
 

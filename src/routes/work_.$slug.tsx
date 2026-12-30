@@ -15,7 +15,7 @@ import { InviteTrace } from "../components/work/InviteTrace";
 import { GhostReplay } from "../components/work/GhostReplay";
 import { HighlightList, StackAnatomy } from "../components/work/StackAnatomy";
 import { UpdateFlow, updateFlowModel } from "../components/work/UpdateFlow";
-import { caseDemo, type CaseDemo, type CaseMoment } from "../components/work/case-moments";
+import { caseMoments, type CaseDemo, type CaseMoment } from "../components/work/case-moments";
 import { readWorkOrigin } from "../components/work/work-origin";
 import { primeWorkTransition } from "../components/work/view-transition";
 import {
@@ -100,15 +100,10 @@ const DEMO_BLOCKS: Record<CaseDemo, (project: ProjectContent) => Omit<CaseBlock,
 		if (!flow) return null;
 		return { title: "One API, two platforms", lead: flow.lead, body: <UpdateFlow model={flow} /> };
 	},
-	invite: (project) => ({
+	invite: () => ({
 		title: "One invite, checked all the way down",
 		lead: "A small model of the idea. Press Invite and the trace shows what the server does before it says yes.",
-		body: (
-			<div className="grid min-w-0 gap-14">
-				<InviteTrace />
-				<StackAnatomy project={project} />
-			</div>
-		),
+		body: <InviteTrace />,
 	}),
 	"try-it": (project) => ({
 		title: "Try it here",
@@ -122,16 +117,22 @@ const DEMO_BLOCKS: Record<CaseDemo, (project: ProjectContent) => Omit<CaseBlock,
 	}),
 };
 
-function caseMoment(project: ProjectContent): CaseBlock {
-	const demo = caseDemo(project);
-	const block = demo ? DEMO_BLOCKS[demo](project) : null;
-	if (demo && block) return { id: demo, ...block };
+function anatomyBlock(project: ProjectContent): CaseBlock {
 	return {
 		id: "anatomy",
 		title: "Which layers I worked on",
 		lead: "Six layers, from the interface people use down to how changes ship.",
 		body: <StackAnatomy project={project} />,
 	};
+}
+
+function caseBlocks(project: ProjectContent): CaseBlock[] {
+	const blocks = caseMoments(project).flatMap((moment): CaseBlock[] => {
+		if (moment === "anatomy") return [anatomyBlock(project)];
+		const block = DEMO_BLOCKS[moment](project);
+		return block ? [{ id: moment, ...block }] : [];
+	});
+	return blocks.length > 0 ? blocks : [anatomyBlock(project)];
 }
 
 function ProjectDetail({
@@ -178,7 +179,7 @@ function ProjectDetail({
 			),
 		});
 	}
-	blocks.push(caseMoment(project));
+	blocks.push(...caseBlocks(project));
 	if (metrics.length > 0) {
 		blocks.push({
 			id: "numbers",
