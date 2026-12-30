@@ -1,5 +1,5 @@
 import { withListKeys } from "../list-keys";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { AnimatePresence, m } from "motion/react";
 import type { LinkContent } from "../../types/content";
 import {
@@ -33,6 +33,14 @@ function wasTaught(): boolean {
 	}
 }
 
+function subscribeNever() {
+	return () => undefined;
+}
+
+function notTaught() {
+	return false;
+}
+
 function rememberTaught() {
 	try {
 		sessionStorage.setItem(TAUGHT_KEY, "1");
@@ -47,10 +55,9 @@ function CopyEmail({ email }: { email: string }) {
 	const { status, copy } = useCopyToClipboard(2400);
 	const reduceMotion = usePrefersReducedMotion();
 	const [burst, setBurst] = useState(0);
-	const [taught, setTaught] = useState(false);
-	useEffect(() => {
-		if (wasTaught()) setTaught(true);
-	}, []);
+	const [copiedHere, setCopiedHere] = useState(false);
+	const taughtBefore = useSyncExternalStore(subscribeNever, wasTaught, notTaught);
+	const taught = copiedHere || taughtBefore;
 	const copied = status === "copied";
 	const failed = status === "failed";
 	return (
@@ -60,7 +67,7 @@ function CopyEmail({ email }: { email: string }) {
 				onClick={async () => {
 					const ok = await copy(email);
 					if (ok) {
-						setTaught(true);
+						setCopiedHere(true);
 						rememberTaught();
 					}
 					if (ok && !reduceMotion) setBurst((value) => value + 1);
