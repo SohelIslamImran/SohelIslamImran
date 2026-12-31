@@ -58,7 +58,12 @@ function Home() {
 	const contactLinks = content.contact.links.filter((link) => link.href.trim().length > 0);
 
 	return (
-		<PageShell spacing="none" data-page="home" className="pb-[calc(var(--section-space)/2)]">
+		<PageShell
+			spacing="none"
+			data-page="home"
+			aria-label="Home"
+			className="pb-[calc(var(--section-space)/2)]"
+		>
 			<HomeHero
 				identity={identity}
 				hero={hero}

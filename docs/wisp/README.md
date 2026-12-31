@@ -206,6 +206,7 @@ Every change to Wisp keeps these:
 | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `[data-wisp-home]`                                | The full stop of a page's title (`HomeHero.tsx`, `HeadlineStop`), hidden while Wisp is out. With no mark, home is the end of `main h1` |
 | `[data-wisp-clear]`                               | An area Wisp never rests on and keeps its words off (the hero's demo text, the résumé's skills)                                        |
+| `[data-wisp-column]`                              | A reading column Wisp stays out of when the margin beside it has room (the résumé's sheet)                                             |
 | `main h1`, `main h2`, `main h3`                   | The ends of their last lines are perches                                                                                               |
 | `[data-perch]`                                    | The top edge is a perch (project cards)                                                                                                |
 | `[data-wisp-target="…"]`                          | Something a reply can spotlight or perch by (`hero`, `contact-email`, `project:<slug>`, …)                                             |

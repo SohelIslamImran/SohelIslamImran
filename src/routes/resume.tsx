@@ -115,6 +115,7 @@ function Resume() {
 		<PageShell
 			width="default"
 			data-page="resume"
+			aria-label="Résumé"
 			className="min-w-0 max-w-[1140px] overflow-x-clip"
 		>
 			<div
@@ -129,7 +130,7 @@ function Resume() {
 						</p>
 					) : null}
 				</div>
-				<div className="flex flex-wrap items-center gap-2.5 max-sm:w-full max-sm:*:flex-1 max-[359px]:*:basis-full">
+				<div className="flex flex-wrap items-center gap-2.5 max-sm:w-full max-sm:*:flex-[1_1_max-content] [&_[data-slot=button]]:min-w-max max-sm:[&_[data-slot=button]]:px-4">
 					{email ? (
 						<CopyButton
 							value={email}
@@ -316,6 +317,7 @@ function Resume() {
 				<SkillProvider index={index} timeline={timeline}>
 					<div
 						data-slot="resume-layout"
+						data-wisp-column=""
 						className="mt-10 grid min-w-0 grid-cols-1 content-start gap-12 lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-14 xl:grid-cols-[minmax(0,1fr)_324px] xl:gap-x-12"
 					>
 						<ExperienceSection

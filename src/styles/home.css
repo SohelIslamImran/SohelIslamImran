@@ -192,8 +192,8 @@
 }
 .st-body {
 	--P: 31cqw;
-	--g: 8.4;
-	--L: 5;
+	--g: 8;
+	--L: 7;
 	--rx: 57;
 	--sin: 0.839;
 }
@@ -287,7 +287,7 @@
 	}
 }
 .st-send[data-busy] {
-	background: color-mix(in srgb, var(--theme-ink) 6%, transparent);
+	background: transparent;
 }
 @media (hover: hover) and (pointer: fine) {
 	.st-send:hover {
@@ -372,9 +372,7 @@
 .st-shadow {
 	--up: -1;
 }
-.st-plane[data-lit],
-.st-plane[data-active],
-.st-shadow[data-active] {
+.st-plane[data-lit] {
 	--up: 1;
 }
 .st-plane {
@@ -425,6 +423,9 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	opacity: 0.85;
 	color: var(--theme-ink-soft);
 	border-color: color-mix(in srgb, var(--theme-accent) 30%, var(--theme-line-strong));
+}
+.st:not([data-pinned]) .st-plane:has(+ .st-plane[data-active]) {
+	opacity: 0.36;
 }
 .st-plane[data-active] {
 	opacity: 1;
@@ -565,8 +566,7 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 .st-tab {
 	--up: -1;
 }
-.st-tab[data-lit],
-.st-tab[data-active] {
+.st-tab[data-lit] {
 	--up: 1;
 }
 .st-tab {
@@ -846,8 +846,8 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	}
 	.st-body {
 		--P: 46cqw;
-		--g: 8.6;
-		--L: 5.5;
+		--g: 8.2;
+		--L: 7.5;
 	}
 	.st[data-open] .st-body {
 		--g: 9.8;

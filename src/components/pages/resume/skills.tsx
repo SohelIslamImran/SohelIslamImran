@@ -5,6 +5,7 @@ import {
 	useEffect,
 	useMemo,
 	useId,
+	useLayoutEffect,
 	useRef,
 	useState,
 	type CSSProperties,
@@ -80,14 +81,30 @@ export function SkillProvider({
 			window.clearTimeout(settled);
 		};
 	}, [previewed]);
-	const toggle = useCallback((next: string) => {
-		setPreviewed(null);
-		setPinned((current) => (current === next ? null : next));
+	const heldChip = useRef<{ chip: Element; top: number } | null>(null);
+	useLayoutEffect(() => {
+		const held = heldChip.current;
+		heldChip.current = null;
+		if (!held?.chip.isConnected) return;
+		const shift = held.chip.getBoundingClientRect().top - held.top;
+		if (Math.abs(shift) > 1) window.scrollBy({ top: shift, behavior: "instant" });
+	}, [pinned]);
+	const holdChip = useCallback((chip: Element | null) => {
+		heldChip.current = chip ? { chip, top: chip.getBoundingClientRect().top } : null;
 	}, []);
+	const toggle = useCallback(
+		(next: string) => {
+			holdChip(document.querySelector(`[data-skill="${CSS.escape(next)}"]`));
+			setPreviewed(null);
+			setPinned((current) => (current === next ? null : next));
+		},
+		[holdChip],
+	);
 	const clear = useCallback(() => {
+		holdChip(document.querySelector("[data-skill][aria-pressed=true]"));
 		setPreviewed(null);
 		setPinned(null);
-	}, []);
+	}, [holdChip]);
 	useEffect(() => {
 		const trace = () => {
 			const token = window.location.hash.slice(1);
@@ -491,6 +508,7 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 												<button
 													type="button"
 													aria-pressed={pinned === skill.name}
+													data-skill={skill.name}
 													aria-describedby={`${titleId}-hint`}
 													data-later={!usedBy(skill) || undefined}
 													data-undated={undatedAt(skill) || undefined}

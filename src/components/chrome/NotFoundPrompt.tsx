@@ -191,6 +191,7 @@ export function NotFoundPrompt({
 				)}
 			</div>
 			<form
+				data-needs-script=""
 				className="mt-3"
 				onSubmit={(event) => {
 					event.preventDefault();

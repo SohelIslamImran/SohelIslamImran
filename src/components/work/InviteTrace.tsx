@@ -55,7 +55,7 @@ const MEMBERS = [
 
 export function InviteTrace() {
 	const rootRef = useRef<HTMLDivElement>(null);
-	const onScreen = useOnScreen(rootRef);
+	const onScreen = useOnScreen(rootRef, "-120px 0px");
 	const reduceMotion = usePrefersReducedMotion();
 	const [phase, setPhase] = useState<number>(DONE);
 	const [typed, setTyped] = useState(EMAIL.length);
@@ -255,10 +255,12 @@ export function InviteTrace() {
 										<span
 											className={cn(
 												"inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-medium",
-												done ? "bg-success/12 text-success" : "bg-primary-soft text-primary-text",
+												done || !inserted
+													? "bg-success/12 text-success"
+													: "bg-primary-soft text-primary-text",
 											)}
 										>
-											{done ? "✓ Invited" : "Sending…"}
+											{done || !inserted ? "✓ Invited" : "Sending…"}
 										</span>
 									</span>
 								</span>
@@ -416,9 +418,11 @@ function SpanRow({
 			</span>
 			<span
 				className={cn(
-					"text-right whitespace-nowrap transition-opacity duration-(--motion-surface)",
+					"text-right whitespace-nowrap",
 					state === "refused" ? "text-destructive" : "text-muted-foreground",
-					state === "idle" || state === "now" ? "opacity-0" : "opacity-100",
+					state === "idle" || state === "now"
+						? "opacity-0"
+						: "opacity-100 transition-opacity duration-(--motion-surface)",
 				)}
 			>
 				{outcome}

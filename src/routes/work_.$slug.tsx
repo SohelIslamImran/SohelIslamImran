@@ -140,7 +140,7 @@ function anatomyBlock(project: ProjectContent): CaseBlock {
 		lead:
 			touchedCount === layers.length
 				? "All six, from the interface people use down to how changes ship."
-				: `${COUNT_WORDS[touchedCount] ?? touchedCount} of the six layers show up in this project.`,
+				: `${COUNT_WORDS[touchedCount] ?? touchedCount} of the six layers ${touchedCount === 1 ? "shows" : "show"} up in this project.`,
 		body: <StackAnatomy project={project} />,
 	};
 }

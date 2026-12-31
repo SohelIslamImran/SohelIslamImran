@@ -1249,7 +1249,7 @@ function RizqArt(): PosterLayers {
 						245
 					</text>
 					<text y={12} fontSize={6} letterSpacing={0.8} textAnchor="middle" className="wp-muted">
-						OF 354 DAYS
+						OF 354
 					</text>
 				</g>
 				{rows.map((row) => (

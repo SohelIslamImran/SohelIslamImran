@@ -36,7 +36,7 @@ function WorkSection({
 	const titleId = `work-${category}`;
 	return (
 		<section aria-labelledby={titleId} className="min-w-0">
-			<header className="mb-6 flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-2 border-t border-line pt-6 md:mb-8">
+			<header className="mb-6 break-after-avoid flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-2 border-t border-line pt-6 md:mb-8">
 				<div className="min-w-0">
 					<h2 id={titleId} className="m-0 text-headline">
 						{workGroupLabels[category]}
@@ -133,7 +133,10 @@ export function WorkIndex({
 
 	return (
 		<div className="min-w-0">
-			<div className="mb-[clamp(48px,7vw,88px)] grid min-w-0 gap-x-10 gap-y-5 xl:grid-cols-[minmax(0,560px)_minmax(0,1fr)] xl:items-end">
+			<div
+				data-needs-script=""
+				className="mb-[clamp(40px,5vw,64px)] grid min-w-0 gap-x-10 gap-y-5 xl:grid-cols-[minmax(0,560px)_minmax(0,1fr)] xl:items-end"
+			>
 				<FilterStrip
 					className="w-full min-w-0 max-w-[560px]"
 					labelId="work-filter-label"
@@ -147,7 +150,9 @@ export function WorkIndex({
 				/>
 				<div className="grid min-w-0 gap-1.5 px-1 xl:justify-items-end xl:pb-3 xl:text-right">
 					<p className="m-0 max-w-[46ch] text-[17px] leading-snug text-ink-soft">
-						{group === "all" ? workGroupDescriptions.all : null}
+						{group === "all"
+							? workGroupDescriptions.all
+							: `Showing ${total} of ${listed.length} projects.`}
 					</p>
 				</div>
 			</div>

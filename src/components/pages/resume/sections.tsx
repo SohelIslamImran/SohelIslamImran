@@ -208,7 +208,10 @@ function ProjectLinks({ project, className }: { project: ProjectContent; classNa
 					project={project}
 					className="pressable inline-flex min-h-11 items-center gap-1.5 rounded-full print:hidden"
 				>
-					Project <span aria-hidden="true">→</span>
+					<span>
+						Project<span className="sr-only">: {project.title}</span>
+					</span>{" "}
+					<span aria-hidden="true">→</span>
 				</ProjectPreviewLink>
 			) : null}
 			{href ? (

@@ -227,7 +227,7 @@ function Links() {
 	}, [kind]);
 
 	return (
-		<PageShell data-page="links" className="min-w-0">
+		<PageShell data-page="links" aria-label="Links" className="min-w-0">
 			<div className="grid min-w-0 gap-[clamp(56px,8vw,112px)]">
 				<LinksHeader content={content} onCopied={onCopied} />
 				<FeaturedLinks links={featured} kind={kind} />
@@ -242,7 +242,7 @@ function Links() {
 					<p className="sr-only" role="status" aria-atomic="true">
 						{status}
 					</p>
-					<div data-slot="links-filter-bar" className="max-w-[640px]">
+					<div data-slot="links-filter-bar" data-needs-script="" className="max-w-[640px]">
 						<LinksFilter
 							counts={counts}
 							value={kind}

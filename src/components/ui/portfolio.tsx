@@ -188,6 +188,7 @@ export function PageHeader({
 	description,
 	children,
 	className,
+	titleClassName,
 	level = 1,
 	...props
 }: {
@@ -196,6 +197,7 @@ export function PageHeader({
 	description?: React.ReactNode;
 	children?: React.ReactNode;
 	className?: string;
+	titleClassName?: string;
 	level?: 1 | 2;
 } & Omit<React.ComponentProps<"header">, "children" | "title">) {
 	const Heading = level === 1 ? "h1" : "h2";
@@ -212,6 +214,7 @@ export function PageHeader({
 				className={cn(
 					"m-0 min-w-0 max-w-[920px] text-balance wrap-anywhere",
 					level === 1 ? "text-display" : "text-title",
+					titleClassName,
 				)}
 			>
 				{level === 1 && typeof resolvedTitle === "string" ? (

@@ -61,10 +61,11 @@ export function PrintButton() {
 		<Button
 			size="lg"
 			type="button"
+			data-needs-script=""
 			data-status={status}
 			onClick={run}
 			aria-describedby="resume-print-note"
-			className="sm:min-w-[13.5rem]"
+			className="whitespace-nowrap sm:min-w-[13.5rem]"
 		>
 			<PrinterGlyph done={status === "done"} />
 			<span aria-live="polite">

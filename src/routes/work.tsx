@@ -43,8 +43,10 @@ function Work() {
 	const navigate = useNavigate({ from: "/work" });
 
 	return (
-		<PageShell data-page="work">
+		<PageShell data-page="work" aria-label="Work">
 			<PageHeader
+				className="max-w-none"
+				titleClassName="max-w-[22ch]"
 				title="Shipped, maintained, and still experimenting."
 				description="Open a project to see what it does, my part in it, and how it works underneath."
 			/>

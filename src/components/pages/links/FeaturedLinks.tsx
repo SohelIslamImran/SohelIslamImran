@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Link } from "@tanstack/react-router";
 import type { ProfileLinkContent } from "@/types/content";
 import type { LinkKind } from "@/components/LinksFilter";
@@ -29,7 +30,18 @@ function FeaturedLink({ link, kind }: { link: ProfileLinkContent; kind: LinkKind
 			</h3>
 			<div className="min-w-0 max-md:col-start-1 max-md:row-start-2">
 				{detail ? (
-					<p className="m-0 text-[16px] font-medium text-foreground wrap-anywhere">{detail}</p>
+					<p className="m-0 text-[16px] font-medium text-foreground wrap-anywhere">
+						{detail.split("@").map((part, index) => (
+							<Fragment key={part}>
+								{index > 0 ? (
+									<>
+										<wbr />@
+									</>
+								) : null}
+								{part}
+							</Fragment>
+						))}
+					</p>
 				) : null}
 				{description ? (
 					<p

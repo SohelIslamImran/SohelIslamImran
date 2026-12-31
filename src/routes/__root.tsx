@@ -535,6 +535,7 @@ function SearchSiteButton() {
 	return (
 		<button
 			type="button"
+			data-needs-script=""
 			className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "gap-3")}
 			onClick={() => palette.open()}
 		>

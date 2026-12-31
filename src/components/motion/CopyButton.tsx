@@ -116,6 +116,7 @@ export function CopyButton({
 				type="button"
 				data-slot="button"
 				data-status={status}
+				data-needs-script={label === value ? undefined : ""}
 				aria-label={ariaLabel}
 				className={cn(
 					buttonVariants({ variant, size }),

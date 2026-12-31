@@ -35,6 +35,7 @@ function ShareButton({
 		<>
 			<button
 				type="button"
+				data-needs-script=""
 				data-status={status}
 				className={cn(buttonVariants({ variant: "outline" }), "whitespace-nowrap")}
 				onClick={async () => {
@@ -86,6 +87,7 @@ function SaveContactButton({
 	return (
 		<button
 			type="button"
+			data-needs-script=""
 			className={cn(buttonVariants({ variant: "ghost" }), "whitespace-nowrap")}
 			onClick={() => void saveContact(name, role, email, url)}
 		>
