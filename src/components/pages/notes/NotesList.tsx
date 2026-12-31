@@ -1,3 +1,4 @@
+import { HeadlineStop } from "@/components/ui/headline-stop";
 import { withListKeys } from "../../list-keys";
 import { PortfolioImage } from "../../PortfolioImage";
 import { mediaHref } from "../../../lib/media";
@@ -35,7 +36,9 @@ export function NotesList({
 						{entries.length} {entries.length === 1 ? "note" : "notes"}
 					</span>
 				</p>
-				<h1 className="mt-6 mb-0 max-w-[16ch] text-display wrap-anywhere">{title}</h1>
+				<h1 className="mt-6 mb-0 max-w-[16ch] text-display wrap-anywhere">
+					<HeadlineStop>{title}</HeadlineStop>
+				</h1>
 				<p className="mt-7 mb-0 max-w-[52ch] text-lead text-ink-soft wrap-anywhere">{intro}</p>
 			</header>
 

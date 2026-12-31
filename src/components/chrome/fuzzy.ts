@@ -12,8 +12,20 @@ export function fuzzyScore(query: string, text: string): number | null {
 		);
 	}
 
+	let best: number | null = null;
+	for (let start = haystack.indexOf(needle.charAt(0)); start !== -1;) {
+		if (start === 0 || isBoundary(haystack[start - 1])) {
+			const score = scatteredScore(needle, haystack, start);
+			if (score !== null && (best === null || score > best)) best = score;
+		}
+		start = haystack.indexOf(needle.charAt(0), start + 1);
+	}
+	return best;
+}
+
+function scatteredScore(needle: string, haystack: string, start: number): number | null {
 	let score = 0;
-	let position = 0;
+	let position = start;
 	let previousMatch = -2;
 	let firstMatch = -1;
 	for (const character of needle) {
@@ -23,7 +35,7 @@ export function fuzzyScore(query: string, text: string): number | null {
 		if (firstMatch === -1) firstMatch = index;
 		if (index === previousMatch + 1) score += 12;
 		if (index === 0 || isBoundary(haystack[index - 1])) score += 18;
-		score -= Math.min(index - position, 12);
+		if (index > start) score -= Math.min(index - position, 12);
 		previousMatch = index;
 		position = index + 1;
 	}

@@ -154,7 +154,7 @@ export function InviteTrace() {
 								type="button"
 								aria-pressed={role === item}
 								onClick={() => invite(item)}
-								className="pressable relative min-h-9 rounded-full px-4 text-[14px] font-medium text-ink-soft transition-colors duration-(--motion-control) before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background"
+								className="pressable relative min-h-9 rounded-full px-4 text-[14px] font-medium text-ink-soft transition-colors duration-(--motion-control) before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] hover:bg-ink/6 hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background"
 							>
 								{item}
 							</button>
@@ -225,7 +225,7 @@ export function InviteTrace() {
 								type="button"
 								onClick={() => invite(role)}
 								data-pressed={pressed || undefined}
-								className="pressable relative inline-flex h-7 min-w-[62px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-[11.5px] font-semibold text-primary-foreground transition-[scale,opacity] duration-(--motion-quick) before:absolute before:-inset-2 before:content-[''] data-pressed:scale-[0.94]"
+								className="pressable relative inline-flex h-7 min-w-[62px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-[11.5px] font-semibold text-primary-foreground transition-[scale,opacity] duration-(--motion-quick) before:absolute before:-inset-2 before:content-[''] hover:opacity-85 data-pressed:scale-[0.94]"
 							>
 								{running ? <span aria-hidden="true" className="ws-spin" /> : null}
 								Invite

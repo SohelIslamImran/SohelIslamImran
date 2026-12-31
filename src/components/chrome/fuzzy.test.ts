@@ -35,6 +35,10 @@ describe("scoreItem", () => {
 		).toBeNull();
 	});
 
+	it("does not start a loose match in the middle of a word", () => {
+		expect(fuzzyScore("visa", "Data that survives change")).toBeNull();
+	});
+
 	it("falls back to keywords", () => {
 		expect(scoreItem("dark", "Use dark appearance")).not.toBeNull();
 		expect(scoreItem("night", "Dark", "night theme")).not.toBeNull();

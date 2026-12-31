@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import {
+	useEffect,
+	useId,
+	useRef,
+	useState,
+	type CSSProperties,
+	type KeyboardEvent,
+	type PointerEvent as ReactPointerEvent,
+} from "react";
 import { usePrefersReducedMotion } from "@/components/motion";
 import { cn } from "@/lib/utils";
 import { useOnScreen } from "./demo-hooks";
@@ -48,6 +56,19 @@ const STOPS = [
 
 const LAST = STOPS.length - 1;
 const STEP_MS = 1100;
+const TICKET_WIDTH = 300;
+const FINE_STEP = "0.01";
+const HORIZONTAL_KEYS: Readonly<Record<string, number>> = {
+	ArrowLeft: -1,
+	ArrowDown: -1,
+	ArrowRight: 1,
+	ArrowUp: 1,
+};
+
+function resist(value: number) {
+	if (value < 0) return value / 5;
+	return value > LAST ? LAST + (value - LAST) / 5 : value;
+}
 
 export function TicketJourney() {
 	const rootRef = useRef<HTMLDivElement>(null);
@@ -57,6 +78,9 @@ export function TicketJourney() {
 	const [at, setAt] = useState(LAST);
 	const [playing, setPlaying] = useState(false);
 	const played = useRef(false);
+	const ticketRef = useRef<HTMLDivElement>(null);
+	const grip = useRef<{ id: number; x: number; from: number; travel: number } | null>(null);
+	const [held, setHeld] = useState<number | null>(null);
 	const stop = STOPS[at] ?? STOPS[LAST];
 
 	useEffect(() => {
@@ -79,100 +103,175 @@ export function TicketJourney() {
 	const go = (next: number) => {
 		played.current = true;
 		setPlaying(false);
+		setHeld(null);
 		setAt(next);
+	};
+
+	const pull = (value: number) => {
+		played.current = true;
+		setPlaying(false);
+		setHeld(resist(value));
+		setAt(Math.round(Math.min(LAST, Math.max(0, value))));
+	};
+
+	const onTicketDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+		const ticket = ticketRef.current;
+		const track = ticket?.parentElement;
+		if (!ticket || !track || event.button !== 0) return;
+		const travel = track.clientWidth - ticket.offsetWidth;
+		if (travel < TICKET_WIDTH / 2) return;
+		const left = ticket.getBoundingClientRect().left - track.getBoundingClientRect().left;
+		grip.current = {
+			id: event.pointerId,
+			x: event.clientX,
+			from: (left / travel) * LAST,
+			travel,
+		};
+		ticket.setPointerCapture(event.pointerId);
+		pull(grip.current.from);
+	};
+	const onTicketMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+		const hand = grip.current;
+		if (!hand || hand.id !== event.pointerId) return;
+		pull(hand.from + ((event.clientX - hand.x) / hand.travel) * LAST);
+	};
+	const onTicketUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+		if (grip.current?.id !== event.pointerId) return;
+		grip.current = null;
+		setHeld(null);
+	};
+
+	const settleRange = (range: HTMLInputElement) => {
+		range.step = "1";
+		setHeld(null);
+	};
+	const onRangeKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+		const step = HORIZONTAL_KEYS[event.key];
+		if (step === undefined) return;
+		event.preventDefault();
+		go(Math.min(LAST, Math.max(0, at + step)));
 	};
 
 	return (
 		<div
 			ref={rootRef}
-			className="grid min-w-0 gap-6"
-			style={{ "--at": at / LAST } as CSSProperties}
+			className="@container min-w-0"
+			style={{ "--at": (held ?? at) / LAST } as CSSProperties}
 		>
-			<div className="@container min-w-0">
-				<div
-					aria-hidden="true"
-					className="relative w-full rounded-card border border-line-strong bg-(--hue-ground) text-foreground shadow-card transition-[left] duration-700 ease-trace motion-reduce:transition-none @min-[560px]:left-[calc(var(--at)*(100%-300px))] @min-[560px]:w-[300px]"
-				>
-					<p className="m-0 flex items-baseline justify-between gap-3 border-b border-dashed border-ink/30 px-5 py-4 text-[17px] font-semibold tracking-[-0.02em]">
-						Admit one
-						<span className="text-[14px] font-normal tracking-normal text-ink-soft">
-							{at === LAST ? "Ready" : stop.name}
-						</span>
-					</p>
-					<ul className="m-0 grid list-none gap-1.5 px-5 py-4">
-						{STOPS.map((item, index) => (
-							<li key={item.id} className="flex justify-between gap-4 text-[14px] leading-6">
-								<span className="text-ink-soft">{item.stub}</span>
-								<span className="relative min-w-24 text-right font-medium">
-									<span
-										className={cn(
-											"block transition-[opacity,translate] duration-(--motion-surface) ease-trace motion-reduce:transition-none",
-											index <= at ? "opacity-100" : "translate-x-2 opacity-0",
-										)}
-									>
-										{item.filled}
+			<div className="grid min-w-0 gap-6">
+				<div className="min-w-0">
+					<div
+						ref={ticketRef}
+						aria-hidden="true"
+						data-ticket=""
+						onPointerDown={onTicketDown}
+						onPointerMove={onTicketMove}
+						onPointerUp={onTicketUp}
+						onPointerCancel={onTicketUp}
+						className={cn(
+							"relative w-full rounded-card border border-line-strong bg-(--hue-ground) text-foreground shadow-card ease-trace select-none motion-reduce:transition-none @min-[560px]:left-[calc(var(--at)*(100%-300px))] @min-[560px]:w-[300px] @min-[560px]:cursor-grab @min-[560px]:touch-pan-y",
+							held === null
+								? "transition-[left,scale,box-shadow] duration-700"
+								: "transition-[scale,box-shadow] duration-(--motion-control) @min-[560px]:cursor-grabbing",
+							held !== null &&
+								grip.current &&
+								"@min-[560px]:scale-[1.02] @min-[560px]:shadow-float",
+						)}
+					>
+						<p className="m-0 flex items-baseline justify-between gap-3 border-b border-dashed border-ink/30 px-5 py-4 text-[17px] font-semibold tracking-[-0.02em]">
+							Admit one
+							<span className="text-[14px] font-normal tracking-normal text-ink-soft">
+								{at === LAST ? "Ready" : stop.name}
+							</span>
+						</p>
+						<ul className="m-0 grid list-none gap-1.5 px-5 py-4">
+							{STOPS.map((item, index) => (
+								<li key={item.id} className="flex justify-between gap-4 text-[14px] leading-6">
+									<span className="text-ink-soft">{item.stub}</span>
+									<span className="relative min-w-24 text-right font-medium">
+										<span
+											className={cn(
+												"block transition-[opacity,translate] duration-(--motion-surface) ease-trace motion-reduce:transition-none",
+												index <= at ? "opacity-100" : "translate-x-2 opacity-0",
+											)}
+										>
+											{item.filled}
+										</span>
+										<span
+											className={cn(
+												"absolute inset-y-[9px] right-0 w-16 rounded-full bg-ink/12 transition-opacity duration-(--motion-surface)",
+												index <= at ? "opacity-0" : "opacity-100",
+											)}
+										/>
 									</span>
-									<span
-										className={cn(
-											"absolute inset-y-[9px] right-0 w-16 rounded-full bg-ink/12 transition-opacity duration-(--motion-surface)",
-											index <= at ? "opacity-0" : "opacity-100",
-										)}
-									/>
-								</span>
+								</li>
+							))}
+						</ul>
+					</div>
+				</div>
+
+				<div className="min-w-0">
+					<div className="flex items-baseline justify-between gap-4 text-[14px] text-muted-foreground">
+						<label id={labelId} htmlFor={`${labelId}-range`} data-needs-script="">
+							<span className="@min-[560px]:hidden">Move through the steps</span>
+							<span className="hidden @min-[560px]:inline">Drag the ticket along</span>
+						</label>
+						<span>Simplified example</span>
+					</div>
+					<input
+						id={`${labelId}-range`}
+						data-needs-script=""
+						type="range"
+						min={0}
+						max={LAST}
+						step={1}
+						value={held === null ? at : Math.min(LAST, Math.max(0, held))}
+						onPointerDown={(event) => {
+							event.currentTarget.step = FINE_STEP;
+							event.currentTarget.setPointerCapture(event.pointerId);
+						}}
+						onPointerUp={(event) => settleRange(event.currentTarget)}
+						onPointerCancel={(event) => settleRange(event.currentTarget)}
+						onKeyDown={onRangeKeyDown}
+						onChange={(event) => {
+							const range = event.currentTarget;
+							const value = Number(range.value);
+							if (range.step === FINE_STEP) pull(value);
+							else go(value);
+						}}
+						aria-valuetext={`${stop.name}, ${stop.by}`}
+						className="mt-2 h-11 w-full cursor-pointer rounded-full accent-primary"
+					/>
+					<ol className="m-0 flex list-none flex-wrap justify-between gap-y-1 p-0">
+						{STOPS.map((item, index) => (
+							<li key={item.id} className="shrink-0">
+								<button
+									type="button"
+									aria-current={index === at ? "step" : undefined}
+									onClick={() => go(index)}
+									className={cn(
+										"pressable min-h-11 rounded-inner-sm px-1 text-[13px] leading-tight whitespace-nowrap duration-(--motion-quick) hover:bg-ink/6 hover:text-foreground sm:px-2.5 sm:text-[14px]",
+										index === at
+											? "bg-ink/6 font-medium text-foreground"
+											: index < at
+												? "text-ink-soft"
+												: "text-muted-foreground",
+									)}
+								>
+									{item.name}
+								</button>
 							</li>
 						))}
-					</ul>
+					</ol>
 				</div>
-			</div>
 
-			<div className="min-w-0">
-				<div className="flex items-baseline justify-between gap-4 text-[14px] text-muted-foreground">
-					<label id={labelId} htmlFor={`${labelId}-range`} data-needs-script="">
-						Drag the ticket along
-					</label>
-					<span>Simplified example</span>
-				</div>
-				<input
-					id={`${labelId}-range`}
-					data-needs-script=""
-					type="range"
-					min={0}
-					max={LAST}
-					step={1}
-					value={at}
-					onChange={(event) => go(Number(event.currentTarget.value))}
-					aria-valuetext={`${stop.name}, ${stop.by}`}
-					className="mt-2 h-11 w-full cursor-pointer accent-primary"
-				/>
-				<ol className="m-0 flex list-none justify-between gap-1 p-0">
-					{STOPS.map((item, index) => (
-						<li key={item.id} className="min-w-0">
-							<button
-								type="button"
-								aria-current={index === at ? "step" : undefined}
-								onClick={() => go(index)}
-								className={cn(
-									"pressable min-h-11 rounded-inner-sm px-1.5 text-[13px] leading-tight transition-colors duration-(--motion-control) hover:text-foreground sm:px-2.5 sm:text-[14px]",
-									index === at
-										? "bg-ink/6 font-medium text-foreground"
-										: index < at
-											? "text-ink-soft"
-											: "text-muted-foreground",
-								)}
-							>
-								{item.name}
-							</button>
-						</li>
-					))}
-				</ol>
+				<p
+					aria-live={playing ? "off" : "polite"}
+					className="m-0 min-h-[4.7em] max-w-prose text-body text-ink-soft sm:min-h-[3.1em]"
+				>
+					<span className="font-medium text-foreground">{stop.by}.</span> {stop.note}
+				</p>
 			</div>
-
-			<p
-				aria-live={playing ? "off" : "polite"}
-				className="m-0 min-h-[4.7em] max-w-prose text-body text-ink-soft sm:min-h-[3.1em]"
-			>
-				<span className="font-medium text-foreground">{stop.by}.</span> {stop.note}
-			</p>
 		</div>
 	);
 }

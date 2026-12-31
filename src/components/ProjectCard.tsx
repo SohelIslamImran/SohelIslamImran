@@ -181,15 +181,19 @@ export function ProjectCard({
 					) : null}
 					{role || year || quietStatus ? (
 						<p className="m-0 mt-1 min-w-0 text-[14px] text-muted-foreground wrap-anywhere">
-							{role}
-							{role && year ? <span aria-hidden="true">{"\u00a0· "}</span> : null}
-							{year ? <span className="inline-block max-w-full">{year}</span> : null}
-							{quietStatus ? (
-								<>
-									{role || year ? <span aria-hidden="true">{"\u00a0· "}</span> : null}
-									<span className="inline-block max-w-full">{quietStatus}</span>
-								</>
-							) : null}
+							{role ? (
+								<span className="inline-block max-w-full">
+									{role}
+									{year || quietStatus ? <span aria-hidden="true">{"\u00a0·"}</span> : null}
+								</span>
+							) : null}{" "}
+							{year ? (
+								<span className="inline-block max-w-full">
+									{year}
+									{quietStatus ? <span aria-hidden="true">{"\u00a0·"}</span> : null}
+								</span>
+							) : null}{" "}
+							{quietStatus ? <span className="inline-block max-w-full">{quietStatus}</span> : null}
 						</p>
 					) : null}
 					{children ? <div className="mt-3 min-w-0">{children}</div> : null}

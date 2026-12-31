@@ -1,3 +1,4 @@
+import { HeadlineStop } from "@/components/ui/headline-stop";
 import "@/styles/story-notes.css";
 import "../../work/project-hue.css";
 import { useRef, type CSSProperties } from "react";
@@ -42,10 +43,10 @@ export function StoryOpening({
 		>
 			<div className="min-w-0">
 				<h1 id="story-title" className="m-0 max-w-[16ch] text-display wrap-anywhere">
-					{lead}
+					{rest ? lead : <HeadlineStop>{lead}</HeadlineStop>}
 					{rest ? (
 						<span className="mt-4 block max-w-[20ch] text-[clamp(1.5rem,3.2vw,2.4rem)] leading-[1.1] font-[540] tracking-[-0.04em] text-muted-foreground">
-							{rest}
+							<HeadlineStop>{rest}</HeadlineStop>
 						</span>
 					) : null}
 				</h1>

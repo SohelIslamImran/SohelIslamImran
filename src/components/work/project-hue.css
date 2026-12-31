@@ -74,3 +74,22 @@ html[data-theme-resolved="dark"] [data-hue] {
 	background-color: transparent;
 	box-shadow: none;
 }
+.nisab-cross {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	box-shadow: 0 0 0 0 color-mix(in srgb, var(--theme-accent) 60%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+	.nisab-cross {
+		animation: nisab-cross 620ms var(--theme-ease) both;
+	}
+}
+@keyframes nisab-cross {
+	to {
+		box-shadow: 0 0 0 14px color-mix(in srgb, var(--theme-accent) 0%, transparent);
+	}
+}
+[data-band] {
+	background-color: color-mix(in oklab, var(--hue-ground) 26%, var(--theme-paper));
+}

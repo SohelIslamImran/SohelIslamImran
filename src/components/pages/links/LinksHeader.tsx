@@ -1,3 +1,4 @@
+import { HeadlineStop } from "@/components/ui/headline-stop";
 import "@/styles/resume-links.css";
 import type { PortfolioContent } from "@/types/content";
 import { mediaHref } from "@/lib/media";
@@ -122,7 +123,7 @@ export function LinksHeader({
 		>
 			<div className="min-w-0">
 				<h1 id="links-title" className="m-0 max-w-[10ch] text-display text-balance wrap-anywhere">
-					Where to find me.
+					<HeadlineStop>Where to find me.</HeadlineStop>
 				</h1>
 				<p className="m-0 mt-6 max-w-[40ch] text-lead text-ink-soft">
 					Where my code lives, where I write, and how to reach me.

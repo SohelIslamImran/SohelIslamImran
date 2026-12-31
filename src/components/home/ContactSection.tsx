@@ -160,7 +160,7 @@ export function ContactSection({
 }: ContactSectionProps) {
 	const spotlight = useSpotlight<HTMLDivElement>({ size: 640 });
 	const rowClass =
-		"group/row flex min-h-14 w-full min-w-0 items-center justify-between gap-4 border-b border-line py-3 text-[15.5px] font-medium text-foreground no-underline transition-[color,translate] duration-(--motion-control) motion-safe:pointer-fine:hover:translate-x-1.5 pointer-fine:hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+		"group/row flex min-h-14 w-full min-w-0 items-center justify-between gap-4 border-b border-line py-3 text-[15.5px] font-medium text-foreground no-underline active:scale-[0.985] transition-[color,translate,scale] duration-(--motion-control) motion-safe:pointer-fine:hover:translate-x-1.5 pointer-fine:hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 	return (
 		<Section aria-labelledby="contact-title" id="contact">
 			<div
@@ -192,7 +192,7 @@ export function ContactSection({
 
 					<div className="flex min-w-0 flex-col justify-start gap-10 border-t border-line pt-8 lg:justify-end lg:border-t-0 lg:pt-0">
 						<dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-1">
-							<div className="min-w-0">
+							<div data-needs-script="" className="min-w-0">
 								<dt className="text-[14px] text-muted-foreground">{city} time</dt>
 								<dd className="m-0 mt-2 text-[1.75rem] leading-none font-[600] tracking-[-0.03em] text-foreground">
 									<LocalTime

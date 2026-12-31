@@ -82,6 +82,18 @@ const groupKindLabel: Record<Exclude<PaletteGroup, "Terminal">, string> = {
 	Actions: "Action",
 };
 
+const TOOL_TOPICS: Readonly<Record<string, string>> = {
+	[skillToken("Playwright")]: "testing tests end-to-end e2e browser",
+	[skillToken("API contract tests")]: "testing tests",
+	[skillToken("GitHub Actions")]: "ci cd testing pipeline deploy",
+	[skillToken("CI/CD")]: "testing pipeline deploy release",
+	[skillToken("RBAC")]: "roles permissions access",
+	[skillToken("OIDC")]: "sso login sign-in auth",
+	[skillToken("PostgreSQL")]: "database sql",
+	[skillToken("Redis")]: "cache queue",
+	[skillToken("Terraform")]: "infrastructure aws cloud",
+};
+
 interface TerminalEntry {
 	id: number;
 	kind: TerminalLineKind | "cmd";
@@ -102,6 +114,7 @@ interface PaletteItem {
 	detail?: string;
 	keywords?: string;
 	icon: ReactNode;
+	quietDetail?: boolean;
 	checked?: boolean;
 	external?: boolean;
 	stayOpen?: boolean;
@@ -310,7 +323,7 @@ export default function CommandPalette({
 				id: "page-story",
 				group: "Pages",
 				label: "Story",
-				keywords: "about background career path",
+				keywords: "about background career path leadership lead leading intern",
 				icon: <StoryIcon />,
 				...go("/story", () => void navigate({ to: "/story" })),
 			},
@@ -319,7 +332,7 @@ export default function CommandPalette({
 				group: "Pages",
 				label: "Résumé",
 				keywords: [
-					"resume cv experience pdf print download skills testing tests security location dhaka bangladesh",
+					"resume cv experience pdf print download skills leadership lead team testing tests security location dhaka bangladesh",
 					...skillTerms,
 				].join(" "),
 				icon: <ResumeIcon />,
@@ -369,6 +382,8 @@ export default function CommandPalette({
 				group: "Skills" as const,
 				label: tool,
 				detail: "Where I used it, on the résumé",
+				quietDetail: true,
+				keywords: TOOL_TOPICS[skillToken(tool)],
 				icon: <CheckIcon />,
 				...go("/resume", () => void navigate({ to: "/resume", hash: skillToken(tool) })),
 			}));
@@ -475,7 +490,7 @@ export default function CommandPalette({
 				label: copyStatus === "copied" ? "Email copied. Talk soon." : "Copy email",
 				detail: email,
 				keywords:
-					"contact mail clipboard address hire hiring available availability job role salary rate freelance contract",
+					"contact mail clipboard address hire hiring available availability job role salary rate freelance contract remote relocation visa time zone timezone",
 				icon: copyStatus === "copied" ? <CheckIcon className="text-success" /> : <CopyIcon />,
 				stayOpen: true,
 				run: () => void copy(email),
@@ -497,7 +512,7 @@ export default function CommandPalette({
 				score: scoreItem(
 					trimmed,
 					item.label,
-					`${item.detail ?? ""} ${item.keywords ?? ""} ${item.group}`,
+					`${item.quietDetail ? "" : (item.detail ?? "")} ${item.keywords ?? ""} ${item.group}`,
 				),
 			}))
 			.filter(
@@ -948,7 +963,7 @@ export default function CommandPalette({
 								</span>
 								<span className="flex items-center gap-1.5">
 									<Kbd>esc</Kbd>
-									<span className="ml-1">close</span>
+									<span className="ml-1">{query ? "clear" : "close"}</span>
 								</span>
 							</>
 						)}

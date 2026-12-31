@@ -58,7 +58,7 @@
 	}
 	.sd-depth-row[data-state] .sd-depth-plane {
 		border-color: var(--theme-accent-line);
-		background: color-mix(in srgb, var(--theme-accent-soft) 85%, var(--theme-surface-solid));
+		background: color-mix(in srgb, var(--theme-accent) 34%, var(--theme-surface-solid));
 	}
 	.sd-depth-row[data-state="here"] .sd-depth-plane {
 		border-color: var(--theme-accent);

@@ -1,3 +1,4 @@
+import { HeadlineStop } from "./headline-stop";
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { m } from "motion/react";
@@ -213,7 +214,11 @@ export function PageHeader({
 					level === 1 ? "text-display" : "text-title",
 				)}
 			>
-				{resolvedTitle}
+				{level === 1 && typeof resolvedTitle === "string" ? (
+					<HeadlineStop>{resolvedTitle}</HeadlineStop>
+				) : (
+					resolvedTitle
+				)}
 			</Heading>
 			{resolvedDescription ? (
 				<p className="mt-6 min-w-0 max-w-[62ch] text-lead text-muted-foreground wrap-anywhere">

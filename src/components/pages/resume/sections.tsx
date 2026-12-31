@@ -337,7 +337,7 @@ export function ReferenceSection({
 					{meta ? ` · ${meta}` : null}
 					{testimonial.href?.trim() ? (
 						<>
-							{" · "}
+							{" "}
 							<a
 								href={testimonial.href.trim()}
 								target="_blank"

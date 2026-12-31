@@ -2886,6 +2886,17 @@ export class WispLife {
 			else out.push({ x: r.left, y: r.top, w: r.width, h: r.height, weight });
 			if (out.length > 320) break;
 		}
+		for (const el of document.querySelectorAll("[data-wisp-clear]")) {
+			const r = el.getBoundingClientRect();
+			if (r.width && r.bottom > 0 && r.top < vh)
+				out.push({
+					x: r.left,
+					y: r.top,
+					w: r.width,
+					h: r.height,
+					weight: OBSTACLE_WEIGHTS.control,
+				});
+		}
 		const dock = document.querySelector("[data-slot=nav-dock]")?.getBoundingClientRect();
 		if (dock) out.push({ x: dock.left, y: dock.top, w: dock.width, h: dock.height, weight: 3 });
 		return out;

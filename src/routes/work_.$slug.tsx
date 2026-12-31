@@ -4,7 +4,7 @@ import { absolute, jsonLd, mediaSocialImage, pageHead } from "../lib/seo";
 import { formatRange } from "../lib/content-dates";
 import { cn } from "../lib/utils";
 import { EMPTY_PORTFOLIO_CONTENT, type ProjectContent } from "../types/content";
-import { BreakableTitle, ProjectExternalLinks, ProjectStatus } from "../components/ProjectCard";
+import { BreakableTitle, ProjectExternalLinks } from "../components/ProjectCard";
 import { ArrowRightIcon } from "../components/chrome/icons";
 import { CountUp, Reveal, useHydrated } from "../components/motion";
 import { DatedLabel, PageShell, TagList } from "../components/ui/portfolio";
@@ -175,25 +175,10 @@ function ProjectDetail({
 		{ label: "Period", value: formatRange(project.year) },
 	].filter((fact) => fact.value);
 	const status = project.status.trim();
-	const hasFacts = Boolean(facts.length || status || loneMetric || tags.length || links.length);
+	const hasFacts = Boolean(loneMetric || tags.length || links.length);
 
-	const blocks: { id: string; title: string; lead?: string; body: ReactNode }[] = [];
-	if (description.length > 0) {
-		blocks.push({
-			id: "overview",
-			title: "Overview",
-			body: (
-				<div className="grid gap-5">
-					{description.map((paragraph) => (
-						<p key={paragraph} className="m-0 max-w-prose text-body text-ink-soft">
-							{paragraph}
-						</p>
-					))}
-				</div>
-			),
-		});
-	}
-	blocks.push(...caseBlocks(project));
+	const blocks: { id: string; title: string; lead?: string; band?: boolean; body: ReactNode }[] =
+		caseBlocks(project).map((block) => ({ ...block, band: block.id !== "anatomy" }));
 	if (metrics.length > 0) {
 		blocks.push({
 			id: "numbers",
@@ -248,15 +233,36 @@ function ProjectDetail({
 			>
 				<header
 					data-wisp-target="project-title"
-					className="grid min-w-0 gap-5 px-[clamp(24px,5vw,72px)] pt-[clamp(36px,5vw,72px)]"
+					className="grid min-w-0 items-end gap-x-12 gap-y-8 px-[clamp(24px,5vw,72px)] pt-[clamp(36px,5vw,72px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,17rem)]"
 				>
-					<h1 className="m-0 max-w-[16ch] min-w-0 text-display wrap-break-word">
-						<BreakableTitle title={title} />
-					</h1>
-					{summary ? (
-						<p className="m-0 max-w-[36ch] text-lead text-ink-soft md:text-[1.5rem] md:leading-[1.35]">
-							{summary}
-						</p>
+					<div className="grid min-w-0 gap-5">
+						<h1 className="m-0 max-w-[16ch] min-w-0 text-display wrap-break-word">
+							<BreakableTitle title={title} />
+						</h1>
+						{summary ? (
+							<p className="m-0 max-w-[36ch] text-lead text-ink-soft md:text-[1.5rem] md:leading-[1.35]">
+								{summary}
+							</p>
+						) : null}
+					</div>
+					{facts.length > 0 || status ? (
+						<dl
+							data-wisp-target="project-facts"
+							className="m-0 grid min-w-0 grid-cols-2 gap-x-6 gap-y-3 border-t border-ink/25 pt-4 lg:grid-cols-1"
+						>
+							{facts.map((fact) => (
+								<div key={fact.label} className="min-w-0">
+									<dt className="text-[14px] text-ink-soft">{fact.label}</dt>
+									<dd className="m-0 text-[17px] leading-snug font-medium">{fact.value}</dd>
+								</div>
+							))}
+							{status ? (
+								<div className="min-w-0">
+									<dt className="text-[14px] text-ink-soft">Status</dt>
+									<dd className="m-0 text-[17px] leading-snug font-medium">{status}</dd>
+								</div>
+							) : null}
+						</dl>
 					) : null}
 				</header>
 				<div data-wisp-target="project-poster">
@@ -267,95 +273,104 @@ function ProjectDetail({
 
 			<div
 				className={cn(
-					"mt-[clamp(48px,7vw,96px)] grid min-w-0 gap-10 lg:gap-12",
-					hasFacts && "lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]",
+					"mt-[clamp(48px,6vw,88px)] grid min-w-0 gap-x-12 gap-y-10",
+					hasFacts && "lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]",
 				)}
 			>
-				{hasFacts ? (
-					<aside
-						aria-labelledby="project-facts-title"
-						data-wisp-target="project-facts"
-						className="min-w-0 lg:sticky lg:top-[calc(var(--dock-space-top)+24px)] lg:self-start"
+				{description.length > 0 ? (
+					<section
+						aria-labelledby="project-overview"
+						data-wisp-target="project-overview"
+						className="grid min-w-0 content-start gap-5"
 					>
-						<div className="grid min-w-0 gap-6 border-t border-line pt-6">
-							<h2 id="project-facts-title" className="sr-only">
-								Project facts
-							</h2>
-							{facts.length > 0 || status || loneMetric ? (
-								<dl className="m-0 grid min-w-0 gap-4">
-									{facts.map((fact) => (
-										<div key={fact.label} className="grid min-w-0 gap-1">
-											<dt className="text-caption text-muted-foreground">{fact.label}</dt>
-											<dd className="m-0 text-[17px] leading-snug font-medium text-foreground">
-												{fact.value}
-											</dd>
-										</div>
-									))}
-									{loneMetric ? (
-										<div className="grid min-w-0 gap-1">
-											<dt className="text-caption text-muted-foreground">
-												<DatedLabel label={loneMetric.label} href={loneMetric.href} />
-											</dt>
-											<dd className="m-0 text-[17px] leading-snug font-medium text-foreground">
-												{loneMetric.value}
-											</dd>
-										</div>
-									) : null}
-									{status ? (
-										<div className="grid min-w-0 justify-items-start gap-1.5">
-											<dt className="text-caption text-muted-foreground">Status</dt>
-											<dd className="m-0">
-												<ProjectStatus status={status} />
-											</dd>
-										</div>
-									) : null}
+						<h2 id="project-overview" className="sr-only">
+							Overview
+						</h2>
+						{description.map((paragraph, index) => (
+							<p
+								key={paragraph}
+								className={cn(
+									"m-0",
+									index === 0
+										? "max-w-[34ch] text-[clamp(1.375rem,2.4vw,2rem)] leading-[1.28] font-[480] tracking-[-0.025em] text-foreground"
+										: "max-w-prose text-body text-ink-soft",
+								)}
+							>
+								{paragraph}
+							</p>
+						))}
+					</section>
+				) : null}
+				{hasFacts ? (
+					<aside aria-labelledby="project-facts-title" className="min-w-0">
+						<h2 id="project-facts-title" className="sr-only">
+							Project facts
+						</h2>
+						<div className="grid min-w-0 gap-6 border-t border-line pt-5">
+							{loneMetric ? (
+								<dl className="m-0">
+									<dt className="text-caption text-muted-foreground">
+										<DatedLabel label={loneMetric.label} href={loneMetric.href} />
+									</dt>
+									<dd className="m-0 text-[17px] leading-snug font-medium text-foreground">
+										{loneMetric.value}
+									</dd>
 								</dl>
 							) : null}
 							{tags.length > 0 ? (
-								<div className="grid min-w-0 gap-2.5 border-t border-line pt-5">
+								<div className="grid min-w-0 gap-2.5">
 									<h3 className="m-0 text-caption font-normal text-muted-foreground">Built with</h3>
 									<TagList items={tags} />
 								</div>
 							) : null}
 							{links.length > 0 ? (
-								<div data-wisp-target="project-links" className="border-t border-line pt-5">
+								<div data-wisp-target="project-links">
 									<ProjectExternalLinks project={project} links={links} size="page" />
 								</div>
 							) : null}
 						</div>
 					</aside>
 				) : null}
-
-				<div className="grid min-w-0">
-					{blocks.map((block, index) => (
-						<Reveal
-							as="section"
-							key={block.id}
-							aria-labelledby={`project-${block.id}`}
-							data-wisp-target={`project-${block.id}`}
-							className={cn(
-								"grid min-w-0 gap-6 py-10 first:pt-0 md:py-12",
-								index > 0 && "border-t border-line",
-							)}
-						>
-							<div className="grid gap-2">
-								<h2 id={`project-${block.id}`} className="m-0 text-headline">
-									{block.title}
-								</h2>
-								{block.lead ? (
-									<p className="m-0 max-w-prose text-small text-muted-foreground">{block.lead}</p>
-								) : null}
-							</div>
-							<div className="min-w-0">{block.body}</div>
-						</Reveal>
-					))}
-				</div>
 			</div>
+
+			{blocks.map((block) => (
+				<Reveal
+					as="section"
+					key={block.id}
+					aria-labelledby={`project-${block.id}`}
+					data-wisp-target={`project-${block.id}`}
+					data-band={block.band ? "" : undefined}
+					className={cn(
+						"mt-[clamp(56px,8vw,112px)] grid min-w-0 gap-x-12 gap-y-8",
+						block.band
+							? "gap-y-10 rounded-tile px-[clamp(20px,5vw,72px)] py-[clamp(36px,6vw,80px)]"
+							: "lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]",
+					)}
+				>
+					<div
+						className={cn(
+							"grid min-w-0 content-start gap-x-12 gap-y-3",
+							block.band &&
+								"lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:items-end lg:justify-between",
+						)}
+					>
+						<h2 id={`project-${block.id}`} className="m-0 text-title text-balance">
+							{block.title}
+						</h2>
+						{block.lead ? (
+							<p className="m-0 max-w-[42ch] text-[16px] leading-[1.55] text-ink-soft">
+								{block.lead}
+							</p>
+						) : null}
+					</div>
+					<div className="min-w-0">{block.body}</div>
+				</Reveal>
+			))}
 
 			<nav
 				aria-label="Project navigation"
 				data-wisp-target="project-next"
-				className="mt-[clamp(40px,6vw,80px)] grid min-w-0 gap-4 border-t border-line pt-10 md:pt-14"
+				className="mt-[clamp(56px,8vw,112px)] grid min-w-0 gap-4"
 			>
 				{next ? <NextProject project={next} origin={origin} /> : null}
 				<div className="flex min-w-0 flex-wrap items-center justify-between gap-3">

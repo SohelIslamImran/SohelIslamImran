@@ -228,7 +228,7 @@ export function RemoteMap({
 									type="button"
 									aria-pressed={pin?.company === team.company}
 									className={cn(
-										"rmap-row min-h-11 w-full cursor-pointer rounded-inner px-2 py-1",
+										"rmap-row pressable min-h-11 w-full cursor-pointer rounded-inner px-2 py-1",
 										rowClass,
 									)}
 									onPointerEnter={(event) => {

@@ -39,6 +39,7 @@ type SkillState = {
 	setYear: (year: number) => void;
 };
 
+const FOCUS_SETTLE_MS = 220;
 const SkillContext = createContext<SkillState | null>(null);
 
 export function SkillProvider({
@@ -66,6 +67,17 @@ export function SkillProvider({
 	const name = previewed ?? pinned;
 	const active = name ? (skills.find((skill) => skill.name === name) ?? null) : null;
 	const preview = useCallback((next: string | null) => setPreviewed(next), []);
+	useEffect(() => {
+		const chip = document.activeElement;
+		if (!previewed || !chip?.matches("[data-slot=resume-skill] button")) return;
+		const show = () => chip.scrollIntoView({ block: "nearest", behavior: "instant" });
+		const frame = window.requestAnimationFrame(show);
+		const settled = window.setTimeout(show, FOCUS_SETTLE_MS);
+		return () => {
+			window.cancelAnimationFrame(frame);
+			window.clearTimeout(settled);
+		};
+	}, [previewed]);
 	const toggle = useCallback((next: string) => {
 		setPreviewed(null);
 		setPinned((current) => (current === next ? null : next));
@@ -418,7 +430,7 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 	};
 
 	return (
-		<div onKeyDown={onKeyDown}>
+		<div onKeyDown={onKeyDown} data-wisp-clear="">
 			<Readout />
 			<div className="mt-4 grid gap-3 print:mt-0 print:gap-[1.6mm]">
 				{index.groups.map((group, position) => {

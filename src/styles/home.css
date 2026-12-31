@@ -291,6 +291,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
 	.st-send:hover {
+		background: color-mix(in srgb, var(--theme-ink) 8%, transparent);
 		border-color: var(--theme-ink);
 	}
 }
@@ -301,6 +302,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
 	.st-pull:hover {
+		background: color-mix(in srgb, var(--theme-ink) 5%, transparent);
 		color: var(--theme-ink);
 		border-color: var(--theme-line-strong);
 	}
@@ -661,8 +663,23 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	opacity: 0;
 	transition: opacity 160ms var(--ease);
 }
-.st[data-sending][data-brisk][data-landing]:not([data-run-paused])
-	:is(.st-panel-copy, .st-panel-tools) {
+.st-panel-text {
+	display: grid;
+}
+.st-panel-text > * {
+	grid-area: 1 / 1;
+	margin: 0;
+}
+.st-panel-step {
+	margin-top: 8px;
+	font-size: 1.1875rem;
+	line-height: 1.4;
+	letter-spacing: -0.012em;
+	color: var(--theme-ink);
+	opacity: 0;
+	transition: opacity 160ms var(--ease);
+}
+.st[data-sending][data-brisk]:not([data-run-paused]) .st-panel-step {
 	opacity: 1;
 }
 .st-rail-seg {
@@ -783,8 +800,7 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	display: grid;
 	grid-template-columns: 2.1em 4.6em minmax(0, 1fr);
 	min-width: 0;
-	height: 22px;
-	white-space: nowrap;
+	min-height: 22px;
 	color: var(--theme-muted);
 	opacity: 0;
 	transition:
@@ -806,8 +822,7 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	color: var(--theme-accent-text);
 }
 .st-log-d {
-	overflow: hidden;
-	text-overflow: ellipsis;
+	min-width: 0;
 }
 .st-log-line[data-active] .st-log-d {
 	color: var(--theme-ink);

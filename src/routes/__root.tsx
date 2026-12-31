@@ -1,3 +1,4 @@
+import { HeadlineStop } from "../components/ui/headline-stop";
 import geistLatin from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import geistMonoLatin from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
 import {
@@ -481,7 +482,7 @@ function StatusPage({
 				<div className="min-w-0">
 					<p className="quiet-label m-0 mb-5 text-primary-text">{eyebrow}</p>
 					<h1 id={titleId} className="m-0 max-w-[14ch] text-display text-balance">
-						{title}
+						<HeadlineStop>{title}</HeadlineStop>
 					</h1>
 					<p className="mt-6 mb-0 max-w-[46ch] text-lead text-muted-foreground">{body}</p>
 					<div className="mt-9 flex w-full min-w-0 flex-wrap gap-3">{children}</div>

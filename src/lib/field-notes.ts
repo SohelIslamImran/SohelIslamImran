@@ -12,22 +12,34 @@ export function hasPublicNotes(content: { travel?: Travel } | null | undefined) 
 
 export function listedProfileLinks(
 	content: { travel?: Travel; profileLinks?: PortfolioContent["profileLinks"] } | null | undefined,
+	{ home = false } = {},
 ) {
 	const notes = hasPublicNotes(content);
-	return (content?.profileLinks ?? []).filter((link) => notes || !isFieldNotesHref(link.href));
+	return (content?.profileLinks ?? []).filter(
+		(link) => (home || !isHomeHref(link.href)) && (notes || !isFieldNotesHref(link.href)),
+	);
 }
 
 const SITE_HOSTS = new Set(["sohelislamimran.com", "www.sohelislamimran.com"]);
 
-export function isFieldNotesHref(href: string) {
+function sitePath(href: string): string | undefined {
+	if (!href.trim() || href.trim().startsWith("#")) return undefined;
 	let url: URL;
 	try {
 		url = new URL(href.trim(), "https://sohelislamimran.com");
 	} catch {
-		return false;
+		return undefined;
 	}
-	if (!/^https?:$/u.test(url.protocol) || !SITE_HOSTS.has(url.hostname)) return false;
-	return url.pathname.replace(/\/+$/u, "") === "/field-notes";
+	if (!/^https?:$/u.test(url.protocol) || !SITE_HOSTS.has(url.hostname)) return undefined;
+	return url.pathname.replace(/\/+$/u, "");
+}
+
+export function isFieldNotesHref(href: string) {
+	return sitePath(href) === "/field-notes";
+}
+
+function isHomeHref(href: string) {
+	return sitePath(href) === "";
 }
 
 export function listedWriting<T extends { href: string }>(content: {

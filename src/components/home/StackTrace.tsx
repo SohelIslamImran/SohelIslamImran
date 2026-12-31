@@ -57,7 +57,7 @@ function rubberbandSpin(raw: number): number {
 	return Math.sign(raw) * (free + (over * give * 0.55) / (give + 0.55 * over));
 }
 
-const SEND_STEP_MS = 760;
+const SEND_STEP_MS = 1050;
 const AUTO_STEP_MS = 2400;
 const SEND_LAND_MS = 1500;
 const STILL_STEP_MS = 260;
@@ -423,7 +423,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 				</div>
 			</div>
 
-			<div className="st-card">
+			<div className="st-card" data-wisp-clear="">
 				<div className="st-rail" aria-hidden="true" data-on={sending ? "" : undefined}>
 					{layers.map((layer, index) => (
 						<span
@@ -450,7 +450,12 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 								data-pos={index < active ? "before" : index > active ? "after" : undefined}
 							>
 								<p className="st-panel-title">{layer.name}</p>
-								<p className="st-panel-copy">{layer.sentence}</p>
+								<div className="st-panel-text">
+									<p className="st-panel-step" aria-hidden="true">
+										{traceLineFor(layer.id, layer.name).step}
+									</p>
+									<p className="st-panel-copy">{layer.sentence}</p>
+								</div>
 								<ul aria-label={`${layer.name} tools`} className="st-panel-tools">
 									{layer.tools.map((tool) => (
 										<li key={tool}>

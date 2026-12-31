@@ -667,6 +667,9 @@ html[data-theme-resolved="dark"] [data-ending] {
 }
 
 @layer base {
+	:is(button, summary, [role="button"], [type="range"]):not(:disabled, [aria-disabled="true"]) {
+		cursor: pointer;
+	}
 	*,
 	*::before,
 	*::after {
@@ -1472,6 +1475,8 @@ html[data-theme-transitioning="fallback"] body::before {
 	[data-slot="command-palette"],
 	[data-slot="site-footer"],
 	[data-slot="skip-link"],
+	.st-actions,
+	[data-needs-script],
 	[data-slot="resume-actions"],
 	[data-slot="route-scene"],
 	[data-page="cms"],
