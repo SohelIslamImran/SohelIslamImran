@@ -1,17 +1,52 @@
-import { useRef } from "react";
+import "../work/project-hue.css";
+import { useRef, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import { m, useScroll, useTransform } from "motion/react";
 import { useHydrated, usePrefersReducedMotion } from "@/components/motion";
 import { buttonVariants } from "@/components/ui/button";
 import { Section, SectionHeading } from "@/components/ui/portfolio";
+import { chapterItems } from "@/components/pages/story/chapters";
+import { formatRange } from "@/lib/content-dates";
 import { cn } from "@/lib/utils";
+import type { StoryContent } from "@/types/content";
 
 interface BackgroundSectionProps {
 	title: string;
 	paragraphs: string[];
+	chapters: StoryContent["chapters"];
 }
 
-export function BackgroundSection({ title, paragraphs }: BackgroundSectionProps) {
+function ChapterCards({ chapters }: { chapters: StoryContent["chapters"] }) {
+	const items = chapterItems(chapters).slice(0, 6);
+	if (items.length === 0) return null;
+	return (
+		<ol
+			aria-label="Chapters of my story"
+			className="chapter-cards m-0 mt-[clamp(40px,5vw,72px)] grid min-w-0 list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 lg:grid-cols-[repeat(var(--n),minmax(0,1fr))]"
+			style={{ "--n": items.length } as CSSProperties}
+		>
+			{items.map((chapter) => (
+				<li key={chapter.domId} className="min-w-0">
+					<Link
+						to="/story"
+						hash={chapter.domId}
+						data-hue=""
+						data-field=""
+						style={{ "--hue": chapter.hue, "--hue-c": chapter.chroma } as CSSProperties}
+						className="flex h-full min-h-[132px] min-w-0 flex-col justify-between gap-5 rounded-card p-4 text-foreground no-underline transition-[translate,scale] duration-(--motion-surface) ease-trace pointer-fine:hover:-translate-y-1.5 active:scale-[0.98] lg:min-h-[172px]"
+					>
+						<span className="text-[14px] text-ink-soft">{formatRange(chapter.eyebrow)}</span>
+						<span className="text-[16px] leading-[1.25] font-semibold tracking-[-0.015em] text-balance wrap-anywhere">
+							{chapter.label}
+						</span>
+					</Link>
+				</li>
+			))}
+		</ol>
+	);
+}
+
+export function BackgroundSection({ title, paragraphs, chapters }: BackgroundSectionProps) {
 	const [opening = "", ...others] = paragraphs;
 	const sentences = opening.split(/(?<=[.!?])\s+/u);
 	const lead = sentences.slice(0, 2).join(" ");
@@ -61,6 +96,7 @@ export function BackgroundSection({ title, paragraphs }: BackgroundSectionProps)
 					) : null}
 				</div>
 			</div>
+			<ChapterCards chapters={chapters} />
 		</Section>
 	);
 }

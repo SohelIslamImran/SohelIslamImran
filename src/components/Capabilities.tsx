@@ -191,7 +191,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 				</div>
 
 				<div
-					className="mt-[clamp(24px,3vw,36px)] grid min-w-0"
+					className="hw-readouts mt-[clamp(24px,3vw,36px)] grid min-w-0"
 					aria-live={announce ? "polite" : "off"}
 					aria-atomic="true"
 				>

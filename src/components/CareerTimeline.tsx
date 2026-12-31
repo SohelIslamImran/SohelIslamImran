@@ -90,7 +90,7 @@ function remoteTeams(groups: ReturnType<typeof groupExperienceByCompany>): Remot
 
 export function CareerTimeline({
 	experience,
-	title = "From intern to lead.",
+	title = "Lead, once an intern.",
 	description,
 	className,
 }: CareerTimelineProps) {

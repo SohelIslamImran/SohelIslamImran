@@ -1,5 +1,5 @@
 import { shortUrl } from "@/components/pages/resume/short-url";
-import { useMemo, type CSSProperties } from "react";
+import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PERSON_ID, pageHead } from "../lib/seo";
 import { mediaHref } from "../lib/media";
@@ -104,12 +104,10 @@ function Resume() {
 	const hasCourses = content.credentials.length > 0;
 
 	const glance = [
-		location
-			? { label: "Location", value: location, detail: timezone ? `Remote · ${timezone}` : "Remote" }
-			: null,
-		availability ? { label: "Status", value: availability, detail: null } : null,
+		location ? { label: "Based in", value: location } : null,
+		location ? { label: "Works", value: timezone ? `Remote · ${timezone}` : "Remote" } : null,
+		availability ? { label: "Status", value: availability } : null,
 	].filter((item) => item !== null);
-	const glanceOdd = glance.filter((item) => item.label !== "Status").length % 2 === 1;
 
 	return (
 		<PageShell
@@ -263,19 +261,12 @@ function Resume() {
 				{glance.length ? (
 					<dl
 						data-slot="resume-glance"
-						className="m-0 mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-inner border border-line bg-line lg:grid-cols-[repeat(var(--cells),minmax(0,1fr))]"
-						style={{ "--cells": glance.length } as CSSProperties}
+						className="m-0 mt-7 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-line pt-5 text-[15px] leading-snug"
 					>
-						{glance.map((item, position) => (
-							<div
-								key={item.label}
-								data-wide={
-									item.label === "Status" || (glanceOdd && position === 0) ? "" : undefined
-								}
-								className="min-w-0 bg-surface-solid p-4 break-words max-lg:data-wide:col-span-2"
-							>
-								<dt className="quiet-label text-muted-foreground">{item.label}</dt>
-								<dd className="m-0 mt-1.5 text-[15px] font-semibold leading-snug text-foreground">
+						{glance.map((item) => (
+							<div key={item.label} className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+								<dt className="text-muted-foreground">{item.label}</dt>
+								<dd className="m-0 font-semibold text-foreground">
 									{item.label === "Status" ? (
 										<span className="inline-flex items-baseline gap-2">
 											<StatusDot className="translate-y-[-1px]" />
@@ -285,9 +276,6 @@ function Resume() {
 										item.value
 									)}
 								</dd>
-								{item.detail ? (
-									<dd className="m-0 mt-0.5 text-caption text-muted-foreground">{item.detail}</dd>
-								) : null}
 							</div>
 						))}
 					</dl>

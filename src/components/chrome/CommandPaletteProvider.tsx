@@ -26,18 +26,6 @@ export function useCommandPalette(): CommandPaletteContextValue | null {
 	return use(CommandPaletteContext);
 }
 
-function isEditableTarget(target: EventTarget | null): boolean {
-	if (!(target instanceof HTMLElement)) return false;
-	if (target.isContentEditable) return true;
-	const tag = target.tagName;
-	if (tag === "TEXTAREA" || tag === "SELECT") return true;
-	if (tag !== "INPUT") return false;
-	const type = (target as HTMLInputElement).type;
-	return !["button", "checkbox", "radio", "range", "reset", "submit", "color", "file"].includes(
-		type,
-	);
-}
-
 export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 	const [isOpen, setIsOpen] = useState(false);
 	const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -60,18 +48,6 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 		if (key === "k" && (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey) {
 			event.preventDefault();
 			toggle();
-			return;
-		}
-		if (
-			event.key === "/" &&
-			!isOpen &&
-			!event.metaKey &&
-			!event.ctrlKey &&
-			!event.altKey &&
-			!isEditableTarget(event.target)
-		) {
-			event.preventDefault();
-			open();
 		}
 	});
 	useEffect(() => {

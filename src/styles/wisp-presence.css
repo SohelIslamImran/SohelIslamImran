@@ -33,7 +33,7 @@
 	align-items: flex-start;
 	gap: 6px;
 	width: max-content;
-	max-width: min(288px, calc(100vw - 24px));
+	max-width: min(272px, calc(100vw - 24px));
 	color: var(--bubble-ink);
 	pointer-events: none;
 	will-change: transform;

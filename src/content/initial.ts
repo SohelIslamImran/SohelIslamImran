@@ -130,7 +130,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			summary:
 				"A B2B platform where companies train people through guided peer conversations, with each company's data kept separate.",
 			description:
-				"Kuno helps companies, education providers, and communities run professional development through guided peer conversations, in English and French. I joined on the mobile app in late 2023 and now lead full-stack work on the product, its sign-in and permissions, and the way it ships.\n\nThe hard part is keeping one permission rule true across a whole workflow. A single invite touches the interface, the API, the database, and an email job, so the server decides who may do what, and the apps and services share the same typed contracts.",
+				"Kuno helps companies, education providers, and communities run professional development through guided peer conversations, in English and French. I joined on the mobile app in late 2023 and now lead full-stack work on the product, its sign-in and permissions, and the way it ships.",
 			year: "2023 – present",
 			role: "Mobile, then full-stack, now lead engineer",
 			status: "Current role",

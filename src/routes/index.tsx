@@ -78,7 +78,11 @@ function Home() {
 			) : null}
 			<CareerTimeline experience={content.experience} />
 			<HowIWork capabilities={content.capabilities} />
-			<BackgroundSection title={aboutTitle} paragraphs={aboutParagraphs} />
+			<BackgroundSection
+				title={aboutTitle}
+				paragraphs={aboutParagraphs}
+				chapters={content.story.chapters}
+			/>
 			<ContactSection
 				title={contactTitle}
 				intro={contactIntro}

@@ -44,6 +44,7 @@ import {
 	blocked,
 	clearPerches,
 	findHome,
+	coverage,
 	floatSpot,
 	narrow,
 	NARROW_RIDE,
@@ -205,6 +206,7 @@ function lineBoxes(el: Element, range: Range): Rect[] {
 }
 
 const CRAMPED_SIZE = 0.5;
+const PAGE_CHANGE_S = 0.55;
 const OBSTACLE_SELECTOR =
 	"h1,h2,h3,h4,p,li,blockquote,pre,figure,img,video,canvas,table,button,a,input,textarea,select,label,[role=button],nav,header";
 const PHASE_GLOW: Readonly<Record<WispPhase, PhaseWeights>> = {
@@ -321,6 +323,7 @@ export class WispLife {
 	#gatherGlinted = false;
 	#homeHidden = false;
 	#cramped = false;
+	#recheckAt = 0;
 	#carried: { load: Element; run: string } | undefined;
 	#carrying: Element | undefined;
 	#carryCheckedAt = 0;
@@ -1780,6 +1783,19 @@ export class WispLife {
 			this.#relocate({});
 			return;
 		}
+		if (this.#recheckAt && now > this.#recheckAt && !talking) {
+			this.#recheckAt = 0;
+			const settled = move.kind === "rest" ? move.spot !== "dot" : move.kind === "float";
+			const box = footprint(
+				here.x,
+				here.y + this.#radius * c.size.value,
+				this.#radius * c.size.value,
+			);
+			if (settled && coverage(box, this.#el.root, 1) > 0) {
+				this.#relocate({});
+				return;
+			}
+		}
 		if (move.kind === "float" && !scrolling && now - move.since > 0.6) {
 			const spot = this.#bestPerch({ near: { x: here.x, y: here.y }, talk: talking });
 			if (spot && Math.hypot(spot.x - here.x, spot.y - here.y) < 700) {
@@ -2171,6 +2187,7 @@ export class WispLife {
 		this.#onActivity();
 		const target = e.target as Node | null;
 		if (!target || this.#owns(target)) return;
+		this.#recheckAt = this.#now() + PAGE_CHANGE_S;
 		if (this.#reduced || this.#hooks.phase() !== "closed" || this.#state !== "awake") return;
 		this.#creature.lookAt({ x: e.clientX + window.scrollX, y: e.clientY + window.scrollY });
 		this.#glanceUntil = this.#now() + 1.1;

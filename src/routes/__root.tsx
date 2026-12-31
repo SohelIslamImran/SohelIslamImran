@@ -41,7 +41,6 @@ import {
 } from "../components/chrome/public-content";
 import { TraceStack, type TraceStackLayer } from "../components/chrome/StatusScene";
 import { buttonVariants } from "../components/ui/button";
-import { Kbd } from "../components/ui/portfolio";
 import { hasPublicNotes } from "../lib/field-notes";
 import { resolveCommittedRouteKey } from "../lib/route-focus";
 import { cn } from "../lib/utils";
@@ -540,7 +539,6 @@ function SearchSiteButton() {
 			onClick={() => palette.open()}
 		>
 			Search the site
-			<Kbd aria-hidden="true">/</Kbd>
 		</button>
 	);
 }

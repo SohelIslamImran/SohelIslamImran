@@ -23,6 +23,9 @@
 		.hw:not([data-touched]) .hw-readout:not(:first-child) {
 			display: none;
 		}
+		.hw[data-touched] .hw-readouts {
+			animation: hw-open 520ms var(--ease-trace);
+		}
 		.hw[data-self] .hw-readout:first-child {
 			visibility: visible;
 			opacity: 1;
@@ -150,6 +153,9 @@
 		.hw-ghost {
 			transition: none !important;
 		}
+		.hw .hw-readouts {
+			animation: none;
+		}
 		.hw-readout {
 			translate: none;
 		}
@@ -183,6 +189,15 @@
 		.hw-control-icon {
 			transition: none;
 		}
+	}
+}
+
+@keyframes hw-open {
+	from {
+		max-height: 72px;
+	}
+	to {
+		max-height: 480px;
 	}
 }
 
