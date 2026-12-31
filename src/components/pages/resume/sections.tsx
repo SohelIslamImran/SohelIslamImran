@@ -8,6 +8,7 @@ import type {
 } from "@/types/content";
 import { EmptyState, StatusDot } from "@/components/ui/portfolio";
 import { cn } from "@/lib/utils";
+import { shortUrl } from "./short-url";
 import { Marked, TokenLine, useSkillTarget } from "./skills";
 
 export function SectionTitle({ id, children }: { id: string; children: string }) {
@@ -162,14 +163,6 @@ function classifyHref(href: string) {
 	const value = href.trim();
 	const external = /^(?:https?:)?\/\//iu.test(value) || /^[a-z][a-z\d+.-]*:/iu.test(value);
 	return { value, external };
-}
-
-export function shortUrl(href: string) {
-	return href
-		.trim()
-		.replace(/^[a-z]+:\/\//iu, "")
-		.replace(/^www\./iu, "")
-		.replace(/\/$/u, "");
 }
 
 function ExternalLink({ href, children }: { href: string; children: string }) {

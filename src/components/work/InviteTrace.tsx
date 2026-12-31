@@ -1,8 +1,15 @@
 import "./invite-trace.css";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { usePrefersReducedMotion } from "@/components/motion";
+import {
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+	type CSSProperties,
+	type RefObject,
+} from "react";
+import { useEnterViewportOnce, usePrefersReducedMotion } from "@/components/motion/hooks";
 import { cn } from "@/lib/utils";
-import { isAbort, useOnScreen, wait } from "./demo-hooks";
+import { isAbort, wait } from "./demo-hooks";
 
 const EMAIL = "maya@example.com";
 const SEATS = 3;
@@ -53,15 +60,13 @@ const MEMBERS = [
 	},
 ] as const;
 
-export function InviteTrace() {
-	const rootRef = useRef<HTMLDivElement>(null);
-	const onScreen = useOnScreen(rootRef, "-120px 0px");
+function useInviteRun(rootRef: RefObject<HTMLElement | null>) {
 	const reduceMotion = usePrefersReducedMotion();
 	const [phase, setPhase] = useState<number>(DONE);
 	const [typed, setTyped] = useState(EMAIL.length);
 	const [pressed, setPressed] = useState(false);
 	const [role, setRole] = useState<Role>("Admin");
-	const [run, setRun] = useState<{ role: Role; typed: boolean } | null>(null);
+	const current = useRef<AbortController | null>(null);
 	const played = useRef(false);
 	const [announce, setAnnounce] = useState("");
 
@@ -91,50 +96,58 @@ export function InviteTrace() {
 		setPhase(DONE);
 	}, []);
 
-	useEffect(() => {
-		if (reduceMotion || !onScreen || played.current) return;
-		played.current = true;
-		setRun({ role: "Admin", typed: true });
-	}, [reduceMotion, onScreen]);
-
-	useEffect(() => {
-		if (!run) return;
+	const start = (as: Role, type: boolean) => {
+		current.current?.abort();
 		const abort = new AbortController();
-		play(abort.signal, run.role, run.typed)
+		current.current = abort;
+		play(abort.signal, as, type)
 			.then(() => {
-				if (!run.typed) setAnnounce(ANNOUNCE[run.role]);
+				if (!type) setAnnounce(ANNOUNCE[as]);
 			})
 			.catch((error) => {
 				if (!isAbort(error)) throw error;
 			});
-		return () => abort.abort();
-	}, [run, play]);
+	};
+	useEffect(() => () => current.current?.abort(), []);
+
+	useEnterViewportOnce(
+		rootRef,
+		() => {
+			if (reduceMotion || played.current) return;
+			played.current = true;
+			start("Admin", true);
+		},
+		{ rootMargin: "-120px 0px" },
+	);
 
 	const invite = (as: Role) => {
 		played.current = true;
 		setRole(as);
 		setAnnounce("");
 		if (reduceMotion) {
-			setRun(null);
+			current.current?.abort();
 			setTyped(EMAIL.length);
 			setPhase(DONE);
 			window.setTimeout(() => setAnnounce(ANNOUNCE[as]), 60);
 			return;
 		}
-		setRun({ role: as, typed: false });
+		start(as, false);
 	};
 
+	return { phase, typed, pressed, role, announce, invite };
+}
+
+function roleView(role: Role, phase: number) {
 	const refused = role === "Member";
 	const running = phase >= 0 && phase < DONE;
 	const done = phase === DONE;
 	const inserted = !refused && (phase > 2 || done);
-	const seatsLeft = inserted ? SEATS - 1 : SEATS;
-	const spanState = (index: number): SpanState => {
-		if (refused && index > 0) return done ? "skipped" : "idle";
-		if (phase > index) return refused ? "refused" : "done";
-		return phase === index ? "now" : "idle";
-	};
-	const totalRun = (refused ? 1 : LAST + 1) * SPAN_MS;
+	return { refused, running, done, inserted };
+}
+
+export function InviteTrace() {
+	const rootRef = useRef<HTMLDivElement>(null);
+	const { phase, typed, pressed, role, announce, invite } = useInviteRun(rootRef);
 
 	return (
 		<div ref={rootRef} data-print-whole="" className="min-w-0">
@@ -164,185 +177,14 @@ export function InviteTrace() {
 				<p className="m-0 text-[14px] text-muted-foreground">Simulated example</p>
 			</div>
 			<div className="grid min-w-0 items-start gap-3 sm:gap-5 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-				<div
-					role="group"
-					aria-label="A small web app: invite a teammate"
-					className="relative z-0 w-full min-w-0 overflow-hidden rounded-[16px] border border-line-strong bg-surface-solid shadow-[0_24px_50px_-28px_color-mix(in_srgb,var(--theme-ink)_45%,transparent)]"
-				>
-					<div
-						aria-hidden="true"
-						className="flex h-7 items-center gap-[5px] border-b border-line bg-surface-tint-3 px-2.5"
-					>
-						{[0, 1, 2].map((dot) => (
-							<span key={dot} className="size-[7px] rounded-full bg-ink/18" />
-						))}
-						<span className="ml-2.5 flex-1 truncate rounded-full bg-ink/6 px-2.5 py-0.5 font-mono text-[11px] leading-[1.4] text-muted-foreground">
-							/settings/team
-						</span>
-					</div>
-					<div className="grid min-w-0 gap-2.5 p-3 sm:pr-6">
-						<div className="flex min-w-0 items-center justify-between gap-2">
-							<span className="text-[12px] font-semibold tracking-tight text-foreground">Team</span>
-							<span
-								key={seatsLeft}
-								className="ws-pop font-mono text-[11px] text-muted-foreground tabular-nums"
-							>
-								{seatsLeft} seats left
-							</span>
-						</div>
-						<div className="flex min-w-0 items-center gap-1.5">
-							<span
-								aria-hidden="true"
-								className="flex h-7 min-w-0 flex-1 items-center rounded-[8px] border border-line px-2 font-mono text-[11px] text-ink-soft"
-							>
-								{typed === 0 ? (
-									<span className="truncate text-muted-foreground">name@example.com</span>
-								) : (
-									<span className="truncate">{EMAIL.slice(0, typed)}</span>
-								)}
-								{phase === IDLE || phase === TYPING ? (
-									<span
-										className="ws-caret ml-px h-3 w-px shrink-0 bg-primary-line"
-										data-blink={phase === IDLE ? "" : undefined}
-									/>
-								) : null}
-							</span>
-							<span
-								aria-hidden="true"
-								className="hidden h-7 shrink-0 items-center gap-1 rounded-[8px] border border-line px-2 text-[11px] text-ink-soft min-[400px]:inline-flex"
-							>
-								Learner
-								<svg viewBox="0 0 10 10" className="size-2" fill="none">
-									<path
-										d="M2 3.5l3 3 3-3"
-										stroke="currentColor"
-										strokeWidth="1.3"
-										strokeLinecap="round"
-									/>
-								</svg>
-							</span>
-							<button
-								type="button"
-								onClick={() => invite(role)}
-								data-pressed={pressed || undefined}
-								className="pressable relative inline-flex h-7 pointer-coarse:h-11 min-w-[62px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-[11.5px] font-semibold text-primary-foreground transition-[scale,opacity] duration-(--motion-quick) before:absolute before:-inset-2 before:content-[''] hover:opacity-85 data-pressed:scale-[0.94]"
-							>
-								{running ? <span aria-hidden="true" className="ws-spin" /> : null}
-								Invite
-								<span className="sr-only"> (demo: runs one invite through the stack)</span>
-							</button>
-						</div>
-						<p
-							aria-hidden="true"
-							data-on={refused && done ? "" : undefined}
-							className="ws-refusal m-0 text-[12px] text-ink-soft"
-						>
-							Only admins can invite people.
-						</p>
-						<ul
-							aria-hidden="true"
-							className="m-0 grid h-[100px] list-none content-start overflow-hidden p-0"
-						>
-							<li className="ws-newrow" data-on={inserted ? "" : undefined}>
-								<span className="min-h-0 overflow-hidden">
-									<span className="flex h-[25px] items-center gap-2 border-b border-line">
-										<span className="grid size-[18px] shrink-0 place-items-center rounded-full bg-primary-soft text-[8.5px] font-semibold text-primary-text">
-											M
-										</span>
-										<span className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground">
-											{EMAIL}
-										</span>
-										<span
-											className={cn(
-												"inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-medium",
-												done || !inserted
-													? "bg-success/12 text-success"
-													: "bg-primary-soft text-primary-text",
-											)}
-										>
-											{done || !inserted ? "✓ Invited" : "Sending…"}
-										</span>
-									</span>
-								</span>
-							</li>
-							{MEMBERS.map((member) => (
-								<li
-									key={member.initials}
-									className="flex h-[25px] shrink-0 items-center gap-2 border-b border-line last:border-b-0"
-								>
-									<span
-										className={cn(
-											"grid size-[18px] shrink-0 place-items-center rounded-full text-[8.5px] font-semibold",
-											member.tone,
-										)}
-									>
-										{member.initials}
-									</span>
-									<span className={cn(bar, "h-1.5", member.width)} />
-									<span className="ml-auto shrink-0 text-[11px] text-muted-foreground">
-										{member.role}
-									</span>
-								</li>
-							))}
-						</ul>
-					</div>
-				</div>
-
-				<figure className="@container relative z-1 m-0 min-w-0 rounded-[14px] border border-line-strong bg-surface-solid/92 p-3 shadow-[0_28px_60px_-30px_color-mix(in_srgb,var(--theme-ink)_55%,transparent)] backdrop-blur-md sm:mt-12">
-					<figcaption className="flex min-w-0 items-center justify-between gap-2 font-mono text-[11px]">
-						<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-							<span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary-line" />
-							<span className="truncate uppercase tracking-[0.08em]">Trace</span>
-						</span>
-						<span
-							key={done ? role : "run"}
-							className={cn(
-								"ws-pop shrink-0 tabular-nums",
-								done
-									? refused
-										? "text-destructive"
-										: "text-success"
-									: running
-										? "text-primary-text"
-										: "text-muted-foreground",
-							)}
-						>
-							{done
-								? refused
-									? "403 Forbidden"
-									: "201 Created"
-								: running
-									? "running…"
-									: "waiting"}
-						</span>
-					</figcaption>
-					<ol
-						aria-label="What one invite does on the server, in order"
-						className="m-0 mt-2.5 grid list-none gap-1.5 p-0 font-mono text-[11px]"
-					>
-						<SpanRow
-							name="POST /invites"
-							start={0}
-							width={refused ? 15 : 81}
-							depth={0}
-							result=""
-							state={done ? (refused ? "refused" : "done") : running ? "now" : "idle"}
-							runMs={totalRun}
-						/>
-						{SPANS.map((span, index) => (
-							<SpanRow
-								key={span.id}
-								name={span.name}
-								start={span.start}
-								width={span.width}
-								depth={1}
-								result={span.result}
-								state={spanState(index)}
-								runMs={SPAN_MS - 80}
-							/>
-						))}
-					</ol>
-				</figure>
+				<TeamWindow
+					role={role}
+					phase={phase}
+					typed={typed}
+					pressed={pressed}
+					onInvite={() => invite(role)}
+				/>
+				<TracePanel role={role} phase={phase} />
 				<p className="sr-only" aria-live="polite">
 					{announce}
 				</p>
@@ -351,7 +193,233 @@ export function InviteTrace() {
 	);
 }
 
+type RunView = { role: Role; phase: number };
+
+function TeamWindow({
+	role,
+	phase,
+	typed,
+	pressed,
+	onInvite,
+}: RunView & { typed: number; pressed: boolean; onInvite: () => void }) {
+	const { refused, running, done, inserted } = roleView(role, phase);
+	const seatsLeft = inserted ? SEATS - 1 : SEATS;
+	return (
+		<div
+			role="group"
+			aria-label="A small web app: invite a teammate"
+			className="relative z-0 w-full min-w-0 overflow-hidden rounded-[16px] border border-line-strong bg-surface-solid shadow-[0_24px_50px_-28px_color-mix(in_srgb,var(--theme-ink)_45%,transparent)]"
+		>
+			<div
+				aria-hidden="true"
+				className="flex h-7 items-center gap-[5px] border-b border-line bg-surface-tint-3 px-2.5"
+			>
+				{[0, 1, 2].map((dot) => (
+					<span key={dot} className="size-[7px] rounded-full bg-ink/18" />
+				))}
+				<span className="ml-2.5 flex-1 truncate rounded-full bg-ink/6 px-2.5 py-0.5 font-mono text-[11px] leading-[1.4] text-muted-foreground">
+					/settings/team
+				</span>
+			</div>
+			<div className="grid min-w-0 gap-2.5 p-3 sm:pr-6">
+				<div className="flex min-w-0 items-center justify-between gap-2">
+					<span className="text-[12px] font-semibold tracking-tight text-foreground">Team</span>
+					<span
+						key={seatsLeft}
+						className="ws-pop font-mono text-[11px] text-muted-foreground tabular-nums"
+					>
+						{seatsLeft} seats left
+					</span>
+				</div>
+				<div className="flex min-w-0 items-center gap-1.5">
+					<EmailField phase={phase} typed={typed} />
+					<span
+						aria-hidden="true"
+						className="hidden h-7 shrink-0 items-center gap-1 rounded-[8px] border border-line px-2 text-[11px] text-ink-soft min-[400px]:inline-flex"
+					>
+						Learner
+						<svg viewBox="0 0 10 10" className="size-2" fill="none">
+							<path
+								d="M2 3.5l3 3 3-3"
+								stroke="currentColor"
+								strokeWidth="1.3"
+								strokeLinecap="round"
+							/>
+						</svg>
+					</span>
+					<button
+						type="button"
+						onClick={onInvite}
+						data-pressed={pressed || undefined}
+						className="pressable relative inline-flex h-7 pointer-coarse:h-11 min-w-[62px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-[11.5px] font-semibold text-primary-foreground transition-[scale,opacity] duration-(--motion-quick) before:absolute before:-inset-2 before:content-[''] hover:opacity-85 data-pressed:scale-[0.94]"
+					>
+						{running ? <span aria-hidden="true" className="ws-spin" /> : null}
+						Invite
+						<span className="sr-only"> (demo: runs one invite through the stack)</span>
+					</button>
+				</div>
+				<p
+					aria-hidden="true"
+					data-on={refused && done ? "" : undefined}
+					className="ws-refusal m-0 text-[12px] text-ink-soft"
+				>
+					Only admins can invite people.
+				</p>
+				<ul
+					aria-hidden="true"
+					className="m-0 grid h-[100px] list-none content-start overflow-hidden p-0"
+				>
+					<InvitedRow inserted={inserted} done={done} />
+					{MEMBERS.map((member) => (
+						<li
+							key={member.initials}
+							className="flex h-[25px] shrink-0 items-center gap-2 border-b border-line last:border-b-0"
+						>
+							<span
+								className={cn(
+									"grid size-[18px] shrink-0 place-items-center rounded-full text-[8.5px] font-semibold",
+									member.tone,
+								)}
+							>
+								{member.initials}
+							</span>
+							<span className={cn(bar, "h-1.5", member.width)} />
+							<span className="ml-auto shrink-0 text-[11px] text-muted-foreground">
+								{member.role}
+							</span>
+						</li>
+					))}
+				</ul>
+			</div>
+		</div>
+	);
+}
+
+function EmailField({ phase, typed }: { phase: number; typed: number }) {
+	return (
+		<span
+			aria-hidden="true"
+			className="flex h-7 min-w-0 flex-1 items-center rounded-[8px] border border-line px-2 font-mono text-[11px] text-ink-soft"
+		>
+			{typed === 0 ? (
+				<span className="truncate text-muted-foreground">name@example.com</span>
+			) : (
+				<span className="truncate">{EMAIL.slice(0, typed)}</span>
+			)}
+			{phase === IDLE || phase === TYPING ? (
+				<span
+					className="ws-caret ml-px h-3 w-px shrink-0 bg-primary-line"
+					data-blink={phase === IDLE ? "" : undefined}
+				/>
+			) : null}
+		</span>
+	);
+}
+
+function InvitedRow({ inserted, done }: { inserted: boolean; done: boolean }) {
+	const settled = done || !inserted;
+	return (
+		<li className="ws-newrow" data-on={inserted ? "" : undefined}>
+			<span className="min-h-0 overflow-hidden">
+				<span className="flex h-[25px] items-center gap-2 border-b border-line">
+					<span className="grid size-[18px] shrink-0 place-items-center rounded-full bg-primary-soft text-[8.5px] font-semibold text-primary-text">
+						M
+					</span>
+					<span className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground">
+						{EMAIL}
+					</span>
+					<span
+						className={cn(
+							"inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-medium",
+							settled ? "bg-success/12 text-success" : "bg-primary-soft text-primary-text",
+						)}
+					>
+						{settled ? "✓ Invited" : "Sending…"}
+					</span>
+				</span>
+			</span>
+		</li>
+	);
+}
+
+function traceStatus({ refused, running, done }: ReturnType<typeof roleView>) {
+	if (done && refused) return { text: "403 Forbidden", tone: "text-destructive" };
+	if (done) return { text: "201 Created", tone: "text-success" };
+	if (running) return { text: "running…", tone: "text-primary-text" };
+	return { text: "waiting", tone: "text-muted-foreground" };
+}
+
+function requestState({ refused, running, done }: ReturnType<typeof roleView>): SpanState {
+	if (done) return refused ? "refused" : "done";
+	return running ? "now" : "idle";
+}
+
+function spanState(index: number, phase: number, refused: boolean): SpanState {
+	if (refused && index > 0) return phase === DONE ? "skipped" : "idle";
+	if (phase > index) return refused ? "refused" : "done";
+	return phase === index ? "now" : "idle";
+}
+
+function TracePanel({ role, phase }: RunView) {
+	const view = roleView(role, phase);
+	const { refused, done } = view;
+	const status = traceStatus(view);
+	const totalRun = (refused ? 1 : LAST + 1) * SPAN_MS;
+	return (
+		<figure className="@container relative z-1 m-0 min-w-0 rounded-[14px] border border-line-strong bg-surface-solid/92 p-3 shadow-[0_28px_60px_-30px_color-mix(in_srgb,var(--theme-ink)_55%,transparent)] backdrop-blur-md sm:mt-12">
+			<figcaption className="flex min-w-0 items-center justify-between gap-2 font-mono text-[11px]">
+				<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+					<span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary-line" />
+					<span className="truncate uppercase tracking-[0.08em]">Trace</span>
+				</span>
+				<span key={done ? role : "run"} className={cn("ws-pop shrink-0 tabular-nums", status.tone)}>
+					{status.text}
+				</span>
+			</figcaption>
+			<ol
+				aria-label="What one invite does on the server, in order"
+				className="m-0 mt-2.5 grid list-none gap-1.5 p-0 font-mono text-[11px]"
+			>
+				<SpanRow
+					name="POST /invites"
+					start={0}
+					width={refused ? 15 : 81}
+					depth={0}
+					result=""
+					state={requestState(view)}
+					runMs={totalRun}
+				/>
+				{SPANS.map((span, index) => (
+					<SpanRow
+						key={span.id}
+						name={span.name}
+						start={span.start}
+						width={span.width}
+						depth={1}
+						result={span.result}
+						state={spanState(index, phase, refused)}
+						runMs={SPAN_MS - 80}
+					/>
+				))}
+			</ol>
+		</figure>
+	);
+}
+
 type SpanState = "idle" | "now" | "done" | "refused" | "skipped";
+
+const SHOWN = "opacity-100 transition-opacity duration-(--motion-surface)";
+const SPAN_LOOK: Record<SpanState, { name: string; result: string; outcome?: string }> = {
+	idle: { name: "text-muted-foreground", result: "text-muted-foreground opacity-0" },
+	now: { name: "text-primary-text", result: "text-muted-foreground opacity-0" },
+	done: { name: "text-ink-soft", result: `text-muted-foreground ${SHOWN}` },
+	refused: { name: "text-ink-soft", result: `text-destructive ${SHOWN}`, outcome: "refused ✕" },
+	skipped: {
+		name: "text-muted-foreground",
+		result: `text-muted-foreground ${SHOWN}`,
+		outcome: "not run",
+	},
+};
 
 function SpanRow({
 	name,
@@ -370,25 +438,15 @@ function SpanRow({
 	state: SpanState;
 	runMs: number;
 }) {
-	const outcome =
-		state === "skipped"
-			? "not run"
-			: state === "refused"
-				? depth === 1
-					? "refused ✕"
-					: ""
-				: result;
+	const look = SPAN_LOOK[state];
+	const outcome = look.outcome ?? result;
 	return (
 		<li className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] @min-[19rem]:grid-cols-[minmax(max-content,1.35fr)_minmax(0,0.65fr)_4.6rem] items-center gap-2">
 			<span
 				className={cn(
 					"min-w-0 wrap-anywhere transition-colors duration-(--motion-surface)",
 					depth === 1 && "pl-2.5",
-					state === "now"
-						? "text-primary-text"
-						: state === "done" || state === "refused"
-							? "text-ink-soft"
-							: "text-muted-foreground",
+					look.name,
 				)}
 			>
 				{name}
@@ -416,16 +474,8 @@ function SpanRow({
 					}
 				/>
 			</span>
-			<span
-				className={cn(
-					"text-right whitespace-nowrap",
-					state === "refused" ? "text-destructive" : "text-muted-foreground",
-					state === "idle" || state === "now"
-						? "opacity-0"
-						: "opacity-100 transition-opacity duration-(--motion-surface)",
-				)}
-			>
-				{outcome}
+			<span className={cn("text-right whitespace-nowrap", look.result)}>
+				{depth === 0 ? null : outcome}
 			</span>
 		</li>
 	);

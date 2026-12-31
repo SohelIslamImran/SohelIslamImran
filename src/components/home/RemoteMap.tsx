@@ -72,9 +72,11 @@ export function RemoteMap({
 		}
 	}, [reducedMotion]);
 
-	useEffect(() => {
-		setPin((held) => (held && held.company !== current ? null : held));
-	}, [current]);
+	const [seen, setSeen] = useState(current);
+	if (seen !== current) {
+		setSeen(current);
+		if (pin && pin.company !== current) setPin(null);
+	}
 
 	const togglePin = (company: string) => {
 		if (pin?.company !== company) onSelect?.(company);

@@ -13,7 +13,9 @@ const show = (minor: number) => (minor % MINOR_UNITS ? exact : whole).format(min
 const share = (minor: number) => `${Math.min(100, (minor / SCALE) * 100)}%`;
 
 export function ZakatCheck() {
-	const [held, setHeld] = useState<readonly string[]>(EXAMPLE_HOLDINGS.map((item) => item.id));
+	const [held, setHeld] = useState<readonly string[]>(() =>
+		EXAMPLE_HOLDINGS.map((item) => item.id),
+	);
 	const [metal, setMetal] = useState<NisabMetal>("gold");
 	const [fullYear, setFullYear] = useState(true);
 	const result = zakatFor(

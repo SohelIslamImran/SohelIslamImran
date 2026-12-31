@@ -7,7 +7,7 @@ import {
 	type KeyboardEvent,
 	type PointerEvent as ReactPointerEvent,
 } from "react";
-import { usePrefersReducedMotion } from "@/components/motion";
+import { useEnterViewportOnce, usePrefersReducedMotion } from "@/components/motion/hooks";
 import { cn } from "@/lib/utils";
 import { useOnScreen } from "./demo-hooks";
 
@@ -81,21 +81,22 @@ export function TicketJourney() {
 	const ticketRef = useRef<HTMLDivElement>(null);
 	const grip = useRef<{ id: number; x: number; from: number; travel: number } | null>(null);
 	const [held, setHeld] = useState<number | null>(null);
+	const [gripped, setGripped] = useState(false);
 	const stop = STOPS[at] ?? STOPS[LAST];
 
-	useEffect(() => {
-		if (reduceMotion || !onScreen || played.current) return;
-		played.current = true;
-		setAt(0);
-		setPlaying(true);
-	}, [reduceMotion, onScreen]);
+	useEnterViewportOnce(
+		rootRef,
+		() => {
+			if (reduceMotion || played.current) return;
+			played.current = true;
+			setAt(0);
+			setPlaying(true);
+		},
+		{ rootMargin: "-120px" },
+	);
 
 	useEffect(() => {
-		if (!playing || !onScreen) return;
-		if (at >= LAST) {
-			setPlaying(false);
-			return;
-		}
+		if (!playing || !onScreen || at >= LAST) return;
 		const timer = window.setTimeout(() => setAt((value) => Math.min(LAST, value + 1)), STEP_MS);
 		return () => window.clearTimeout(timer);
 	}, [playing, onScreen, at]);
@@ -128,6 +129,7 @@ export function TicketJourney() {
 			travel,
 		};
 		ticket.setPointerCapture(event.pointerId);
+		setGripped(true);
 		pull(grip.current.from);
 	};
 	const onTicketMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -138,6 +140,7 @@ export function TicketJourney() {
 	const onTicketUp = (event: ReactPointerEvent<HTMLDivElement>) => {
 		if (grip.current?.id !== event.pointerId) return;
 		grip.current = null;
+		setGripped(false);
 		setHeld(null);
 	};
 
@@ -173,9 +176,7 @@ export function TicketJourney() {
 							held === null
 								? "transition-[left,scale,box-shadow] duration-700"
 								: "transition-[scale,box-shadow] duration-(--motion-control) @min-[560px]:cursor-grabbing",
-							held !== null &&
-								grip.current &&
-								"@min-[560px]:scale-[1.02] @min-[560px]:shadow-float",
+							held !== null && gripped && "@min-[560px]:scale-[1.02] @min-[560px]:shadow-float",
 						)}
 					>
 						<p className="m-0 flex items-baseline justify-between gap-3 border-b border-dashed border-ink/30 px-5 py-4 text-[17px] font-semibold tracking-[-0.02em]">

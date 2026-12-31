@@ -1,3 +1,4 @@
+import { shortUrl } from "@/components/pages/resume/short-url";
 import { useMemo, type CSSProperties } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PERSON_ID, pageHead } from "../lib/seo";
@@ -19,7 +20,6 @@ import {
 	ProjectsSection,
 	ReferenceSection,
 	SectionTitle,
-	shortUrl,
 } from "../components/pages/resume/sections";
 
 const updatedDateFormatter = new Intl.DateTimeFormat("en-US", {

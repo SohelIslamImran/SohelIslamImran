@@ -106,13 +106,15 @@ export function SkillProvider({
 		setPinned(null);
 	}, [holdChip]);
 	useEffect(() => {
+		let arrival: number | undefined;
 		const trace = () => {
 			const token = window.location.hash.slice(1);
 			const skill = skills.find((item) => skillToken(item.name) === token);
 			if (!skill) return;
 			setPinned(skill.name);
 			const target = index.uses[skill.name]?.[0]?.targetId ?? "skills";
-			window.setTimeout(() => {
+			window.clearTimeout(arrival);
+			arrival = window.setTimeout(() => {
 				document.getElementById(target)?.scrollIntoView({
 					block: "center",
 					behavior: prefersReducedMotion() ? "instant" : "smooth",
@@ -121,7 +123,10 @@ export function SkillProvider({
 		};
 		trace();
 		window.addEventListener("hashchange", trace);
-		return () => window.removeEventListener("hashchange", trace);
+		return () => {
+			window.clearTimeout(arrival);
+			window.removeEventListener("hashchange", trace);
+		};
 	}, [skills, index]);
 	const value = useMemo(
 		() => ({ index, active, pinned, preview, toggle, clear, timeline, year, scrubbed, setYear }),
