@@ -12,8 +12,8 @@ import { EMPTY_PORTFOLIO_CONTENT, type ProfileLinkContent } from "../types/conte
 import { EmptyState, PageShell } from "../components/ui/portfolio";
 import { buttonVariants } from "../components/ui/button";
 import { cn } from "../lib/utils";
-import { ProfileCard } from "../components/pages/links/ProfileCard";
-import { FeaturedTiles } from "../components/pages/links/FeaturedTiles";
+import { LinksHeader } from "../components/pages/links/LinksHeader";
+import { FeaturedLinks } from "../components/pages/links/FeaturedLinks";
 import {
 	classifyDestination,
 	copyValue,
@@ -84,11 +84,11 @@ function LinkListItem({
 		>
 			<article
 				data-slot="link-row"
-				className="link-row-motion group relative grid min-h-[72px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 rounded-[20px] border border-line bg-surface-solid py-3 pr-2 pl-3 has-[[data-slot=link-item]:active]:scale-[0.985] has-[[data-slot=link-item]:focus-visible]:outline-2 has-[[data-slot=link-item]:focus-visible]:outline-offset-[3px] has-[[data-slot=link-item]:focus-visible]:outline-ring pointer-fine:group-hover/row:border-line-strong pointer-fine:group-hover/row:shadow-raised motion-safe:pointer-fine:group-hover/row:-translate-y-px motion-reduce:transition-none"
+				className="link-row-motion group relative grid min-h-[76px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-b border-line py-4 has-[[data-slot=link-item]:focus-visible]:rounded-inner has-[[data-slot=link-item]:focus-visible]:outline-2 has-[[data-slot=link-item]:focus-visible]:outline-offset-[3px] has-[[data-slot=link-item]:focus-visible]:outline-ring motion-reduce:transition-none"
 			>
 				<LinkIcon platform={platform} />
-				<div className="min-w-0">
-					<h3 className="m-0 flex min-w-0 items-baseline gap-2 text-[16px] font-semibold leading-snug tracking-[-0.01em]">
+				<div className="min-w-0 transition-[translate] duration-(--motion-surface) ease-trace motion-safe:pointer-fine:group-hover:translate-x-1.5 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-baseline md:gap-6">
+					<h3 className="m-0 flex min-w-0 items-baseline gap-3 text-[20px] font-[560] leading-snug tracking-[-0.02em]">
 						<Link
 							data-slot="link-item"
 							to="/links/$linkId"
@@ -106,24 +106,21 @@ function LinkListItem({
 						{detail ? (
 							<span
 								title={detail}
-								className="hidden min-w-0 truncate font-mono text-[11.5px] font-normal text-muted-foreground sm:inline"
+								className="hidden min-w-0 truncate text-[14px] font-normal tracking-normal text-muted-foreground sm:inline"
 							>
 								{detail}
 							</span>
 						) : null}
 					</h3>
 					{detail ? (
-						<p
-							title={detail}
-							className="m-0 truncate font-mono text-[11.5px] text-muted-foreground sm:hidden"
-						>
+						<p title={detail} className="m-0 truncate text-[14px] text-muted-foreground sm:hidden">
 							{detail}
 						</p>
 					) : null}
 					{description ? (
 						<p
 							id={`${link.id}-description`}
-							className="m-0 mt-0.5 line-clamp-2 text-caption leading-snug text-muted-foreground sm:line-clamp-1"
+							className="m-0 mt-0.5 line-clamp-2 text-[15px] leading-snug text-muted-foreground"
 						>
 							{description}
 						</p>
@@ -238,103 +235,96 @@ function Links() {
 	}, [kind]);
 
 	return (
-		<PageShell data-page="links" className="min-w-0 max-w-[1120px] overflow-x-clip">
-			<div className="grid min-w-0 items-start gap-10 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-14">
-				<div className="min-w-0 lg:sticky lg:top-[calc(var(--dock-space-top)+20px)]">
-					<ProfileCard content={content} onCopied={onCopied} />
-				</div>
-				<div className="grid min-w-0 gap-9">
-					<FeaturedTiles links={featured} kind={kind} />
-					<section
-						aria-labelledby="link-results-title"
-						id="link-results"
-						className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)]"
+		<PageShell data-page="links" className="min-w-0">
+			<div className="grid min-w-0 gap-[clamp(56px,8vw,112px)]">
+				<LinksHeader content={content} onCopied={onCopied} />
+				<FeaturedLinks links={featured} kind={kind} />
+				<section
+					aria-labelledby="link-results-title"
+					id="link-results"
+					className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)]"
+				>
+					<h2 id="link-results-title" className="m-0 mb-6 text-headline">
+						{listTitle}
+					</h2>
+					<p className="sr-only" role="status" aria-atomic="true">
+						{status}
+					</p>
+					<div
+						data-slot="links-filter-bar"
+						className="sticky top-[calc(var(--dock-space-top)+4px)] z-(--z-sticky) max-w-[640px]"
 					>
-						<div
-							data-slot="links-filter-bar"
-							className="sticky top-[calc(var(--dock-space-top)+10px)] z-(--z-sticky)"
+						<LinksFilter
+							counts={counts}
+							value={kind}
+							onChange={(next) => {
+								if (!linkKinds.includes(next)) return;
+								void navigate({ search: { kind: next }, replace: true, resetScroll: false });
+							}}
+						/>
+					</div>
+					<LayoutGroup id="links-results">
+						<m.div
+							className="overflow-visible"
+							animate={{ height: reducedMotion ? "auto" : (listHeight ?? "auto") }}
+							transition={{ height: spring }}
 						>
-							<LinksFilter
-								counts={counts}
-								value={kind}
-								onChange={(next) => {
-									if (!linkKinds.includes(next)) return;
-									void navigate({ search: { kind: next }, replace: true, resetScroll: false });
-								}}
-							/>
-						</div>
-						<div className="mt-5 mb-3 flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1">
-							<h2 id="link-results-title" className="quiet-label m-0 text-muted-foreground">
-								{listTitle}
-							</h2>
-							<p className="sr-only" role="status" aria-atomic="true">
-								{status}
-							</p>
-						</div>
-
-						<LayoutGroup id="links-results">
-							<m.div
-								className="overflow-visible"
-								animate={{ height: reducedMotion ? "auto" : (listHeight ?? "auto") }}
-								transition={{ height: spring }}
+							<ul
+								ref={listRef}
+								className="m-0 grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] list-none gap-0 p-0 pt-3"
 							>
-								<ul
-									ref={listRef}
-									className="m-0 grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] list-none gap-2 p-0"
-								>
-									<AnimatePresence initial={false} mode="popLayout">
-										{links.map((link, index) => (
-											<LinkListItem
-												key={link.id}
-												link={link}
-												kind={kind}
-												index={index}
-												siteUrl={siteUrl}
-												onCopied={onCopied}
-											/>
-										))}
-										{links.length === 0 ? (
-											<m.li
-												key="empty"
-												initial={{ opacity: 0 }}
-												animate={{ opacity: 1 }}
-												exit={{ opacity: 0 }}
+								<AnimatePresence initial={false} mode="popLayout">
+									{links.map((link, index) => (
+										<LinkListItem
+											key={link.id}
+											link={link}
+											kind={kind}
+											index={index}
+											siteUrl={siteUrl}
+											onCopied={onCopied}
+										/>
+									))}
+									{links.length === 0 ? (
+										<m.li
+											key="empty"
+											initial={{ opacity: 0 }}
+											animate={{ opacity: 1 }}
+											exit={{ opacity: 0 }}
+										>
+											<EmptyState
+												title={
+													kind === "all"
+														? featured.length
+															? "Those are all the links."
+															: "No curated links yet."
+														: `No curated ${filterLabel.toLowerCase()} links yet.`
+												}
+												description={
+													kind === "all"
+														? "Return home for the rest of the portfolio."
+														: "Show all links to browse the full list."
+												}
 											>
-												<EmptyState
-													title={
-														kind === "all"
-															? featured.length
-																? "Those are all the links."
-																: "No curated links yet."
-															: `No curated ${filterLabel.toLowerCase()} links yet.`
-													}
-													description={
-														kind === "all"
-															? "Return home for the rest of the portfolio."
-															: "Show all links to browse the full list."
-													}
+												<Link
+													className={cn(
+														buttonVariants({ variant: "outline", size: "lg" }),
+														"min-w-0 max-w-full whitespace-normal text-left wrap-anywhere",
+													)}
+													to={kind === "all" ? "/" : "/links"}
+													search={kind === "all" ? undefined : { kind: "all" }}
+													resetScroll={false}
 												>
-													<Link
-														className={cn(
-															buttonVariants({ variant: "outline", size: "lg" }),
-															"min-w-0 max-w-full whitespace-normal text-left wrap-anywhere",
-														)}
-														to={kind === "all" ? "/" : "/links"}
-														search={kind === "all" ? undefined : { kind: "all" }}
-														resetScroll={false}
-													>
-														{kind === "all" ? "Return home" : "Show all links"}{" "}
-														<span aria-hidden="true">→</span>
-													</Link>
-												</EmptyState>
-											</m.li>
-										) : null}
-									</AnimatePresence>
-								</ul>
-							</m.div>
-						</LayoutGroup>
-					</section>
-				</div>
+													{kind === "all" ? "Return home" : "Show all links"}{" "}
+													<span aria-hidden="true">→</span>
+												</Link>
+											</EmptyState>
+										</m.li>
+									) : null}
+								</AnimatePresence>
+							</ul>
+						</m.div>
+					</LayoutGroup>
+				</section>
 			</div>
 			<CopyToast toast={toast} />
 		</PageShell>

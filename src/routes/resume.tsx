@@ -99,10 +99,6 @@ function Resume() {
 	const profiles = content.social.filter(
 		(link) => /github|linkedin|portfolio/iu.test(link.platform) && link.href.trim(),
 	);
-	const years = content.experience
-		.flatMap((item) => item.period.match(/\b(?:19|20)\d{2}\b/gu) ?? [])
-		.map(Number);
-	const since = years.length ? Math.min(...years) : null;
 	const index = useMemo(
 		() => buildSkillIndex(content.capabilities, content.experience, projects),
 		[content.capabilities, content.experience, projects],
@@ -112,23 +108,9 @@ function Resume() {
 		[index, content.experience, projects],
 	);
 	const hasSkills = index.groups.length > 0;
-	const order = [
-		"experience",
-		hasSkills ? "skills" : null,
-		projects.length ? "projects" : null,
-		testimonial ? "reference" : null,
-		content.credentials.length ? "courses" : null,
-	].filter((item) => item !== null);
-	const leftCount = order.length - (hasSkills ? 1 : 0);
+	const hasCourses = content.credentials.length > 0;
 
 	const glance = [
-		since
-			? {
-					label: "Shipping since",
-					value: String(since),
-					detail: null,
-				}
-			: null,
 		location
 			? { label: "Location", value: location, detail: timezone ? `Remote · ${timezone}` : "Remote" }
 			: null,
@@ -154,7 +136,7 @@ function Resume() {
 						</p>
 					) : null}
 				</div>
-				<div className="flex flex-wrap items-center gap-2.5 max-sm:w-full max-sm:*:flex-1">
+				<div className="flex flex-wrap items-center gap-2.5 max-sm:w-full max-sm:*:flex-1 max-[359px]:*:basis-full">
 					{email ? (
 						<CopyButton
 							value={email}
@@ -337,7 +319,6 @@ function Resume() {
 					<div
 						data-slot="resume-layout"
 						className="mt-10 grid min-w-0 grid-cols-1 content-start gap-12 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-14 xl:grid-cols-[minmax(0,1fr)_324px] xl:gap-x-12"
-						style={{ "--rows": Math.max(1, leftCount) } as CSSProperties}
 					>
 						<ExperienceSection
 							experience={content.experience}
@@ -348,7 +329,7 @@ function Resume() {
 							<aside
 								aria-label="Skills"
 								data-slot="resume-side"
-								className="grid min-w-0 content-start lg:col-start-2 lg:row-start-1 lg:[grid-row-end:span_var(--rows)]"
+								className="grid min-w-0 content-start lg:col-start-2 lg:row-start-1"
 							>
 								<FitSticky
 									aria-labelledby="resume-skills-title"
@@ -362,10 +343,15 @@ function Resume() {
 							</aside>
 						) : null}
 						<ProjectsSection projects={projects} className="min-w-0 lg:col-start-1" />
-						{testimonial ? (
-							<ReferenceSection testimonial={testimonial} className="lg:col-start-1" />
+						{testimonial || hasCourses ? (
+							<div
+								data-slot="resume-closing"
+								className="grid min-w-0 content-start gap-12 lg:col-start-2 print:contents"
+							>
+								{testimonial ? <ReferenceSection testimonial={testimonial} /> : null}
+								<CoursesSection credentials={content.credentials} />
+							</div>
 						) : null}
-						<CoursesSection credentials={content.credentials} className="lg:col-start-1" />
 					</div>
 				</SkillProvider>
 			</ResumeDesk>

@@ -331,6 +331,11 @@ export function YearScrubber() {
 					</span>
 				))}
 			</div>
+			{undated > 0 && year < timeline.max ? (
+				<p aria-hidden="true" className="m-0 mt-2 text-caption text-muted-foreground">
+					Struck through: later. Dotted: no start date listed.
+				</p>
+			) : null}
 			<div className="mt-2 grid min-h-[5.75rem] content-start justify-items-start gap-1.5 pointer-coarse:min-h-[7.25rem]">
 				{running.length > 0 ? (
 					<>
@@ -371,6 +376,8 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 		const first = timeline.firstYear[skill.name];
 		return first == null || first <= year;
 	};
+	const undatedAt = (skill: Skill) =>
+		scrubbed && !!timeline && year < timeline.max && timeline.firstYear[skill.name] == null;
 	const layerCount = index.groups.filter((group) => group.id !== "across").length || 1;
 	const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
 		if (event.key === "Escape" && pinned) {
@@ -441,7 +448,8 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 													aria-pressed={pinned === skill.name}
 													aria-describedby={`${titleId}-hint`}
 													data-later={!usedBy(skill) || undefined}
-													className="skill-chip-motion group/chip inline-flex min-h-7 cursor-pointer items-center gap-[5px] rounded-full border border-line bg-surface-solid px-[9px] text-[12.5px] font-medium text-ink-soft pointer-coarse:min-h-11 pointer-coarse:px-[13px] pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-surface-tint-4 pointer-fine:hover:not-aria-pressed:text-foreground active:scale-[0.96] aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground data-[later]:border-dashed data-[later]:not-aria-pressed:text-muted-foreground"
+													data-undated={undatedAt(skill) || undefined}
+													className="skill-chip-motion group/chip inline-flex min-h-7 cursor-pointer items-center gap-[5px] rounded-full border border-line bg-surface-solid px-[9px] text-[12.5px] font-medium text-ink-soft pointer-coarse:min-h-11 pointer-coarse:px-[13px] pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-surface-tint-4 pointer-fine:hover:not-aria-pressed:text-foreground active:scale-[0.96] aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground data-[later]:border-dashed data-[later]:bg-transparent data-[later]:not-aria-pressed:text-muted-foreground data-[later]:not-aria-pressed:line-through print:no-underline! data-[undated]:border-dotted data-[undated]:border-line-strong data-[undated]:bg-transparent data-[undated]:not-aria-pressed:text-muted-foreground"
 													onPointerEnter={(event) => {
 														if (event.pointerType === "mouse") preview(skill.name);
 													}}
@@ -457,6 +465,9 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 													{skill.name}
 													{!usedBy(skill) ? (
 														<span className="sr-only">, first named after {year}</span>
+													) : null}
+													{undatedAt(skill) ? (
+														<span className="sr-only">, no start date listed</span>
 													) : null}
 													{count ? (
 														<span className="sr-only">, used in {pluralize(count, "place")}</span>

@@ -25,7 +25,13 @@ export function paletteProjects(
 				target: `/work/${encodeURIComponent(slug)}`,
 				label: project.title.trim(),
 				detail: project.summary.trim() || undefined,
-				keywords: [project.category, project.year, project.role, ...project.tags].join(" "),
+				keywords: [
+					project.category,
+					project.year,
+					project.role,
+					...project.tags,
+					...project.highlights,
+				].join(" "),
 			};
 		});
 }

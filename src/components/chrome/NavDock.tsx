@@ -278,12 +278,12 @@ export function NavDock() {
 					className={cn(
 						"pressable relative flex min-h-11 min-w-0 shrink-0 items-center justify-center rounded-full whitespace-nowrap border-0 bg-transparent text-ink-soft outline-hidden hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 						"max-md:min-h-[52px] max-md:flex-1 max-md:flex-col max-md:gap-[3px] max-md:rounded-[18px] max-md:px-1",
-						"md:gap-2 md:bg-ink/5 md:pr-2 md:pl-3 md:hover:bg-ink/8",
+						"md:gap-2 md:bg-ink/4 md:pr-2 md:pl-3 md:hover:bg-ink/8",
 					)}
 				>
 					<SearchIcon className="md:size-4" />
 					<span className="text-[11px] leading-none font-medium md:hidden">Search</span>
-					<span className="hidden text-[13px] text-muted-foreground lg:inline" aria-hidden="true">
+					<span className="hidden text-[13px] text-ink-soft lg:inline" aria-hidden="true">
 						Search
 					</span>
 					<Kbd className="max-md:hidden" aria-hidden="true">

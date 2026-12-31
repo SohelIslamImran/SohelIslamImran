@@ -83,6 +83,22 @@ html[data-theme-resolved="dark"] [data-poster] [data-poster-light] {
 	);
 	mix-blend-mode: screen;
 }
+[data-field] [data-poster-light] {
+	-webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 96%);
+	mask-image: linear-gradient(to bottom, #000 55%, transparent 96%);
+}
+@media (min-width: 1024px) {
+	[data-field] [data-poster-light] {
+		-webkit-mask-image: linear-gradient(
+			to right,
+			transparent 2%,
+			#000 40%,
+			#000 60%,
+			transparent 98%
+		);
+		mask-image: linear-gradient(to right, transparent 2%, #000 40%, #000 60%, transparent 98%);
+	}
+}
 [data-poster][data-tilt] [data-poster-light] {
 	opacity: 1;
 }

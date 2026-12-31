@@ -3,7 +3,6 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import type { CapabilityContent } from "../types/content";
 import { prefersReducedMotion, usePointerFine, usePrefersReducedMotion } from "@/components/motion";
 import { Section, SectionHeading, TagList } from "@/components/ui/portfolio";
-import { cn } from "@/lib/utils";
 import { plateSag, supportsFor } from "./home/supports";
 
 const BUILD_START_MS = 260;
@@ -13,7 +12,7 @@ const BUILD_IN_VIEW = 0.6;
 const DEMO_HOLD_MS = 2600;
 const DEMO_REST_MS = 1300;
 const supportHeadlineClass =
-	"m-0 mt-3 max-w-[32ch] text-[clamp(1.25rem,2.2vw,1.75rem)] leading-[1.2] font-[600] tracking-[-0.022em] text-balance text-foreground";
+	"m-0 mt-3 max-w-[26ch] text-[clamp(1.25rem,2.2vw,1.75rem)] leading-[1.2] font-[600] tracking-[-0.022em] text-balance text-foreground";
 
 type Phase = "standing" | "waiting" | "armed" | "building" | "demonstrating";
 
@@ -131,7 +130,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 	const crackAt = gone < 0 ? 50 : ((gone + 0.5) / count) * 100;
 
 	return (
-		<Section aria-labelledby="approach-title" id="how-i-work" className="text-foreground">
+		<Section aria-labelledby="approach-title" id="how-i-work" className="-mb-14 text-foreground">
 			<SectionHeading
 				id="approach-title"
 				title="What a feature stands on."
@@ -164,72 +163,14 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 				data-armed={phase === "armed" && !reducedMotion ? "" : undefined}
 				data-build-skipped={buildSkipped ? "" : undefined}
 			>
-				<div className="grid min-w-0" aria-live={announce ? "polite" : "off"} aria-atomic="true">
-					<div className="hw-readout" data-on={gone < 0 ? "" : undefined} inert={gone >= 0}>
-						<p
-							className={cn(
-								"m-0 flex items-center gap-2 text-[14px] transition-colors duration-(--motion-surface)",
-								building ? "text-primary-text" : "text-muted-foreground",
-							)}
-						>
-							<span
-								aria-hidden="true"
-								className={cn(
-									"size-1.5 rounded-full transition-colors duration-(--motion-surface)",
-									building ? "bg-primary" : "bg-success",
-								)}
-							/>
-							<span aria-hidden="true">
-								{building ? "Putting the supports in place" : "Every support in place"}
-							</span>
-							<span className="sr-only">All {count} in place</span>
-						</p>
-						<p className="m-0 mt-4 max-w-[58ch] text-lead text-ink-soft">
-							Your users never notice any of this. That’s the point: pull one out below.
-						</p>
-					</div>
-					{supports.map((support, index) => (
-						<div
-							key={support.id}
-							className="hw-readout"
-							data-on={index === gone ? "" : undefined}
-							inert={index !== gone}
-						>
-							<p className="quiet-label m-0 flex items-center gap-2 text-signal">
-								<span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
-								Without {support.label.toLowerCase()}
-							</p>
-							<p className={supportHeadlineClass}>{support.without}</p>
-							<div className="mt-5 grid min-w-0 gap-1.5 border-l-2 border-primary-line/50 pl-4">
-								<p className="m-0 text-small text-muted-foreground">
-									What I do about it ·{" "}
-									<span className="font-semibold text-foreground">{support.capability.title}</span>
-								</p>
-								{support.capability.description ? (
-									<p className="m-0 max-w-[62ch] text-small text-ink-soft">
-										{support.capability.description}
-									</p>
-								) : null}
-								{support.capability.tools.length > 0 ? (
-									<TagList items={support.capability.tools} className="mt-1.5" />
-								) : null}
-							</div>
-						</div>
-					))}
-				</div>
-
-				<div
-					ref={sceneRef}
-					aria-hidden="true"
-					className="relative mt-[clamp(28px,4vw,44px)] [--gap:clamp(8px,2vw,20px)]"
-				>
+				<div ref={sceneRef} aria-hidden="true" className="relative [--gap:clamp(8px,2vw,20px)]">
 					<div className="hw-plate relative z-2 flex h-[clamp(52px,6vw,64px)] items-center justify-between gap-3 rounded-[18px] border border-line-strong px-[clamp(16px,2.4vw,26px)] group-data-[broken]/hw:border-[color-mix(in_srgb,var(--theme-signal)_38%,var(--theme-line-strong))]">
 						<span className="text-[15px] font-[620] tracking-[-0.012em] whitespace-nowrap">
 							Your product
 						</span>
 						<span className="inline-flex min-w-0 items-center gap-2 text-[13px] whitespace-nowrap text-ink-soft">
 							<span className="hw-plate-dot relative size-[7px] flex-none rounded-full" />
-							<span className="hw-plate-label grid justify-items-end *:col-start-1 *:row-start-1">
+							<span className="hw-plate-label grid justify-items-start *:col-start-1 *:row-start-1">
 								<span className="hw-plate-ok">Everything works</span>
 								<span className="hw-plate-wait">Not ready yet</span>
 								<span className="hw-plate-bad">Something’s wrong</span>
@@ -263,7 +204,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 				<div
 					role="group"
 					aria-labelledby={`${baseId}-controls`}
-					className="mt-4 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] lg:gap-[clamp(8px,2vw,20px)]"
+					className="mt-4 grid min-w-0 grid-cols-2 gap-2 md:grid-cols-3 lg:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] lg:gap-[clamp(8px,2vw,20px)]"
 				>
 					<p id={`${baseId}-controls`} className="sr-only">
 						Pull one out
@@ -283,9 +224,9 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 								if (pointerFine && event.pointerType === "mouse") setHovered(support.id);
 							}}
 							onPointerLeave={() => setHovered(null)}
-							className="hw-control group/control min-h-16 min-w-0 cursor-pointer rounded-inner border border-line bg-ink/2 px-3.5 py-3 text-left text-foreground pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-ink/4 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-signal/45 aria-pressed:bg-signal/7 data-[pending]:border-dashed"
+							className="hw-control group/control flex min-h-12 min-w-0 cursor-pointer flex-col justify-start max-md:justify-center rounded-inner border border-line bg-ink/2 px-3.5 py-3 text-left text-foreground pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-ink/4 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-signal/45 aria-pressed:bg-signal/7 data-[pending]:border-dashed"
 						>
-							<span className="flex min-w-0 items-center justify-between gap-2">
+							<span className="flex w-full min-w-0 items-center justify-between gap-2">
 								<span className="truncate text-[15px] font-semibold tracking-tight">
 									{support.label}
 								</span>
@@ -304,36 +245,77 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 									</svg>
 								</span>
 							</span>
-							<span className="mt-0.5 block text-[12.5px] leading-snug text-muted-foreground">
-								{index === gone ? "Out · tap to put back" : support.capability.title}
+							<span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground max-md:hidden">
+								{support.capability.title}
 							</span>
 						</button>
 					))}
 				</div>
 
-				<div className="mt-5 flex min-h-11 items-center justify-center">
-					<button
-						type="button"
-						onClick={restore}
-						tabIndex={manualGone >= 0 ? 0 : -1}
-						aria-hidden={manualGone < 0 || undefined}
-						className={cn(
-							"hw-reset inline-flex min-h-11 translate-y-1.5 items-center gap-2 rounded-full border border-line-strong px-4 text-[13px] font-medium text-ink-soft opacity-0 pointer-fine:hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[on]:translate-y-0 data-[on]:opacity-100",
-							manualGone < 0 && "pointer-events-none",
-						)}
-						data-on={manualGone >= 0 ? "" : undefined}
-					>
-						<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="size-3.5">
-							<path
-								d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.5 2.5v2.6h2.6"
-								stroke="currentColor"
-								strokeWidth="1.5"
-								strokeLinecap="round"
-								strokeLinejoin="round"
-							/>
-						</svg>
-						Put it back
-					</button>
+				<div
+					className="mt-[clamp(24px,3vw,36px)] grid min-w-0"
+					aria-live={announce ? "polite" : "off"}
+					aria-atomic="true"
+				>
+					<div className="hw-readout" data-on={gone < 0 ? "" : undefined} inert={gone >= 0}>
+						<p className="m-0 max-w-[58ch] text-lead text-ink-soft">
+							{building
+								? "Putting the supports in place."
+								: "Your users never notice any of this. That’s the point: pull one out."}
+						</p>
+					</div>
+					{supports.map((support, index) => (
+						<div
+							key={support.id}
+							className="hw-readout"
+							data-on={index === gone ? "" : undefined}
+							inert={index !== gone}
+						>
+							<div className="grid min-w-0 gap-x-[clamp(32px,5vw,72px)] gap-y-5 md:grid-cols-2">
+								<div className="min-w-0">
+									<p className="quiet-label m-0 flex items-center gap-2 text-signal">
+										<span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
+										Without {support.label.toLowerCase()}
+									</p>
+									<p className={supportHeadlineClass}>{support.without}</p>
+								</div>
+								<div className="grid min-w-0 content-start gap-2">
+									<p className="m-0 text-small text-muted-foreground">
+										What I do about it ·{" "}
+										<span className="font-semibold text-foreground">
+											{support.capability.title}
+										</span>
+									</p>
+									{support.capability.description ? (
+										<p className="m-0 max-w-[62ch] text-[16px] leading-[1.55] text-ink-soft">
+											{support.capability.description}
+										</p>
+									) : null}
+									{support.capability.tools.length > 0 ? (
+										<TagList items={support.capability.tools} className="mt-1.5" />
+									) : null}
+									{manualGone === index ? (
+										<button
+											type="button"
+											onClick={restore}
+											className="pressable mt-2 inline-flex min-h-11 w-fit items-center gap-2 rounded-full border border-line-strong px-4 text-[14px] font-medium text-foreground transition-[border-color,scale] duration-(--motion-control) ease-trace pointer-fine:hover:border-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+										>
+											<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="size-3.5">
+												<path
+													d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.5 2.5v2.6h2.6"
+													stroke="currentColor"
+													strokeWidth="1.5"
+													strokeLinecap="round"
+													strokeLinejoin="round"
+												/>
+											</svg>
+											Put it back
+										</button>
+									) : null}
+								</div>
+							</div>
+						</div>
+					))}
 				</div>
 			</div>
 		</Section>

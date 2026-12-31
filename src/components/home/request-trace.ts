@@ -5,11 +5,11 @@ export interface TraceLine {
 
 export const REQUEST_TRACE: Readonly<Record<string, TraceLine>> = {
 	interface: { verb: "click", detail: "Save changes" },
-	api: { verb: "PATCH", detail: "/items/7 · editor ✓" },
-	data: { verb: "write", detail: "1 row · own company" },
+	api: { verb: "PATCH", detail: "/settings · editor ✓" },
+	data: { verb: "write", detail: "own company only ✓" },
 	access: { verb: "redact", detail: "PII out of logs ✓" },
-	infrastructure: { verb: "serve", detail: "200 · 42 ms" },
-	release: { verb: "run", detail: "v1.5 · rollback ✓" },
+	infrastructure: { verb: "serve", detail: "200 OK" },
+	release: { verb: "run", detail: "tests · rollback ready ✓" },
 };
 
 export function traceLineFor(id: string, name: string): TraceLine {

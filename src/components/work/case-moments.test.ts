@@ -1,6 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { INITIAL_PORTFOLIO_CONTENT } from "../../content/initial";
-import { CASE_DEMOS, CASE_MOMENT_TARGETS, caseDemo, caseMoments, caseMomentTarget } from "./case-moments";
+import {
+	CASE_DEMOS,
+	CASE_MOMENT_TARGETS,
+	caseDemo,
+	caseMoments,
+	caseMomentTarget,
+} from "./case-moments";
 
 describe("case moments", () => {
 	it("names each project's demo from one list, and the stack for the rest", () => {

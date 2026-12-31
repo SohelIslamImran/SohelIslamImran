@@ -46,7 +46,7 @@ function Work() {
 		<PageShell data-page="work">
 			<PageHeader
 				title="Shipped, maintained, and still experimenting."
-				description="Open a project to see the problem, my part in it, and the decisions behind it."
+				description="Open a project to see what it does, my part in it, and how it works underneath."
 			/>
 			<WorkIndex
 				projects={content.projects}

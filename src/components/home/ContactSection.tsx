@@ -91,7 +91,7 @@ function CopyEmail({ email }: { email: string }) {
 						/>
 					) : null}
 				</AnimatePresence>
-				<span className="min-w-0 text-[clamp(0.9375rem,3.8vw,1.5rem)] leading-tight font-[600] tracking-[-0.02em] wrap-anywhere">
+				<span className="min-w-0 text-[clamp(0.8125rem,3.8vw,1.5rem)] leading-tight font-[600] tracking-[-0.02em] wrap-anywhere">
 					{email}
 				</span>
 				<span

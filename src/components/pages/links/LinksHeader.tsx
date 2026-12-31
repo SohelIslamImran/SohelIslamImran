@@ -35,10 +35,7 @@ function ShareButton({
 			<button
 				type="button"
 				data-status={status}
-				className={cn(
-					buttonVariants({ variant: "outline", size: "lg" }),
-					"w-full whitespace-nowrap px-4",
-				)}
+				className={cn(buttonVariants({ variant: "outline" }), "whitespace-nowrap")}
 				onClick={async () => {
 					const target = url || window.location.href;
 					if (typeof navigator.share === "function") {
@@ -88,7 +85,7 @@ function SaveContactButton({
 	return (
 		<button
 			type="button"
-			className={cn(buttonVariants({ variant: "ghost" }), "mt-2 w-full")}
+			className={cn(buttonVariants({ variant: "ghost" }), "whitespace-nowrap")}
 			onClick={() => void saveContact(name, role, email, url)}
 		>
 			<svg
@@ -103,7 +100,7 @@ function SaveContactButton({
 	);
 }
 
-export function ProfileCard({
+export function LinksHeader({
 	content,
 	onCopied,
 }: {
@@ -113,78 +110,71 @@ export function ProfileCard({
 	const tilt = usePointerTilt<HTMLDivElement>();
 	const name = content.identity.name.trim() || "Sohel Islam Imran";
 	const role = content.identity.role.trim();
-	const handle = content.identity.handle.trim();
 	const email = content.identity.email.trim();
 	const availability = content.identity.availability.trim();
 	const siteUrl = content.site.url?.trim().replace(/\/$/u, "");
 	const pageUrl = siteUrl ? `${siteUrl}/links` : "";
 
 	return (
-		<section
-			aria-labelledby="links-title"
-			data-slot="links-profile"
-			className="relative isolate pb-[18px] perspective-distant"
-			{...tilt}
+		<header
+			data-slot="links-header"
+			className="grid min-w-0 items-end gap-x-[clamp(32px,6vw,96px)] gap-y-10 md:grid-cols-[minmax(0,1fr)_clamp(200px,24vw,300px)]"
 		>
-			<span aria-hidden="true" data-card-back="2" />
-			<span aria-hidden="true" data-card-back="1" />
-			<div
-				data-slot="links-card"
-				className="relative isolate rounded-tile border border-line bg-surface-solid p-[clamp(20px,5vw,28px)] shadow-card-lg"
-			>
-				<span aria-hidden="true" data-card-light="" />
-				<div className="flex flex-wrap items-center gap-4">
-					<div data-depth="" className="shrink-0">
-						<PortfolioImage
-							src={mediaHref(content.identity.avatar) ?? "/images/sohel-linkedin-400.webp"}
-							alt={content.identity.avatar?.alt ?? "Portrait of Sohel Islam Imran"}
-							width={160}
-							height={160}
-							loading="eager"
-							fetchPriority="high"
-							className="block size-[76px] rounded-[20px] border border-line object-cover object-[center_16%] sm:size-[88px] sm:rounded-[22px]"
-						/>
-					</div>
-					<div className="min-w-0 grow basis-48">
-						<p className="quiet-label m-0 text-muted-foreground wrap-anywhere">
-							Links{handle ? ` · @${handle}` : ""}
-						</p>
-						<h1
-							id="links-title"
-							className="m-0 mt-1.5 text-[clamp(1.6rem,4.6vw,2rem)] font-[640] leading-[1.05] tracking-[-0.035em] text-balance wrap-break-word"
-						>
-							{name}
-						</h1>
-						{role ? <p className="m-0 mt-1 text-small text-ink-soft">{role}</p> : null}
-					</div>
-				</div>
-				<p className="m-0 mt-5 text-[16px] leading-relaxed text-ink-soft">
+			<div className="min-w-0">
+				<h1 id="links-title" className="m-0 max-w-[10ch] text-display text-balance wrap-anywhere">
+					Where to find me.
+				</h1>
+				<p className="m-0 mt-6 max-w-[40ch] text-lead text-ink-soft">
 					Where my code lives, where I write, and how to reach me.
 				</p>
-				<ul className="m-0 mt-4 grid list-none gap-1.5 p-0 text-caption text-muted-foreground">
-					{availability ? (
-						<li className="flex items-start gap-2">
-							<StatusDot className="mt-[calc((1lh-0.5rem)/2)]" />
-							{availability}
-						</li>
-					) : null}
-				</ul>
-				<div className="mt-6 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2">
+				<div className="mt-8 flex flex-wrap gap-2.5">
 					{email ? (
 						<CopyButton
 							value={email}
 							variant="default"
-							size="lg"
 							label="Copy email"
 							announcement="Email copied. Talk soon."
 							onCopied={() => onCopied(email)}
-							className="w-full whitespace-nowrap px-4"
+							className="whitespace-nowrap"
 						/>
 					) : null}
 					<ShareButton url={pageUrl} title={`${name} · Links`} onCopied={onCopied} />
+					<SaveContactButton name={name} role={role} email={email} url={siteUrl} />
 				</div>
-				<SaveContactButton name={name} role={role} email={email} url={siteUrl} />
 			</div>
-		</section>
+			<div
+				data-slot="links-profile"
+				className="relative isolate mb-[18px] w-[min(100%,240px)] rounded-tile perspective-distant md:w-full"
+				{...tilt}
+			>
+				<span aria-hidden="true" data-card-back="2" />
+				<span aria-hidden="true" data-card-back="1" />
+				<div
+					data-slot="links-card"
+					className="relative isolate rounded-tile border border-line bg-surface-solid p-3 shadow-card-lg"
+				>
+					<span aria-hidden="true" data-card-light="" />
+					<PortfolioImage
+						src={mediaHref(content.identity.avatar) ?? "/images/sohel-linkedin-800.webp"}
+						alt={content.identity.avatar?.alt ?? "Portrait of Sohel Islam Imran"}
+						width={800}
+						height={800}
+						loading="eager"
+						fetchPriority="high"
+						className="block aspect-square w-full rounded-[calc(var(--radius-tile)-12px)] object-cover object-[center_16%]"
+					/>
+					<div className="px-2 pt-4 pb-2">
+						<p className="m-0 text-[17px] font-semibold tracking-[-0.015em]">{name}</p>
+						{role ? <p className="m-0 mt-0.5 text-[14px] text-ink-soft">{role}</p> : null}
+						{availability ? (
+							<p className="m-0 mt-3 flex items-center gap-2 text-[14px] text-muted-foreground">
+								<StatusDot />
+								{availability}
+							</p>
+						) : null}
+					</div>
+				</div>
+			</div>
+		</header>
 	);
 }

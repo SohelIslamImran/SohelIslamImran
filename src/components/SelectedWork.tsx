@@ -6,8 +6,8 @@ import { ArrowRightIcon } from "./chrome/icons";
 import { ProjectCard } from "./ProjectCard";
 import { buttonVariants } from "./ui/button";
 import { CopyButton } from "./motion";
-import { EmptyState, Section, SectionHeading } from "./ui/portfolio";
-import { linkableProjects } from "./work/project-utils";
+import { DatedLabel, EmptyState, Section, SectionHeading } from "./ui/portfolio";
+import { linkableProjects, projectMetrics } from "./work/project-utils";
 
 const INSTALL_COMMANDS: Readonly<Record<string, string>> = {
 	"expo-in-app-updates": "npx expo install expo-in-app-updates",
@@ -76,6 +76,17 @@ function useDeckDepth(listRef: React.RefObject<HTMLOListElement | null>) {
 			reset();
 		};
 	}, [listRef]);
+}
+
+function Downloads({ project }: { project: ProjectContent }) {
+	const metric = projectMetrics(project).find(({ label }) => /\bdownloads\b/iu.test(label));
+	if (!metric) return null;
+	return (
+		<p className="m-0 text-[15px] text-ink-soft">
+			<strong className="font-semibold text-foreground tabular-nums">{metric.value}</strong>{" "}
+			<DatedLabel label={metric.label} />
+		</p>
+	);
 }
 
 function InstallLine({ command }: { command: string }) {
@@ -162,7 +173,10 @@ export function SelectedWork({
 								headingLevel={3}
 							>
 								{INSTALL_COMMANDS[project.id] ? (
-									<InstallLine command={INSTALL_COMMANDS[project.id]!} />
+									<div className="grid min-w-0 gap-4">
+										<Downloads project={project} />
+										<InstallLine command={INSTALL_COMMANDS[project.id]!} />
+									</div>
 								) : null}
 							</ProjectCard>
 						</li>

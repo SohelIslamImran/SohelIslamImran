@@ -200,7 +200,9 @@ function ProjectLinks({ project, className }: { project: ProjectContent; classNa
 					Project <span aria-hidden="true">→</span>
 				</ProjectPreviewLink>
 			) : null}
-			{href ? <ExternalLink href={href}>Visit site</ExternalLink> : null}
+			{href ? (
+				<ExternalLink href={href}>{/npmjs\.com/iu.test(href) ? "npm" : "Visit site"}</ExternalLink>
+			) : null}
 			{repository ? <ExternalLink href={repository}>Source</ExternalLink> : null}
 		</div>
 	);

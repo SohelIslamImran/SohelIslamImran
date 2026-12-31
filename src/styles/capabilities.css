@@ -1,15 +1,14 @@
 @layer components {
 	.hw-readout {
 		grid-area: 1 / 1;
-		align-self: end;
+		align-self: start;
 		min-width: 0;
 		visibility: hidden;
 		opacity: 0;
 		translate: 0 10px;
 		transition:
-			opacity var(--motion-control) var(--ease-trace),
-			translate var(--motion-surface) var(--ease-trace),
-			visibility 0s linear var(--motion-surface);
+			opacity 90ms linear,
+			visibility 0s linear 90ms;
 	}
 	.hw-readout[data-on] {
 		visibility: visible;
@@ -276,16 +275,9 @@
 			rotate var(--motion-surface) var(--ease-spring),
 			color var(--motion-control) var(--ease-trace);
 	}
-	.hw-reset {
-		transition:
-			opacity var(--motion-control) var(--ease-trace),
-			translate var(--motion-surface) var(--ease-trace),
-			color var(--motion-control) var(--ease-trace);
-	}
 	@media (prefers-reduced-motion: reduce) {
 		.hw-control,
-		.hw-control-icon,
-		.hw-reset {
+		.hw-control-icon {
 			transition: none;
 		}
 	}

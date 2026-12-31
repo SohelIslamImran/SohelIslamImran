@@ -57,13 +57,11 @@ function rubberbandSpin(raw: number): number {
 	return Math.sign(raw) * (free + (over * give * 0.55) / (give + 0.55 * over));
 }
 
-const TOUR_MS = 4500;
 const SEND_STEP_MS = 760;
 const AUTO_STEP_MS = 1700;
 const SEND_LAND_MS = 1500;
 const STILL_STEP_MS = 260;
-const AUTO_RUN_IDLE_MS = 4000;
-const AUTO_RUN_NUDGED_MS = 350;
+const AUTO_RUN_QUIET_MS = 2600;
 
 export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps) {
 	const baseId = useId();
@@ -75,7 +73,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 	const [run, dispatch] = useReducer(runReducer, initialRun);
 	const [announcement, setAnnouncement] = useState("");
 	const [hovered, setHovered] = useState<number | null>(null);
-	const [touring, setTouring] = useState(true);
 	const [autoRun, setAutoRun] = useState<"pending" | "playing" | "off">("pending");
 	const [pointerInside, setPointerInside] = useState(false);
 	const [focusWithin, setFocusWithin] = useState(false);
@@ -96,24 +93,14 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 	const sending = run.status === "running" || run.status === "paused";
 	const active = Math.min(sending ? run.layer : selected, Math.max(0, last));
 	const runPaused = run.status === "paused" || (sending && !runVisible);
-	const autoWaiting = autoRun === "pending" && !reducedMotion;
-	const tourOn = hydrated && touring && !sending && !autoWaiting && !reducedMotion && count > 1;
-	const stepMs = sending
-		? reducedMotion
-			? STILL_STEP_MS
-			: active === last
-				? SEND_LAND_MS
-				: autoRun === "playing"
-					? AUTO_STEP_MS
-					: SEND_STEP_MS
-		: TOUR_MS;
-	const moving = (sending && !reducedMotion) || tourOn;
-	const autoplaying =
-		hydrated &&
-		touring &&
-		!reducedMotion &&
-		count > 1 &&
-		(sending ? autoRun === "playing" : !autoWaiting);
+	const stepMs = reducedMotion
+		? STILL_STEP_MS
+		: active === last
+			? SEND_LAND_MS
+			: autoRun === "playing"
+				? AUTO_STEP_MS
+				: SEND_STEP_MS;
+	const moving = sending && !reducedMotion;
 
 	useEffect(() => {
 		if (!sending || runPaused || count === 0) return;
@@ -125,7 +112,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 				setSelected(autoRun === "playing" ? 0 : last);
 				dispatch({ type: "finish" });
 				if (autoRun !== "playing") setAnnouncement(`The request reached ${lastLayerName}.`);
-				else setTouring(false);
 				setAutoRun("off");
 			}
 		}, stepMs);
@@ -133,31 +119,29 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 	}, [sending, runPaused, count, active, last, lastLayerName, run.key, stepMs, autoRun]);
 
 	const holding = pointerInside || focusWithin;
-	const [nudged, setNudged] = useState(false);
-	useEffect(() => {
-		if (nudged || autoRun !== "pending") return;
-		const nudge = () => setNudged(true);
-		const options = { once: true, passive: true } as const;
-		window.addEventListener("pointermove", nudge, options);
-		window.addEventListener("scroll", nudge, options);
-		window.addEventListener("keydown", nudge, options);
-		return () => {
-			window.removeEventListener("pointermove", nudge);
-			window.removeEventListener("scroll", nudge);
-			window.removeEventListener("keydown", nudge);
-		};
-	}, [nudged, autoRun]);
 	useEffect(() => {
 		if (!firstView || autoRun !== "pending" || reducedMotion || holding || !runVisible) return;
-		const timer = window.setTimeout(
-			() => {
-				setAutoRun("playing");
-				dispatch({ type: "send" });
-			},
-			nudged || firstView === "scroll" ? AUTO_RUN_NUDGED_MS : AUTO_RUN_IDLE_MS,
-		);
-		return () => window.clearTimeout(timer);
-	}, [firstView, autoRun, reducedMotion, holding, runVisible, nudged]);
+		let timer = 0;
+		const start = () => {
+			if (document.querySelector('[role="dialog"]')) {
+				wait();
+				return;
+			}
+			setAutoRun("playing");
+			dispatch({ type: "send" });
+		};
+		const wait = () => {
+			window.clearTimeout(timer);
+			timer = window.setTimeout(start, AUTO_RUN_QUIET_MS);
+		};
+		const inputs = ["pointermove", "pointerdown", "scroll", "keydown"] as const;
+		wait();
+		for (const input of inputs) window.addEventListener(input, wait, { passive: true });
+		return () => {
+			window.clearTimeout(timer);
+			for (const input of inputs) window.removeEventListener(input, wait);
+		};
+	}, [firstView, autoRun, reducedMotion, holding, runVisible]);
 
 	if (count === 0) return null;
 
@@ -167,12 +151,9 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 		const next = Math.max(0, Math.min(count - 1, index));
 		dispatch({ type: "cancel" });
 		setAutoRun("off");
-		setTouring(false);
 		setSelected(next);
 		if (focus) tabRefs.current[next]?.focus();
 	};
-
-	const advanceTour = () => setSelected((value) => (value + 1) % count);
 
 	const playRequest = () => {
 		if (sending) {
@@ -263,8 +244,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			data-open={open ? "" : undefined}
 			data-pinned={pinned ? "" : undefined}
 			data-moving={moving ? "" : undefined}
-			data-touring={tourOn ? "" : undefined}
-			data-hold={tourOn && (pointerInside || focusWithin) ? "" : undefined}
 			data-sending={sending && !reducedMotion ? "" : undefined}
 			data-run-paused={runPaused ? "" : undefined}
 			data-landing={moving && active === last ? "" : undefined}
@@ -422,63 +401,15 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			</div>
 
 			<div className="st-card">
-				<div className="st-card-head">
-					<span className="st-rail" aria-hidden="true">
-						{layers.map((layer, index) => (
-							<span
-								key={layer.id}
-								className="st-rail-seg"
-								data-lit={index <= active ? "" : undefined}
-							/>
-						))}
-						<span className="st-rail-thumb">
-							{tourOn ? (
-								<span
-									key={`${run.key}-${active}`}
-									className="st-rail-fill"
-									onAnimationEnd={advanceTour}
-								/>
-							) : null}
-						</span>
-					</span>
-					{count > 1 ? (
-						<button
-							type="button"
-							className="st-play"
-							disabled={hydrated && reducedMotion}
-							onClick={() => {
-								if (sending) setSelected(active);
-								setAutoRun("off");
-								if (autoplaying) {
-									dispatch({ type: "cancel" });
-									setTouring(false);
-									return;
-								}
-								dispatch({ type: "cancel" });
-								setPointerInside(false);
-								setFocusWithin(false);
-								setTouring(true);
-							}}
-						>
-							{autoplaying ? (
-								<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
-									<path
-										d="M3.5 2.5v7M8.5 2.5v7"
-										stroke="currentColor"
-										strokeWidth="1.6"
-										strokeLinecap="round"
-									/>
-								</svg>
-							) : (
-								<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
-									<path d="M3.5 2.2v7.6L9.8 6z" fill="currentColor" />
-								</svg>
-							)}
-							<span className="sr-only">
-								{autoplaying ? "Pause the layer tour" : "Play the layer tour"}
-							</span>
-						</button>
-					) : null}
+				<div className="st-rail" aria-hidden="true">
+					{layers.map((layer, index) => (
+						<span
+							key={layer.id}
+							className="st-rail-seg"
+							data-lit={index <= active ? "" : undefined}
+						/>
+					))}
+					<span className="st-rail-thumb" />
 				</div>
 				<div className="st-panels">
 					{layers.map((layer, index) => {

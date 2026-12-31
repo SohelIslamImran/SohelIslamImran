@@ -102,7 +102,7 @@ const DEMO_BLOCKS: Record<CaseDemo, (project: ProjectContent) => Omit<CaseBlock,
 	},
 	invite: () => ({
 		title: "One invite, checked all the way down",
-		lead: "A small model of the idea. Press Invite and the trace shows what the server does before it says yes.",
+		lead: "A button in the browser never decides who gets in. Press Invite to see what the server checks, in order, before it says yes.",
 		body: <InviteTrace />,
 	}),
 	"try-it": (project) => ({

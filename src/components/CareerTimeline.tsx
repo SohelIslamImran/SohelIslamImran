@@ -95,7 +95,7 @@ export function CareerTimeline({
 			tabIndex={-1}
 			aria-labelledby={titleId}
 		>
-			<div className="grid min-w-0 gap-x-[clamp(40px,6vw,96px)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+			<div className="grid min-w-0 gap-x-[clamp(40px,6vw,96px)] gap-y-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
 				<div className="min-w-0">
 					<div className="lg:sticky lg:top-[calc(var(--dock-space-top)+40px)]">
 						<SectionHeading id={titleId} title={title} description={summary} className="lg:mb-0" />

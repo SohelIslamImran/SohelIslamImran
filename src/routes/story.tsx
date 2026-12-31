@@ -44,7 +44,7 @@ function Story() {
 	const quote = content.story.quote.trim();
 
 	return (
-		<PageShell width="wide" data-page="story">
+		<PageShell data-page="story">
 			<article
 				className="min-w-0 wrap-anywhere"
 				data-slot="story-article"

@@ -366,8 +366,8 @@
 		margin-top: 4mm !important;
 	}
 	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-side"],
-	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-reference"],
-	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-courses"] {
+	[data-page="resume"] [data-slot="resume-layout"] [data-slot="resume-reference"],
+	[data-page="resume"] [data-slot="resume-layout"] [data-slot="resume-courses"] {
 		grid-column: 2 !important;
 		align-self: start;
 		padding-left: 5mm !important;
@@ -376,11 +376,11 @@
 	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-side"] {
 		grid-row: 1 !important;
 	}
-	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-reference"] {
+	[data-page="resume"] [data-slot="resume-layout"] [data-slot="resume-reference"] {
 		grid-row: 2 !important;
 		padding-top: 4mm !important;
 	}
-	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-courses"] {
+	[data-page="resume"] [data-slot="resume-layout"] [data-slot="resume-courses"] {
 		grid-row: 3 !important;
 		padding-top: 4mm !important;
 	}
@@ -553,7 +553,7 @@
 			inset: 0 0 18px;
 			z-index: -1;
 			border: 1px solid var(--theme-line);
-			border-radius: 32px;
+			border-radius: inherit;
 			box-shadow: 0 18px 40px -30px var(--theme-shadow-strong);
 			transition: transform 800ms var(--theme-ease);
 		}
@@ -582,8 +582,7 @@
 			translate: calc(var(--pt-x, 0) * 6px) calc(var(--pt-y, 0) * 6px);
 			transition: translate 700ms var(--theme-ease);
 		}
-		[data-card-light],
-		[data-tile-light] {
+		[data-card-light] {
 			position: absolute;
 			inset: 0;
 			z-index: -1;
@@ -597,8 +596,7 @@
 			);
 			transition: opacity 400ms var(--theme-ease);
 		}
-		[data-tilting] [data-card-light],
-		[data-tilting] > [data-tile-light] {
+		[data-tilting] [data-card-light] {
 			opacity: 1;
 		}
 		@keyframes links-deal {
@@ -607,44 +605,12 @@
 			}
 		}
 
-		[data-slot="link-tile"] {
-			transform: perspective(900px) rotateX(calc(var(--pt-y, 0) * -10deg))
-				rotateY(calc(var(--pt-x, 0) * 12deg)) translateY(var(--tile-lift, 0px));
-			transition:
-				transform 600ms var(--theme-ease),
-				scale var(--motion-quick) var(--theme-ease),
-				box-shadow var(--motion-surface) var(--theme-ease),
-				border-color var(--motion-surface) var(--theme-ease);
-		}
-		[data-slot="link-tile"] [data-tile-face],
-		[data-slot="link-tile"] [data-tile-arrow] {
-			transition: translate 600ms var(--theme-ease);
-		}
-		[data-slot="link-tile"] [data-tile-face] {
-			translate: calc(var(--pt-x, 0) * 8px) calc(var(--pt-y, 0) * 8px);
-		}
-		[data-slot="link-tile"][data-tilting] {
-			--tile-lift: -4px;
-			transition-duration:
-				var(--motion-quick), var(--motion-quick), var(--motion-surface), var(--motion-surface);
-		}
-		[data-slot="link-tile"][data-tilting] [data-tile-face] {
-			transition-duration: var(--motion-quick);
-		}
-		[data-slot="link-tile"][data-tilting] [data-tile-arrow] {
-			translate: 2px -2px;
-		}
-		[data-slot="link-tile"]:has(a:focus-visible) {
-			--tile-lift: -4px;
-		}
-
 		@media (prefers-reduced-motion: reduce) {
 			[data-slot="links-card"] {
 				animation: none;
 			}
 			[data-slot="links-card"],
-			[data-slot="links-profile"] > [data-card-back],
-			[data-slot="link-tile"] {
+			[data-slot="links-profile"] > [data-card-back] {
 				transition: none;
 			}
 		}

@@ -431,7 +431,7 @@
 	--theme-surface-raised: #ffffff;
 	--theme-glass: color-mix(
 		in srgb,
-		color-mix(in srgb, var(--theme-accent) 6%, var(--theme-surface-solid)) 80%,
+		color-mix(in srgb, var(--theme-accent) 3%, var(--theme-surface-solid)) 90%,
 		transparent
 	);
 	--theme-glass-border: #ffffff99;
@@ -538,7 +538,7 @@ html[data-theme-resolved="dark"] {
 	--theme-surface-raised: color-mix(in oklab, var(--theme-accent) 3%, #1c1c1f);
 	--theme-glass: color-mix(
 		in srgb,
-		color-mix(in srgb, var(--theme-accent) 6%, var(--theme-surface-raised)) 80%,
+		color-mix(in srgb, var(--theme-accent) 3%, var(--theme-surface-raised)) 90%,
 		transparent
 	);
 	--theme-glass-border: #ffffff14;
@@ -1289,6 +1289,9 @@ html[data-theme-transitioning="fallback"] body::before {
 }
 
 @media (forced-colors: active) {
+	[data-slot="toggle-group-item"] > [aria-hidden="true"] {
+		display: none;
+	}
 	[data-material="glass"],
 	[data-slot="card"],
 	[data-slot="menu-surface"],
@@ -1739,13 +1742,12 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 		top: 50%;
 		width: var(--plane-w);
 		height: var(--plane-h);
-		translate: -50% -50%;
 		transform-style: preserve-3d;
-		transform: rotateX(58deg) rotateZ(-34deg);
+		transform: translate(-50%, -50%) rotateX(58deg) rotateZ(-34deg);
 		transition: transform 700ms var(--theme-ease);
 	}
 	.trace-stack[data-open] .trace-stack__rig {
-		transform: rotateX(54deg) rotateZ(-30deg);
+		transform: translate(-50%, -50%) rotateX(54deg) rotateZ(-30deg);
 	}
 	.trace-stack__plane {
 		position: absolute;

@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { useCommandPalette } from "./CommandPaletteProvider";
 import { ArrowRightIcon } from "./icons";
 import { useRoutePublicContent } from "./public-content";
+import { AccentSwitcher } from "../AccentSwitcher";
 import { hasPublicNotes } from "@/lib/field-notes";
 
 const footerLinkClassName =
@@ -249,6 +250,10 @@ export function SiteFooter() {
 								<ArrowRightIcon className="size-4" />
 							</button>
 						) : null}
+						<div className="mt-1 flex min-h-11 items-center gap-2 text-[14px] text-ink-soft md:hidden">
+							<span aria-hidden="true">Appearance</span>
+							<AccentSwitcher />
+						</div>
 					</div>
 				</nav>
 				<p

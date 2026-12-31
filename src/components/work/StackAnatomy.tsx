@@ -23,7 +23,7 @@ function highlightTerms(layer: AnatomyLayer) {
 }
 
 function layerEvidence(layer: AnatomyLayer) {
-	if (!layer.touched) return "Not covered here";
+	if (!layer.touched) return "Not part of this write-up";
 	if (layer.tags.length > 0) return layer.tags[0];
 	if (layer.notes.length > 0) return highlightTerms(layer);
 	return "In the overview";
@@ -175,31 +175,19 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 				</ul>
 			</div>
 
-			<div className="grid gap-3">
-				<p
-					id={captionId}
-					aria-live="polite"
-					className="m-0 min-h-[3.1em] max-w-prose rounded-inner border border-line bg-ink/2.5 px-4 py-3 text-small text-ink-soft"
-				>
+			<div className="grid min-h-[3.1em] max-w-prose content-start gap-1">
+				<p id={captionId} aria-live="polite" className="m-0 text-small text-ink-soft">
 					{caption}
 				</p>
 				{selectedLayer && firstMatch !== undefined ? (
-					<div
-						key={selectedLayer.id}
-						className="anatomy-excerpt grid max-w-prose gap-1 rounded-inner border border-primary-line bg-surface-solid p-4 text-small"
+					<a
+						href={`#${prefix}-highlight-${firstMatch}`}
+						className="inline-flex min-h-11 w-fit items-center text-small font-medium text-primary-text underline underline-offset-4"
 					>
-						<HighlightText text={highlights[firstMatch]} layer={selectedLayer.id} />
-						{selectedLayer.notes.length > 1 ? (
-							<a
-								href={`#${prefix}-highlight-${firstMatch}`}
-								className="inline-flex min-h-11 w-fit items-center text-small font-medium text-primary-text underline underline-offset-4"
-							>
-								{selectedLayer.notes.length === 2
-									? "See both matching highlights"
-									: `See all ${selectedLayer.notes.length} matching highlights`}
-							</a>
-						) : null}
-					</div>
+						{selectedLayer.notes.length === 1
+							? "Go to the highlight"
+							: `Go to the first of ${selectedLayer.notes.length} highlights`}
+					</a>
 				) : null}
 			</div>
 

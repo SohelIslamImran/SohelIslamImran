@@ -22,6 +22,7 @@ import {
 } from "../appearance";
 import { ThemeModeIcon } from "../ThemeModeIcon";
 import { useCopyToClipboard } from "../motion/CopyButton";
+import { buttonVariants } from "../ui/button";
 import { Kbd } from "../ui/portfolio";
 import { cn } from "@/lib/utils";
 import { scoreItem } from "./fuzzy";
@@ -59,11 +60,13 @@ import { hasPublicNotes, listedProfileLinks } from "@/lib/field-notes";
 import { useSheetDrag } from "./useSheetDrag";
 import { paletteProjects } from "./palette-projects";
 
-type PaletteGroup = "Terminal" | "Pages" | "Projects" | "Profiles" | "Appearance" | "Actions";
+type PaletteGroup =
+	"Terminal" | "Pages" | "Projects" | "Skills" | "Profiles" | "Appearance" | "Actions";
 const groupOrder: readonly PaletteGroup[] = [
 	"Terminal",
 	"Pages",
 	"Projects",
+	"Skills",
 	"Profiles",
 	"Appearance",
 	"Actions",
@@ -72,6 +75,7 @@ const groupOrder: readonly PaletteGroup[] = [
 const groupKindLabel: Record<Exclude<PaletteGroup, "Terminal">, string> = {
 	Pages: "Page",
 	Projects: "Project",
+	Skills: "Skill",
 	Profiles: "Profile",
 	Appearance: "Setting",
 	Actions: "Action",
@@ -281,6 +285,8 @@ export default function CommandPalette({
 			run: action,
 		});
 		const notes = hasPublicNotes(content);
+		const capabilities = content?.capabilities ?? [];
+		const skillTerms = capabilities.flatMap((capability) => capability.tools);
 		const pages: PaletteItem[] = [
 			{
 				id: "page-home",
@@ -310,7 +316,10 @@ export default function CommandPalette({
 				id: "page-resume",
 				group: "Pages",
 				label: "Résumé",
-				keywords: "resume cv experience pdf print",
+				keywords: [
+					"resume cv experience pdf print skills testing tests security",
+					...skillTerms,
+				].join(" "),
 				icon: <ResumeIcon />,
 				...go("/resume", () => void navigate({ to: "/resume" })),
 			},
@@ -348,6 +357,18 @@ export default function CommandPalette({
 				() => void navigate({ to: "/work/$slug", params: { slug: project.slug } }),
 			),
 		}));
+
+		const skills: PaletteItem[] = capabilities
+			.filter((capability) => capability.title.trim())
+			.map((capability) => ({
+				id: `skill-${capability.id}`,
+				group: "Skills" as const,
+				label: capability.title.trim(),
+				detail: capability.tools.join(", ") || undefined,
+				keywords: capability.description,
+				icon: <CheckIcon />,
+				...go("/#how-i-work", () => void navigate({ to: "/", hash: "how-i-work" })),
+			}));
 
 		const links: PaletteItem[] = listedProfileLinks(content)
 			.filter((link) => link.href.trim() && !link.href.trim().startsWith("#"))
@@ -445,14 +466,14 @@ export default function CommandPalette({
 			});
 		}
 
-		return [...pages, ...projects, ...links, ...appearanceItems, ...actions];
+		return [...pages, ...projects, ...skills, ...links, ...appearanceItems, ...actions];
 	}, [appearance, content, copy, copyStatus, email, navigate, pathname, router]);
 
 	const commandName = terminal ? null : matchTerminalCommand(query);
 
 	const results = useMemo(() => {
 		const trimmed = query.trim();
-		if (!trimmed) return items;
+		if (!trimmed) return items.filter((item) => item.group !== "Skills");
 		return items
 			.map((item, order) => ({
 				item,
@@ -853,8 +874,24 @@ export default function CommandPalette({
 								<div className="grid justify-items-center gap-1.5 px-6 py-12 text-center">
 									<p className="m-0 text-[15px] font-medium">No matches for “{trimmedQuery}”</p>
 									<p className="m-0 text-sm text-muted-foreground">
-										Try a shorter search, or type &gt; for the terminal.
+										Try a shorter search, or go straight to one of these.
 									</p>
+									<div className="mt-4 flex flex-wrap justify-center gap-2">
+										{["page-resume", "page-work", "action-copy-email"].map((id) => {
+											const item = items.find((candidate) => candidate.id === id);
+											if (!item) return null;
+											return (
+												<button
+													key={id}
+													type="button"
+													className={buttonVariants({ variant: "outline" })}
+													onClick={() => run(item)}
+												>
+													{item.label}
+												</button>
+											);
+										})}
+									</div>
 								</div>
 							) : null}
 						</div>

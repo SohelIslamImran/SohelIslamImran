@@ -482,7 +482,8 @@ void main() {
 	acc4 = over(front, acc4);
 	acc4 = over(zzz, acc4);
 	acc4 = over(spark, acc4);
-	o = acc4;
+	vec2 inset = min(gl_FragCoord.xy, uRes - gl_FragCoord.xy);
+	o = acc4 * smoothstep(0.0, 0.09 * min(uRes.x, uRes.y), min(inset.x, inset.y));
 	float n = (ign(gl_FragCoord.xy) - 0.5) / 255.0;
 	o.a = clamp(o.a + n, 0.0, 1.0);
 	o.rgb = clamp(o.rgb + n, vec3(0.0), vec3(o.a));
