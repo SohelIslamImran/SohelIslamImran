@@ -48,6 +48,27 @@ html[data-theme-resolved="dark"] [data-hue] {
 	--hue: 60;
 	--hue-c: 0.12;
 }
+[data-hue]:is(
+	[data-hue="portfolio"],
+	[data-hue="ghosttime"],
+	[data-hue="tailsync"],
+	[data-hue="android-mac-display"],
+	[data-hue="expo-import-cost"]
+) {
+	--hue-l: 0.925;
+	--hue-c: 0.035;
+}
+html[data-theme-resolved="dark"]
+	[data-hue]:is(
+		[data-hue="portfolio"],
+		[data-hue="ghosttime"],
+		[data-hue="tailsync"],
+		[data-hue="android-mac-display"],
+		[data-hue="expo-import-cost"]
+	) {
+	--hue-l: 0.3;
+	--hue-c: 0.03;
+}
 [data-hue] {
 	--theme-accent: oklch(0.44 0.15 var(--hue));
 	--theme-accent-line: var(--theme-accent);

@@ -343,7 +343,7 @@ export function YearScrubber() {
 		<div
 			data-slot="resume-years"
 			data-needs-script=""
-			className="mt-7 min-w-0 border-t border-line pt-5 print:hidden"
+			className="mb-5 min-w-0 border-b border-line pb-3 print:hidden"
 		>
 			<div className="flex items-baseline justify-between gap-3">
 				<label htmlFor={id} className="quiet-label text-muted-foreground">
@@ -404,10 +404,10 @@ export function YearScrubber() {
 					Dashed: used later. Dotted: no start date listed.
 				</p>
 			) : null}
-			<div className="mt-2 grid min-h-[6.5rem] content-start justify-items-start gap-1.5 pointer-coarse:min-h-[8.5rem]">
+			<div className="mt-2 grid min-h-[4.5rem] content-start justify-items-start gap-1.5 pointer-coarse:min-h-[6rem]">
 				{running.length > 0 ? (
 					<>
-						<span className="quiet-label text-muted-foreground">Working then</span>
+						<span className="sr-only">Working then: </span>
 						{running.slice(0, 2).map((target, index) => (
 							<span key={target.id} className="flex max-w-full min-w-0 items-center gap-2">
 								<a
@@ -456,6 +456,7 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 
 	return (
 		<div onKeyDown={onKeyDown} data-wisp-clear="">
+			<YearScrubber />
 			<Readout />
 			<div className="mt-4 grid gap-3 print:mt-0 print:gap-[1.6mm]">
 				{index.groups.map((group, position) => {
@@ -550,7 +551,6 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 					);
 				})}
 			</div>
-			<YearScrubber />
 			<p id={`${titleId}-hint`} className="sr-only">
 				Highlights the roles and projects that use this skill. Press Escape to clear.
 			</p>

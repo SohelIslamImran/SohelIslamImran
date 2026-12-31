@@ -9,8 +9,8 @@ const buttonVariants = cva(
 		variants: {
 			variant: {
 				default:
-					"bg-foreground text-background shadow-[0_1px_2px_var(--theme-shadow-soft),0_8px_22px_var(--theme-shadow)] hover:shadow-[0_2px_4px_var(--theme-shadow-soft),0_14px_32px_var(--theme-shadow)] hover:bg-[color-mix(in_srgb,var(--theme-ink)_86%,var(--theme-paper))]",
-				ink: "bg-foreground text-background shadow-[0_1px_2px_var(--theme-shadow-soft),0_8px_22px_var(--theme-shadow)] hover:shadow-[0_2px_4px_var(--theme-shadow-soft),0_14px_32px_var(--theme-shadow)] hover:bg-[color-mix(in_srgb,var(--theme-ink)_86%,var(--theme-paper))]",
+					"bg-foreground text-background shadow-[inset_0_1px_0_color-mix(in_srgb,var(--theme-paper)_28%,transparent),0_1px_2px_var(--theme-shadow-soft),0_8px_22px_var(--theme-shadow)] hover:shadow-[inset_0_1px_0_color-mix(in_srgb,var(--theme-paper)_36%,transparent),0_2px_4px_var(--theme-shadow-soft),0_14px_32px_var(--theme-shadow)] hover:bg-[color-mix(in_srgb,var(--theme-ink)_86%,var(--theme-paper))]",
+				ink: "bg-foreground text-background shadow-[inset_0_1px_0_color-mix(in_srgb,var(--theme-paper)_28%,transparent),0_1px_2px_var(--theme-shadow-soft),0_8px_22px_var(--theme-shadow)] hover:shadow-[inset_0_1px_0_color-mix(in_srgb,var(--theme-paper)_36%,transparent),0_2px_4px_var(--theme-shadow-soft),0_14px_32px_var(--theme-shadow)] hover:bg-[color-mix(in_srgb,var(--theme-ink)_86%,var(--theme-paper))]",
 				outline:
 					"border-line-strong bg-surface-solid text-foreground shadow-control hover:border-ink/28 hover:bg-surface-raised hover:shadow-[0_1px_2px_var(--theme-shadow-soft),0_10px_24px_var(--theme-shadow)] aria-expanded:bg-muted",
 				secondary: "bg-ink/6 text-foreground hover:bg-ink/10 aria-expanded:bg-ink/10",

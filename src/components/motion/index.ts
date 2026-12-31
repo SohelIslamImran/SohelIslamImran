@@ -1,5 +1,5 @@
 export { CopyButton, useCopyToClipboard, type CopyStatus } from "./CopyButton";
-export { CountUp, formatCount, parseCount, type ParsedCount } from "./CountUp";
+export { FigureReveal } from "./FigureReveal";
 export {
 	isInViewport,
 	prefersReducedMotion,

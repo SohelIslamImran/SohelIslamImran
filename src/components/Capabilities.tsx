@@ -1,21 +1,17 @@
 import "@/styles/capabilities.css";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { flushSync } from "react-dom";
 import type { CapabilityContent } from "../types/content";
-import { prefersReducedMotion, usePointerFine, usePrefersReducedMotion } from "@/components/motion";
+import { usePointerFine, usePrefersReducedMotion } from "@/components/motion";
 import { Section, SectionHeading, TagList } from "@/components/ui/portfolio";
 import { plateSag, supportsFor } from "./home/supports";
 
-const BUILD_START_MS = 260;
-const BUILD_STEP_MS = 320;
-const BUILD_SETTLE_MS = 1280;
-const BUILD_IN_VIEW = 0.6;
-const DEMO_HOLD_MS = 2600;
-const DEMO_REST_MS = 1300;
+const SLIP_IN_VIEW = 0.6;
+const SLIP_REST_MS = 1100;
+const SLIP_HOLD_MS = 3200;
 const supportHeadlineClass =
 	"m-0 mt-3 max-w-[26ch] text-[clamp(1.25rem,2.2vw,1.75rem)] leading-[1.2] font-[600] tracking-[-0.022em] text-balance text-foreground";
 
-type Phase = "standing" | "waiting" | "armed" | "building" | "demonstrating";
+type Phase = "waiting" | "steady" | "slipped" | "standing";
 
 export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }) {
 	const baseId = useId();
@@ -27,98 +23,42 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 	const manualGone = supports.findIndex((support) => support.id === goneId);
 	if (goneId !== null && manualGone < 0) setGoneId(null);
 	const [hovered, setHovered] = useState<string | null>(null);
-	const [phase, setPhase] = useState<Phase>("standing");
-	const [buildPlaced, setBuildPlaced] = useState(0);
-	const [demoStep, setDemoStep] = useState(0);
-	const [buildSkipped, setBuildSkipped] = useState(false);
+	const [phase, setPhase] = useState<Phase>("waiting");
 	const [announce, setAnnounce] = useState(false);
 	const sceneRef = useRef<HTMLDivElement>(null);
-	const checkedScene = useRef(false);
 	const controlRefs = useRef(new Map<string, HTMLButtonElement>());
 	const hasSupports = count > 0;
-	const demoOut = demoStep % 2 === 1;
-	const demoIndex = Math.floor(demoStep / 2);
-	const gone =
-		phase === "demonstrating" && !reducedMotion && demoOut && demoIndex < count
-			? demoIndex
-			: manualGone;
+	const invited = supports.findIndex((support) => support.capability.id === "access");
+	const gone = phase === "slipped" && !reducedMotion ? Math.max(0, invited) : manualGone;
 
 	useEffect(() => {
 		const scene = sceneRef.current;
-		if (!scene) {
-			setPhase("standing");
-			return;
-		}
-		if (checkedScene.current) return;
-		checkedScene.current = true;
-		if (prefersReducedMotion() || typeof IntersectionObserver === "undefined") return;
-		setPhase(scene.getBoundingClientRect().top >= window.innerHeight ? "armed" : "waiting");
-	}, [hasSupports]);
-
-	useEffect(() => {
-		const scene = sceneRef.current;
-		if (!scene || (phase !== "armed" && phase !== "waiting") || reducedMotion) return;
+		if (!scene || !hasSupports || phase !== "waiting" || reducedMotion) return;
+		if (typeof IntersectionObserver === "undefined") return;
 		const observer = new IntersectionObserver(
 			([entry]) => {
-				if (!entry || entry.intersectionRatio < BUILD_IN_VIEW) return;
+				if (!entry || entry.intersectionRatio < SLIP_IN_VIEW) return;
 				observer.disconnect();
-				const nextPhase = phase === "armed" ? "building" : "demonstrating";
-				setPhase((current) =>
-					current === phase ? (prefersReducedMotion() ? "standing" : nextPhase) : current,
-				);
+				setPhase((current) => (current === "waiting" ? "steady" : current));
 			},
-			{ threshold: BUILD_IN_VIEW },
+			{ threshold: SLIP_IN_VIEW },
 		);
 		observer.observe(scene);
 		return () => observer.disconnect();
-	}, [phase, reducedMotion]);
+	}, [phase, reducedMotion, hasSupports]);
 
 	useEffect(() => {
-		const settle = () => {
-			flushSync(() => {
-				setBuildSkipped(true);
-				setPhase("standing");
-			});
-		};
-		window.addEventListener("beforeprint", settle);
-		return () => window.removeEventListener("beforeprint", settle);
-	}, []);
-
-	useEffect(() => {
-		if (reducedMotion && phase !== "standing") {
-			setPhase("standing");
-			return;
-		}
-		if (phase !== "building") return;
-		const delay =
-			buildPlaced === 0 ? BUILD_START_MS : buildPlaced < count ? BUILD_STEP_MS : BUILD_SETTLE_MS;
-		const timer = window.setTimeout(() => {
-			if (buildPlaced < count) setBuildPlaced((placed) => placed + 1);
-			else setPhase("demonstrating");
-		}, delay);
-		return () => window.clearTimeout(timer);
-	}, [phase, buildPlaced, count, reducedMotion]);
-
-	useEffect(() => {
-		if (phase !== "demonstrating" || reducedMotion) return;
-		if (demoIndex >= count) {
-			setPhase("standing");
-			return;
-		}
+		if (phase !== "steady" && phase !== "slipped") return;
 		const timer = window.setTimeout(
-			() => {
-				if (demoStep + 1 >= count * 2) setPhase("standing");
-				else setDemoStep((step) => step + 1);
-			},
-			demoOut ? DEMO_HOLD_MS : DEMO_REST_MS,
+			() => setPhase((current) => (current === "steady" ? "slipped" : "standing")),
+			phase === "steady" ? SLIP_REST_MS : SLIP_HOLD_MS,
 		);
 		return () => window.clearTimeout(timer);
-	}, [phase, reducedMotion, count, demoStep, demoOut, demoIndex]);
+	}, [phase]);
 
 	if (!hasSupports) return null;
 
 	const takeOver = () => {
-		setBuildSkipped(phase === "armed" || phase === "building");
 		setPhase("standing");
 		setAnnounce(true);
 	};
@@ -132,13 +72,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 		if (goneId !== null) controlRefs.current.get(goneId)?.focus();
 	};
 
-	const placed =
-		!reducedMotion && (phase === "armed" || phase === "building") ? buildPlaced : count;
-	const building = placed < count;
-	const missing = building ? (count - placed) / count : 0;
-	const { tilt, drop } = building
-		? { tilt: Number((missing * 2.4).toFixed(2)), drop: Number((missing * 12).toFixed(1)) }
-		: plateSag(gone, count);
+	const { tilt, drop } = plateSag(gone, count);
 	const crackAt = gone < 0 ? 50 : ((gone + 0.5) / count) * 100;
 
 	return (
@@ -158,9 +92,8 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 						"--tilt": `${tilt}deg`,
 						"--drop": `${drop}px`,
 						"--crack": `${crackAt}%`,
-						"--pivot": building
-							? "0%"
-							: gone < 0
+						"--pivot":
+							gone < 0
 								? "50%"
 								: gone < (count - 1) / 2
 									? "100%"
@@ -170,10 +103,6 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 					} as CSSProperties
 				}
 				data-broken={gone >= 0 ? "" : undefined}
-				data-building={building ? "" : undefined}
-				data-intro={phase === "building" && !reducedMotion ? "" : undefined}
-				data-armed={phase === "armed" && !reducedMotion ? "" : undefined}
-				data-build-skipped={buildSkipped ? "" : undefined}
 			>
 				<div ref={sceneRef} aria-hidden="true" className="relative [--gap:clamp(8px,2vw,20px)]">
 					<div className="hw-plate relative z-2 flex min-h-[clamp(52px,6vw,64px)] flex-wrap items-center justify-between gap-x-3 py-1.5 rounded-[18px] border border-line-strong px-[clamp(16px,2.4vw,26px)] group-data-[broken]/hw:border-[color-mix(in_srgb,var(--theme-signal)_38%,var(--theme-line-strong))]">
@@ -184,11 +113,9 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 							<span className="hw-plate-dot relative size-[7px] flex-none rounded-full" />
 							<span className="hw-plate-label grid justify-items-start *:col-start-1 *:row-start-1">
 								<span className="hw-plate-ok">Everything works</span>
-								<span className="hw-plate-wait">Not ready yet</span>
 								<span className="hw-plate-bad">Something’s wrong</span>
 							</span>
 						</span>
-						<span className="hw-sweep pointer-events-none absolute inset-0 overflow-clip rounded-[inherit]" />
 						<svg className="hw-crack" viewBox="0 0 24 40" preserveAspectRatio="none">
 							<path pathLength={1} d="M11 0 L14 12 L9 22 L13 31 L12 40" />
 						</svg>
@@ -199,14 +126,12 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 								key={support.id}
 								className="hw-pillar relative grid h-[clamp(84px,11vw,136px)] justify-items-center overflow-clip"
 								data-out={index === gone ? "" : undefined}
-								data-pending={index >= placed ? "" : undefined}
 								data-hover={
 									pointerFine && support.id === hovered && index !== gone ? "" : undefined
 								}
 							>
 								<span className="hw-ghost" />
 								<span className="hw-pillar-body" />
-								<span className="hw-impact pointer-events-none absolute bottom-0 left-1/2 h-0.5 w-[clamp(26px,38%,76px)] -translate-x-1/2 rounded-full bg-primary opacity-0 shadow-[0_0_10px_color-mix(in_srgb,var(--theme-accent)_60%,transparent)]" />
 							</span>
 						))}
 					</div>
@@ -230,13 +155,12 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 							}}
 							type="button"
 							aria-pressed={index === gone}
-							data-pending={index >= placed ? "" : undefined}
 							onClick={() => toggle(support.id)}
 							onPointerEnter={(event) => {
 								if (pointerFine && event.pointerType === "mouse") setHovered(support.id);
 							}}
 							onPointerLeave={() => setHovered(null)}
-							className="hw-control group/control flex min-h-12 min-w-0 cursor-pointer flex-col justify-start max-md:justify-center rounded-inner border border-line bg-ink/2 px-3.5 py-3 text-left text-foreground pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-ink/4 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-signal/45 aria-pressed:bg-signal/7 data-[pending]:border-dashed"
+							className="hw-control group/control flex min-h-12 min-w-0 cursor-pointer flex-col justify-start max-md:justify-center rounded-inner border border-line bg-ink/2 px-3.5 py-3 text-left text-foreground pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-ink/4 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-signal/45 aria-pressed:bg-signal/7"
 						>
 							<span className="flex w-full min-w-0 items-center justify-between gap-2">
 								<span className="min-w-0 text-[15px] leading-tight font-semibold tracking-tight max-[359px]:text-[14px] wrap-anywhere">
@@ -258,7 +182,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 								</span>
 							</span>
 							<span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground max-md:hidden">
-								{support.capability.title}
+								{index === gone ? "Out. Tap to put it back." : support.capability.title}
 							</span>
 						</button>
 					))}
@@ -271,9 +195,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 				>
 					<div className="hw-readout" data-on={gone < 0 ? "" : undefined} inert={gone >= 0}>
 						<p className="m-0 max-w-[58ch] text-lead text-ink-soft">
-							{building
-								? "Putting the supports in place."
-								: "Your users never notice any of this. That’s the point: pull one out."}
+							{"Your users never notice any of this. That’s the point: pull one out."}
 						</p>
 					</div>
 					{supports.map((support, index) => (
@@ -306,24 +228,23 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 									{support.capability.tools.length > 0 ? (
 										<TagList items={support.capability.tools} className="mt-1.5" />
 									) : null}
-									{manualGone === index ? (
-										<button
-											type="button"
-											onClick={restore}
-											className="pressable mt-2 inline-flex min-h-11 w-fit items-center gap-2 rounded-full border border-line-strong px-4 text-[14px] font-medium text-foreground transition-[border-color,scale] duration-(--motion-control) ease-trace pointer-fine:hover:border-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-										>
-											<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="size-3.5">
-												<path
-													d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.5 2.5v2.6h2.6"
-													stroke="currentColor"
-													strokeWidth="1.5"
-													strokeLinecap="round"
-													strokeLinejoin="round"
-												/>
-											</svg>
-											Put it back
-										</button>
-									) : null}
+									<button
+										type="button"
+										onClick={restore}
+										disabled={manualGone !== index}
+										className="pressable disabled:invisible mt-2 inline-flex min-h-11 w-fit items-center gap-2 rounded-full border border-line-strong px-4 text-[14px] font-medium text-foreground transition-[border-color,scale] duration-(--motion-control) ease-trace pointer-fine:hover:border-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+									>
+										<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="size-3.5">
+											<path
+												d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.5 2.5v2.6h2.6"
+												stroke="currentColor"
+												strokeWidth="1.5"
+												strokeLinecap="round"
+												strokeLinejoin="round"
+											/>
+										</svg>
+										Put it back
+									</button>
 								</div>
 							</div>
 						</div>

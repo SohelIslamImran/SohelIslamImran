@@ -210,7 +210,7 @@ export class Habitat {
 			this.#light.hidden = !on;
 		}
 		if (!on) return;
-		const size = Math.round(f.radius * 15);
+		const size = Math.round(f.radius * 9);
 		if (size !== this.#lightSize) {
 			this.#lightSize = size;
 			this.#light.style.width = this.#light.style.height = `${size}px`;
@@ -230,7 +230,7 @@ export class Habitat {
 		}
 		const beat = this.#reduced ? 0 : f.beat;
 		const lift = f.level * 0.55 + f.voice * 0.4;
-		const base = f.dark ? 0.3 + 0.2 * f.energy : 0.4 + 0.25 * f.energy;
+		const base = f.dark ? 0.3 + 0.2 * f.energy : 0.28 + 0.25 * f.energy;
 		const intensity =
 			(base + lift * (f.dark ? 0.45 : 0.5) + this.#flash * 0.5) *
 			(1 - 0.6 * f.sleep) *

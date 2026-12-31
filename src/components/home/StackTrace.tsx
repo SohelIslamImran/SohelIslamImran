@@ -126,7 +126,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			if (active < last) {
 				dispatch({ type: "step", last });
 			} else {
-				setSelected(autoRun === "playing" ? 0 : last);
+				setSelected(last);
 				dispatch({ type: "finish" });
 				if (autoRun !== "playing") setAnnouncement(`The request reached ${lastLayerName}.`);
 				setAutoRun("off");
@@ -192,12 +192,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 	};
 
 	const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-		const next = tabStep(
-			event.key,
-			index,
-			count,
-			(stageRef.current?.offsetWidth ?? Infinity) <= 400 ? 2 : 1,
-		);
+		const next = tabStep(event.key, index, count, 1);
 		if (next === null) return;
 		event.preventDefault();
 		select(next, { focus: true });
@@ -264,7 +259,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			data-wisp-target="stack-trace"
 			className={cn("st relative min-w-0", className)}
 			data-open={open ? "" : undefined}
-			data-traced={run.key > 0 || selected > 0 ? "" : undefined}
 			data-pinned={pinned ? "" : undefined}
 			data-moving={moving ? "" : undefined}
 			data-sending={sending && !reducedMotion ? "" : undefined}
@@ -389,39 +383,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 						})}
 					</div>
 				</div>
-				<div className="st-actions" data-needs-script="">
-					<button
-						type="button"
-						className="st-pull st-send"
-						data-busy={sending ? "" : undefined}
-						onClick={playRequest}
-						onKeyDown={(event) => {
-							if (sending) onTabKeyDown(event, active);
-						}}
-					>
-						<span className="st-send-labels">
-							{Object.entries(RUN_LABELS).map(([status, label]) => (
-								<span key={status} aria-hidden={shownStatus !== status || undefined}>
-									<RunGlyph status={status as keyof typeof RUN_LABELS} />
-									{label}
-								</span>
-							))}
-						</span>
-					</button>
-					<button
-						type="button"
-						className="st-pull"
-						aria-pressed={pinned}
-						onClick={() => setPinned((value) => !value)}
-					>
-						<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-							<path d="M8 1.8 13.5 5 8 8.2 2.5 5Z" />
-							<path d="m2.5 8.4 5.5 3.2 5.5-3.2" opacity="0.7" />
-							<path d="m2.5 11.6 5.5 3.2 5.5-3.2" opacity="0.45" />
-						</svg>
-						<span>Pull apart</span>
-					</button>
-				</div>
 			</div>
 
 			<div className="st-card" data-wisp-clear="">
@@ -492,6 +453,39 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 				<p className="sr-only" role="status">
 					{announcement}
 				</p>
+			</div>
+			<div className="st-actions" data-needs-script="">
+				<button
+					type="button"
+					className="st-pull st-send"
+					data-busy={sending ? "" : undefined}
+					onClick={playRequest}
+					onKeyDown={(event) => {
+						if (sending) onTabKeyDown(event, active);
+					}}
+				>
+					<span className="st-send-labels">
+						{Object.entries(RUN_LABELS).map(([status, label]) => (
+							<span key={status} aria-hidden={shownStatus !== status || undefined}>
+								<RunGlyph status={status as keyof typeof RUN_LABELS} />
+								{label}
+							</span>
+						))}
+					</span>
+				</button>
+				<button
+					type="button"
+					className="st-pull"
+					aria-pressed={pinned}
+					onClick={() => setPinned((value) => !value)}
+				>
+					<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+						<path d="M8 1.8 13.5 5 8 8.2 2.5 5Z" />
+						<path d="m2.5 8.4 5.5 3.2 5.5-3.2" opacity="0.7" />
+						<path d="m2.5 11.6 5.5 3.2 5.5-3.2" opacity="0.45" />
+					</svg>
+					<span>Pull apart</span>
+				</button>
 			</div>
 		</div>
 	);

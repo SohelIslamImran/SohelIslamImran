@@ -228,7 +228,7 @@ function Links() {
 
 	return (
 		<PageShell data-page="links" aria-label="Links" className="min-w-0">
-			<div className="grid min-w-0 gap-[clamp(56px,8vw,112px)]">
+			<div className="grid min-w-0 gap-[clamp(40px,4.4vw,64px)]">
 				<LinksHeader content={content} onCopied={onCopied} />
 				<FeaturedLinks links={featured} kind={kind} />
 				<section
@@ -242,7 +242,11 @@ function Links() {
 					<p className="sr-only" role="status" aria-atomic="true">
 						{status}
 					</p>
-					<div data-slot="links-filter-bar" data-needs-script="" className="max-w-[640px]">
+					<div
+						data-slot="links-filter-bar"
+						data-needs-script=""
+						className="z-10 max-w-[640px] md:sticky md:top-[calc(var(--dock-space-top)+8px)]"
+					>
 						<LinksFilter
 							counts={counts}
 							value={kind}

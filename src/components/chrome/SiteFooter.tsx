@@ -16,7 +16,7 @@ const footerLinkClassName =
 const bottomLinkClassName =
 	"inline-flex min-h-11 items-center text-ink-soft no-underline transition-colors duration-(--motion-control) hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9";
 const wordmarkTypeClass =
-	"block text-[clamp(2rem,12.8cqi,14rem)] leading-[0.86] font-[540] tracking-[-0.06em] whitespace-nowrap";
+	"block text-[clamp(2rem,13.02cqi,14rem)] leading-[0.86] font-[540] tracking-[-0.045em] whitespace-nowrap";
 
 const SOURCE_HREF = "https://github.com/SohelIslamImran/SohelIslamImran";
 
@@ -103,7 +103,7 @@ export function SiteFooter() {
 						</div>
 					</section>
 				) : null}
-				<TraceLine orientation="horizontal" duration={5.5} restAt={0.18} className="w-full" />
+				<TraceLine orientation="horizontal" duration={5.5} restAt={0.18} once className="w-full" />
 				<nav
 					aria-label="Footer"
 					className="mt-[clamp(32px,4vw,56px)] grid min-w-0 grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3"

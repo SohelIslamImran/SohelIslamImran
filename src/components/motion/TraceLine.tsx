@@ -10,6 +10,7 @@ interface TraceLineProps {
 	delay?: number;
 	restAt?: number;
 	track?: boolean;
+	once?: boolean;
 	className?: string;
 	style?: CSSProperties;
 }
@@ -23,6 +24,7 @@ export function TraceLine({
 	delay,
 	restAt = 0.5,
 	track = true,
+	once = false,
 	className,
 	style,
 }: TraceLineProps) {
@@ -44,6 +46,7 @@ export function TraceLine({
 			data-slot="trace-line"
 			data-orientation={orientation}
 			data-mode={mode}
+			data-once={once ? "" : undefined}
 			aria-hidden="true"
 			className={cn(vertical ? "h-full w-3" : "h-3 w-full", "shrink-0", className)}
 			style={

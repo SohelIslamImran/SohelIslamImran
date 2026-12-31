@@ -499,7 +499,7 @@ function StatusPage({
 					/>
 					<div
 						data-slot="status-trace-log"
-						className="mx-auto mt-2 w-full max-w-[400px] rounded-inner border border-line bg-surface-solid px-4 py-3.5 font-mono text-[12px] leading-[1.7] shadow-raised"
+						className="relative z-1 mx-auto -mt-8 w-full max-w-[440px] rounded-inner md:-mt-28 border border-line bg-surface-solid px-4 py-3.5 font-mono text-[12px] leading-[1.7] shadow-raised"
 					>
 						<p className="m-0 truncate text-foreground">
 							<span className="text-primary-text">GET</span> {pathname}

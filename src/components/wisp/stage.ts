@@ -8,6 +8,7 @@ const PERCH_SELECTOR = "main [data-perch]";
 const UNTOUCHABLE =
 	"a, button, input, select, textarea, label, summary, [role=button], [role=link], [contenteditable], img, video, canvas, svg, iframe, pre, code, [data-slot=nav-dock]";
 const SIDE_ROOM = 100;
+const NARROW = 768;
 const KEEP_CLEAR = `${UNTOUCHABLE}, [data-wisp-clear]`;
 const NO_HIDING =
 	"[data-wisp-home], [aria-hidden=true], [inert], [role=tabpanel], [aria-live], [role=status], [role=log], [role=timer], [role=marquee]";
@@ -354,7 +355,7 @@ export function coverage(box: Box, layer: Element, limit = Infinity): number {
 			const hit = document.elementsFromPoint(x, y).find((el) => !layer.contains(el));
 			if (!hit || hit === document.body || hit === document.documentElement) continue;
 			if (hit.closest(KEEP_CLEAR) || (beside && hit.closest("[data-wisp-column]"))) score += 3;
-			else if (textRects(hit, texts).some((r) => overlaps(box, r))) score += 1;
+			else if (textRects(hit, texts).some((r) => overlaps(box, r))) score += 3;
 			if (score >= limit) return score;
 		}
 	}
@@ -456,6 +457,9 @@ export function floatSpot(radius: number, layer: Element, peek = true): FloatSpo
 	if (right > radius * 3.5) candidates.push({ x: vw - right / 2, peek: false });
 	if (left > radius * 3.5) candidates.push({ x: left / 2, peek: false });
 	candidates.push({ x: bounds.right - radius * 1.85, peek: false });
+	if (vw < NARROW) {
+		candidates.push({ x: bounds.left + radius * 1.85, peek: false }, { x: vw / 2, peek: false });
+	}
 	if (peek) candidates.push({ x: vw - radius * 0.25, peek: true });
 	let best: FloatSpot | undefined;
 	let least = Infinity;

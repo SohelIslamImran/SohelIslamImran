@@ -108,7 +108,6 @@ export function ProjectCard({
 	const year = formatRange(project.year);
 	const compact = variant === "compact";
 	const split = variant === "split";
-	const quietStatus = split ? "" : project.status.trim();
 
 	return (
 		<SpotlightCard
@@ -152,7 +151,7 @@ export function ProjectCard({
 							: "gap-4 px-1 pt-6 pb-3",
 				)}
 			>
-				{split ? <ProjectStatus status={project.status} className="self-start" /> : null}
+				<ProjectStatus status={project.status} className="self-start" />
 				<div className="grid min-w-0 gap-2">
 					<Heading
 						className={cn(
@@ -160,7 +159,7 @@ export function ProjectCard({
 							compact
 								? "text-[1.25rem] leading-[1.2] font-semibold tracking-[-0.02em]"
 								: split
-									? "text-[clamp(2.25rem,4.6vw,4rem)] leading-[0.96] font-[540] tracking-[-0.05em]"
+									? "text-[clamp(2.25rem,4.6vw,4rem)] leading-[0.96] font-[540] tracking-[-0.04em]"
 									: "text-headline",
 						)}
 					>
@@ -179,21 +178,15 @@ export function ProjectCard({
 							{summary}
 						</p>
 					) : null}
-					{role || year || quietStatus ? (
+					{role || year ? (
 						<p className="m-0 mt-1 min-w-0 text-[15px] text-ink-soft wrap-anywhere">
 							{role ? (
 								<span className="inline-block max-w-full">
 									{role}
-									{year || quietStatus ? <span aria-hidden="true">{"\u00a0·"}</span> : null}
+									{year ? <span aria-hidden="true">{"\u00a0·"}</span> : null}
 								</span>
 							) : null}{" "}
-							{year ? (
-								<span className="inline-block max-w-full">
-									{year}
-									{quietStatus ? <span aria-hidden="true">{"\u00a0·"}</span> : null}
-								</span>
-							) : null}{" "}
-							{quietStatus ? <span className="inline-block max-w-full">{quietStatus}</span> : null}
+							{year ? <span className="inline-block max-w-full">{year}</span> : null}
 						</p>
 					) : null}
 					{children ? <div className="mt-3 min-w-0">{children}</div> : null}

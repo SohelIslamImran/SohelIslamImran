@@ -122,105 +122,6 @@
 		opacity: 1;
 		transition-delay: 220ms;
 	}
-	.hw-pillar[data-pending] .hw-pillar-body {
-		translate: 0 104%;
-	}
-	.hw[data-armed] :is(.hw-plate, .hw-pillar-body),
-	.hw[data-build-skipped] .hw-pillar:not([data-out]) .hw-pillar-body {
-		transition: none;
-	}
-	.hw[data-intro] .hw-plate {
-		transition:
-			rotate 700ms var(--ease-trace),
-			translate 700ms var(--ease-trace);
-	}
-	.hw[data-intro] .hw-pillar-body {
-		transition:
-			translate 700ms var(--ease-trace),
-			opacity 420ms var(--ease-trace),
-			border-color var(--motion-surface) var(--ease-trace),
-			background-color var(--motion-surface) var(--ease-trace);
-	}
-	@keyframes hw-land {
-		0%,
-		30% {
-			filter: drop-shadow(0 0 6px var(--theme-accent-line));
-		}
-	}
-	.hw[data-intro] .hw-pillar:not([data-pending]) .hw-pillar-body {
-		animation: hw-land 900ms var(--ease-trace) 380ms both;
-	}
-	@keyframes hw-impact {
-		from {
-			opacity: 0.9;
-			scale: 0.35 1;
-		}
-		to {
-			opacity: 0;
-			scale: 1.7 1;
-		}
-	}
-	.hw[data-intro] .hw-pillar:not([data-pending]) .hw-impact {
-		animation: hw-impact 760ms var(--ease-trace) 300ms both;
-	}
-	.hw-sweep::before {
-		content: "";
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(
-			100deg,
-			transparent 35%,
-			color-mix(in srgb, var(--theme-accent) 16%, transparent) 50%,
-			transparent 65%
-		);
-		opacity: 0;
-	}
-	@keyframes hw-sweep {
-		from {
-			opacity: 1;
-			translate: -75% 0;
-		}
-		to {
-			opacity: 1;
-			translate: 75% 0;
-		}
-	}
-	.hw[data-intro]:not([data-building]) .hw-sweep::before {
-		animation: hw-sweep 900ms var(--ease-trace) 240ms;
-	}
-	.hw-plate-dot::after {
-		content: "";
-		position: absolute;
-		inset: 0;
-		border: 1px solid var(--theme-success);
-		border-radius: inherit;
-		opacity: 0;
-	}
-	@keyframes hw-ping {
-		from {
-			opacity: 0.55;
-			scale: 1;
-		}
-		to {
-			opacity: 0;
-			scale: 4.4;
-		}
-	}
-	.hw[data-intro]:not([data-building]) .hw-plate-dot::after {
-		animation: hw-ping 900ms var(--ease-trace) 240ms;
-	}
-	.hw-plate-wait,
-	.hw[data-building] .hw-plate-ok {
-		visibility: hidden;
-	}
-	.hw[data-building] .hw-plate-wait {
-		visibility: visible;
-		color: var(--theme-muted);
-	}
-	.hw[data-building] .hw-plate-dot {
-		background: var(--theme-muted);
-		box-shadow: 0 0 0 4px color-mix(in srgb, var(--theme-muted) 14%, transparent);
-	}
 	@media (hover: hover) and (pointer: fine) {
 		.hw-pillar[data-hover] .hw-pillar-body {
 			border-color: var(--theme-accent-line);
@@ -241,11 +142,6 @@
 		.hw-pillar-body,
 		.hw-ghost {
 			transition: none !important;
-		}
-		.hw :is(.hw-pillar-body, .hw-impact),
-		.hw .hw-sweep::before,
-		.hw .hw-plate-dot::after {
-			animation: none !important;
 		}
 		.hw-readout {
 			translate: none;

@@ -20,7 +20,7 @@ export const REQUEST_TRACE: Readonly<Record<string, TraceLine>> = {
 	infrastructure: { verb: "serve", detail: "200 OK", step: "The answer comes back." },
 	release: {
 		verb: "run",
-		detail: "tests · rollback ready ✓",
+		detail: "rollback ready ✓",
 		step: "Tests ran first, and there is a way back.",
 	},
 };

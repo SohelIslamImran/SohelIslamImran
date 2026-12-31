@@ -89,9 +89,9 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 			aria-labelledby="hero-title"
 			data-slot="home-hero"
 			data-wisp-target="hero"
-			className="relative -mr-[max(var(--page-gutter),env(safe-area-inset-right))] -ml-[max(var(--page-gutter),env(safe-area-inset-left))] min-w-0 overflow-x-clip pr-[max(var(--page-gutter),env(safe-area-inset-right))] pl-[max(var(--page-gutter),env(safe-area-inset-left))] pt-[clamp(20px,3.4vw,48px)] pb-[calc(var(--section-space)/2)]"
+			className="relative -mr-[max(var(--page-gutter),env(safe-area-inset-right))] -ml-[max(var(--page-gutter),env(safe-area-inset-left))] min-w-0 overflow-x-clip pr-[max(var(--page-gutter),env(safe-area-inset-right))] pl-[max(var(--page-gutter),env(safe-area-inset-left))] pt-[clamp(16px,2vw,32px)] pb-[calc(var(--section-space)/2)]"
 		>
-			<div className="hero-copy grid min-w-0 gap-[clamp(28px,3.4vw,44px)]">
+			<div className="hero-copy grid min-w-0 gap-[clamp(28px,2.6vw,36px)]">
 				<div
 					className="hero-fade flex min-w-0 flex-wrap items-center justify-between gap-x-8 gap-y-4"
 					style={delay(0)}
@@ -147,7 +147,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 
 			<div
 				data-slot="home-hero-stage"
-				className="mt-[clamp(36px,4.4vw,60px)] grid min-w-0 gap-x-[clamp(32px,5vw,72px)] gap-y-16 min-[1180px]:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"
+				className="mt-[clamp(32px,3vw,44px)] grid min-w-0 gap-x-[clamp(32px,5vw,72px)] gap-y-16 min-[1180px]:grid-cols-[minmax(0,4.6fr)_minmax(0,8fr)]"
 			>
 				<div className="hero-copy min-w-0">
 					<p
@@ -159,7 +159,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 
 					{actions.length > 0 ? (
 						<div
-							className="hero-fade mt-9 flex min-w-0 flex-wrap items-center gap-3 max-sm:grid max-sm:grid-cols-1"
+							className="hero-fade mt-9 flex min-w-0 flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-1"
 							style={delay(afterTitle + 180)}
 						>
 							{actions.map((action, index) => {
@@ -188,7 +188,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 							{offersResume ? (
 								<Link
 									to="/resume"
-									className="pressable group/resume inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[15px] min-[1180px]:-ml-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring font-medium text-ink-soft no-underline hover:text-foreground max-sm:justify-center"
+									className="pressable group/resume inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring font-medium text-ink-soft no-underline hover:text-foreground max-sm:justify-center"
 								>
 									Résumé
 									<span

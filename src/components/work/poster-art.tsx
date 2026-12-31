@@ -150,8 +150,9 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 					/>
 				</g>
 				<circle cx={142} cy={121} r={24} className="wp-as-soft" strokeWidth={1.2} />
-				<Bar x={67} y={163} w={50} h={5.5} className="wp-k3" />
-				<Bar x={123} y={163.5} w={28} h={4.5} className="wp-k2" />
+				<text x={67} y={170} fontSize={10} fontWeight={600} className="wp-ink">
+					You, listening
+				</text>
 
 				<g className="wp-drop">
 					<rect x={251} y={76} width={174} height={108} rx={13} className="wp-surface" />
@@ -191,8 +192,9 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 					/>
 				</g>
 				<circle cx={338} cy={121} r={24} className="wp-ln" />
-				<Bar x={263} y={163} w={56} h={5.5} className="wp-k3" />
-				<Bar x={325} y={163.5} w={24} h={4.5} className="wp-k2" />
+				<text x={263} y={170} fontSize={10} fontWeight={600} className="wp-ink">
+					Your peer
+				</text>
 
 				<circle cx={240} cy={130} r={12} className="wp-as wp-ping wp-h" strokeWidth={1.3} />
 				<g className="wp-drop">
@@ -270,8 +272,12 @@ function KunoArt({ uid }: PosterArtProps): PosterLayers {
 					<circle cx={409} cy={212} r={8.5} className="wp-a" />
 					<path d="M405.5 212 l2.3 2.3 L413 209.2" className="wp-on-a-s" strokeWidth={1.8} />
 				</g>
-				<Bar x={305} y={232} w={106} h={5.5} className="wp-k3" />
-				<Bar x={305} y={243} w={74} h={5.5} className="wp-k2" />
+				<text x={305} y={237} fontSize={10} fontWeight={600} className="wp-ink">
+					What did you hear?
+				</text>
+				<text x={305} y={249} fontSize={8.5} className="wp-muted">
+					Answer together
+				</text>
 				<Bar x={305} y={258} w={24.5} h={5} className="wp-a" />
 				<Bar x={333.5} y={258} w={24.5} h={5} className="wp-a" />
 				<Bar x={362} y={258} w={24.5} h={5} className="wp-a" />
@@ -301,7 +307,9 @@ function InAppUpdatesArt({ uid }: PosterArtProps): PosterLayers {
 					<Bar x={16} y={150} w={70} h={5} className="wp-k2" />
 					<Bar x={16} y={160} w={50} h={5} className="wp-k1" />
 					<rect x={12} y={184} width={94} height={34} rx={11} className="wp-surface" />
-					<Bar x={21} y={193} w={44} h={5} className="wp-k3" />
+					<text x={21} y={199} fontSize={8.5} fontWeight={600} className="wp-ink">
+						Downloading
+					</text>
 					<Bar x={21} y={205} w={76} h={4} className="wp-k2" />
 					<Bar x={21} y={205} w={76} h={4} className="wp-a wp-upd-bar wp-h" />
 				</g>
@@ -324,10 +332,14 @@ function InAppUpdatesArt({ uid }: PosterArtProps): PosterLayers {
 							9:41
 						</text>
 						<rect x={48} y={14} width={40} height={12} rx={6} className="wp-k4" />
-						<Bar x={20} y={44} w={62} h={9} className="wp-k3" />
+						<text x={20} y={53} fontSize={12} fontWeight={600} className="wp-ink">
+							Your app
+						</text>
 						<Bar x={20} y={60} w={92} h={5} className="wp-k2" />
 						<rect x={20} y={74} width={96} height={54} rx={13} className="wp-a1" />
-						<Bar x={30} y={86} w={46} h={6} className="wp-a2" />
+						<text x={30} y={94} fontSize={9} fontWeight={600} className="wp-at">
+							Still usable
+						</text>
 						<Bar x={30} y={98} w={70} h={4} className="wp-a2" />
 						<rect x={20} y={136} width={46} height={46} rx={12} className="wp-k1" />
 						<rect x={70} y={136} width={46} height={46} rx={12} className="wp-k1" />
@@ -372,7 +384,7 @@ function InAppUpdatesArt({ uid }: PosterArtProps): PosterLayers {
 						<text
 							x={68}
 							y={222}
-							fontSize={8.5}
+							fontSize={10}
 							fontWeight={600}
 							textAnchor="middle"
 							className="wp-ink"
@@ -383,7 +395,7 @@ function InAppUpdatesArt({ uid }: PosterArtProps): PosterLayers {
 						<text
 							x={68}
 							y={245}
-							fontSize={8.5}
+							fontSize={10}
 							fontWeight={600}
 							textAnchor="middle"
 							className="wp-on-a"
@@ -437,15 +449,23 @@ function TilleliArt(): PosterLayers {
 						<text x={20} y={26} fontSize={8} letterSpacing={1.1} className="wp-at">
 							ADMIT ONE
 						</text>
-						<Bar x={20} y={36} w={132} h={12} className="wp-k3" />
-						<Bar x={20} y={55} w={92} h={7} className="wp-k2" />
+						<text x={20} y={48} fontSize={17} fontWeight={600} className="wp-ink">
+							Open-air cinema
+						</text>
+						<text x={20} y={63} fontSize={10.5} className="wp-muted">
+							Saturday, 8 PM
+						</text>
 						<rect x={20} y={73} width={10} height={10} rx={2.5} className="wp-ln2" />
-						<Bar x={36} y={75} w={44} h={6} className="wp-k2" />
+						<text x={36} y={82} fontSize={9.5} className="wp-ink">
+							Row C, 12
+						</text>
 						<path
 							d="M101 83 c-3.5 -3.6 -5 -5.8 -5 -7.7 a5 5 0 0 1 10 0 c0 1.9 -1.5 4.1 -5 7.7z"
 							className="wp-a"
 						/>
-						<Bar x={112} y={75} w={40} h={6} className="wp-k2" />
+						<text x={112} y={82} fontSize={9.5} className="wp-ink">
+							0.8 mi away
+						</text>
 						<circle
 							cx={28}
 							cy={104}
@@ -470,7 +490,9 @@ function TilleliArt(): PosterLayers {
 							style={{ stroke: "var(--theme-surface-solid)" }}
 							strokeWidth={2}
 						/>
-						<Bar x={68} y={101} w={44} h={6} className="wp-k2" />
+						<text x={68} y={107} fontSize={9.5} className="wp-ink">
+							3 friends going
+						</text>
 						{ticketCode.flatMap((row, rowIndex) =>
 							[...row].map((cell, columnIndex) =>
 								cell === "1" ? (
@@ -1274,15 +1296,17 @@ function RizqArt(): PosterLayers {
 						<rect width={208} height={106} rx={10} className="wp-surface" />
 					</g>
 					<text x={14} y={18} fontSize={7.5} letterSpacing={1} className="wp-muted">
-						ZAKAT LEDGER
+						Zakat
 					</text>
 					<text x={194} y={18} fontSize={7.5} textAnchor="end" className="wp-at">
-						HAWL
+						Lunar year
 					</text>
 					<line x1={0} y1={25} x2={208} y2={25} className="wp-ln" />
 					{assets.map((asset, index) => (
 						<g key={asset.y}>
-							<Bar x={14} y={asset.y} w={asset.name} h={5} className="wp-k2" />
+							<text x={14} y={asset.y + 6} fontSize={9} className="wp-ink">
+								{["Gold", "Cash", "Owed to me"][index]}
+							</text>
 							<Bar
 								x={194 - asset.value}
 								y={asset.y}
@@ -1304,7 +1328,7 @@ function RizqArt(): PosterLayers {
 					/>
 					<line x1={110} y1={76} x2={110} y2={98} className="wp-ln3" strokeDasharray="2 2" />
 					<text x={114} y={80} fontSize={6.5} letterSpacing={0.8} className="wp-muted">
-						NISAB
+						Nisab
 					</text>
 				</g>
 				<Check x={424} y={46} r={10} />
@@ -1404,7 +1428,9 @@ function SdmArt(): PosterLayers {
 				<text x={27} y={58} fontSize={6.5} fontWeight={600} textAnchor="middle" className="wp-at">
 					MP4
 				</text>
-				<Bar x={48} y={42} w={92} h={6} className="wp-k3" />
+				<text x={48} y={49} fontSize={10} fontWeight={600} className="wp-ink">
+					Conference talk
+				</text>
 				<text x={48} y={62} fontSize={7} className="wp-muted">
 					1.8 GB · 32 connections
 				</text>
@@ -1425,7 +1451,9 @@ function SdmArt(): PosterLayers {
 				<line x1={6} y1={94} x2={224} y2={94} className="wp-ln" />
 
 				<rect x={14} y={102} width={26} height={32} rx={5} className="wp-k2" />
-				<Bar x={48} y={106} w={74} h={6} className="wp-k3" />
+				<text x={48} y={113} fontSize={10} fontWeight={600} className="wp-ink">
+					Podcast episode
+				</text>
 				<text x={48} y={126} fontSize={7} className="wp-muted">
 					Resumed after the network dropped
 				</text>
@@ -1438,7 +1466,9 @@ function SdmArt(): PosterLayers {
 				<line x1={6} y1={154} x2={224} y2={154} className="wp-ln" />
 
 				<rect x={14} y={160} width={26} height={28} rx={5} className="wp-k2" />
-				<Bar x={48} y={164} w={84} h={6} className="wp-k3" />
+				<text x={48} y={171} fontSize={10} fontWeight={600} className="wp-ink">
+					Lecture stream
+				</text>
 				<text x={48} y={182} fontSize={7} className="wp-muted">
 					Stream saved as MP4
 				</text>

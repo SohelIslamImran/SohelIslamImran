@@ -121,9 +121,22 @@ export function LinksHeader({
 	return (
 		<header
 			data-slot="links-header"
-			className="grid min-w-0 items-end gap-x-[clamp(32px,6vw,96px)] gap-y-10 md:grid-cols-[minmax(0,1fr)_clamp(200px,24vw,300px)]"
+			className="grid min-w-0 items-end gap-x-[clamp(32px,6vw,96px)] gap-y-10 md:grid-cols-[minmax(0,1fr)_clamp(190px,17vw,230px)]"
 		>
 			<div className="min-w-0">
+				<div className="mb-6 flex items-center gap-3 md:hidden">
+					<PortfolioImage
+						src={mediaHref(content.identity.avatar) ?? "/images/sohel-linkedin-400.webp"}
+						alt=""
+						width={112}
+						height={112}
+						className="size-14 rounded-full object-cover object-[center_16%] [&]:aspect-square"
+					/>
+					<div className="min-w-0">
+						<p className="m-0 text-[17px] font-semibold tracking-[-0.015em]">{name}</p>
+						{role ? <p className="m-0 text-[15px] text-ink-soft">{role}</p> : null}
+					</div>
+				</div>
 				<h1 id="links-title" className="m-0 max-w-[10ch] text-display text-balance wrap-anywhere">
 					<HeadlineStop>Where to find me.</HeadlineStop>
 				</h1>
@@ -147,7 +160,7 @@ export function LinksHeader({
 			</div>
 			<div
 				data-slot="links-profile"
-				className="relative isolate mb-[18px] w-[min(100%,240px)] rounded-tile perspective-distant md:w-full"
+				className="relative isolate mb-[18px] max-md:hidden rounded-tile perspective-distant md:w-full"
 				{...tilt}
 			>
 				<span aria-hidden="true" data-card-back="2" />

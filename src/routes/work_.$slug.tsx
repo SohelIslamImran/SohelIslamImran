@@ -6,7 +6,7 @@ import { cn } from "../lib/utils";
 import { EMPTY_PORTFOLIO_CONTENT, type ProjectContent } from "../types/content";
 import { BreakableTitle, ProjectExternalLinks } from "../components/ProjectCard";
 import { ArrowRightIcon } from "../components/chrome/icons";
-import { CountUp, Reveal, useHydrated } from "../components/motion";
+import { FigureReveal, Reveal, useHydrated } from "../components/motion";
 import { DatedLabel, PageShell, TagList } from "../components/ui/portfolio";
 import { projectAnatomy } from "../components/work/anatomy";
 import { LayerStrip } from "../components/work/LayerStrip";
@@ -18,6 +18,9 @@ import { ZakatCheck } from "../components/work/ZakatCheck";
 import { GhostReplay } from "../components/work/GhostReplay";
 import { HighlightList, StackAnatomy } from "../components/work/StackAnatomy";
 import { UpdateFlow, updateFlowModel } from "../components/work/UpdateFlow";
+import { UpdatePhone } from "../components/work/UpdatePhone";
+import { DecisionBlock } from "../components/work/DecisionBlock";
+import { projectDecision } from "../components/work/decisions";
 import { caseMoments, type CaseDemo, type CaseMoment } from "../components/work/case-moments";
 import { readWorkOrigin } from "../components/work/work-origin";
 import { primeWorkTransition } from "../components/work/view-transition";
@@ -101,7 +104,16 @@ const DEMO_BLOCKS: Record<CaseDemo, (project: ProjectContent) => Omit<CaseBlock,
 	"how-it-works": (project) => {
 		const flow = updateFlowModel(project);
 		if (!flow) return null;
-		return { title: "One API, two platforms", lead: flow.lead, body: <UpdateFlow model={flow} /> };
+		return {
+			title: "One API, two platforms",
+			lead: flow.lead,
+			body: (
+				<div className="grid min-w-0 gap-[clamp(40px,6vw,72px)]">
+					<UpdatePhone />
+					<UpdateFlow model={flow} />
+				</div>
+			),
+		};
 	},
 	invite: () => ({
 		title: "One invite, checked all the way down",
@@ -132,8 +144,23 @@ const DEMO_BLOCKS: Record<CaseDemo, (project: ProjectContent) => Omit<CaseBlock,
 
 const COUNT_WORDS = ["None", "One", "Two", "Three", "Four", "Five"] as const;
 
+const FULL_ANATOMY = "kuno";
+
 function anatomyBlock(project: ProjectContent): CaseBlock {
-	const { layers, touchedCount } = projectAnatomy(project);
+	const anatomy = projectAnatomy(project);
+	const { layers, touchedCount } = anatomy;
+	if (project.id !== FULL_ANATOMY && nonEmpty(project.highlights).length > 0) {
+		return {
+			id: "anatomy",
+			title: "What I built",
+			body: (
+				<div className="grid min-w-0 gap-6">
+					<LayerStrip project={project} />
+					<HighlightList highlights={nonEmpty(project.highlights)} anatomy={anatomy} />
+				</div>
+			),
+		};
+	}
 	return {
 		id: "anatomy",
 		title: "Which layers I worked on",
@@ -186,6 +213,14 @@ function ProjectDetail({
 
 	const blocks: { id: string; title: string; lead?: string; band?: boolean; body: ReactNode }[] =
 		caseBlocks(project).map((block) => ({ ...block, band: block.id !== "anatomy" }));
+	const decision = projectDecision(project.id);
+	if (decision) {
+		blocks.splice(blocks[0]?.band ? 1 : 0, 0, {
+			id: "decision",
+			title: "A decision I made",
+			body: <DecisionBlock decision={decision} />,
+		});
+	}
 	if (metrics.length > 0) {
 		blocks.push({
 			id: "numbers",
@@ -201,7 +236,7 @@ function ProjectDetail({
 								<DatedLabel label={metric.label} href={metric.href} />
 							</dt>
 							<dd className="order-1 m-0 text-headline text-foreground">
-								<CountUp value={metric.value} />
+								<FigureReveal value={metric.value} />
 							</dd>
 						</div>
 					))}
@@ -240,12 +275,19 @@ function ProjectDetail({
 			>
 				<header
 					data-wisp-target="project-title"
-					className="grid min-w-0 items-end gap-x-12 gap-y-8 px-[clamp(24px,5vw,72px)] pt-[clamp(36px,5vw,72px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,17rem)]"
+					className="grid min-w-0 items-end gap-x-12 gap-y-6 px-[clamp(24px,5vw,72px)] pt-[clamp(36px,5vw,72px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,17rem)]"
 				>
-					<div className="grid min-w-0 gap-5">
-						<h1 className="m-0 max-w-[16ch] min-w-0 text-display wrap-break-word">
-							<BreakableTitle title={title} />
-						</h1>
+					<h1
+						className={cn(
+							"m-0 min-w-0 text-display wrap-break-word",
+							"lg:col-span-2",
+							title.length > 14 &&
+								"text-[clamp(2.5rem,6.4vw,5.75rem)] leading-[0.98] font-[540] tracking-[-0.04em]",
+						)}
+					>
+						<BreakableTitle title={title} />
+					</h1>
+					<div className="grid min-w-0 gap-5 lg:self-start">
 						{summary ? (
 							<p className="m-0 max-w-[36ch] text-lead text-ink-soft md:text-[1.5rem] md:leading-[1.35]">
 								{summary}
@@ -311,7 +353,10 @@ function ProjectDetail({
 					</section>
 				) : null}
 				{hasFacts ? (
-					<aside aria-labelledby="project-facts-title" className="min-w-0">
+					<aside
+						aria-labelledby="project-facts-title"
+						className="min-w-0 lg:sticky lg:top-[calc(var(--dock-space-top)+32px)] lg:self-start"
+					>
 						<h2 id="project-facts-title" className="sr-only">
 							Project facts
 						</h2>
@@ -359,6 +404,7 @@ function ProjectDetail({
 					<div
 						className={cn(
 							"grid min-w-0 content-start gap-x-12 gap-y-3",
+							!block.band && "lg:sticky lg:top-[calc(var(--dock-space-top)+32px)] lg:self-start",
 							block.band &&
 								"lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:items-end lg:justify-between",
 						)}
@@ -436,7 +482,14 @@ function NextProject({ project, origin }: { project: ProjectContent; origin: Wor
 		>
 			<span className="grid min-w-0 gap-3 px-4 pt-5 pb-6 md:order-1 md:px-10 md:py-10">
 				<span className="text-[15px] text-ink-soft">Next project</span>
-				<span className="text-[clamp(2.25rem,4.6vw,4rem)] leading-[0.96] font-[540] tracking-[-0.05em] wrap-anywhere">
+				<span
+					className={cn(
+						"leading-[0.98] font-[540] tracking-[-0.04em] wrap-anywhere",
+						title.length > 14
+							? "text-[clamp(1.75rem,3.2vw,2.75rem)]"
+							: "text-[clamp(2.25rem,4.6vw,4rem)]",
+					)}
+				>
 					{title}
 				</span>
 				{summary ? (

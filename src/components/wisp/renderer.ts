@@ -435,7 +435,7 @@ void main() {
 	glow *= 1.0 + uPhase.w * (0.15 + uVoice) * (0.5 + 0.5 * sin(dOut * 12.0 - t * 8.0 * pace)) * 0.8;
 	glow = mix(glow * exp(-dOut * 3.0) * 1.6, glow, alive) * smoothstep(0.2, 0.7, wake);
 	glow *= smoothstep(2.55, 1.85, reach);
-	vec4 under = mix(glowLayer(halo * glow * 0.85), tintLayer(halo * 0.9, glow * exp(-dOut * 0.9) * 0.2), uTheme);
+	vec4 under = mix(glowLayer(halo * glow * 0.85), tintLayer(halo * 0.9, glow * exp(-dOut * 2.4) * 0.2), uTheme);
 
 	float baseY = uBody.y - uBody.w;
 	vec2 g = (p - vec2(uBody.x + 0.03, baseY - 0.015)) / vec2(uBody.z * 0.95, 0.06);

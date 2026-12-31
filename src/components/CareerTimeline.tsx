@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useScroll } from "motion/react";
 import type { ExperienceContent } from "../types/content";
 import { dateTimeFromPeriod, formatRange } from "../lib/content-dates";
 import { careerSummary, groupExperienceByCompany } from "../lib/experience";
 import { cn } from "../lib/utils";
+import { CAREER_LAYERS, layersTouched } from "./home/career-layers";
 import { RemoteMap, type RemoteMapTeam } from "./home/RemoteMap";
 import { REMOTE_TEAMS } from "./home/remote-map";
 import { SmoothDetails } from "./home/sections/SmoothDetails";
@@ -40,6 +41,35 @@ function ChevronIcon({ className }: { className?: string }) {
 	);
 }
 
+function RoleLayers({ role }: { role: ExperienceContent }) {
+	const touched = new Set(layersTouched(role));
+	if (touched.size === 0) return null;
+	return (
+		<p className="m-0 mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-ink-soft">
+			<svg
+				aria-hidden="true"
+				viewBox="0 0 44 48"
+				className="career-layers h-12 w-11 shrink-0 overflow-visible"
+			>
+				{[...CAREER_LAYERS].map((layer, index) => (
+					<path
+						key={layer.id}
+						data-on={touched.has(layer.id) ? "" : undefined}
+						style={{ "--i": index } as CSSProperties}
+						d={`M22 ${1 + index * 6.6} L42 ${7 + index * 6.6} L22 ${13 + index * 6.6} L2 ${7 + index * 6.6} Z`}
+					/>
+				))}
+			</svg>
+			<span className="min-w-0 flex-1">
+				<span className="sr-only">Layers: </span>
+				{CAREER_LAYERS.filter((layer) => touched.has(layer.id))
+					.map((layer) => layer.label)
+					.join(", ")}
+			</span>
+		</p>
+	);
+}
+
 function remoteTeams(groups: ReturnType<typeof groupExperienceByCompany>): RemoteMapTeam[] {
 	return REMOTE_TEAMS.flatMap((team) => {
 		const group = groups.find((item) => item.company.trim() === team.company);
@@ -58,16 +88,14 @@ export function CareerTimeline({
 	const accordion = useId();
 	const railRef = useRef<HTMLDivElement>(null);
 	const roleRefs = useRef(new Map<string, HTMLElement>());
-	const groups = groupExperienceByCompany(experience)
-		.map((group) => ({ ...group, roles: [...group.roles].reverse() }))
-		.reverse();
+	const groups = groupExperienceByCompany(experience);
 	const teams = remoteTeams(groups);
 	const roles = groups.flatMap((group) => group.roles);
-	const currentId = (roles.find((role) => role.current) ?? roles.at(-1))?.id;
+	const currentId = (roles.find((role) => role.current) ?? roles[0])?.id;
 	const [activeId, setActiveId] = useState(currentId);
 	const pinnedId = useRef<string | null>(null);
 	const pressedId = useRef<string | null>(null);
-	const active = roles.find((role) => role.id === activeId) ?? roles.at(-1);
+	const active = roles.find((role) => role.id === activeId) ?? roles[0];
 	const { scrollYProgress } = useScroll({
 		target: railRef,
 		offset: ["start 72%", "end 60%"],
@@ -90,8 +118,8 @@ export function CareerTimeline({
 	}, [roles.length]);
 
 	const openLatestRole = (company: string) => {
-		setActiveId(groups.find((group) => group.company.trim() === company)?.roles.at(-1)?.id);
-		const latest = groups.find((group) => group.company.trim() === company)?.roles.at(-1);
+		const latest = groups.find((group) => group.company.trim() === company)?.roles[0];
+		if (latest) setActiveId(latest.id);
 		const details = latest && roleRefs.current.get(latest.id)?.querySelector("details");
 		if (!details) return;
 		const summary = details.querySelector("summary");
@@ -261,6 +289,7 @@ export function CareerTimeline({
 																	))}
 																</ul>
 															) : null}
+															<RoleLayers role={role} />
 															{role.technologies.length > 0 ? (
 																<TagList className="mt-5" items={role.technologies} />
 															) : null}

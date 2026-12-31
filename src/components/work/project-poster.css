@@ -866,3 +866,8 @@ html[data-theme-resolved="dark"] [data-poster] [data-poster-light] {
 		translate: 0 0;
 	}
 }
+
+[data-poster] text.wp-ink {
+	font-family: var(--font-sans);
+	letter-spacing: -0.015em;
+}
