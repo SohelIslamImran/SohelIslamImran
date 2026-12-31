@@ -23,7 +23,7 @@ export const ANATOMY_LAYERS: readonly AnatomyLayerDefinition[] = [
 		name: "API",
 		meaning: "The services between the interface and the data.",
 		pattern:
-			/\b(?:(?<!(?:search|typescript|one) )api|elysia|cloud functions|peerapi|server rendering|webhooks?|stripe|revenuecat)\b/gi,
+			/\b(?:(?<!(?:search|typescript|one) )api|elysia|cloud functions|peerapi|server rendering|webhooks?|stripe|revenuecat|ai services)\b/gi,
 	},
 	{
 		id: "data",

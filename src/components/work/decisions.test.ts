@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { projectDecision, SHOW_STAND_INS } from "./decisions";
+import { SHOW_STAND_INS, standInQuote } from "./decisions";
 
 const root = join(import.meta.dir, "../../..");
 
@@ -14,8 +14,7 @@ function filesUnder(folder: string): string[] {
 describe("project decisions", () => {
 	it("keeps placeholder text out unless a build asks for it", () => {
 		expect(SHOW_STAND_INS).toBe(false);
-		expect(projectDecision("kuno")).toBeUndefined();
-		expect(projectDecision("sdm")?.sample).toBeUndefined();
+		expect(standInQuote("kuno")).toBeUndefined();
 	});
 
 	it("never asks for placeholder text where the site is built for visitors", () => {

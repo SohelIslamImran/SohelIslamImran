@@ -4,38 +4,40 @@ import { useEnterViewportOnce, usePrefersReducedMotion } from "@/components/moti
 import { cn } from "@/lib/utils";
 import { isAbort, wait } from "./demo-hooks";
 
-type Platform = "android" | "ios";
+export type UpdatePlatform = "android" | "ios";
 type Step = "checking" | "available" | "downloading" | "ready" | "restarting" | "done" | "store";
 
 const PLATFORMS = { android: "Android", ios: "iOS" } as const;
-const ORDER: Record<Platform, readonly Step[]> = {
+const ORDER: Record<UpdatePlatform, readonly Step[]> = {
 	android: ["checking", "available", "downloading", "ready", "restarting", "done"],
 	ios: ["checking", "available", "store"],
 };
-const STAGES: Record<Platform, readonly { label: string; note: string; steps: readonly Step[] }[]> =
-	{
-		android: [
-			{
-				label: "Check",
-				note: "Ask Google Play what is available.",
-				steps: ["checking", "available"],
-			},
-			{
-				label: "Download",
-				note: "The app stays usable meanwhile.",
-				steps: ["downloading", "ready"],
-			},
-			{ label: "Restart", note: "Open on the new version.", steps: ["restarting", "done"] },
-		],
-		ios: [
-			{
-				label: "Check",
-				note: "Compare with the App Store version.",
-				steps: ["checking", "available"],
-			},
-			{ label: "Open the App Store", note: "iOS installs from there.", steps: ["store"] },
-		],
-	};
+const STAGES: Record<
+	UpdatePlatform,
+	readonly { label: string; note: string; steps: readonly Step[] }[]
+> = {
+	android: [
+		{
+			label: "Check",
+			note: "Ask Google Play what is available.",
+			steps: ["checking", "available"],
+		},
+		{
+			label: "Download",
+			note: "The app stays usable meanwhile.",
+			steps: ["downloading", "ready"],
+		},
+		{ label: "Restart", note: "Open on the new version.", steps: ["restarting", "done"] },
+	],
+	ios: [
+		{
+			label: "Check",
+			note: "Compare with the App Store version.",
+			steps: ["checking", "available"],
+		},
+		{ label: "Open the App Store", note: "iOS installs from there.", steps: ["store"] },
+	],
+};
 const HOLD_MS: Record<Step, number> = {
 	checking: 1100,
 	available: 1500,
@@ -55,16 +57,21 @@ const SAY: Record<Step, string> = {
 	store: "The App Store page is open.",
 };
 
-export function UpdatePhone() {
+export function UpdatePhone({
+	platform,
+	onPlatformChange,
+}: {
+	platform: UpdatePlatform;
+	onPlatformChange: (platform: UpdatePlatform) => void;
+}) {
 	const rootRef = useRef<HTMLDivElement>(null);
 	const reduceMotion = usePrefersReducedMotion();
-	const [platform, setPlatform] = useState<Platform>("android");
 	const [step, setStep] = useState<Step>("available");
 	const [spoken, setSpoken] = useState("");
 	const running = useRef<AbortController | null>(null);
 	useEffect(() => () => running.current?.abort(), []);
 
-	const play = useCallback((target: Platform) => {
+	const play = useCallback((target: UpdatePlatform) => {
 		running.current?.abort();
 		const abort = new AbortController();
 		running.current = abort;
@@ -87,8 +94,8 @@ export function UpdatePhone() {
 		{ rootMargin: "-160px 0px" },
 	);
 
-	const choose = (next: Platform) => {
-		setPlatform(next);
+	const choose = (next: UpdatePlatform) => {
+		onPlatformChange(next);
 		setSpoken(ORDER[next].map((item) => SAY[item]).join(" "));
 		if (reduceMotion) setStep("available");
 		else play(next);
@@ -186,7 +193,7 @@ export function UpdatePhone() {
 	);
 }
 
-function Device({ platform, step }: { platform: Platform; step: Step }) {
+function Device({ platform, step }: { platform: UpdatePlatform; step: Step }) {
 	const offered = step === "available" || step === "downloading";
 	return (
 		<div aria-hidden="true" className="grid justify-items-center py-4 perspective-[1100px]">

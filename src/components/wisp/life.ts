@@ -274,7 +274,8 @@ type Move =
 			duration: number;
 			focus: Rect;
 			resolve: () => void;
-	  };
+	  }
+	| { kind: "carry"; load: Element; from: Point; layer: string | null };
 
 const random = Math.random;
 
@@ -310,6 +311,10 @@ export class WispLife {
 	#gathered = false;
 	#gatherGlinted = false;
 	#homeHidden = false;
+	#cramped = false;
+	#carried: { load: Element; run: string } | undefined;
+	#carrying: Element | undefined;
+	#carryCheckedAt = 0;
 	#recent: Point[] = [];
 	#radius = 24;
 	#canvasSize = 168;
@@ -1111,6 +1116,7 @@ export class WispLife {
 		this.#timers.clear();
 		if (this.#move.kind === "orbit") this.#move.resolve();
 		if (this.#move.kind === "fly") this.#move.then?.();
+		this.#putDown();
 		cancelAnimationFrame(this.#raf);
 		clearTimeout(this.#restTimer);
 		this.#observer?.disconnect();
@@ -1186,8 +1192,8 @@ export class WispLife {
 		const home = this.#home;
 		const atHome = this.#move.kind === "rest" && this.#move.spot === "home";
 		if (this.#reduced) {
-			c.wake.target = 1;
-			c.size.target = 1;
+			c.wake.value = c.wake.target = 1;
+			c.size.value = c.size.target = 1;
 			c.glow.target = 0.35;
 			const spot = this.#bestPerch({}) ?? this.#floatPoint();
 			this.#land(
@@ -1317,6 +1323,7 @@ export class WispLife {
 		const talking = this.#hooks.phase() !== "closed";
 		let { x, y, covers } = floatSpot(this.#radius, this.#el.root, !talking);
 		if (talking && covers > 0) ({ x, y, covers } = floatSpot(this.#radius, this.#el.root, true));
+		this.#cramped = covers > 0;
 		if (covers > 0) {
 			const from = { x: this.#creature.x - window.scrollX, y: this.#creature.y - window.scrollY };
 			const nearest = clearPerches(this.#radius, this.#el.root, true)
@@ -1324,7 +1331,10 @@ export class WispLife {
 				.sort(
 					(a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y),
 				)[0];
-			if (nearest) return nearest;
+			if (nearest) {
+				this.#cramped = false;
+				return nearest;
+			}
 		}
 		return { x, y, kind: "float" };
 	}
@@ -1494,6 +1504,7 @@ export class WispLife {
 	#stepMove(now: number, dt: number) {
 		const c = this.#creature;
 		const m = this.#move;
+		if (this.#carrying && m.kind !== "carry") this.#putDown();
 		const px = c.x;
 		const py = c.y;
 		switch (m.kind) {
@@ -1612,6 +1623,23 @@ export class WispLife {
 				c.tilt.target = clamp(c.vx / 2500, -0.25, 0.25);
 				return;
 			}
+			case "carry": {
+				const box = m.load.querySelector("[data-wisp-load]")?.getBoundingClientRect();
+				if (!box) return;
+				const reach = this.#radius * c.size.value;
+				c.x = this.#follow.x.step(dt, box.x + box.width / 2 + window.scrollX);
+				c.y = this.#follow.y.step(dt, box.y + box.height / 2 + reach + window.scrollY);
+				c.vx = (c.x - px) / dt;
+				c.vy = (c.y - py) / dt;
+				c.tilt.target = clamp(c.vx / 2500, -0.3, 0.3);
+				c.size.target = clamp((box.width * 1.4) / this.#radius, 0.3, 0.7);
+				const layer = m.load.getAttribute("data-wisp-layer");
+				if (layer !== m.layer) {
+					m.layer = layer;
+					c.squash.kick(3);
+				}
+				return;
+			}
 			case "orbit": {
 				const t = (now - m.start) / m.duration;
 				if (t >= 1) {
@@ -1693,6 +1721,7 @@ export class WispLife {
 		const talking = phase !== "closed";
 		const move = this.#move;
 		if (this.#state !== "awake") return;
+		if (this.#carries(now, talking)) return;
 		const pointer = this.#pointer;
 		const here = this.position;
 
@@ -1746,7 +1775,7 @@ export class WispLife {
 			if (Math.abs(window.scrollY - move.scrollY) > 40) {
 				move.scrollY = window.scrollY;
 				const box = footprint(move.anchor.x, move.anchor.y, this.#radius);
-				if (blocked(box, this.#el.root)) move.anchor = this.#floatPoint();
+				if (this.#cramped || blocked(box, this.#el.root)) move.anchor = this.#floatPoint();
 			}
 		}
 		if (move.kind !== "rest" && move.kind !== "float") return;
@@ -1787,6 +1816,44 @@ export class WispLife {
 		const bias = ENERGY_BIAS[this.#options.motion.energy];
 		this.#nextIdleAt = now + (6 + random() * 6) / bias;
 		this.#idleAct(now);
+	}
+
+	#carries(now: number, talking: boolean): boolean {
+		const move = this.#move;
+		if (move.kind === "carry") {
+			const { load } = move;
+			if (!talking && load.hasAttribute("data-wisp-carry") && this.#loadInView(load)) return true;
+			this.#relocate({ near: move.from, talk: talking });
+			if (!talking) this.#feel("happy", 2);
+			return true;
+		}
+		if (move.kind !== "rest" && move.kind !== "float") return false;
+		if (talking || this.#reduced || now - this.#carryCheckedAt < 0.2) return false;
+		this.#carryCheckedAt = now;
+		const load = document.querySelector("[data-wisp-carry]");
+		const run = load?.getAttribute("data-wisp-carry") ?? "";
+		if (!load || !this.#loadInView(load)) return false;
+		if (this.#carried?.load === load && this.#carried.run === run) return false;
+		const c = this.#creature;
+		this.#carried = { load, run };
+		this.#carrying = load;
+		this.#follow.x.snap(c.x);
+		this.#follow.y.snap(c.y);
+		this.#move = { kind: "carry", load, from: this.position, layer: null };
+		load.setAttribute("data-wisp-carrying", "");
+		c.perched = 0;
+		c.splash(-Math.PI / 2, 0.45);
+		return true;
+	}
+
+	#loadInView(load: Element): boolean {
+		const box = load.querySelector("[data-wisp-load]")?.getBoundingClientRect();
+		return Boolean(box?.width && box.top > 0 && box.bottom < window.innerHeight);
+	}
+
+	#putDown() {
+		this.#carrying?.removeAttribute("data-wisp-carrying");
+		this.#carrying = undefined;
 	}
 
 	#idleAct(now: number) {
@@ -2588,7 +2655,7 @@ export class WispLife {
 		c.star.target = traits.star + (this.#anticipating ? 0.3 : 0);
 		c.cat.target = speaking ? 0 : traits.cat;
 		c.oh.target = speaking ? 0 : traits.oh;
-		c.company = this.#options.appearance.fireflies ? 1 : 0;
+		c.company = this.#options.appearance.fireflies && !this.#reduced ? 1 : 0;
 		c.phaseTarget = PHASE_GLOW[phase];
 		const sleep = asleep ? 1 : this.#dozing ? 0.6 : 0;
 		c.sleep = approach(c.sleep, sleep, sleep > c.sleep ? 0.8 : 3, dt);
@@ -2598,7 +2665,8 @@ export class WispLife {
 			c.lid = traits.lid;
 			const move = this.#move;
 			const leaving = move.kind === "fly" && move.grow && !move.launched;
-			if (!leaving) c.size.target = listening ? 1.08 : 1;
+			if (!leaving && move.kind !== "carry")
+				c.size.target = listening ? 1.08 : this.#cramped && phase === "closed" ? 0.5 : 1;
 		}
 		c.bpm = traits.bpm + (phase === "hearing" ? 10 : 0) - this.#drowsy * 10;
 		const pose =

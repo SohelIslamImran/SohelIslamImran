@@ -149,6 +149,11 @@ glow, the thinking drops, zzz while it sleeps, the contact shadow and
 caustic, and the waking gloss. Dark pages see smoked glass; light pages
 see the colours of what it absorbs.
 
+In a `carry` move Wisp follows a mark the page is moving
+(`[data-wisp-carry]`, [page markup](README.md#page-markup-wisp-reads)). It
+never starts while Wisp is talking or under reduced motion, and any drag,
+turn, tuck or fast scroll ends it. The page then shows its own mark again.
+
 While Wisp rides the window (a `ride` move), the layer and the presence
 layer are `position: fixed` (`data-ride`) and life writes viewport pixels in
 the same frame, so it stays in view however fast the page moves; the

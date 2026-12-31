@@ -87,21 +87,23 @@ recovery text still work if speech is unavailable.
 Each phase and mood has its own body and glow. Nothing else on screen
 explains what Wisp is doing.
 
-| What is happening  | What the body does                                                                                             |
-| ------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Asleep             | It is the headline's `.`: same size, baseline and ink, measured from the font                                  |
-| Idle               | Breathing, blinking, glancing about, and a small act now and then (see [A visit](#a-visit)); fireflies drift   |
-| Moving             | The water sloshes against the way it accelerates; landing, it squashes and a ripple runs round its rim         |
-| Fast scroll        | It rides the window, held in view while the page races past, then hops to a perch                              |
-| Microphone open    | Light gathers inside the rim and brightens with the visitor's voice                                            |
-| Listening, hearing | It tilts its head toward the visitor (`listen`), eyes a little wider; its heartbeat quickens while they speak  |
-| Thinking           | Two drops bud beside it (`…`), its head tips and one eye narrows (`think`)                                     |
-| Speaking           | The mouth follows the real speech audio (`mouth.ts`) and the glow pulses with it                               |
-| Surprised, excited | It stretches up tall at constant volume (`!`, `bang`)                                                          |
-| Curious, asking    | It cocks its head, one eye raised and larger, alternating sides (`?`, `ask`)                                   |
-| Shy, sad           | It sinks a little and blushes or dims (`hush`)                                                                 |
-| Muted              | It keeps talking with its face; its words show as captions                                                     |
-| Hiding             | It is a full stop in the page's text; every seven seconds the dot swells, its light blooms and two sparks rise |
+| What is happening  | What the body does                                                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Asleep             | It is the headline's `.`: same size, baseline and ink, measured from the font                                                                    |
+| Idle               | Breathing, blinking, glancing about, and a small act now and then (see [A visit](#a-visit)); fireflies drift                                     |
+| Moving             | The water sloshes against the way it accelerates; landing, it squashes and a ripple runs round its rim                                           |
+| Fast scroll        | It rides the window, held in view while the page races past, then hops to a perch                                                                |
+| Carrying a request | When the hero's trace runs, Wisp dives into the stack and is the request, falling through one layer at a time; then it returns near where it was |
+| No clear spot      | It shrinks to half its size, so it covers less of the page                                                                                       |
+| Microphone open    | Light gathers inside the rim and brightens with the visitor's voice                                                                              |
+| Listening, hearing | It tilts its head toward the visitor (`listen`), eyes a little wider; its heartbeat quickens while they speak                                    |
+| Thinking           | Two drops bud beside it (`…`), its head tips and one eye narrows (`think`)                                                                       |
+| Speaking           | The mouth follows the real speech audio (`mouth.ts`) and the glow pulses with it                                                                 |
+| Surprised, excited | It stretches up tall at constant volume (`!`, `bang`)                                                                                            |
+| Curious, asking    | It cocks its head, one eye raised and larger, alternating sides (`?`, `ask`)                                                                     |
+| Shy, sad           | It sinks a little and blushes or dims (`hush`)                                                                                                   |
+| Muted              | It keeps talking with its face; its words show as captions                                                                                       |
+| Hiding             | It is a full stop in the page's text; every seven seconds the dot swells, its light blooms and two sparks rise                                   |
 
 Poses are the body's springs (`cock`, `quiz` and `stand` in `lib/wisp/creature.ts`);
 acts (`CreatureAct`: wiggle, blep, wink, yawn, sneeze, hiccup, gulp, …) play
@@ -202,17 +204,20 @@ Every change to Wisp keeps these:
 
 ## Page markup Wisp reads
 
-| Markup                                            | Meaning                                                                                                                                |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `[data-wisp-home]`                                | The full stop of a page's title (`HomeHero.tsx`, `HeadlineStop`), hidden while Wisp is out. With no mark, home is the end of `main h1` |
-| `[data-wisp-clear]`                               | An area Wisp never rests on and keeps its words off (the hero's demo text, the résumé's skills)                                        |
-| `[data-wisp-column]`                              | A reading column Wisp stays out of when the margin beside it has room (the résumé's sheet)                                             |
-| `main h1`, `main h2`, `main h3`                   | The ends of their last lines are perches                                                                                               |
-| `[data-perch]`                                    | The top edge is a perch (project cards)                                                                                                |
-| `[data-wisp-target="…"]`                          | Something a reply can spotlight or perch by (`hero`, `contact-email`, `project:<slug>`, …)                                             |
-| `main section[id]`, `[data-wisp-section]`         | Stops for "scroll down" and "scroll up"                                                                                                |
-| `html[data-wisp-stirring]`, `html[data-wisp-out]` | Set by Wisp: the full stop breathes while loading, and is hidden while Wisp is out                                                     |
-| `.wisp[data-voice]`                               | Set by Wisp: which voice is speaking                                                                                                   |
+| Markup                                            | Meaning                                                                                                                                           |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[data-wisp-home]`                                | The full stop of a page's title (`HomeHero.tsx`, `HeadlineStop`), a small still dot while Wisp is out. With no mark, home is the end of `main h1` |
+| `[data-wisp-clear]`                               | An area Wisp never rests on and keeps its words off (the hero's demo text, the résumé's skills)                                                   |
+| `[data-wisp-column]`                              | A reading column Wisp stays out of when the margin beside it has room (the résumé's sheet)                                                        |
+| `main h1`, `main h2`, `main h3`                   | The ends of their last lines are perches                                                                                                          |
+| `[data-perch]`                                    | The top edge is a perch (project cards)                                                                                                           |
+| `[data-wisp-target="…"]`                          | Something a reply can spotlight or perch by (`hero`, `contact-email`, `project:<slug>`, …)                                                        |
+| `[data-wisp-carry="<run>"]`                       | Something is moving through this element: Wisp becomes it, once per run, while the attribute is there and its load is in view                     |
+| `[data-wisp-load]`, `[data-wisp-layer]`           | Inside it, the moving mark Wisp follows; on it, the step it has reached (Wisp bounces at each change)                                             |
+| `main section[id]`, `[data-wisp-section]`         | Stops for "scroll down" and "scroll up"                                                                                                           |
+| `[data-wisp-carrying]`                            | Set by Wisp on the element it is carrying for, so the page hides its own mark                                                                     |
+| `html[data-wisp-stirring]`, `html[data-wisp-out]` | Set by Wisp: the full stop breathes while loading, and is a small still dot while Wisp is out                                                     |
+| `.wisp[data-voice]`                               | Set by Wisp: which voice is speaking                                                                                                              |
 
 ## CMS
 

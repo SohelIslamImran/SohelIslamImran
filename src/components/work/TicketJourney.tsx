@@ -57,6 +57,7 @@ const STOPS = [
 const LAST = STOPS.length - 1;
 const STEP_MS = 1100;
 const TICKET_WIDTH = 300;
+const TICKET_INSET = 24;
 const FINE_STEP = "0.01";
 const HORIZONTAL_KEYS: Readonly<Record<string, number>> = {
 	ArrowLeft: -1,
@@ -68,6 +69,36 @@ const HORIZONTAL_KEYS: Readonly<Record<string, number>> = {
 function resist(value: number) {
 	if (value < 0) return value / 5;
 	return value > LAST ? LAST + (value - LAST) / 5 : value;
+}
+
+const ROUTE = "M60 150 C 170 40, 250 60, 330 130 S 520 230, 620 130 S 800 40, 940 110";
+const STREETS = "M0 70 H1000 M0 200 H1000 M140 0 V260 M390 0 V260 M560 0 V260 M810 0 V260";
+
+function TicketRoute({ at }: { at: number }) {
+	return (
+		<svg
+			aria-hidden="true"
+			viewBox="0 0 1000 260"
+			preserveAspectRatio="none"
+			className="absolute inset-0 hidden size-full fill-none @min-[560px]:block"
+		>
+			<path d={STREETS} className="stroke-ink/6" strokeWidth={18} />
+			<path
+				d={ROUTE}
+				className="stroke-ink/30"
+				strokeWidth={2}
+				strokeDasharray="5 6"
+				vectorEffect="non-scaling-stroke"
+			/>
+			<path
+				d={ROUTE}
+				className="stroke-primary transition-[clip-path] duration-700 ease-trace motion-reduce:transition-none"
+				strokeWidth={3}
+				style={{ clipPath: `inset(-20% ${((1 - at) * 100).toFixed(1)}% -20% 0)` }}
+				vectorEffect="non-scaling-stroke"
+			/>
+		</svg>
+	);
 }
 
 export function TicketJourney() {
@@ -119,9 +150,10 @@ export function TicketJourney() {
 		const ticket = ticketRef.current;
 		const track = ticket?.parentElement;
 		if (!ticket || !track || event.button !== 0) return;
-		const travel = track.clientWidth - ticket.offsetWidth;
+		const travel = track.clientWidth - ticket.offsetWidth - TICKET_INSET * 2;
 		if (travel < TICKET_WIDTH / 2) return;
-		const left = ticket.getBoundingClientRect().left - track.getBoundingClientRect().left;
+		const left =
+			ticket.getBoundingClientRect().left - track.getBoundingClientRect().left - TICKET_INSET;
 		grip.current = {
 			id: event.pointerId,
 			x: event.clientX,
@@ -162,7 +194,8 @@ export function TicketJourney() {
 			style={{ "--at": (held ?? at) / LAST } as CSSProperties}
 		>
 			<div className="grid min-w-0 gap-6">
-				<div className="min-w-0">
+				<div className="relative min-w-0 @min-[560px]:overflow-hidden @min-[560px]:rounded-card @min-[560px]:bg-surface-solid/60 @min-[560px]:py-10">
+					<TicketRoute at={(held ?? at) / LAST} />
 					<div
 						ref={ticketRef}
 						aria-hidden="true"
@@ -172,7 +205,7 @@ export function TicketJourney() {
 						onPointerUp={onTicketUp}
 						onPointerCancel={onTicketUp}
 						className={cn(
-							"relative w-full rounded-card border border-line-strong bg-(--hue-ground) text-foreground shadow-card ease-trace select-none motion-reduce:transition-none @min-[560px]:left-[calc(var(--at)*(100%-300px))] @min-[560px]:w-[300px] @min-[560px]:cursor-grab @min-[560px]:touch-pan-y",
+							"relative w-full rounded-card border border-line-strong bg-(--hue-ground) text-foreground shadow-card ease-trace select-none motion-reduce:transition-none @min-[560px]:left-[calc(24px+var(--at)*(100%-348px))] @min-[560px]:w-[300px] @min-[560px]:cursor-grab @min-[560px]:touch-pan-y",
 							held === null
 								? "transition-[left,scale,box-shadow] duration-700"
 								: "transition-[scale,box-shadow] duration-(--motion-control) @min-[560px]:cursor-grabbing",

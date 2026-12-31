@@ -327,7 +327,7 @@ export function YearScrubber() {
 	const state = useSkills();
 	const id = useId();
 	if (!state?.timeline || state.timeline.max <= state.timeline.min) return null;
-	const { timeline, year, setYear, index } = state;
+	const { timeline, year, setYear, index, scrubbed } = state;
 	const years = Array.from({ length: timeline.max - timeline.min + 1 }, (_, k) => timeline.min + k);
 	const { namedByYear, datedTotal, undated } = skillYearCounts(
 		Object.values(timeline.firstYear),
@@ -404,10 +404,10 @@ export function YearScrubber() {
 					Dashed: used later. Dotted: no start date listed.
 				</p>
 			) : null}
-			<div className="mt-2 grid min-h-[4.5rem] content-start justify-items-start gap-1.5 pointer-coarse:min-h-[6rem]">
-				{running.length > 0 ? (
+			<div className="mt-2 grid content-start justify-items-start gap-1.5">
+				{scrubbed && running.length > 0 ? (
 					<>
-						<span className="sr-only">Working then: </span>
+						<span className="quiet-label text-muted-foreground">Working then</span>
 						{running.slice(0, 2).map((target, index) => (
 							<span key={target.id} className="flex max-w-full min-w-0 items-center gap-2">
 								<a

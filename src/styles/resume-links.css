@@ -617,3 +617,14 @@
 		}
 	}
 }
+
+@media (min-width: 768px) {
+	.links-filter-band {
+		padding-block: 10px;
+		margin-block: -10px;
+		background: var(--theme-paper);
+	}
+	.links-filter-band > * {
+		max-width: 640px;
+	}
+}

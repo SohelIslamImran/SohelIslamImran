@@ -25,7 +25,7 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 									aria-hidden="true"
 									data-hue=""
 									className="h-7 w-10 shrink-0 rounded-[8px] bg-(--hue-ground)"
-									style={{ "--hue": chapter.hue } as CSSProperties}
+									style={{ "--hue": chapter.hue, "--hue-c": chapter.chroma } as CSSProperties}
 								/>
 								{eyebrow}
 							</p>
@@ -62,7 +62,7 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 					data-hue=""
 					data-field=""
 					className="mt-[clamp(36px,4.4vw,56px)] mr-0 mb-0 ml-0 max-w-[680px] rounded-card px-[clamp(20px,3vw,36px)] py-[clamp(22px,3vw,34px)]"
-					style={{ "--hue": chapter.hue } as CSSProperties}
+					style={{ "--hue": chapter.hue, "--hue-c": chapter.chroma } as CSSProperties}
 				>
 					<figcaption className="text-[15px] text-muted-foreground">What stayed with me</figcaption>
 					<blockquote className="m-0">

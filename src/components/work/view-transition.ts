@@ -5,8 +5,11 @@ let clearTimer: ReturnType<typeof setTimeout> | undefined;
 function clear() {
 	const root = document.documentElement;
 	root.removeAttribute("data-work-vt");
-	for (const element of document.querySelectorAll("[data-vt-active],[data-vt-skip]")) {
+	for (const element of document.querySelectorAll(
+		"[data-vt-active],[data-vt-panel-active],[data-vt-skip]",
+	)) {
 		element.removeAttribute("data-vt-active");
+		element.removeAttribute("data-vt-panel-active");
 		element.removeAttribute("data-vt-skip");
 	}
 }
@@ -39,6 +42,10 @@ export function primeWorkTransition(event: MouseEvent<HTMLElement>) {
 		hero.setAttribute("data-vt-skip", "");
 	}
 	poster.setAttribute("data-vt-active", "");
+	(host?.hasAttribute("data-field") ? host : poster.closest("[data-field]"))?.setAttribute(
+		"data-vt-panel-active",
+		"",
+	);
 	document.documentElement.setAttribute("data-work-vt", "");
 	clearTimeout(clearTimer);
 	clearTimer = setTimeout(clear, 1400);

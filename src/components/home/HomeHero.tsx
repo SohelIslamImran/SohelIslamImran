@@ -89,9 +89,9 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 			aria-labelledby="hero-title"
 			data-slot="home-hero"
 			data-wisp-target="hero"
-			className="relative -mr-[max(var(--page-gutter),env(safe-area-inset-right))] -ml-[max(var(--page-gutter),env(safe-area-inset-left))] min-w-0 overflow-x-clip pr-[max(var(--page-gutter),env(safe-area-inset-right))] pl-[max(var(--page-gutter),env(safe-area-inset-left))] pt-[clamp(16px,2vw,32px)] pb-[calc(var(--section-space)/2)]"
+			className="relative -mr-[max(var(--page-gutter),env(safe-area-inset-right))] -ml-[max(var(--page-gutter),env(safe-area-inset-left))] min-w-0 overflow-x-clip pr-[max(var(--page-gutter),env(safe-area-inset-right))] pl-[max(var(--page-gutter),env(safe-area-inset-left))] pt-[min(clamp(16px,2vw,32px),2.8svh)] pb-[calc(var(--section-space)/2)]"
 		>
-			<div className="hero-copy grid min-w-0 gap-[clamp(28px,2.6vw,36px)]">
+			<div className="hero-copy grid min-w-0 gap-[min(clamp(28px,2.6vw,36px),3.4svh)] max-sm:gap-7">
 				<div
 					className="hero-fade flex min-w-0 flex-wrap items-center justify-between gap-x-8 gap-y-4"
 					style={delay(0)}
@@ -139,7 +139,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 				</div>
 				<h1
 					id="hero-title"
-					className="m-0 min-w-0 text-display text-[clamp(min(2.6rem,11.4vw),11.4vw,4.5rem)] sm:text-[clamp(3rem,6.6vw,5.75rem)]"
+					className="m-0 min-w-0 text-display text-[clamp(min(2.6rem,11.4vw),11.4vw,4.5rem)] sm:text-[clamp(3rem,min(6.6vw,16svh-55px),5.75rem)]"
 				>
 					<Headline title={hero.title} />
 				</h1>
@@ -147,7 +147,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 
 			<div
 				data-slot="home-hero-stage"
-				className="mt-[clamp(32px,3vw,44px)] grid min-w-0 gap-x-[clamp(32px,5vw,72px)] gap-y-16 min-[1180px]:grid-cols-[minmax(0,4.6fr)_minmax(0,8fr)]"
+				className="mt-[min(clamp(32px,3vw,44px),4.4svh)] grid max-sm:mt-9 min-w-0 gap-x-[clamp(32px,5vw,72px)] gap-y-16 min-[1180px]:grid-cols-[minmax(0,4.6fr)_minmax(0,8fr)]"
 			>
 				<div className="hero-copy min-w-0">
 					<p

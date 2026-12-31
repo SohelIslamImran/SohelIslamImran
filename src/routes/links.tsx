@@ -245,7 +245,7 @@ function Links() {
 					<div
 						data-slot="links-filter-bar"
 						data-needs-script=""
-						className="z-10 max-w-[640px] md:sticky md:top-[calc(var(--dock-space-top)+8px)]"
+						className="links-filter-band z-10 md:sticky md:top-[max(12px,env(safe-area-inset-top))]"
 					>
 						<LinksFilter
 							counts={counts}

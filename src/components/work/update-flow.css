@@ -9,6 +9,7 @@
 [data-update-flow] .uf-wire {
 	stroke: var(--theme-line-strong);
 	stroke-width: 1.5;
+	transition: stroke var(--motion-surface) var(--theme-ease);
 }
 [data-update-flow] .uf-wire[data-lit] {
 	stroke: var(--theme-accent-line);
@@ -40,19 +41,5 @@
 	to {
 		stroke-dashoffset: -106;
 		opacity: 0;
-	}
-}
-[data-update-flow] .uf-short {
-	display: none;
-}
-@container (width < 400px) {
-	[data-update-flow] .uf-fork {
-		display: none;
-	}
-	[data-update-flow] .uf-short {
-		display: block;
-	}
-	[data-update-flow] .uf-branches {
-		grid-template-columns: minmax(0, 1fr);
 	}
 }

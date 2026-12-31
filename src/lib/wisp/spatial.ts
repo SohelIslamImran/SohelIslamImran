@@ -39,7 +39,7 @@ export const OBSTACLE_WEIGHTS = {
 	title: 2,
 	media: 0.7,
 	control: 1.8,
-	headline: 2,
+	headline: 3,
 	chrome: 3,
 } as const;
 

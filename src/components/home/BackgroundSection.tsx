@@ -12,7 +12,10 @@ interface BackgroundSectionProps {
 }
 
 export function BackgroundSection({ title, paragraphs }: BackgroundSectionProps) {
-	const [lead, ...rest] = paragraphs;
+	const [opening = "", ...others] = paragraphs;
+	const sentences = opening.split(/(?<=[.!?])\s+/u);
+	const lead = sentences.slice(0, 2).join(" ");
+	const rest = [sentences.slice(2).join(" "), ...others].filter(Boolean);
 	const stackRef = useRef<HTMLDivElement>(null);
 	const hydrated = useHydrated();
 	const reduceMotion = usePrefersReducedMotion();

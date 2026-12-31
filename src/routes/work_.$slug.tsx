@@ -17,10 +17,10 @@ import { TicketJourney } from "../components/work/TicketJourney";
 import { ZakatCheck } from "../components/work/ZakatCheck";
 import { GhostReplay } from "../components/work/GhostReplay";
 import { HighlightList, StackAnatomy } from "../components/work/StackAnatomy";
-import { UpdateFlow, updateFlowModel } from "../components/work/UpdateFlow";
-import { UpdatePhone } from "../components/work/UpdatePhone";
-import { DecisionBlock } from "../components/work/DecisionBlock";
-import { projectDecision } from "../components/work/decisions";
+import { updateFlowModel } from "../components/work/UpdateFlow";
+import { UpdateDemo } from "../components/work/UpdateDemo";
+import { DecisionBlock, StandInQuote } from "../components/work/DecisionBlock";
+import { projectDecision, standInQuote } from "../components/work/decisions";
 import { caseMoments, type CaseDemo, type CaseMoment } from "../components/work/case-moments";
 import { readWorkOrigin } from "../components/work/work-origin";
 import { primeWorkTransition } from "../components/work/view-transition";
@@ -107,12 +107,7 @@ const DEMO_BLOCKS: Record<CaseDemo, (project: ProjectContent) => Omit<CaseBlock,
 		return {
 			title: "One API, two platforms",
 			lead: flow.lead,
-			body: (
-				<div className="grid min-w-0 gap-[clamp(40px,6vw,72px)]">
-					<UpdatePhone />
-					<UpdateFlow model={flow} />
-				</div>
-			),
+			body: <UpdateDemo model={flow} />,
 		};
 	},
 	invite: () => ({
@@ -181,6 +176,44 @@ function caseBlocks(project: ProjectContent): CaseBlock[] {
 	return blocks.length > 0 ? blocks : [anatomyBlock(project)];
 }
 
+function ProjectFacts({
+	project,
+	metric: loneMetric,
+	tags,
+	links,
+}: {
+	project: ProjectContent;
+	metric?: ReturnType<typeof projectMetrics>[number];
+	tags: string[];
+	links: ReturnType<typeof projectLinks>;
+}) {
+	return (
+		<div className="grid min-w-0 gap-6 border-t border-line pt-5">
+			{loneMetric ? (
+				<dl className="m-0">
+					<dt className="text-caption text-muted-foreground">
+						<DatedLabel label={loneMetric.label} href={loneMetric.href} />
+					</dt>
+					<dd className="m-0 text-[17px] leading-snug font-medium text-foreground">
+						{loneMetric.value}
+					</dd>
+				</dl>
+			) : null}
+			{tags.length > 0 ? (
+				<div className="grid min-w-0 gap-2.5">
+					<h3 className="m-0 text-caption font-normal text-muted-foreground">Built with</h3>
+					<TagList items={tags} />
+				</div>
+			) : null}
+			{links.length > 0 ? (
+				<div data-wisp-target="project-links">
+					<ProjectExternalLinks project={project} links={links} size="page" />
+				</div>
+			) : null}
+		</div>
+	);
+}
+
 function ProjectDetail({
 	project,
 	projects,
@@ -209,7 +242,8 @@ function ProjectDetail({
 		{ label: "Period", value: formatRange(project.year) },
 	].filter((fact) => fact.value);
 	const status = project.status.trim();
-	const hasFacts = Boolean(loneMetric || tags.length || links.length);
+	const factsWithWork = project.id !== FULL_ANATOMY && caseMoments(project).includes("anatomy");
+	const hasFacts = !factsWithWork && Boolean(loneMetric || tags.length || links.length);
 
 	const blocks: { id: string; title: string; lead?: string; band?: boolean; body: ReactNode }[] =
 		caseBlocks(project).map((block) => ({ ...block, band: block.id !== "anatomy" }));
@@ -219,6 +253,14 @@ function ProjectDetail({
 			id: "decision",
 			title: "A decision I made",
 			body: <DecisionBlock decision={decision} />,
+		});
+	}
+	const placeholder = standInQuote(project.id);
+	if (placeholder) {
+		blocks.push({
+			id: "stand-in",
+			title: "From my team",
+			body: <StandInQuote quote={placeholder} />,
 		});
 	}
 	if (metrics.length > 0) {
@@ -360,29 +402,7 @@ function ProjectDetail({
 						<h2 id="project-facts-title" className="sr-only">
 							Project facts
 						</h2>
-						<div className="grid min-w-0 gap-6 border-t border-line pt-5">
-							{loneMetric ? (
-								<dl className="m-0">
-									<dt className="text-caption text-muted-foreground">
-										<DatedLabel label={loneMetric.label} href={loneMetric.href} />
-									</dt>
-									<dd className="m-0 text-[17px] leading-snug font-medium text-foreground">
-										{loneMetric.value}
-									</dd>
-								</dl>
-							) : null}
-							{tags.length > 0 ? (
-								<div className="grid min-w-0 gap-2.5">
-									<h3 className="m-0 text-caption font-normal text-muted-foreground">Built with</h3>
-									<TagList items={tags} />
-								</div>
-							) : null}
-							{links.length > 0 ? (
-								<div data-wisp-target="project-links">
-									<ProjectExternalLinks project={project} links={links} size="page" />
-								</div>
-							) : null}
-						</div>
+						<ProjectFacts project={project} metric={loneMetric} tags={tags} links={links} />
 					</aside>
 				) : null}
 			</div>
@@ -416,6 +436,11 @@ function ProjectDetail({
 							<p className="m-0 max-w-[42ch] text-[16px] leading-[1.55] text-ink-soft">
 								{block.lead}
 							</p>
+						) : null}
+						{factsWithWork && block.id === "anatomy" ? (
+							<div className="mt-3 max-w-[20rem]">
+								<ProjectFacts project={project} metric={loneMetric} tags={tags} links={links} />
+							</div>
 						) : null}
 					</div>
 					<div className="min-w-0">{block.body}</div>

@@ -45,28 +45,39 @@ function RoleLayers({ role }: { role: ExperienceContent }) {
 	const touched = new Set(layersTouched(role));
 	if (touched.size === 0) return null;
 	return (
-		<p className="m-0 mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-ink-soft">
+		<div className="mt-6 grid grid-cols-[92px_minmax(0,1fr)] items-center gap-x-3 border-t border-line pt-5">
 			<svg
 				aria-hidden="true"
-				viewBox="0 0 44 48"
-				className="career-layers h-12 w-11 shrink-0 overflow-visible"
+				viewBox="0 0 92 126"
+				className="career-layers h-[126px] w-[92px] overflow-visible"
 			>
-				{[...CAREER_LAYERS].map((layer, index) => (
-					<path
-						key={layer.id}
-						data-on={touched.has(layer.id) ? "" : undefined}
-						style={{ "--i": index } as CSSProperties}
-						d={`M22 ${1 + index * 6.6} L42 ${7 + index * 6.6} L22 ${13 + index * 6.6} L2 ${7 + index * 6.6} Z`}
-					/>
-				))}
+				{[...CAREER_LAYERS].reverse().map((layer, back) => {
+					const index = CAREER_LAYERS.length - 1 - back;
+					return (
+						<path
+							key={layer.id}
+							data-on={touched.has(layer.id) ? "" : undefined}
+							style={{ "--i": back } as CSSProperties}
+							d={`M42 ${index * 20} L82 ${13 + index * 20} L42 ${26 + index * 20} L2 ${13 + index * 20} Z`}
+						/>
+					);
+				})}
 			</svg>
-			<span className="min-w-0 flex-1">
-				<span className="sr-only">Layers: </span>
-				{CAREER_LAYERS.filter((layer) => touched.has(layer.id))
-					.map((layer) => layer.label)
-					.join(", ")}
-			</span>
-		</p>
+			<ul aria-label="Layers I worked on" className="m-0 grid list-none p-0 text-[14px] leading-5">
+				{CAREER_LAYERS.map((layer) => {
+					const on = touched.has(layer.id);
+					return (
+						<li
+							key={layer.id}
+							aria-hidden={on ? undefined : true}
+							className={on ? "font-medium text-foreground" : "text-muted-foreground opacity-60"}
+						>
+							{layer.label}
+						</li>
+					);
+				})}
+			</ul>
+		</div>
 	);
 }
 

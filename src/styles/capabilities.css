@@ -178,3 +178,12 @@
 		}
 	}
 }
+
+.hw {
+	border-radius: var(--radius-tile);
+	background: color-mix(in oklab, var(--theme-success) 9%, var(--theme-paper));
+	transition: background-color 700ms var(--theme-ease);
+}
+.hw[data-broken] {
+	background: color-mix(in oklab, var(--theme-signal) 11%, var(--theme-paper));
+}

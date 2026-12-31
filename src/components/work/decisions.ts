@@ -3,10 +3,18 @@ export interface Decision {
 	others: readonly string[];
 	choice: string;
 	result: string;
-	sample?: true;
 }
 
 const DECISIONS: Readonly<Record<string, Decision>> = {
+	kuno: {
+		problem:
+			"One invite touches the interface, the API, the database, and an email job. A permission rule has to hold in all four.",
+		others: ["Hide the button and trust the browser.", "Repeat the rule in every app."],
+		choice:
+			"The server decides who may do what, and the apps and services share the same typed contracts.",
+		result:
+			"A hidden button is never the protection. A request that isn't allowed is refused, whichever screen it came from.",
+	},
 	"expo-in-app-updates": {
 		problem:
 			"Android can update from inside the app. iOS only lets an app send people to the App Store.",
@@ -45,21 +53,23 @@ const DECISIONS: Readonly<Record<string, Decision>> = {
 
 export const SHOW_STAND_INS = import.meta.env?.VITE_STAND_INS === "1";
 
-const STAND_INS: Readonly<Record<string, Decision>> = {
+export interface StandInQuote {
+	quote: string;
+	author: string;
+}
+
+const STAND_IN_QUOTES: Readonly<Record<string, StandInQuote>> = {
 	kuno: {
-		sample: true,
-		problem:
-			"A company admin could open a page they had lost access to, because each screen checked permissions its own way.",
-		others: [
-			"Fix each screen as reports came in.",
-			"Hide the buttons and leave the server as it was.",
-		],
-		choice: "Move the rule into one server-side check that every screen and service has to call.",
-		result: "Changing who can do what became one edit with one set of tests.",
+		quote:
+			"When a release worries me, I ask Sohel what can go wrong. The answer comes with a test and a way back.",
+		author: "Name, role at Kuno",
 	},
 };
 
 export function projectDecision(id: string): Decision | undefined {
-	if (Object.hasOwn(DECISIONS, id)) return DECISIONS[id];
-	return SHOW_STAND_INS && Object.hasOwn(STAND_INS, id) ? STAND_INS[id] : undefined;
+	return Object.hasOwn(DECISIONS, id) ? DECISIONS[id] : undefined;
+}
+
+export function standInQuote(id: string): StandInQuote | undefined {
+	return SHOW_STAND_INS && Object.hasOwn(STAND_IN_QUOTES, id) ? STAND_IN_QUOTES[id] : undefined;
 }

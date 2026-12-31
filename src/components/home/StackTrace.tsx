@@ -262,6 +262,8 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			data-pinned={pinned ? "" : undefined}
 			data-moving={moving ? "" : undefined}
 			data-sending={sending && !reducedMotion ? "" : undefined}
+			data-wisp-carry={sending && !reducedMotion ? run.key : undefined}
+			data-wisp-layer={active}
 			data-brisk={sending && autoRun !== "playing" ? "" : undefined}
 			data-run-paused={runPaused ? "" : undefined}
 			data-landing={moving && active === last ? "" : undefined}
@@ -292,6 +294,39 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 					setFocusWithin(false);
 			}}
 		>
+			<div className="st-actions" data-needs-script="">
+				<button
+					type="button"
+					className="st-pull st-send"
+					data-busy={sending ? "" : undefined}
+					onClick={playRequest}
+					onKeyDown={(event) => {
+						if (sending) onTabKeyDown(event, active);
+					}}
+				>
+					<span className="st-send-labels">
+						{Object.entries(RUN_LABELS).map(([status, label]) => (
+							<span key={status} aria-hidden={shownStatus !== status || undefined}>
+								<RunGlyph status={status as keyof typeof RUN_LABELS} />
+								{label}
+							</span>
+						))}
+					</span>
+				</button>
+				<button
+					type="button"
+					className="st-pull"
+					aria-pressed={pinned}
+					onClick={() => setPinned((value) => !value)}
+				>
+					<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+						<path d="M8 1.8 13.5 5 8 8.2 2.5 5Z" />
+						<path d="m2.5 8.4 5.5 3.2 5.5-3.2" opacity="0.7" />
+						<path d="m2.5 11.6 5.5 3.2 5.5-3.2" opacity="0.45" />
+					</svg>
+					<span>Pull apart</span>
+				</button>
+			</div>
 			<div ref={stageRef} className="st-stage">
 				<div className="st-body">
 					<div
@@ -338,7 +373,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 								</div>
 							))}
 							<span key={`dot-${run.key}-${active}-${moving}`} className="st-dot">
-								<span className="st-dot-core" />
+								<span className="st-dot-core" data-wisp-load="" />
 							</span>
 							<span key={`land-${active}`} className="st-land" />
 						</div>
@@ -453,39 +488,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 				<p className="sr-only" role="status">
 					{announcement}
 				</p>
-			</div>
-			<div className="st-actions" data-needs-script="">
-				<button
-					type="button"
-					className="st-pull st-send"
-					data-busy={sending ? "" : undefined}
-					onClick={playRequest}
-					onKeyDown={(event) => {
-						if (sending) onTabKeyDown(event, active);
-					}}
-				>
-					<span className="st-send-labels">
-						{Object.entries(RUN_LABELS).map(([status, label]) => (
-							<span key={status} aria-hidden={shownStatus !== status || undefined}>
-								<RunGlyph status={status as keyof typeof RUN_LABELS} />
-								{label}
-							</span>
-						))}
-					</span>
-				</button>
-				<button
-					type="button"
-					className="st-pull"
-					aria-pressed={pinned}
-					onClick={() => setPinned((value) => !value)}
-				>
-					<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-						<path d="M8 1.8 13.5 5 8 8.2 2.5 5Z" />
-						<path d="m2.5 8.4 5.5 3.2 5.5-3.2" opacity="0.7" />
-						<path d="m2.5 11.6 5.5 3.2 5.5-3.2" opacity="0.45" />
-					</svg>
-					<span>Pull apart</span>
-				</button>
 			</div>
 		</div>
 	);
