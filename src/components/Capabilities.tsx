@@ -181,7 +181,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 									</svg>
 								</span>
 							</span>
-							<span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground max-md:hidden">
+							<span className="mt-0.5 block text-[13px] leading-snug text-ink-soft max-md:hidden">
 								{index === gone ? "Out. Tap to put it back." : support.capability.title}
 							</span>
 						</button>
@@ -214,7 +214,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 									<p className={supportHeadlineClass}>{support.without}</p>
 								</div>
 								<div className="grid min-w-0 content-start gap-2">
-									<p className="m-0 text-small text-muted-foreground">
+									<p className="m-0 text-small text-ink-soft">
 										What I do about it ·{" "}
 										<span className="font-semibold text-foreground">
 											{support.capability.title}

@@ -1723,7 +1723,7 @@ html[data-theme-transitioning="fallback"] body::before {
 		animation: theme-reveal 420ms var(--theme-ease) both;
 	}
 	html[data-work-vt][data-theme-resolved]::view-transition-new(root) {
-		animation: work-page-in 260ms var(--theme-ease) both;
+		animation: work-page-in 90ms linear both;
 	}
 	@keyframes work-page-in {
 		from {
@@ -1761,13 +1761,13 @@ html[data-work-vt] [data-vt-panel]:not([data-vt-skip]) {
 	height: 100%;
 	object-fit: cover;
 	object-position: top left;
-	animation-duration: 160ms;
+	animation: none;
 }
 ::view-transition-new(work-panel) {
 	height: 100%;
 	object-fit: cover;
 	object-position: top left;
-	animation: work-panel-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	animation: work-panel-in 90ms linear both;
 }
 @keyframes work-panel-in {
 	from {

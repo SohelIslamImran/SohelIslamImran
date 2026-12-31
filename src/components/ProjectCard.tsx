@@ -125,6 +125,8 @@ export function ProjectCard({
 				"has-[[data-card-link]:active]:scale-[0.99] has-[[data-card-link]:active]:duration-(--motion-quick)",
 				split ? "overflow-clip rounded-tile" : "rounded-tile",
 				"has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-4 has-[[data-card-link]:focus-visible]:outline-ring",
+				compact &&
+					"max-sm:grid max-sm:grid-cols-[116px_minmax(0,1fr)] max-sm:items-start max-sm:gap-4 max-sm:border-t max-sm:border-line max-sm:rounded-none max-sm:pt-4",
 				split && "lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]",
 				split &&
 					reverse &&
@@ -145,7 +147,7 @@ export function ProjectCard({
 				className={cn(
 					"flex min-w-0 flex-1 flex-col",
 					compact
-						? "gap-3 px-1 pt-5 pb-3"
+						? "gap-3 px-1 pt-5 pb-3 max-sm:gap-2 max-sm:p-0"
 						: split
 							? "gap-5 px-6 pt-2 pb-7 sm:px-9 sm:pb-9 lg:justify-between lg:px-10 lg:py-10"
 							: "gap-4 px-1 pt-6 pb-3",
@@ -170,7 +172,7 @@ export function ProjectCard({
 							className={cn(
 								"m-0 min-w-0 max-w-[58ch] text-ink-soft wrap-anywhere",
 								compact
-									? "text-[15px] leading-[1.5]"
+									? "text-[15px] leading-[1.5] max-sm:line-clamp-3"
 									: "text-small sm:text-[17px] sm:leading-[1.5]",
 								split && "lg:text-lead",
 							)}
@@ -179,7 +181,12 @@ export function ProjectCard({
 						</p>
 					) : null}
 					{role || year ? (
-						<p className="m-0 mt-1 min-w-0 text-[15px] text-ink-soft wrap-anywhere">
+						<p
+							className={cn(
+								"m-0 mt-1 min-w-0 text-[15px] text-ink-soft wrap-anywhere",
+								compact && "max-sm:hidden",
+							)}
+						>
 							{role ? (
 								<span className="inline-block max-w-full">
 									{role}
@@ -215,7 +222,10 @@ export function ProjectCard({
 							/>
 						</Link>
 					) : null}
-					<ProjectExternalLinks project={project} />
+					<ProjectExternalLinks
+						project={project}
+						className={compact ? "max-sm:hidden" : undefined}
+					/>
 				</div>
 			</div>
 		</SpotlightCard>

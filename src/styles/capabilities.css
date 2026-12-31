@@ -19,6 +19,11 @@
 			translate 760ms var(--ease-spring) 60ms,
 			visibility 0s;
 	}
+	@media (max-width: 767px) {
+		.hw-readout:not([data-on]) {
+			display: none;
+		}
+	}
 	.hw-plate {
 		background: linear-gradient(
 			180deg,

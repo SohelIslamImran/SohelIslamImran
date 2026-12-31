@@ -147,7 +147,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 
 			<div
 				data-slot="home-hero-stage"
-				className="mt-[min(clamp(32px,3vw,44px),4.4svh)] grid max-sm:mt-9 min-w-0 gap-x-[clamp(32px,5vw,72px)] gap-y-16 min-[1180px]:grid-cols-[minmax(0,4.6fr)_minmax(0,8fr)]"
+				className="mt-[min(clamp(32px,3vw,44px),4.4svh)] grid max-sm:mt-9 min-w-0 gap-x-[clamp(32px,5vw,72px)] gap-y-16 min-[1180px]:grid-cols-[minmax(0,4.5fr)_minmax(0,8.2fr)]"
 			>
 				<div className="hero-copy min-w-0">
 					<p
@@ -159,7 +159,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 
 					{actions.length > 0 ? (
 						<div
-							className="hero-fade mt-9 flex min-w-0 flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-1"
+							className="hero-fade mt-9 flex min-w-0 flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2"
 							style={delay(afterTitle + 180)}
 						>
 							{actions.map((action, index) => {
@@ -173,7 +173,10 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 									/>
 								);
 								return index === 0 ? (
-									<Magnetic key={`${action.href}-${action.label}`} className="max-sm:w-full">
+									<Magnetic
+										key={`${action.href}-${action.label}`}
+										className="max-sm:col-span-2 max-sm:w-full"
+									>
 										{link}
 									</Magnetic>
 								) : (
@@ -188,7 +191,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 							{offersResume ? (
 								<Link
 									to="/resume"
-									className="pressable group/resume inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring font-medium text-ink-soft no-underline hover:text-foreground max-sm:justify-center"
+									className="pressable group/resume inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring font-medium text-ink-soft no-underline hover:text-foreground max-sm:justify-center"
 								>
 									Résumé
 									<span

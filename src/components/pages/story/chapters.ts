@@ -17,9 +17,9 @@ const COMPANY_TINTS = [
 	{ company: /\bkuno\b/iu, hue: 262, chroma: 0.11 },
 ] as const;
 const PERSONAL_TINTS = [
-	{ hue: 72, chroma: 0.05 },
-	{ hue: 100, chroma: 0.05 },
-	{ hue: 135, chroma: 0.045 },
+	{ hue: 78, chroma: 0.085 },
+	{ hue: 105, chroma: 0.08 },
+	{ hue: 155, chroma: 0.075 },
 	{ hue: 250, chroma: 0.02 },
 ] as const;
 

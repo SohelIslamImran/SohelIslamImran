@@ -45,6 +45,8 @@ import {
 	clearPerches,
 	findHome,
 	floatSpot,
+	narrow,
+	NARROW_RIDE,
 	rideColumn,
 	inkOf,
 	measureDot,
@@ -176,9 +178,15 @@ const SECTION_SELECTOR = "main section[id], main [data-wisp-section]";
 const TEXT_TAGS = new Set(["H1", "H2", "H3", "H4", "P", "LI", "BLOCKQUOTE"]);
 
 function lineBoxes(el: Element, range: Range): Rect[] {
-	range.selectNodeContents(el);
 	const lines: Rect[] = [];
-	for (const r of range.getClientRects()) {
+	const rects: DOMRect[] = [];
+	const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+		if (!node.textContent?.trim()) continue;
+		range.selectNodeContents(node);
+		rects.push(...range.getClientRects());
+	}
+	for (const r of rects) {
 		if (r.width < 1 || r.height < 1) continue;
 		const line = lines.find((l) => Math.abs(l.y - r.top) < r.height * 0.5);
 		if (!line) {
@@ -196,6 +204,7 @@ function lineBoxes(el: Element, range: Range): Rect[] {
 	return lines;
 }
 
+const CRAMPED_SIZE = NARROW_RIDE;
 const OBSTACLE_SELECTOR =
 	"h1,h2,h3,h4,p,li,blockquote,pre,figure,img,video,canvas,table,button,a,input,textarea,select,label,[role=button],nav,header";
 const PHASE_GLOW: Readonly<Record<WispPhase, PhaseWeights>> = {
@@ -1286,6 +1295,11 @@ export class WispLife {
 		);
 	}
 
+	#tight(move: Move): boolean {
+		if (move.kind === "float" && this.#cramped) return true;
+		return narrow() && (move.kind === "ride" || (move.kind === "fly" && move.launched));
+	}
+
 	#homeInView(home: Home) {
 		const b = stageBounds();
 		return home.y > b.top + this.#radius && home.y < b.bottom && home.x > 0 && home.x < b.right;
@@ -1320,10 +1334,10 @@ export class WispLife {
 	}
 
 	#floatPoint(): PerchSpot {
-		const talking = this.#hooks.phase() !== "closed";
-		let { x, y, covers } = floatSpot(this.#radius, this.#el.root, !talking);
-		if (talking && covers > 0) ({ x, y, covers } = floatSpot(this.#radius, this.#el.root, true));
+		let { x, y, covers } = floatSpot(this.#radius, this.#el.root);
 		this.#cramped = covers > 0;
+		if (covers > 0 && this.#hooks.phase() === "closed")
+			({ x, y, covers } = floatSpot(this.#radius * CRAMPED_SIZE, this.#el.root));
 		if (covers > 0) {
 			const from = { x: this.#creature.x - window.scrollX, y: this.#creature.y - window.scrollY };
 			const nearest = clearPerches(this.#radius, this.#el.root, true)
@@ -1627,7 +1641,7 @@ export class WispLife {
 				const box = m.load.querySelector("[data-wisp-load]")?.getBoundingClientRect();
 				if (!box) return;
 				const reach = this.#radius * c.size.value;
-				c.x = this.#follow.x.step(dt, box.x + box.width / 2 + window.scrollX);
+				c.x = this.#follow.x.step(dt, box.x - box.width * 2.2 + window.scrollX);
 				c.y = this.#follow.y.step(dt, box.y + box.height / 2 + reach + window.scrollY);
 				c.vx = (c.x - px) / dt;
 				c.vy = (c.y - py) / dt;
@@ -1827,7 +1841,8 @@ export class WispLife {
 			if (!talking) this.#feel("happy", 2);
 			return true;
 		}
-		if (move.kind !== "rest" && move.kind !== "float") return false;
+		const landing = move.kind === "fly" && move.launched && !move.then;
+		if (move.kind !== "rest" && move.kind !== "float" && !landing) return false;
 		if (talking || this.#reduced || now - this.#carryCheckedAt < 0.2) return false;
 		this.#carryCheckedAt = now;
 		const load = document.querySelector("[data-wisp-carry]");
@@ -2666,7 +2681,11 @@ export class WispLife {
 			const move = this.#move;
 			const leaving = move.kind === "fly" && move.grow && !move.launched;
 			if (!leaving && move.kind !== "carry")
-				c.size.target = listening ? 1.08 : this.#cramped && phase === "closed" ? 0.5 : 1;
+				c.size.target = listening
+					? 1.08
+					: phase === "closed" && this.#tight(move)
+						? CRAMPED_SIZE
+						: 1;
 		}
 		c.bpm = traits.bpm + (phase === "hearing" ? 10 : 0) - this.#drowsy * 10;
 		const pose =
@@ -2962,7 +2981,7 @@ export class WispLife {
 					y: r.top,
 					w: r.width,
 					h: r.height,
-					weight: OBSTACLE_WEIGHTS.control,
+					weight: OBSTACLE_WEIGHTS.headline,
 				});
 		}
 		const dock = document.querySelector("[data-slot=nav-dock]")?.getBoundingClientRect();

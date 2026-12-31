@@ -63,6 +63,13 @@ const SEND_LAND_MS = 1500;
 const STILL_STEP_MS = 1100;
 const AUTO_RUN_QUIET_MS = 2600;
 
+const STIR_CHECK_MS = 120;
+const STIR_CHECKS = 60;
+
+function wispIsStirring() {
+	return document.documentElement.hasAttribute("data-wisp-stirring");
+}
+
 function visitorIsBusy() {
 	return Boolean(
 		document.querySelector('[role="dialog"]') ||
@@ -139,9 +146,14 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 	useEffect(() => {
 		if (!firstView || autoRun !== "pending" || reducedMotion || holding || !runVisible) return;
 		let timer = 0;
+		let held = 0;
 		const start = () => {
 			if (visitorIsBusy()) {
 				wait();
+				return;
+			}
+			if (wispIsStirring() && ++held < STIR_CHECKS) {
+				timer = window.setTimeout(start, STIR_CHECK_MS);
 				return;
 			}
 			setAutoRun("playing");

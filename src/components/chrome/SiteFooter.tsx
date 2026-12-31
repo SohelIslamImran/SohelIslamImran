@@ -24,6 +24,12 @@ function isExternal(href: string) {
 	return /^https?:\/\//iu.test(href);
 }
 
+const PROJECT_ENDINGS: Record<string, string> = {
+	kuno: "Who should be allowed to do what?",
+	tilleli: "What happens after someone taps Buy?",
+	rizq: "How do the zakat rules become code?",
+};
+
 function pageEnding(pathname: string, notes: boolean) {
 	if (pathname === "/" || pathname === "/story" || pathname === "/links") return null;
 	if (pathname === "/resume") {
@@ -36,6 +42,8 @@ function pageEnding(pathname: string, notes: boolean) {
 		};
 	}
 	if (pathname.startsWith("/work/")) {
+		const title = PROJECT_ENDINGS[pathname.slice("/work/".length).replace(/\/$/u, "")];
+		if (title) return { title, text: "Ask. I like explaining the parts that don't fit on a page." };
 		return {
 			title: "Want to know how a part of this works?",
 			text: "Ask. I like explaining the parts that don't fit on a page.",
@@ -63,7 +71,11 @@ export function SiteFooter() {
 	return (
 		<footer
 			data-slot="site-footer"
-			className="relative mt-section-sm min-w-0 overflow-x-clip pb-[calc(var(--dock-space-bottom)+28px)] md:pb-10"
+			className={cn(
+				"relative min-w-0 overflow-x-clip",
+				ending ? "mt-section-sm" : "mt-[clamp(24px,3vw,48px)]",
+				"pb-[calc(var(--dock-space-bottom)+28px)] md:pb-10",
+			)}
 		>
 			<div className="shell">
 				{ending && email ? (

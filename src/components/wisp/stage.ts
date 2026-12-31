@@ -9,6 +9,7 @@ const UNTOUCHABLE =
 	"a, button, input, select, textarea, label, summary, [role=button], [role=link], [contenteditable], img, video, canvas, svg, iframe, pre, code, [data-slot=nav-dock]";
 const SIDE_ROOM = 100;
 const NARROW = 768;
+export const NARROW_RIDE = 0.5;
 const KEEP_CLEAR = `${UNTOUCHABLE}, [data-wisp-clear]`;
 const NO_HIDING =
 	"[data-wisp-home], [aria-hidden=true], [inert], [role=tabpanel], [aria-live], [role=status], [role=log], [role=timer], [role=marquee]";
@@ -391,10 +392,13 @@ export function clearPerches(radius: number, layer: Element, onCards = false): P
 	});
 }
 
+export function narrow(): boolean {
+	return document.documentElement.clientWidth < NARROW;
+}
+
 export interface FloatSpot {
 	x: number;
 	y: number;
-	peek: boolean;
 	score: number;
 	covers: number;
 }
@@ -440,10 +444,10 @@ export function rideColumn(radius: number): number {
 	const vw = document.documentElement.clientWidth;
 	const content = contentColumn(vw);
 	const right = content ? vw - content.right : 0;
-	return right > radius * 3.5 ? vw - right / 2 : vw - radius * 0.25;
+	return right > radius * 3.5 ? vw - right / 2 : vw - radius * NARROW_RIDE * 1.3;
 }
 
-export function floatSpot(radius: number, layer: Element, peek = true): FloatSpot {
+export function floatSpot(radius: number, layer: Element): FloatSpot {
 	const bounds = stageBounds();
 	const vw = document.documentElement.clientWidth;
 	const content = contentColumn(vw);
@@ -453,14 +457,13 @@ export function floatSpot(radius: number, layer: Element, peek = true): FloatSpo
 	const shares = [
 		0.32, 0.19, 0.72, 0.86, 0.5, 0.62, 0.42, 0.13, 0.25, 0.37, 0.46, 0.56, 0.67, 0.78, 0.92,
 	];
-	const candidates: { x: number; peek: boolean }[] = [];
-	if (right > radius * 3.5) candidates.push({ x: vw - right / 2, peek: false });
-	if (left > radius * 3.5) candidates.push({ x: left / 2, peek: false });
-	candidates.push({ x: bounds.right - radius * 1.85, peek: false });
+	const candidates: { x: number }[] = [];
+	if (right > radius * 3.5) candidates.push({ x: vw - right / 2 });
+	if (left > radius * 3.5) candidates.push({ x: left / 2 });
+	candidates.push({ x: bounds.right - radius * 1.85 });
 	if (vw < NARROW) {
-		candidates.push({ x: bounds.left + radius * 1.85, peek: false }, { x: vw / 2, peek: false });
+		candidates.push({ x: bounds.left + radius * 1.85 }, { x: vw / 2 });
 	}
-	if (peek) candidates.push({ x: vw - radius * 0.25, peek: true });
 	let best: FloatSpot | undefined;
 	let least = Infinity;
 	for (const candidate of candidates) {
@@ -471,7 +474,7 @@ export function floatSpot(radius: number, layer: Element, peek = true): FloatSpo
 			const score = covers + (onCard(box, layer) ? 3 : 0);
 			if (score < least) {
 				least = score;
-				best = { x: candidate.x, y, peek: candidate.peek, score, covers };
+				best = { x: candidate.x, y, score, covers };
 				if (score === 0) return best;
 			}
 		}
@@ -480,7 +483,6 @@ export function floatSpot(radius: number, layer: Element, peek = true): FloatSpo
 		best ?? {
 			x: bounds.right - radius * 1.6,
 			y: bounds.top + height * 0.72,
-			peek: false,
 			score: Infinity,
 			covers: Infinity,
 		}

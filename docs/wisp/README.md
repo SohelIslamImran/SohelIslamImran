@@ -70,7 +70,7 @@ recovery text still work if speech is unavailable.
    visitor scrolls on. On a fast fling or a new page it rides the window
    instead, held in view while the page races past, and hops to a perch once
    the page settles. With nowhere to sit it hovers in a margin; on a phone
-   it peeks in from the window's edge. While the visitor reads it keeps
+   with no clear spot it shrinks, but stays whole. While the visitor reads it keeps
    still, blinking and breathing. Otherwise it does a small act every few
    seconds, never the same twice running: a glance, a smile at the visitor,
    a stretch, a hum, a hop, a blep, a wink, a wiggle, a spin, a shake, a
