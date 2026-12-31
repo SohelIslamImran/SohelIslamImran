@@ -8,6 +8,7 @@ import { BreakableTitle, ProjectExternalLinks } from "../components/ProjectCard"
 import { ArrowRightIcon } from "../components/chrome/icons";
 import { CountUp, Reveal, useHydrated } from "../components/motion";
 import { DatedLabel, PageShell, TagList } from "../components/ui/portfolio";
+import { projectAnatomy } from "../components/work/anatomy";
 import { LayerStrip } from "../components/work/LayerStrip";
 import { ProjectPoster } from "../components/work/ProjectPoster";
 import { ProjectPreviewLink } from "../components/work/ProjectPreviewLink";
@@ -129,11 +130,17 @@ const DEMO_BLOCKS: Record<CaseDemo, (project: ProjectContent) => Omit<CaseBlock,
 	}),
 };
 
+const COUNT_WORDS = ["None", "One", "Two", "Three", "Four", "Five"] as const;
+
 function anatomyBlock(project: ProjectContent): CaseBlock {
+	const { layers, touchedCount } = projectAnatomy(project);
 	return {
 		id: "anatomy",
 		title: "Which layers I worked on",
-		lead: "Six layers, from the interface people use down to how changes ship.",
+		lead:
+			touchedCount === layers.length
+				? "All six, from the interface people use down to how changes ship."
+				: `${COUNT_WORDS[touchedCount] ?? touchedCount} of the six layers show up in this project.`,
 		body: <StackAnatomy project={project} />,
 	};
 }
@@ -225,7 +232,7 @@ function ProjectDetail({
 			</nav>
 
 			<div
-				data-vt-hero=""
+				data-vt-panel=""
 				data-poster-host=""
 				data-field=""
 				data-hue={project.id}
@@ -265,11 +272,13 @@ function ProjectDetail({
 						</dl>
 					) : null}
 				</header>
-				<div data-wisp-target="project-poster">
+				<div data-vt-hero="" data-wisp-target="project-poster">
 					<ProjectPoster project={project} size="hero" depth="hero" priority />
 				</div>
 			</div>
-			<LayerStrip project={project} className="mt-4 px-1" />
+			{blocks.some((block) => block.id === "anatomy") ? null : (
+				<LayerStrip project={project} className="mt-4 px-1" />
+			)}
 
 			<div
 				className={cn(

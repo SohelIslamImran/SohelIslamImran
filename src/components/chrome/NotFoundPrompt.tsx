@@ -219,7 +219,7 @@ export function NotFoundPrompt({
 						autoCorrect="off"
 						spellCheck={false}
 						enterKeyHint="go"
-						className="min-h-11 w-full min-w-0 rounded-inner border border-line bg-surface-solid pr-3 pl-8 font-mono focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
+						className="min-h-11 w-full min-w-0 rounded-inner border border-line bg-surface-solid pr-3 pl-8 font-mono max-md:text-[16px] focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
 					/>
 				</div>
 				<p id={`${id}-hint`} className="m-0 mt-2 text-[12px] text-muted-foreground">

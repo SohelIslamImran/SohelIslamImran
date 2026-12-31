@@ -180,7 +180,7 @@ export function ProjectCard({
 						</p>
 					) : null}
 					{role || year || quietStatus ? (
-						<p className="m-0 mt-1 min-w-0 text-[14px] text-muted-foreground wrap-anywhere">
+						<p className="m-0 mt-1 min-w-0 text-[15px] text-ink-soft wrap-anywhere">
 							{role ? (
 								<span className="inline-block max-w-full">
 									{role}

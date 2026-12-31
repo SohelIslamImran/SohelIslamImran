@@ -133,14 +133,14 @@
 #hero-title {
 	text-wrap: wrap;
 }
+.hero-lead,
+.hero-accent {
+	display: block;
+	text-wrap: balance;
+}
 @media (min-width: 640px) {
 	#hero-title {
 		max-width: none;
-	}
-	.hero-lead,
-	.hero-accent {
-		display: block;
-		text-wrap: balance;
 	}
 }
 .hero-group {
@@ -608,8 +608,8 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	outline-offset: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
-	.st-tab:hover {
-		color: var(--theme-ink);
+	.st-tab:not([data-active]):hover {
+		color: var(--theme-ink-soft);
 	}
 }
 .st-tab[data-hover]:not([data-active]) .st-tab-lead {
@@ -781,6 +781,14 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	line-height: 22px;
 	font-variant-numeric: tabular-nums;
 }
+@media (min-width: 1024px) and (scripting: enabled) {
+	.st-log {
+		transition: opacity 400ms var(--ease);
+	}
+	.st:not([data-traced]) .st-log {
+		opacity: 0;
+	}
+}
 .st-log::before {
 	content: "";
 	position: absolute;
@@ -889,8 +897,8 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 		display: none;
 	}
 	.st-tab-name {
-		overflow: hidden;
-		text-overflow: ellipsis;
+		line-height: 1.15;
+		white-space: normal;
 	}
 }
 

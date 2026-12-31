@@ -316,43 +316,45 @@ function Resume() {
 				<SkillProvider index={index} timeline={timeline}>
 					<div
 						data-slot="resume-layout"
-						className="mt-10 grid min-w-0 grid-cols-1 content-start gap-12 lg:grid-rows-[auto_1fr_auto] lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-14 xl:grid-cols-[minmax(0,1fr)_324px] xl:gap-x-12"
+						className="mt-10 grid min-w-0 grid-cols-1 content-start gap-12 lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-14 xl:grid-cols-[minmax(0,1fr)_324px] xl:gap-x-12"
 					>
 						<ExperienceSection
 							experience={content.experience}
 							products={products}
-							className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1"
+							className="min-w-0 lg:col-start-1 lg:row-start-1"
 						/>
 						<ProjectsSection
 							projects={projects}
-							className="min-w-0 lg:col-start-1 lg:row-start-3"
+							className="min-w-0 lg:col-start-1 lg:row-start-2"
 						/>
-						{hasSkills ? (
-							<aside
-								aria-label="Skills"
-								data-slot="resume-side"
-								className="grid min-w-0 content-start lg:col-start-2 lg:row-start-1"
-							>
-								<FitSticky
-									aria-labelledby="resume-skills-title"
-									id="skills"
-									data-slot="resume-skills"
-									className="min-w-0 lg:sticky lg:top-[var(--fit-top,calc(var(--dock-space-top)+16px))] lg:data-unpinned:static"
+						<div className="grid min-w-0 content-start gap-12 lg:col-start-2 lg:row-span-2 lg:row-start-1 print:contents">
+							{hasSkills ? (
+								<aside
+									aria-label="Skills"
+									data-slot="resume-side"
+									className="grid min-w-0 content-start"
 								>
-									<SectionTitle id="resume-skills-title">Skills by layer</SectionTitle>
-									<SkillLayers titleId="resume-skills" />
-								</FitSticky>
-							</aside>
-						) : null}
-						{testimonial || hasCourses ? (
-							<div
-								data-slot="resume-closing"
-								className="grid min-w-0 content-start gap-12 lg:col-start-2 lg:row-start-2 print:contents"
-							>
-								{testimonial ? <ReferenceSection testimonial={testimonial} /> : null}
-								<CoursesSection credentials={content.credentials} />
-							</div>
-						) : null}
+									<FitSticky
+										aria-labelledby="resume-skills-title"
+										id="skills"
+										data-slot="resume-skills"
+										className="min-w-0 lg:sticky lg:top-[var(--fit-top,calc(var(--dock-space-top)+16px))] lg:data-unpinned:static"
+									>
+										<SectionTitle id="resume-skills-title">Skills by layer</SectionTitle>
+										<SkillLayers titleId="resume-skills" />
+									</FitSticky>
+								</aside>
+							) : null}
+							{testimonial || hasCourses ? (
+								<div
+									data-slot="resume-closing"
+									className="grid min-w-0 content-start gap-12 print:contents"
+								>
+									{testimonial ? <ReferenceSection testimonial={testimonial} /> : null}
+									<CoursesSection credentials={content.credentials} />
+								</div>
+							) : null}
+						</div>
 					</div>
 				</SkillProvider>
 			</ResumeDesk>

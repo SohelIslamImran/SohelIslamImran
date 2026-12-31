@@ -32,7 +32,7 @@ function pageEnding(pathname: string, notes: boolean) {
 	if (pathname === "/work") {
 		return {
 			title: "Have a product that needs this kind of care?",
-			text: "Tell me what it does and where it hurts.",
+			text: "Tell me what it does and what worries you.",
 		};
 	}
 	if (pathname.startsWith("/work/")) {
@@ -171,7 +171,7 @@ export function SiteFooter() {
 					className="mt-[clamp(32px,4vw,56px)] grid min-w-0 grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3"
 				>
 					<div className="min-w-0">
-						<h3 className="m-0 mb-3 text-[14px] font-normal text-muted-foreground">Site</h3>
+						<h2 className="m-0 mb-3 text-[14px] font-normal text-muted-foreground">Site</h2>
 						<ul className="m-0 grid list-none p-0">
 							<li>
 								<Link preload={false} to="/" className={footerLinkClassName}>
@@ -201,7 +201,7 @@ export function SiteFooter() {
 						</ul>
 					</div>
 					<div className="min-w-0">
-						<h3 className="m-0 mb-3 text-[14px] font-normal text-muted-foreground">More</h3>
+						<h2 className="m-0 mb-3 text-[14px] font-normal text-muted-foreground">More</h2>
 						<ul className="m-0 grid list-none p-0">
 							<li>
 								<Link
@@ -239,7 +239,7 @@ export function SiteFooter() {
 						</ul>
 					</div>
 					<div className="min-w-0 max-sm:col-span-2">
-						<h3 className="m-0 mb-3 text-[14px] font-normal text-muted-foreground">Search</h3>
+						<h2 className="m-0 mb-3 text-[14px] font-normal text-muted-foreground">Search</h2>
 						{palette ? (
 							<button
 								type="button"

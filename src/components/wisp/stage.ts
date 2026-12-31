@@ -7,6 +7,7 @@ const HEADING_SELECTOR = "main h1, main h2, main h3";
 const PERCH_SELECTOR = "main [data-perch]";
 const UNTOUCHABLE =
 	"a, button, input, select, textarea, label, summary, [role=button], [role=link], [contenteditable], img, video, canvas, svg, iframe, pre, code, [data-slot=nav-dock]";
+const KEEP_CLEAR = `${UNTOUCHABLE}, [data-wisp-clear]`;
 const NO_HIDING =
 	"[data-wisp-home], [aria-hidden=true], [inert], [role=tabpanel], [aria-live], [role=status], [role=log], [role=timer], [role=marquee]";
 const BODY = ".wisp";
@@ -349,7 +350,7 @@ export function coverage(box: Box, layer: Element, limit = Infinity): number {
 			const y = box.top + ((box.bottom - box.top) * (j + 0.5)) / rows;
 			const hit = document.elementsFromPoint(x, y).find((el) => !layer.contains(el));
 			if (!hit || hit === document.body || hit === document.documentElement) continue;
-			if (hit.closest(UNTOUCHABLE)) score += 3;
+			if (hit.closest(KEEP_CLEAR)) score += 3;
 			else if (textRects(hit, texts).some((r) => overlaps(box, r))) score += 1;
 			if (score >= limit) return score;
 		}

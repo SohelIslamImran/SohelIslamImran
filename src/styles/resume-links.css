@@ -365,7 +365,7 @@
 		grid-row: 4 !important;
 		margin-top: 4mm !important;
 	}
-	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-side"],
+	[data-page="resume"] [data-slot="resume-layout"] [data-slot="resume-side"],
 	[data-page="resume"] [data-slot="resume-layout"] [data-slot="resume-reference"],
 	[data-page="resume"] [data-slot="resume-layout"] [data-slot="resume-courses"] {
 		grid-column: 2 !important;
@@ -373,7 +373,7 @@
 		padding-left: 5mm !important;
 		border-left: 0.3mm solid #cbd5e1 !important;
 	}
-	[data-page="resume"] [data-slot="resume-layout"] > [data-slot="resume-side"] {
+	[data-page="resume"] [data-slot="resume-layout"] [data-slot="resume-side"] {
 		grid-row: 1 !important;
 	}
 	[data-page="resume"] [data-slot="resume-layout"] [data-slot="resume-reference"] {

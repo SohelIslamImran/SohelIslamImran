@@ -264,6 +264,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			data-wisp-target="stack-trace"
 			className={cn("st relative min-w-0", className)}
 			data-open={open ? "" : undefined}
+			data-traced={run.key > 0 || selected > 0 ? "" : undefined}
 			data-pinned={pinned ? "" : undefined}
 			data-moving={moving ? "" : undefined}
 			data-sending={sending && !reducedMotion ? "" : undefined}

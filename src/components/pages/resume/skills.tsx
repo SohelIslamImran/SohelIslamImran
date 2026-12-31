@@ -52,17 +52,19 @@ export function SkillProvider({
 	children: ReactNode;
 }) {
 	const [pinned, setPinned] = useState<string | null>(null);
+	const [previewed, setPreviewed] = useState<string | null>(null);
 	const latest = timeline?.max ?? 0;
 	const [year, setYearState] = useState(latest);
 	const setYear = useCallback(
 		(next: number) => {
 			if (!timeline) return;
+			setPreviewed(null);
+			setPinned(null);
 			setYearState(Math.min(timeline.max, Math.max(timeline.min, Math.round(next))));
 		},
 		[timeline],
 	);
 	const scrubbed = timeline !== null && year < latest;
-	const [previewed, setPreviewed] = useState<string | null>(null);
 	const skills = useMemo(() => index.groups.flatMap((group) => group.skills), [index]);
 	const name = previewed ?? pinned;
 	const active = name ? (skills.find((skill) => skill.name === name) ?? null) : null;
@@ -376,7 +378,7 @@ export function YearScrubber() {
 						year < timeline.max ? "opacity-100" : "opacity-0",
 					)}
 				>
-					Struck through: later. Dotted: no start date listed.
+					Dashed: used later. Dotted: no start date listed.
 				</p>
 			) : null}
 			<div className="mt-2 grid min-h-[6.5rem] content-start justify-items-start gap-1.5 pointer-coarse:min-h-[8.5rem]">
@@ -491,7 +493,7 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 													aria-describedby={`${titleId}-hint`}
 													data-later={!usedBy(skill) || undefined}
 													data-undated={undatedAt(skill) || undefined}
-													className="skill-chip-motion group/chip inline-flex min-h-7 cursor-pointer items-center gap-[5px] rounded-full border border-line bg-surface-solid px-[9px] text-[12.5px] font-medium text-ink-soft pointer-coarse:min-h-11 pointer-coarse:px-[13px] pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-surface-tint-4 pointer-fine:hover:not-aria-pressed:text-foreground active:scale-[0.96] aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground data-[later]:border-dashed data-[later]:bg-transparent data-[later]:not-aria-pressed:text-muted-foreground data-[later]:not-aria-pressed:line-through print:no-underline! data-[undated]:border-dotted data-[undated]:border-line-strong data-[undated]:bg-transparent data-[undated]:not-aria-pressed:text-muted-foreground"
+													className="skill-chip-motion group/chip inline-flex min-h-7 cursor-pointer items-center gap-[5px] rounded-full border border-line bg-surface-solid px-[9px] text-[12.5px] font-medium text-ink-soft pointer-coarse:min-h-11 pointer-coarse:px-[13px] pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-surface-tint-4 pointer-fine:hover:not-aria-pressed:text-foreground active:scale-[0.96] aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground data-[later]:border-dashed data-[later]:bg-transparent data-[later]:not-aria-pressed:text-muted-foreground data-[undated]:border-dotted data-[undated]:border-line-strong data-[undated]:bg-transparent data-[undated]:not-aria-pressed:text-muted-foreground"
 													onPointerEnter={(event) => {
 														if (event.pointerType === "mouse") preview(skill.name);
 													}}

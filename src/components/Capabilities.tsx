@@ -1,5 +1,6 @@
 import "@/styles/capabilities.css";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
 import type { CapabilityContent } from "../types/content";
 import { prefersReducedMotion, usePointerFine, usePrefersReducedMotion } from "@/components/motion";
 import { Section, SectionHeading, TagList } from "@/components/ui/portfolio";
@@ -71,6 +72,17 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 		observer.observe(scene);
 		return () => observer.disconnect();
 	}, [phase, reducedMotion]);
+
+	useEffect(() => {
+		const settle = () => {
+			flushSync(() => {
+				setBuildSkipped(true);
+				setPhase("standing");
+			});
+		};
+		window.addEventListener("beforeprint", settle);
+		return () => window.removeEventListener("beforeprint", settle);
+	}, []);
 
 	useEffect(() => {
 		if (reducedMotion && phase !== "standing") {
@@ -164,7 +176,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 				data-build-skipped={buildSkipped ? "" : undefined}
 			>
 				<div ref={sceneRef} aria-hidden="true" className="relative [--gap:clamp(8px,2vw,20px)]">
-					<div className="hw-plate relative z-2 flex h-[clamp(52px,6vw,64px)] items-center justify-between gap-3 rounded-[18px] border border-line-strong px-[clamp(16px,2.4vw,26px)] group-data-[broken]/hw:border-[color-mix(in_srgb,var(--theme-signal)_38%,var(--theme-line-strong))]">
+					<div className="hw-plate relative z-2 flex min-h-[clamp(52px,6vw,64px)] flex-wrap items-center justify-between gap-x-3 py-1.5 rounded-[18px] border border-line-strong px-[clamp(16px,2.4vw,26px)] group-data-[broken]/hw:border-[color-mix(in_srgb,var(--theme-signal)_38%,var(--theme-line-strong))]">
 						<span className="text-[15px] font-[620] tracking-[-0.012em] whitespace-nowrap">
 							Your product
 						</span>
@@ -227,7 +239,7 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 							className="hw-control group/control flex min-h-12 min-w-0 cursor-pointer flex-col justify-start max-md:justify-center rounded-inner border border-line bg-ink/2 px-3.5 py-3 text-left text-foreground pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-ink/4 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-signal/45 aria-pressed:bg-signal/7 data-[pending]:border-dashed"
 						>
 							<span className="flex w-full min-w-0 items-center justify-between gap-2">
-								<span className="truncate text-[15px] font-semibold tracking-tight">
+								<span className="min-w-0 text-[15px] leading-tight font-semibold tracking-tight max-[359px]:text-[14px] wrap-anywhere">
 									{support.label}
 								</span>
 								<span

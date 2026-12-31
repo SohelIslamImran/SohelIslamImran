@@ -250,7 +250,7 @@ export function TicketJourney() {
 									aria-current={index === at ? "step" : undefined}
 									onClick={() => go(index)}
 									className={cn(
-										"pressable min-h-11 rounded-inner-sm px-1 text-[13px] leading-tight whitespace-nowrap duration-(--motion-quick) hover:bg-ink/6 hover:text-foreground sm:px-2.5 sm:text-[14px]",
+										"pressable min-h-11 rounded-inner-sm px-1 text-[13px] leading-tight whitespace-nowrap duration-(--motion-quick) hover:text-foreground sm:px-2.5 sm:text-[14px]",
 										index === at
 											? "bg-ink/6 font-medium text-foreground"
 											: index < at

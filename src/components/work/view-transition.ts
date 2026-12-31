@@ -35,7 +35,7 @@ export function primeWorkTransition(event: MouseEvent<HTMLElement>) {
 	const host = event.currentTarget.closest("[data-poster-host]");
 	const poster = host?.querySelector("[data-vt-poster]");
 	if (!poster) return;
-	for (const hero of document.querySelectorAll("[data-vt-hero]")) {
+	for (const hero of document.querySelectorAll("[data-vt-hero],[data-vt-panel]")) {
 		hero.setAttribute("data-vt-skip", "");
 	}
 	poster.setAttribute("data-vt-active", "");

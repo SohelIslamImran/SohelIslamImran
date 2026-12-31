@@ -52,12 +52,14 @@ export function ZakatCheck() {
 					{shown.verdict}
 				</p>
 				<div aria-hidden="true" className="relative mt-3 h-14">
-					<span className="absolute inset-x-0 top-0 h-6 rounded-full bg-ink/6" />
+					<span data-gauge="track" className="absolute inset-x-0 top-0 h-6 rounded-full bg-ink/6" />
 					<span
+						data-gauge="fill"
 						className="absolute top-0 left-0 h-6 rounded-full bg-(--hue-ground) transition-[width] duration-500 ease-trace motion-reduce:transition-none"
 						style={{ width: share(result.total) }}
 					/>
 					<span
+						data-gauge="mark"
 						className="absolute top-[-6px] h-9 w-0.5 rounded-full bg-foreground transition-[left] duration-500 ease-trace motion-reduce:transition-none"
 						style={{ left: share(result.threshold) }}
 					>
