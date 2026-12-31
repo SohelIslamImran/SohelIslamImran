@@ -1779,6 +1779,16 @@ html[data-work-vt] [data-vt-panel]:not([data-vt-skip]) {
 	object-fit: contain;
 	animation: none;
 }
+@media (prefers-reduced-motion: no-preference) {
+	html[data-work-vt] [data-vt-panel]:not([data-vt-skip]) :is(header p, header dl) {
+		animation: work-facts-in 260ms var(--theme-ease) 380ms backwards;
+	}
+}
+@keyframes work-facts-in {
+	from {
+		opacity: 0;
+	}
+}
 @media (prefers-reduced-motion: reduce) {
 	::view-transition-new(work-panel),
 	::view-transition-group(work-poster),
@@ -1922,7 +1932,8 @@ html[data-work-vt] [data-vt-panel]:not([data-vt-skip]) {
 		transition: transform 700ms var(--theme-ease);
 	}
 	.trace-stack__plane[data-first] {
-		background: color-mix(in srgb, var(--theme-surface-solid) 94%, transparent);
+		border-color: color-mix(in srgb, var(--theme-accent-line) 50%, transparent);
+		background: color-mix(in srgb, var(--theme-accent-line) 24%, var(--theme-surface-solid));
 		transition:
 			transform 700ms var(--theme-ease),
 			opacity 400ms var(--theme-ease);
@@ -1932,11 +1943,12 @@ html[data-work-vt] [data-vt-panel]:not([data-vt-skip]) {
 		background: color-mix(in srgb, var(--theme-accent-soft) 88%, transparent);
 	}
 	.trace-stack__plane[data-tone="error"] {
-		border-color: color-mix(in srgb, var(--theme-destructive) 45%, transparent);
+		border-color: color-mix(in srgb, var(--theme-destructive) 60%, transparent);
+		background: color-mix(in srgb, var(--theme-destructive) 16%, var(--theme-surface-solid));
 		border-style: dashed;
 	}
 	.trace-stack__plane[data-tone="muted"] {
-		opacity: 0.55;
+		opacity: 0.8;
 		border-style: dashed;
 		box-shadow: none;
 	}

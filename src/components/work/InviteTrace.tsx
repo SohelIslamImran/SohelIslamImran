@@ -160,14 +160,14 @@ export function InviteTrace() {
 					<span aria-hidden="true" className="text-[14px] text-muted-foreground">
 						Invite as
 					</span>
-					<span className="inline-flex rounded-full border border-line-strong bg-surface-solid p-[3px]">
+					<span className="inline-flex flex-wrap rounded-[1.6rem] border border-line-strong bg-surface-solid p-[3px]">
 						{ROLES.map((item) => (
 							<button
 								key={item}
 								type="button"
 								aria-pressed={role === item}
 								onClick={() => invite(item)}
-								className="pressable relative min-h-9 pointer-coarse:min-h-11 rounded-full px-4 text-[14px] font-medium text-ink-soft transition-colors duration-(--motion-control) before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] hover:bg-ink/6 hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background"
+								className="pressable relative min-h-9 pointer-coarse:min-h-11 rounded-full px-4 text-[14px] font-medium whitespace-nowrap text-ink-soft transition-colors duration-(--motion-control) before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] hover:bg-ink/6 hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background"
 							>
 								{item}
 							</button>

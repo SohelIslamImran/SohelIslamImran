@@ -392,6 +392,11 @@ html[data-theme-resolved="dark"] .wisp-presence__trail i {
 	cursor: pointer;
 	pointer-events: auto;
 }
+@media (max-width: 767px) {
+	.wisp-presence[data-open] .wisp-bubble:not([data-leaving], .wisp-presence__controls) {
+		pointer-events: auto;
+	}
+}
 @media (hover: hover) and (pointer: fine) {
 	.wisp-presence__thought:hover {
 		--bubble-rim: 1;

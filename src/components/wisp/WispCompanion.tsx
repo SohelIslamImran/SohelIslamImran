@@ -19,15 +19,26 @@ interface CompanionProps {
 	onAwake?: () => void;
 }
 
+const SCROLL_AWAY_PX = 90;
+
+function focusIfLost(element: HTMLButtonElement | null) {
+	const active = document.activeElement;
+	if (!active || active === document.body) element?.focus({ preventScroll: true });
+}
+
 export default function WispCompanion({ settings, awaken = false, onAwake }: CompanionProps) {
 	const [hidden, setHidden] = useState(() => readStored("wisp:hidden") === "1");
+	const [putAway, setPutAway] = useState(false);
+	const [returned, setReturned] = useState(false);
 	if (hidden) {
 		return (
 			<button
+				ref={putAway ? focusIfLost : undefined}
 				type="button"
 				className="wisp-tab"
 				onClick={() => {
 					writeStored("wisp:hidden", null);
+					setReturned(true);
 					setHidden(false);
 				}}
 				aria-label="Bring Wisp back"
@@ -41,8 +52,10 @@ export default function WispCompanion({ settings, awaken = false, onAwake }: Com
 			settings={settings}
 			awaken={awaken}
 			onAwake={onAwake}
+			takeFocus={returned}
 			onHide={() => {
 				writeStored("wisp:hidden", "1");
+				setPutAway(true);
 				setHidden(true);
 			}}
 		/>
@@ -56,7 +69,7 @@ function labelFor(snapshot: WispSnapshot, hiding: boolean): string {
 	if (snapshot.consent)
 		return "Wisp is asking permission to listen. Press to allow, or press a letter to type instead.";
 	if (phase === "closed") {
-		return "Wisp, Sohel's AI sidekick. Press and ask anything about Sohel, out loud.";
+		return "Wisp, Sohel's AI sidekick. Press and ask anything about Sohel, out loud. Type hide to put it away.";
 	}
 	if (phase === "thinking" || phase === "speaking") {
 		return "Wisp is talking. Press to interrupt. Its controls follow.";
@@ -73,8 +86,13 @@ function Companion({
 	settings,
 	awaken,
 	onAwake,
+	takeFocus,
 	onHide,
-}: Omit<CompanionProps, "awaken"> & { awaken: boolean; onHide: () => void }) {
+}: Omit<CompanionProps, "awaken"> & {
+	awaken: boolean;
+	takeFocus: boolean;
+	onHide: () => void;
+}) {
 	const navigate = useNavigate();
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	const [controller] = useState(() => new WispController(settings, pathname, awaken));
@@ -104,8 +122,10 @@ function Companion({
 			presenceRef.current,
 		];
 		if (!root || !canvas || !button || !fallback || !presence) return;
-		return controller.attach({ root, canvas, button, fallback, presence }, () => awoke());
-	}, [controller]);
+		const detach = controller.attach({ root, canvas, button, fallback, presence }, () => awoke());
+		if (takeFocus) button.focus({ preventScroll: true });
+		return detach;
+	}, [controller, takeFocus]);
 	const disposal = useRef(0);
 	useEffect(() => {
 		window.clearTimeout(disposal.current);
@@ -142,6 +162,16 @@ function Companion({
 	const open = snapshot.phase !== "closed";
 
 	useEffect(() => controller.conversationChanged(), [controller, open]);
+	const asking = snapshot.consent && !snapshot.typing;
+	useEffect(() => {
+		if (!asking) return;
+		const from = window.scrollY;
+		const leave = () => {
+			if (Math.abs(window.scrollY - from) > SCROLL_AWAY_PX) controller.end();
+		};
+		window.addEventListener("scroll", leave, { passive: true });
+		return () => window.removeEventListener("scroll", leave);
+	}, [asking, controller]);
 
 	const onWispKey = (event: ReactKeyboardEvent) => {
 		if (event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey) return;

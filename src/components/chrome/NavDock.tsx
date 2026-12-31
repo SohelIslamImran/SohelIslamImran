@@ -273,7 +273,7 @@ export function NavDock() {
 					data-needs-script=""
 					aria-haspopup="dialog"
 					aria-expanded={palette?.isOpen ?? false}
-					aria-keyshortcuts="Meta+K Control+K /"
+					aria-keyshortcuts="Meta+K Control+K"
 					aria-label={isDesktop ? `Search ${shortcut}` : "Search"}
 					onClick={() => palette?.open()}
 					className={cn(

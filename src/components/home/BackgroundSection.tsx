@@ -22,7 +22,7 @@ function ChapterCards({ chapters }: { chapters: StoryContent["chapters"] }) {
 	return (
 		<ol
 			aria-label="Chapters of my story"
-			className="chapter-cards m-0 mt-[clamp(40px,5vw,72px)] grid min-w-0 list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 lg:grid-cols-[repeat(var(--n),minmax(0,1fr))]"
+			className="chapter-cards m-0 mt-[clamp(40px,5vw,72px)] grid min-w-0 list-none grid-cols-[repeat(auto-fit,minmax(min(100%,8.75rem),1fr))] gap-2 p-0 sm:grid-cols-3 lg:grid-cols-[repeat(var(--n),minmax(0,1fr))]"
 			style={{ "--n": items.length } as CSSProperties}
 		>
 			{items.map((chapter) => (
@@ -35,7 +35,13 @@ function ChapterCards({ chapters }: { chapters: StoryContent["chapters"] }) {
 						style={{ "--hue": chapter.hue, "--hue-c": chapter.chroma } as CSSProperties}
 						className="flex h-full min-h-[132px] min-w-0 flex-col justify-between gap-5 rounded-card p-4 text-foreground no-underline transition-[translate,scale] duration-(--motion-surface) ease-trace pointer-fine:hover:-translate-y-1.5 active:scale-[0.98] lg:min-h-[172px]"
 					>
-						<span className="text-[14px] text-ink-soft">{formatRange(chapter.eyebrow)}</span>
+						<span className="grid text-[14px] leading-snug text-ink-soft">
+							{formatRange(chapter.eyebrow)
+								.split(" · ")
+								.map((part) => (
+									<span key={part}>{part}</span>
+								))}
+						</span>
 						<span className="text-[16px] leading-[1.25] font-semibold tracking-[-0.015em] text-balance wrap-anywhere">
 							{chapter.label}
 						</span>

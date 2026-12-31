@@ -14,7 +14,7 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 			id={chapter.domId}
 			tabIndex={-1}
 			aria-labelledby={chapter.titleId}
-			className="py-[clamp(48px,7vw,104px)] first:pt-0 focus-visible:rounded-card focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-primary-line max-lg:scroll-mt-[calc(var(--dock-space-top)+76px)]!"
+			className="py-[clamp(40px,4.6vw,68px)] first:pt-0 outline-none max-lg:scroll-mt-[calc(var(--dock-space-top)+76px)]!"
 		>
 			<div className="relative isolate perspective-distant perspective-origin-top">
 				<header className="sd-plane relative z-10 origin-bottom">
@@ -45,7 +45,7 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 			</div>
 
 			{chapter.paragraphs.length > 0 ? (
-				<div className="mt-[clamp(32px,4vw,48px)] max-w-[680px]">
+				<div className="mt-[clamp(22px,2.4vw,32px)] max-w-[680px]">
 					{chapter.paragraphs.map((paragraph, paragraphIndex) => (
 						<p
 							key={`${chapter.domId}-${paragraphIndex}`}
@@ -61,7 +61,7 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 				<figure
 					data-hue=""
 					data-field=""
-					className="mt-[clamp(36px,4.4vw,56px)] mr-0 mb-0 ml-0 max-w-[680px] rounded-card px-[clamp(20px,3vw,36px)] py-[clamp(22px,3vw,34px)]"
+					className="mt-[clamp(26px,2.8vw,36px)] mr-0 mb-0 ml-0 max-w-[680px] rounded-card px-[clamp(20px,3vw,36px)] py-[clamp(22px,3vw,34px)]"
 					style={{ "--hue": chapter.hue, "--hue-c": chapter.chroma } as CSSProperties}
 				>
 					<figcaption className="text-[15px] text-muted-foreground">What stayed with me</figcaption>

@@ -58,6 +58,9 @@ function rubberbandSpin(raw: number): number {
 }
 
 const SEND_STEP_MS = 1050;
+const BOARDING_LIMIT_MS = 2600;
+const BOARDING_CHECK_MS = 100;
+const ABOARD_MS = 800;
 const AUTO_STEP_MS = 2400;
 const SEND_LAND_MS = 1500;
 const STILL_STEP_MS = 1100;
@@ -123,8 +126,15 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 	useEffect(() => {
 		if (!sending || runPaused || count === 0) return;
 		let timer = 0;
+		const boardBy = performance.now() + stepMs + BOARDING_LIMIT_MS;
+		let boarding = active === 0 && !reducedMotion && document.querySelector(".wisp") !== null;
 		const advance = () => {
 			if (document.visibilityState === "hidden") return;
+			if (boarding && performance.now() < boardBy) {
+				boarding = !rootRef.current?.hasAttribute("data-wisp-carrying");
+				timer = window.setTimeout(advance, boarding ? BOARDING_CHECK_MS : ABOARD_MS);
+				return;
+			}
 			if (autoRun === "playing" && visitorIsBusy()) {
 				timer = window.setTimeout(advance, 600);
 				return;
@@ -140,7 +150,18 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 		};
 		timer = window.setTimeout(advance, stepMs);
 		return () => window.clearTimeout(timer);
-	}, [sending, runPaused, count, active, last, lastLayerName, run.key, stepMs, autoRun]);
+	}, [
+		sending,
+		runPaused,
+		count,
+		active,
+		last,
+		lastLayerName,
+		run.key,
+		stepMs,
+		autoRun,
+		reducedMotion,
+	]);
 
 	useEffect(() => {
 		if (!firstView || autoRun !== "pending" || reducedMotion || holding || !runVisible) return;

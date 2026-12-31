@@ -15,22 +15,25 @@ a UX designer who hires engineers, a motion designer) saw the three redesigns
 under neutral names, on one scale, by using the running sites and their
 screenshots. They then rated each combined version on the same scale. They score
 the design, not the missing material. An accessibility tester who had seen no
-earlier version rated the last one.
+earlier version joined for the last five.
 
-| Overall, out of 10       | Creative | Hiring | Motion | Accessibility |
-| ------------------------ | -------- | ------ | ------ | ------------- |
-| PR 68                    | 7.1      | 6.7    | 7.2    |               |
-| PR 69                    | 7.4      | 7.4    | 7.5    |               |
-| PR 70 before combining   | 8.6      | 8.5    | 8.7    |               |
-| Combined, first version  | 9.1      | 8.9    | 8.9    |               |
-| Combined, second version | 9.4      | 9.2    | 9.2    |               |
-| Combined, third version  | 9.5      | 9.3    | 9.3    |               |
-| Combined, last version   | 9.5      | 9.4    | 9.4    | 9.1           |
+| Overall, out of 10        | Creative | Hiring | Motion | Accessibility |
+| ------------------------- | -------- | ------ | ------ | ------------- |
+| PR 68                     | 7.1      | 6.7    | 7.2    |               |
+| PR 69                     | 7.4      | 7.4    | 7.5    |               |
+| PR 70 before combining    | 8.6      | 8.5    | 8.7    |               |
+| Combined, first version   | 9.1      | 8.9    | 8.9    |               |
+| Combined, second version  | 9.4      | 9.2    | 9.2    |               |
+| Combined, third version   | 9.5      | 9.3    | 9.3    |               |
+| Combined, fourth version  | 9.5      | 9.4    | 9.4    | 9.1           |
+| Combined, fifth version   | 9.6      | 9.5    | 9.5    | 9.5           |
+| Combined, sixth version   | 9.7      | 9.6    | 9.6    | 9.7           |
+| Combined, seventh version | 9.7      | 9.6    | 9.6    | 9.7           |
+| Combined, eighth version  | 9.7      | 9.6    | 9.7    | 9.8           |
 
 Nobody gave 10, so that target was not reached. The critics knew each combined
 version was a later one, which can flatter a score. They were told not to raise
-one for being asked again, and the creative score did not move in the last
-round. PR 69's own 9.7 came from critics who followed one site for 23 rounds.
+one for being asked again, and in the seventh version none of them did. PR 69's own 9.7 came from critics who followed one site for 23 rounds.
 
 What came from where:
 
@@ -47,21 +50,34 @@ What came from where:
   this site's own page have "A decision I made". Three project pages end on
   their own question.
 
-Still open, from the last reports ([creative](combined-creative-director.md),
-[hiring](combined-ux-hiring.md), [motion](combined-motion.md),
-[accessibility](combined-accessibility.md)):
+Fixed since the fourth version: "/" no longer opens Search, Wisp's words stay
+off titles, the phone support panel eases open, the story is tighter, project
+pages end on a panel in their own colour, and the hero's first step waits for
+Wisp. On a phone Wisp comes down above the dock while it talks.
 
-- Wisp's speech bubble can touch the headline on desktop and covers the first
-  lines of the introduction on a phone.
-- On a phone, the first support pulled out makes its panel taller in one step.
-- "/" opens Search with no way to switch that off (WCAG 2.1.4).
-- The live copy says "help" and "helped" where the owner may have led, and the
-  Kuno page makes its permission point three times.
-- The accessibility report's faded highlights and its long update demo were
-  fixed after it was written, and that fix is not rated.
+After the eighth version, three faults from its reports were fixed and checked
+by use, not rated: taps went through Wisp's words on a phone, the page jumped
+for keyboard users, and Wisp's answer covered the availability it spoke of.
 
-"Final" and "Last" in those reports are the third and last versions. The rounds
-below came before the combination.
+What still costs points, from the last reports
+([creative](combined-creative-director.md), [hiring](combined-ux-hiring.md),
+[motion](combined-motion.md), [accessibility](combined-accessibility.md)):
+
+| What is left                                                | Points                                                    |
+| ----------------------------------------------------------- | --------------------------------------------------------- |
+| Which "help" and "helped" lines the owner led               | Hiring 0.1                                                |
+| Real screens or recordings of Kuno, Tilleli and Rizq        | Hiring 0.1, motion 0.15                                   |
+| One measured result per project, and what the owner decides | Hiring 0.05, motion 0.05                                  |
+| Taste, where the critics disagree with each other           | Creative 0.2, hiring 0.1, motion 0.05, accessibility 0.02 |
+| Small faults, mostly how Wisp crosses text while it moves   | Up to 0.1 each                                            |
+
+Taste covers a larger hero stack, the career heading, darker closing cards, the
+hero paragraph, Kuno's full layer stack and the story colours. The accessibility
+tester also asks for a "Hide Wisp" button. Wisp is controlled by gesture and
+speech, so its label now says to type "hide" instead.
+
+"New" in those reports is the version named in their heading. The rounds below
+came before the combination.
 
 ## Direction
 

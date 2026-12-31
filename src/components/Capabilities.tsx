@@ -72,6 +72,11 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 		if (goneId !== null) controlRefs.current.get(goneId)?.focus();
 	};
 
+	const out = supports[manualGone];
+	const announcement = out
+		? `${out.label} is out. ${out.without}`
+		: "Every support is back. Everything works.";
+
 	const { tilt, drop } = plateSag(gone, count);
 	const crackAt = gone < 0 ? 50 : ((gone + 0.5) / count) * 100;
 
@@ -190,11 +195,10 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 					))}
 				</div>
 
-				<div
-					className="hw-readouts mt-[clamp(24px,3vw,36px)] grid min-w-0"
-					aria-live={announce ? "polite" : "off"}
-					aria-atomic="true"
-				>
+				<p className="sr-only" aria-live="polite">
+					{announce ? announcement : ""}
+				</p>
+				<div className="hw-readouts mt-[clamp(24px,3vw,36px)] grid min-w-0">
 					<div className="hw-readout" data-on={gone < 0 ? "" : undefined} inert={gone >= 0}>
 						<p className="m-0 max-w-[58ch] text-lead text-ink-soft">
 							{"Your users never notice any of this. That’s the point: pull one out."}

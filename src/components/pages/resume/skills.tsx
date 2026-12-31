@@ -288,7 +288,7 @@ function Readout() {
 									: "· listed only"}
 							</p>
 						) : (
-							<p className="m-0 truncate text-small text-muted-foreground">
+							<p className="m-0 text-small text-muted-foreground">
 								Point at or tap a skill to trace it.
 							</p>
 						)}

@@ -207,6 +207,8 @@ function lineBoxes(el: Element, range: Range): Rect[] {
 
 const CRAMPED_SIZE = 0.5;
 const PAGE_CHANGE_S = 0.55;
+const STILL_AFTER_S = 2.5;
+const STILL_DT = 1e-6;
 const OBSTACLE_SELECTOR =
 	"h1,h2,h3,h4,p,li,blockquote,pre,figure,img,video,canvas,table,button,a,input,textarea,select,label,[role=button],nav,header";
 const PHASE_GLOW: Readonly<Record<WispPhase, PhaseWeights>> = {
@@ -324,6 +326,7 @@ export class WispLife {
 	#homeHidden = false;
 	#cramped = false;
 	#recheckAt = 0;
+	#restingSince = 0;
 	#carried: { load: Element; run: string } | undefined;
 	#carrying: Element | undefined;
 	#carryCheckedAt = 0;
@@ -1084,9 +1087,11 @@ export class WispLife {
 		if (talking) {
 			this.#rouse();
 			if (this.#state === "asleep" || this.#state === "homing") this.#wakeUp();
+			const starting = !this.#talkSpot;
 			this.#talkSpot = true;
 			const move = this.#move;
-			if (!this.#inView(0.1)) this.#relocate({ talk: true });
+			if (!this.#inView(0.1) || (starting && this.#talksLow() && this.#state === "awake"))
+				this.#relocate({ talk: true });
 			else if (move.kind === "float") move.anchor = this.#floatPoint();
 			else if (move.kind === "rest" && move.spot === "float") this.#relocate({ talk: true });
 		} else if (this.#talkSpot) {
@@ -1322,6 +1327,7 @@ export class WispLife {
 	}
 
 	#bestPerch(options: { near?: Point; prefer?: "any" | "low"; talk?: boolean }): PerchSpot | null {
+		if (this.#talksLow()) return null;
 		const c = this.#creature;
 		const spots = clearPerches(this.#radius, this.#el.root);
 		const vh = window.innerHeight;
@@ -1337,7 +1343,16 @@ export class WispLife {
 		});
 	}
 
+	#talksLow(): boolean {
+		return narrow() && this.#hooks.phase() !== "closed";
+	}
+
 	#floatPoint(): PerchSpot {
+		if (this.#talksLow()) {
+			const b = stageBounds();
+			this.#cramped = false;
+			return { x: b.right - this.#radius * 1.85, y: b.bottom - this.#radius * 1.2, kind: "float" };
+		}
 		let { x, y, covers } = floatSpot(this.#radius, this.#el.root);
 		this.#cramped = covers > 0;
 		if (covers > 0 && this.#hooks.phase() === "closed")
@@ -1447,8 +1462,10 @@ export class WispLife {
 
 	#shouldRide(now: number): boolean {
 		if (this.#reduced || this.#hiding || !this.#attention.scrolling(now)) return false;
-		if (Math.abs(this.#attention.scrollVelocity) < RIDE_SPEED) return false;
 		const move = this.#move;
+		if (move.kind === "float" && this.#talksLow()) return false;
+		const passing = narrow() && move.kind === "float";
+		if (!passing && Math.abs(this.#attention.scrollVelocity) < RIDE_SPEED) return false;
 		if (move.kind === "rest")
 			return move.spot !== "home" && move.spot !== "dot" && this.#inView(0.2);
 		if (move.kind === "fly") {
@@ -1781,6 +1798,10 @@ export class WispLife {
 		}
 		if (move.kind === "rest" && move.spot === "home") {
 			this.#relocate({});
+			return;
+		}
+		if (this.#talksLow() && move.kind === "rest" && move.spot !== "dot" && move.spot !== "float") {
+			this.#relocate({ talk: true });
 			return;
 		}
 		if (this.#recheckAt && now > this.#recheckAt && !talking) {
@@ -2532,10 +2553,13 @@ export class WispLife {
 		this.#express(now, dt, phase);
 		this.#stepGather(now);
 		this.#stepEcho(now, phase);
-		this.#creature.step(dt, random, this.#reduced);
+		const resting = this.#resting(now, phase);
+		if (!resting) this.#restingSince = now;
+		const pace = resting && now - this.#restingSince > STILL_AFTER_S ? STILL_DT : dt;
+		this.#creature.step(pace, random, this.#reduced);
 		this.#voiceCues();
-		this.#draw(now, dt, phase);
-		if (this.#resting(now, phase)) {
+		this.#draw(now, pace, phase);
+		if (resting) {
 			this.#restTimer = window.setTimeout(() => {
 				this.#restTimer = 0;
 				if (!this.#disposed && !document.hidden) this.#raf = requestAnimationFrame(this.#frame);
@@ -3162,16 +3186,19 @@ export class WispLife {
 		const hold = using || (stayed && !grew) || now - this.#bubbleSideAt < BUBBLE_HOLD_S;
 		const seen = view.seen;
 		const shifted = seen.x !== 0 || seen.y !== 0;
+		const low = this.#talksLow() && this.#move.kind === "float";
 		const placed = chooseBubbleSide({
-			viewport: { w: seen.w, h: seen.h },
+			viewport: { w: seen.w, h: low ? this.#bounds().bottom - seen.y : seen.h },
 			anchor: { x: pos.x - seen.x, y: pos.y - seen.y },
 			body: this.#radius * this.#creature.size.value * 1.3,
 			gap: BUBBLE_GAP,
 			size: { w, h },
-			obstacles: shifted
-				? obstacles.list.map((o) => ({ ...o, x: o.x - seen.x, y: o.y - seen.y }))
-				: obstacles.list,
-			...(this.#bubbleSide && { current: this.#bubbleSide, slide: this.#bubbleSlide }),
+			obstacles: low
+				? []
+				: shifted
+					? obstacles.list.map((o) => ({ ...o, x: o.x - seen.x, y: o.y - seen.y }))
+					: obstacles.list,
+			...(this.#bubbleSide && !low && { current: this.#bubbleSide, slide: this.#bubbleSlide }),
 			hold,
 		});
 		const { side, slide } = placed;

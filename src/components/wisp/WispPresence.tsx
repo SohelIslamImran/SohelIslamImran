@@ -74,7 +74,7 @@ function usePieces(props: PresenceProps) {
 	const note = useLinger(show.note ? BROWSER_EARS_NOTE : null, (value) => value);
 	const offer = useLinger(phase === "closed" ? thought : null, (value) => value.line);
 	const said = useLinger(whisper, (value) => value.id);
-	const ask = useLinger(snapshot.consent && props.captions ? true : null, () => 1);
+	const ask = useLinger(snapshot.consent && (props.captions || lineShown) ? true : null, () => 1);
 	const box = useLinger(snapshot.typing && phase !== "closed" ? true : null, () => 1);
 	return { line, you, note, offer, said, ask, box };
 }
@@ -134,6 +134,19 @@ function useGlidingReflow(layer: { current: HTMLElement | null }) {
 	});
 }
 
+function tabWithoutScrolling(event: KeyboardEvent, root: HTMLElement) {
+	if (event.key !== "Tab" || event.defaultPrevented) return;
+	const stops = [
+		...document.querySelectorAll<HTMLElement>(".wisp__body"),
+		...root.querySelectorAll<HTMLElement>("button:enabled, input:enabled"),
+	].filter((stop) => !stop.closest("[inert]"));
+	const at = stops.findIndex((stop) => stop === document.activeElement);
+	const next = at < 0 ? undefined : stops[at + (event.shiftKey ? -1 : 1)];
+	if (!next) return;
+	event.preventDefault();
+	next.focus({ preventScroll: true });
+}
+
 function useKeptFocus(layer: { current: HTMLElement | null }) {
 	const inside = useRef(false);
 	const keyboard = useRef(false);
@@ -146,6 +159,7 @@ function useKeptFocus(layer: { current: HTMLElement | null }) {
 		const key = (event: KeyboardEvent) => {
 			if (event.key === "Tab" || !(event.target instanceof HTMLInputElement))
 				keyboard.current = true;
+			tabWithoutScrolling(event, root);
 		};
 		const leave = (event: FocusEvent) => {
 			const to = event.relatedTarget;

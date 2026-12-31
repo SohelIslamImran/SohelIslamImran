@@ -1,3 +1,4 @@
+import "../work/project-hue.css";
 import { useEffect, useRef } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { CopyButton } from "../motion/CopyButton";
@@ -63,6 +64,10 @@ export function SiteFooter() {
 	const email = (content?.identity.email || content?.contact.email || "").trim();
 	const hasNotes = hasPublicNotes(content);
 	const ending = pageEnding(pathname, hasNotes);
+	const slug = pathname.startsWith("/work/")
+		? pathname.slice("/work/".length).replace(/\/$/u, "")
+		: "";
+	const project = slug ? content?.projects.find((item) => item.slug.trim() === slug) : undefined;
 	const siteProject = content?.projects.find((project) => project.slug.trim() === "portfolio");
 	const elsewhere = (content?.contact.links ?? [])
 		.map((link) => ({ label: link.label.trim(), href: link.href.trim() }))
@@ -82,7 +87,9 @@ export function SiteFooter() {
 					<section
 						aria-label="Contact"
 						data-slot="footer-contact"
-						className="mb-[clamp(40px,5vw,64px)] grid min-w-0 items-end gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_auto]"
+						data-hue={project?.id}
+						data-field={project ? "" : undefined}
+						className="mb-[clamp(40px,5vw,64px)] rounded-tile bg-surface-solid p-[clamp(24px,4vw,56px)] max-[344px]:px-2.5 grid min-w-0 items-end gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_auto]"
 					>
 						<div className="min-w-0">
 							<h2 className="m-0 max-w-[24ch] text-title text-balance">{ending.title}</h2>
