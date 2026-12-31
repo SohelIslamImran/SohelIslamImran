@@ -66,3 +66,25 @@ export function scoreItem(query: string, label: string, keywords = ""): number |
 	}
 	return Math.max(labelScore === null ? -Infinity : labelScore + 40, keywordScore ?? -Infinity);
 }
+
+export function nearlySame(query: string, label: string): boolean {
+	const typed = normalize(query);
+	if (typed.length < 4) return false;
+	return [normalize(label), ...normalize(label).split(/[\s\-_/.]/u)].some((word) =>
+		oneSlip(typed, word),
+	);
+}
+
+function oneSlip(a: string, b: string): boolean {
+	if (Math.abs(a.length - b.length) > 1) return false;
+	let start = 0;
+	while (start < a.length && a[start] === b[start]) start += 1;
+	const restA = a.slice(start);
+	const restB = b.slice(start);
+	return (
+		restA.slice(1) === restB.slice(1) ||
+		restA.slice(1) === restB ||
+		restA === restB.slice(1) ||
+		(restA.slice(2) === restB.slice(2) && restA[0] === restB[1] && restA[1] === restB[0])
+	);
+}

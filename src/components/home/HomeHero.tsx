@@ -7,7 +7,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { StatusDot } from "@/components/ui/portfolio";
 import { cn } from "@/lib/utils";
 import { PortfolioImage } from "../PortfolioImage";
-import { groupShortWords, splitHeadline, splitStop } from "./hero/headline";
+import {
+	groupLastPair,
+	groupShortWords,
+	splitHeadline,
+	splitStop,
+	type WordGroup,
+} from "./hero/headline";
 import { useHeroScroll } from "./hero/useHeroScroll";
 import { SmartLink } from "./links";
 import { StackTrace } from "./StackTrace";
@@ -36,8 +42,8 @@ function Headline({ title }: { title: string }) {
 			</span>
 		);
 	};
-	const join = (words: string[], offset: number) =>
-		groupShortWords(words).flatMap((group, groupIndex) => [
+	const join = (groups: WordGroup[], offset: number) =>
+		groups.flatMap((group, groupIndex) => [
 			groupIndex > 0 ? " " : null,
 			<span key={`group-${offset + group.start}`} className="hero-group">
 				{group.words.flatMap((text, index) => [
@@ -48,11 +54,11 @@ function Headline({ title }: { title: string }) {
 		]);
 	return (
 		<>
-			<span className="hero-lead">{join(lead, 0)}</span>
+			<span className="hero-lead">{join(groupShortWords(lead), 0)}</span>
 			{accent.length > 0 ? (
 				<>
 					{" "}
-					<span className="hero-accent">{join(accent, lead.length)}</span>
+					<span className="hero-accent">{join(groupLastPair(accent), lead.length)}</span>
 				</>
 			) : null}
 		</>

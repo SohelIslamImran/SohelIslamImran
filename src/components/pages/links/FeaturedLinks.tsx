@@ -11,7 +11,7 @@ function FeaturedLink({ link, kind }: { link: ProfileLinkContent; kind: LinkKind
 	return (
 		<li
 			data-slot="link-featured"
-			className="group relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5 border-t border-line-strong py-[clamp(18px,2.4vw,30px)] last:border-b has-[a:focus-visible]:rounded-inner has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring md:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_auto]"
+			className="group relative grid scroll-my-6 has-[a:focus-visible]:-mx-4 has-[a:focus-visible]:px-4 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5 border-t border-line-strong py-[clamp(18px,2.4vw,30px)] last:border-b has-[a:focus-visible]:rounded-inner has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring md:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_auto]"
 		>
 			<h3 className="m-0 min-w-0 text-title transition-[translate] duration-(--motion-surface) ease-trace motion-safe:pointer-fine:group-hover:translate-x-3">
 				<Link

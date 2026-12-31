@@ -124,13 +124,14 @@ export function useSkillTarget(targetId: string) {
 			? eraAt(state.timeline.spans[targetId], state.year)
 			: undefined;
 	if (!state?.active) return { state: undefined, era, isHit: () => false } as const;
+	const pinned = state.pinned === state.active.name;
 	const uses = state.index.uses[state.active.name] ?? [];
 	const match = uses.some((use) => use.targetId === targetId);
 	const active = state.active;
 	return {
 		state: match ? "match" : "dim",
 		era,
-		isHit: (token: string) => tokenMatchesSkill(token, active, state.index.skillNames),
+		isHit: (token: string) => pinned && tokenMatchesSkill(token, active, state.index.skillNames),
 	} as const;
 }
 

@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { usePrefersReducedMotion } from "@/components/motion";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { EXAMPLE_HOLDINGS, MINOR_UNITS, zakatFor, type NisabMetal } from "./zakat";
 
@@ -8,7 +7,6 @@ const METALS: readonly { id: NisabMetal; label: string }[] = [
 	{ id: "silver", label: "Silver" },
 ];
 const SCALE = 1_050_000;
-const CROSSING_MS = 230;
 const whole = new Intl.NumberFormat("en-US");
 const exact = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2 });
 const show = (minor: number) => (minor % MINOR_UNITS ? exact : whole).format(minor / MINOR_UNITS);
@@ -28,28 +26,16 @@ export function ZakatCheck() {
 		: fullYear
 			? `Zakat due: ${show(result.due)}`
 			: "Above the nisab, but not for a lunar year yet.";
-	const reduceMotion = usePrefersReducedMotion();
-	const [shown, setShown] = useState({ verdict, reached: result.reached, crossings: 0 });
-	const crossing = shown.reached !== result.reached;
-
-	useEffect(() => {
-		const timer = window.setTimeout(
-			() =>
-				setShown((last) => ({
-					verdict,
-					reached: result.reached,
-					crossings: last.crossings + (last.reached === result.reached ? 0 : 1),
-				})),
-			crossing && !reduceMotion ? CROSSING_MS : 0,
-		);
-		return () => window.clearTimeout(timer);
-	}, [verdict, result.reached, crossing, reduceMotion]);
+	const [crossing, setCrossing] = useState({ reached: result.reached, count: 0 });
+	if (crossing.reached !== result.reached) {
+		setCrossing({ reached: result.reached, count: crossing.count + 1 });
+	}
 
 	return (
 		<div className="grid min-w-0 gap-8 rounded-card border border-line bg-surface-solid p-5 sm:p-8">
 			<div className="grid min-w-0 gap-3">
 				<p aria-live="polite" className="m-0 text-headline">
-					{shown.verdict}
+					{verdict}
 				</p>
 				<div aria-hidden="true" className="relative mt-3 h-14">
 					<span data-gauge="track" className="absolute inset-x-0 top-0 h-6 rounded-full bg-ink/6" />
@@ -63,7 +49,7 @@ export function ZakatCheck() {
 						className="absolute top-[-6px] h-9 w-0.5 rounded-full bg-foreground transition-[left] duration-500 ease-trace motion-reduce:transition-none"
 						style={{ left: share(result.threshold) }}
 					>
-						{shown.crossings > 0 ? <span key={shown.crossings} className="nisab-cross" /> : null}
+						{crossing.count > 0 ? <span key={crossing.count} className="nisab-cross" /> : null}
 					</span>
 					<span
 						className={cn(
@@ -101,7 +87,7 @@ export function ZakatCheck() {
 					</div>
 				</fieldset>
 				<div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-					<fieldset className="m-0 flex min-w-0 items-center gap-3 border-0 p-0">
+					<fieldset className="m-0 flex min-w-0 flex-wrap items-center gap-3 border-0 p-0">
 						<legend className="sr-only">Measure the nisab in</legend>
 						<span aria-hidden="true" className="text-[14px] text-muted-foreground">
 							Nisab in
@@ -113,7 +99,7 @@ export function ZakatCheck() {
 									type="button"
 									aria-pressed={metal === item.id}
 									onClick={() => setMetal(item.id)}
-									className="pressable min-h-10 rounded-full px-4 text-[14px] font-medium text-ink-soft transition-colors duration-(--motion-control) hover:bg-ink/6 hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background"
+									className="pressable min-h-10 whitespace-nowrap rounded-full px-4 text-[14px] font-medium text-ink-soft transition-colors duration-(--motion-control) hover:bg-ink/6 hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background"
 								>
 									{item.label}
 								</button>

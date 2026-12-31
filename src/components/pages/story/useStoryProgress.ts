@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useMotionValue } from "motion/react";
 import { readingProgress, type ReadingProgress } from "./reading-progress";
+
+const JUMP_MS = 2000;
 
 function hashId() {
 	const hash = window.location.hash.slice(1);
@@ -14,6 +16,11 @@ function hashId() {
 export function useStoryProgress(chapterIds: string[]) {
 	const firstId = chapterIds[0] ?? "";
 	const [activeId, setActiveId] = useState(firstId);
+	const headingTo = useRef<{ id: string; until: number } | null>(null);
+	const goTo = useCallback((id: string) => {
+		headingTo.current = { id, until: performance.now() + JUMP_MS };
+		setActiveId(id);
+	}, []);
 	const select = setActiveId;
 	const progress = useMotionValue<ReadingProgress>({ index: 0, fraction: 0 });
 
@@ -38,6 +45,9 @@ export function useStoryProgress(chapterIds: string[]) {
 			const nextId = elements[next.index].id;
 			const previous = progress.get();
 			if (next.index !== previous.index || next.fraction !== previous.fraction) progress.set(next);
+			const target = headingTo.current;
+			if (target && target.id !== nextId && performance.now() < target.until) return;
+			headingTo.current = null;
 			select(nextId);
 		};
 		const schedule = () => {
@@ -79,5 +89,5 @@ export function useStoryProgress(chapterIds: string[]) {
 		};
 	}, [chapterIds, progress, select]);
 
-	return [chapterIds.includes(activeId) ? activeId : firstId, select, progress] as const;
+	return [chapterIds.includes(activeId) ? activeId : firstId, goTo, progress] as const;
 }

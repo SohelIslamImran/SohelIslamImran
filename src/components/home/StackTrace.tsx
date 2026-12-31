@@ -60,7 +60,7 @@ function rubberbandSpin(raw: number): number {
 const SEND_STEP_MS = 1050;
 const AUTO_STEP_MS = 2400;
 const SEND_LAND_MS = 1500;
-const STILL_STEP_MS = 260;
+const STILL_STEP_MS = 1100;
 const AUTO_RUN_QUIET_MS = 2600;
 
 function visitorIsBusy() {

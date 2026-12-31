@@ -154,7 +154,7 @@ export function InviteTrace() {
 								type="button"
 								aria-pressed={role === item}
 								onClick={() => invite(item)}
-								className="pressable relative min-h-9 rounded-full px-4 text-[14px] font-medium text-ink-soft transition-colors duration-(--motion-control) before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] hover:bg-ink/6 hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background"
+								className="pressable relative min-h-9 pointer-coarse:min-h-11 rounded-full px-4 text-[14px] font-medium text-ink-soft transition-colors duration-(--motion-control) before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] hover:bg-ink/6 hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background"
 							>
 								{item}
 							</button>
@@ -163,7 +163,7 @@ export function InviteTrace() {
 				</fieldset>
 				<p className="m-0 text-[14px] text-muted-foreground">Simulated example</p>
 			</div>
-			<div className="grid min-w-0 items-start gap-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+			<div className="grid min-w-0 items-start gap-3 sm:gap-5 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
 				<div
 					role="group"
 					aria-label="A small web app: invite a teammate"
@@ -225,7 +225,7 @@ export function InviteTrace() {
 								type="button"
 								onClick={() => invite(role)}
 								data-pressed={pressed || undefined}
-								className="pressable relative inline-flex h-7 min-w-[62px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-[11.5px] font-semibold text-primary-foreground transition-[scale,opacity] duration-(--motion-quick) before:absolute before:-inset-2 before:content-[''] hover:opacity-85 data-pressed:scale-[0.94]"
+								className="pressable relative inline-flex h-7 pointer-coarse:h-11 min-w-[62px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-[11.5px] font-semibold text-primary-foreground transition-[scale,opacity] duration-(--motion-quick) before:absolute before:-inset-2 before:content-[''] hover:opacity-85 data-pressed:scale-[0.94]"
 							>
 								{running ? <span aria-hidden="true" className="ws-spin" /> : null}
 								Invite
@@ -286,7 +286,7 @@ export function InviteTrace() {
 					</div>
 				</div>
 
-				<figure className="@container relative z-1 m-0 min-w-0 rounded-[14px] border border-line-strong bg-surface-solid/92 p-3 shadow-[0_28px_60px_-30px_color-mix(in_srgb,var(--theme-ink)_55%,transparent)] backdrop-blur-md sm:-ml-4 sm:mt-12">
+				<figure className="@container relative z-1 m-0 min-w-0 rounded-[14px] border border-line-strong bg-surface-solid/92 p-3 shadow-[0_28px_60px_-30px_color-mix(in_srgb,var(--theme-ink)_55%,transparent)] backdrop-blur-md sm:mt-12">
 					<figcaption className="flex min-w-0 items-center justify-between gap-2 font-mono text-[11px]">
 						<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
 							<span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary-line" />

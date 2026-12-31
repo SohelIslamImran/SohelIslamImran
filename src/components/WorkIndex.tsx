@@ -147,7 +147,7 @@ export function WorkIndex({
 				/>
 				<div className="grid min-w-0 gap-1.5 px-1 xl:justify-items-end xl:pb-3 xl:text-right">
 					<p className="m-0 max-w-[46ch] text-[17px] leading-snug text-ink-soft">
-						{workGroupDescriptions[group]}
+						{group === "all" ? workGroupDescriptions.all : null}
 					</p>
 				</div>
 			</div>

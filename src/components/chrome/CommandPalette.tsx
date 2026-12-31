@@ -26,7 +26,7 @@ import { useCopyToClipboard } from "../motion/CopyButton";
 import { buttonVariants } from "../ui/button";
 import { Kbd } from "../ui/portfolio";
 import { cn } from "@/lib/utils";
-import { scoreItem } from "./fuzzy";
+import { nearlySame, scoreItem } from "./fuzzy";
 import {
 	completeTerminalInput,
 	hasTerminalPrefix,
@@ -381,7 +381,7 @@ export default function CommandPalette({
 				id: `tool-${skillToken(tool)}`,
 				group: "Skills" as const,
 				label: tool,
-				detail: "Where I used it, on the résumé",
+				detail: "Find it on the résumé",
 				quietDetail: true,
 				keywords: TOOL_TOPICS[skillToken(tool)],
 				icon: <CheckIcon />,
@@ -505,7 +505,7 @@ export default function CommandPalette({
 	const results = useMemo(() => {
 		const trimmed = query.trim();
 		if (!trimmed) return items.filter((item) => item.group !== "Skills");
-		return items
+		const found = items
 			.map((item, order) => ({
 				item,
 				order,
@@ -526,6 +526,7 @@ export default function CommandPalette({
 			)
 			.sort((a, b) => b.score - a.score || a.order - b.order)
 			.map((candidate) => candidate.item);
+		return found.length > 0 ? found : items.filter((item) => nearlySame(trimmed, item.label));
 	}, [items, query]);
 
 	const grouped = useMemo(() => {

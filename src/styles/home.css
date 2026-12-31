@@ -198,12 +198,12 @@
 	--sin: 0.839;
 }
 .st[data-open] .st-body {
-	--g: 11.6;
+	--g: 9.8;
 }
 .st[data-pinned] .st-body {
-	--g: 13.4;
+	--g: 14.6;
 	--L: 3;
-	--s: 0.86;
+	--s: 0.82;
 }
 @media (min-width: 700px) {
 	.st {
@@ -850,12 +850,12 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 		--L: 5.5;
 	}
 	.st[data-open] .st-body {
-		--g: 10.8;
+		--g: 9.8;
 	}
 	.st[data-pinned] .st-body {
-		--g: 12.8;
+		--g: 13.6;
 		--L: 3;
-		--s: 0.76;
+		--s: 0.74;
 	}
 	.st-mini {
 		transition: opacity var(--motion-surface) var(--theme-ease);

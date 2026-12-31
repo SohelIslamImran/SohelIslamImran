@@ -51,10 +51,6 @@ export function SiteFooter() {
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	const content = useRoutePublicContent();
 	const palette = useCommandPalette();
-	const wordmarkRef = useRef<HTMLParagraphElement>(null);
-	const pointerFine = usePointerFine();
-	const reduceMotion = usePrefersReducedMotion();
-	const traceLightEnabled = pointerFine && !reduceMotion;
 	const name = content?.identity.name.trim() || "Sohel Islam Imran";
 	const email = (content?.identity.email || content?.contact.email || "").trim();
 	const hasNotes = hasPublicNotes(content);
@@ -63,64 +59,6 @@ export function SiteFooter() {
 	const elsewhere = (content?.contact.links ?? [])
 		.map((link) => ({ label: link.label.trim(), href: link.href.trim() }))
 		.filter((link) => link.label && link.href && !link.href.startsWith("#"));
-
-	useEffect(() => {
-		const element = wordmarkRef.current;
-		if (!element || !traceLightEnabled) return;
-
-		let frame = 0;
-		let clientX = 0;
-		let clientY = 0;
-
-		const writePosition = () => {
-			frame = 0;
-			const rect = element.getBoundingClientRect();
-			element.style.setProperty("--wm-x", `${clientX - rect.left}px`);
-			element.style.setProperty("--wm-y", `${clientY - rect.top}px`);
-		};
-
-		const schedulePosition = (x: number, y: number) => {
-			clientX = x;
-			clientY = y;
-			if (!frame) frame = window.requestAnimationFrame(writePosition);
-		};
-
-		const onPointerEnter = (event: PointerEvent) => {
-			if (event.pointerType === "touch") return;
-			const rect = element.getBoundingClientRect();
-			element.style.setProperty("--wm-x", `${event.clientX - rect.left}px`);
-			element.style.setProperty("--wm-y", `${event.clientY - rect.top}px`);
-			element.setAttribute("data-lit", "");
-		};
-
-		const onPointerMove = (event: PointerEvent) => {
-			if (event.pointerType === "touch") return;
-			if (!element.hasAttribute("data-lit")) {
-				element.setAttribute("data-lit", "");
-			}
-			schedulePosition(event.clientX, event.clientY);
-		};
-
-		const onPointerLeave = () => {
-			if (frame) {
-				window.cancelAnimationFrame(frame);
-				frame = 0;
-			}
-			element.removeAttribute("data-lit");
-		};
-
-		element.addEventListener("pointerenter", onPointerEnter);
-		element.addEventListener("pointermove", onPointerMove, { passive: true });
-		element.addEventListener("pointerleave", onPointerLeave);
-
-		return () => {
-			if (frame) window.cancelAnimationFrame(frame);
-			element.removeEventListener("pointerenter", onPointerEnter);
-			element.removeEventListener("pointermove", onPointerMove);
-			element.removeEventListener("pointerleave", onPointerLeave);
-			element.removeAttribute("data-lit");
-		};
-	}, [traceLightEnabled]);
 
 	return (
 		<footer
@@ -261,26 +199,95 @@ export function SiteFooter() {
 						</div>
 					</div>
 				</nav>
-				<p
-					ref={wordmarkRef}
-					aria-hidden="true"
-					data-slot="footer-wordmark"
-					className="relative m-0 mt-[clamp(56px,9vw,120px)] @container select-none"
-				>
-					<span className={cn("footer-wordmark__front relative", wordmarkTypeClass)}>{name}</span>
-					<span
-						aria-hidden="true"
-						className={cn(
-							"footer-wordmark__light pointer-events-none absolute inset-0",
-							wordmarkTypeClass,
-						)}
-					>
-						{name}
-					</span>
-				</p>
+				{pathname === "/" || pathname === "/story" ? <FooterWordmark name={name} /> : null}
 				<FooterBottom name={name} siteSlug={siteProject?.slug.trim()} />
 			</div>
 		</footer>
+	);
+}
+
+function FooterWordmark({ name }: { name: string }) {
+	const wordmarkRef = useRef<HTMLParagraphElement>(null);
+	const pointerFine = usePointerFine();
+	const reduceMotion = usePrefersReducedMotion();
+	const traceLightEnabled = pointerFine && !reduceMotion;
+
+	useEffect(() => {
+		const element = wordmarkRef.current;
+		if (!element || !traceLightEnabled) return;
+
+		let frame = 0;
+		let clientX = 0;
+		let clientY = 0;
+
+		const writePosition = () => {
+			frame = 0;
+			const rect = element.getBoundingClientRect();
+			element.style.setProperty("--wm-x", `${clientX - rect.left}px`);
+			element.style.setProperty("--wm-y", `${clientY - rect.top}px`);
+		};
+
+		const schedulePosition = (x: number, y: number) => {
+			clientX = x;
+			clientY = y;
+			if (!frame) frame = window.requestAnimationFrame(writePosition);
+		};
+
+		const onPointerEnter = (event: PointerEvent) => {
+			if (event.pointerType === "touch") return;
+			const rect = element.getBoundingClientRect();
+			element.style.setProperty("--wm-x", `${event.clientX - rect.left}px`);
+			element.style.setProperty("--wm-y", `${event.clientY - rect.top}px`);
+			element.setAttribute("data-lit", "");
+		};
+
+		const onPointerMove = (event: PointerEvent) => {
+			if (event.pointerType === "touch") return;
+			if (!element.hasAttribute("data-lit")) {
+				element.setAttribute("data-lit", "");
+			}
+			schedulePosition(event.clientX, event.clientY);
+		};
+
+		const onPointerLeave = () => {
+			if (frame) {
+				window.cancelAnimationFrame(frame);
+				frame = 0;
+			}
+			element.removeAttribute("data-lit");
+		};
+
+		element.addEventListener("pointerenter", onPointerEnter);
+		element.addEventListener("pointermove", onPointerMove, { passive: true });
+		element.addEventListener("pointerleave", onPointerLeave);
+
+		return () => {
+			if (frame) window.cancelAnimationFrame(frame);
+			element.removeEventListener("pointerenter", onPointerEnter);
+			element.removeEventListener("pointermove", onPointerMove);
+			element.removeEventListener("pointerleave", onPointerLeave);
+			element.removeAttribute("data-lit");
+		};
+	}, [traceLightEnabled]);
+
+	return (
+		<p
+			ref={wordmarkRef}
+			aria-hidden="true"
+			data-slot="footer-wordmark"
+			className="relative m-0 mt-[clamp(56px,9vw,120px)] @container select-none"
+		>
+			<span className={cn("footer-wordmark__front relative", wordmarkTypeClass)}>{name}</span>
+			<span
+				aria-hidden="true"
+				className={cn(
+					"footer-wordmark__light pointer-events-none absolute inset-0",
+					wordmarkTypeClass,
+				)}
+			>
+				{name}
+			</span>
+		</p>
 	);
 }
 

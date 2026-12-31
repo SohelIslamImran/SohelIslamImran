@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { groupShortWords, splitHeadline, splitStop } from "./headline";
+import { groupLastPair, groupShortWords, splitHeadline, splitStop } from "./headline";
 
 describe("splitHeadline", () => {
 	it("accents the clause after the last comma", () => {
@@ -58,6 +58,18 @@ describe("groupShortWords", () => {
 	it("leaves a short final word in its own group", () => {
 		expect(groupShortWords(["go", "to"])).toEqual([{ start: 0, words: ["go", "to"] }]);
 		expect(groupShortWords([])).toEqual([]);
+	});
+});
+
+describe("groupLastPair", () => {
+	it("keeps the closing two words on one line", () => {
+		expect(groupLastPair(["secure", "at", "every", "layer."]).map((g) => g.words)).toEqual([
+			["secure"],
+			["at"],
+			["every", "layer."],
+		]);
+		expect(groupLastPair(["layer."])).toEqual([{ start: 0, words: ["layer."] }]);
+		expect(groupLastPair([])).toEqual([]);
 	});
 });
 
