@@ -8,8 +8,6 @@ import type { IdentityContent, StoryContent, WritingContent } from "../../../typ
 import { formatVisibleDate, splitStoryTitle, type StoryChapterItem } from "./chapters";
 import { formatRange } from "@/lib/content-dates";
 
-const CHAPTER_HUES = [42, 82, 128, 152, 228, 262] as const;
-
 export function StoryOpening({
 	identity,
 	story,
@@ -109,7 +107,7 @@ export function StoryOpening({
 								data-field=""
 								className="sd-plate sd-plate-back"
 								aria-hidden="true"
-								style={{ "--d": depth, "--hue": CHAPTER_HUES[depth - 1] } as CSSProperties}
+								style={{ "--d": depth, "--hue": chapter.hue } as CSSProperties}
 							>
 								<span className="flex items-baseline overflow-hidden px-[18px] py-2.5 text-[13px] font-medium whitespace-nowrap text-foreground">
 									<span className="overflow-hidden text-ellipsis">

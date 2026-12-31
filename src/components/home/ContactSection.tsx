@@ -160,7 +160,7 @@ export function ContactSection({
 }: ContactSectionProps) {
 	const spotlight = useSpotlight<HTMLDivElement>({ size: 640 });
 	const rowClass =
-		"group/row flex min-h-14 w-full min-w-0 items-center justify-between gap-4 border-b border-line py-3 text-[15.5px] font-medium text-foreground no-underline transition-colors duration-(--motion-control) pointer-fine:hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+		"group/row flex min-h-14 w-full min-w-0 items-center justify-between gap-4 border-b border-line py-3 text-[15.5px] font-medium text-foreground no-underline transition-[color,translate] duration-(--motion-control) motion-safe:pointer-fine:hover:translate-x-1.5 pointer-fine:hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 	return (
 		<Section aria-labelledby="contact-title" id="contact">
 			<div

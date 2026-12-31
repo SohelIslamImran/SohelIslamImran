@@ -1,4 +1,5 @@
 import { linkableProjects, projectSlug } from "../work/project-utils";
+import { projectAnatomy } from "../work/anatomy";
 import type { ProjectContent } from "../../types/content";
 
 export interface PaletteProjectItem {
@@ -31,6 +32,7 @@ export function paletteProjects(
 					project.role,
 					...project.tags,
 					...project.highlights,
+					...projectAnatomy(project).layers.flatMap((layer) => (layer.touched ? [layer.name] : [])),
 				].join(" "),
 			};
 		});

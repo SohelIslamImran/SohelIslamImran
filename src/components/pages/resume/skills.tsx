@@ -282,7 +282,7 @@ export function YearScrubber() {
 	const summary = `${namedByYear} of ${datedTotal} skills show up by`;
 	const undatedText = undated > 0 ? `${undated} undated` : "";
 	return (
-		<div data-slot="resume-years" className="mb-3 min-w-0 print:hidden">
+		<div data-slot="resume-years" data-needs-script="" className="mb-3 min-w-0 print:hidden">
 			<div className="flex items-baseline justify-between gap-3">
 				<label htmlFor={id} className="quiet-label text-muted-foreground">
 					By year
@@ -331,12 +331,18 @@ export function YearScrubber() {
 					</span>
 				))}
 			</div>
-			{undated > 0 && year < timeline.max ? (
-				<p aria-hidden="true" className="m-0 mt-2 text-caption text-muted-foreground">
+			{undated > 0 ? (
+				<p
+					aria-hidden="true"
+					className={cn(
+						"m-0 mt-2 text-caption text-muted-foreground transition-opacity duration-(--motion-control)",
+						year < timeline.max ? "opacity-100" : "opacity-0",
+					)}
+				>
 					Struck through: later. Dotted: no start date listed.
 				</p>
 			) : null}
-			<div className="mt-2 grid min-h-[5.75rem] content-start justify-items-start gap-1.5 pointer-coarse:min-h-[7.25rem]">
+			<div className="mt-2 grid min-h-[6.5rem] content-start justify-items-start gap-1.5 pointer-coarse:min-h-[8.5rem]">
 				{running.length > 0 ? (
 					<>
 						<span className="quiet-label text-muted-foreground">Working then</span>

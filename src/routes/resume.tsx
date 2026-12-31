@@ -237,6 +237,11 @@ function Resume() {
 									{timezone ? `${location} · ${timezone}` : location}
 								</li>
 							) : null}
+							{availability ? (
+								<li className="hidden whitespace-nowrap text-ink-soft print:flex">
+									{availability}
+								</li>
+							) : null}
 						</ul>
 					</div>
 					<div
@@ -318,12 +323,12 @@ function Resume() {
 				<SkillProvider index={index} timeline={timeline}>
 					<div
 						data-slot="resume-layout"
-						className="mt-10 grid min-w-0 grid-cols-1 content-start gap-12 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-14 xl:grid-cols-[minmax(0,1fr)_324px] xl:gap-x-12"
+						className="mt-10 grid min-w-0 grid-cols-1 content-start gap-12 lg:grid-rows-[auto_1fr_auto] lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-14 xl:grid-cols-[minmax(0,1fr)_324px] xl:gap-x-12"
 					>
 						<ExperienceSection
 							experience={content.experience}
 							products={products}
-							className="min-w-0 lg:col-start-1"
+							className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1"
 						/>
 						{hasSkills ? (
 							<aside
@@ -342,11 +347,14 @@ function Resume() {
 								</FitSticky>
 							</aside>
 						) : null}
-						<ProjectsSection projects={projects} className="min-w-0 lg:col-start-1" />
+						<ProjectsSection
+							projects={projects}
+							className="min-w-0 lg:col-start-1 lg:row-start-3"
+						/>
 						{testimonial || hasCourses ? (
 							<div
 								data-slot="resume-closing"
-								className="grid min-w-0 content-start gap-12 lg:col-start-2 print:contents"
+								className="grid min-w-0 content-start gap-12 lg:col-start-2 lg:row-start-2 print:contents"
 							>
 								{testimonial ? <ReferenceSection testimonial={testimonial} /> : null}
 								<CoursesSection credentials={content.credentials} />

@@ -17,6 +17,19 @@
 	scale: 1 1;
 	opacity: 1;
 }
+.ws-bar[data-state="refused"] {
+	scale: 1 1;
+	opacity: 1;
+}
+.ws-refusal {
+	min-height: 1.5em;
+	opacity: 0;
+	transition: opacity var(--motion-surface) var(--theme-ease);
+}
+.ws-refusal[data-on] {
+	opacity: 1;
+}
+.ws-bar[data-state="skipped"],
 .ws-bar[data-state="idle"] {
 	scale: 0 1;
 	opacity: 0;

@@ -183,11 +183,12 @@ A `Move` is one of:
 - `fly`: a hop or glide from `lib/wisp/locomotion.ts`. With `grow` set, it
   reaches full size only on take-off.
 - `ride`: held in the window while the page races past (a fling, a jump, a
-  page change), its anchor clear of the dock; once the page has been still
+  page change), its anchor clear of the dock, in the page's margin or, where
+  there is none, half off the right edge; once the page has been still
   for a moment (0.32 s, 0.7 s after a page change) it hops to a perch near
   where it is.
 - `float`: hovering at a margin anchor, re-picked after a scroll if it would
-  cover something.
+  cover something. With no clear spot it peeks from the edge, even mid-talk.
 - `drag`, `fling`: in the visitor's hands, or thrown.
 
 Life states are `asleep`, `waking`, `awake`, `homing` and `tucked` (shrunk

@@ -58,10 +58,17 @@ function rubberbandSpin(raw: number): number {
 }
 
 const SEND_STEP_MS = 760;
-const AUTO_STEP_MS = 1700;
+const AUTO_STEP_MS = 2400;
 const SEND_LAND_MS = 1500;
 const STILL_STEP_MS = 260;
 const AUTO_RUN_QUIET_MS = 2600;
+
+function visitorIsBusy() {
+	return Boolean(
+		document.querySelector('[role="dialog"]') ||
+		document.activeElement?.matches("input, textarea, [contenteditable]"),
+	);
+}
 
 export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps) {
 	const baseId = useId();
@@ -92,7 +99,11 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 	const lastLayerName = layers[last]?.name ?? "the last layer";
 	const sending = run.status === "running" || run.status === "paused";
 	const active = Math.min(sending ? run.layer : selected, Math.max(0, last));
-	const runPaused = run.status === "paused" || (sending && !runVisible);
+	const holding = pointerInside || focusWithin;
+	const runPaused =
+		run.status === "paused" ||
+		(sending && !runVisible) ||
+		(sending && autoRun === "playing" && holding);
 	const stepMs = reducedMotion
 		? STILL_STEP_MS
 		: active === last
@@ -104,8 +115,13 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 
 	useEffect(() => {
 		if (!sending || runPaused || count === 0) return;
-		const timer = window.setTimeout(() => {
+		let timer = 0;
+		const advance = () => {
 			if (document.visibilityState === "hidden") return;
+			if (autoRun === "playing" && visitorIsBusy()) {
+				timer = window.setTimeout(advance, 600);
+				return;
+			}
 			if (active < last) {
 				dispatch({ type: "step", last });
 			} else {
@@ -114,16 +130,16 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 				if (autoRun !== "playing") setAnnouncement(`The request reached ${lastLayerName}.`);
 				setAutoRun("off");
 			}
-		}, stepMs);
+		};
+		timer = window.setTimeout(advance, stepMs);
 		return () => window.clearTimeout(timer);
 	}, [sending, runPaused, count, active, last, lastLayerName, run.key, stepMs, autoRun]);
 
-	const holding = pointerInside || focusWithin;
 	useEffect(() => {
 		if (!firstView || autoRun !== "pending" || reducedMotion || holding || !runVisible) return;
 		let timer = 0;
 		const start = () => {
-			if (document.querySelector('[role="dialog"]')) {
+			if (visitorIsBusy()) {
 				wait();
 				return;
 			}
@@ -365,7 +381,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 						})}
 					</div>
 				</div>
-				<div className="st-actions">
+				<div className="st-actions" data-needs-script="">
 					<button
 						type="button"
 						className="st-pull st-send"

@@ -1,10 +1,10 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link, createFileRoute, notFound, useLocation } from "@tanstack/react-router";
 import { absolute, jsonLd, mediaSocialImage, pageHead } from "../lib/seo";
 import { formatRange } from "../lib/content-dates";
 import { cn } from "../lib/utils";
 import { EMPTY_PORTFOLIO_CONTENT, type ProjectContent } from "../types/content";
-import { ProjectExternalLinks, ProjectStatus } from "../components/ProjectCard";
+import { BreakableTitle, ProjectExternalLinks, ProjectStatus } from "../components/ProjectCard";
 import { ArrowRightIcon } from "../components/chrome/icons";
 import { CountUp, Reveal, useHydrated } from "../components/motion";
 import { DatedLabel, PageShell, TagList } from "../components/ui/portfolio";
@@ -152,7 +152,9 @@ function ProjectDetail({
 		.split(/\n{2,}/)
 		.map((paragraph) => paragraph.trim())
 		.filter(Boolean);
-	const metrics = projectMetrics(project);
+	const allMetrics = projectMetrics(project);
+	const metrics = allMetrics.length > 1 ? allMetrics : [];
+	const loneMetric = allMetrics.length === 1 ? allMetrics[0] : undefined;
 	const tags = nonEmpty(project.tags);
 	const links = projectLinks(project);
 	const { previous, next } = adjacentProjects(projects, projectSlug(project), origin);
@@ -161,7 +163,7 @@ function ProjectDetail({
 		{ label: "Period", value: formatRange(project.year) },
 	].filter((fact) => fact.value);
 	const status = project.status.trim();
-	const hasFacts = Boolean(facts.length || status || tags.length || links.length);
+	const hasFacts = Boolean(facts.length || status || loneMetric || tags.length || links.length);
 
 	const blocks: { id: string; title: string; lead?: string; body: ReactNode }[] = [];
 	if (description.length > 0) {
@@ -237,12 +239,7 @@ function ProjectDetail({
 					className="grid min-w-0 gap-5 px-[clamp(24px,5vw,72px)] pt-[clamp(36px,5vw,72px)]"
 				>
 					<h1 className="m-0 max-w-[16ch] min-w-0 text-display wrap-break-word">
-						{title.split(/(?=\.\S)/u).map((part, index) => (
-							<Fragment key={index}>
-								{index > 0 ? <wbr /> : null}
-								{part}
-							</Fragment>
-						))}
+						<BreakableTitle title={title} />
 					</h1>
 					{summary ? (
 						<p className="m-0 max-w-[36ch] text-lead text-ink-soft md:text-[1.5rem] md:leading-[1.35]">
@@ -272,7 +269,7 @@ function ProjectDetail({
 							<h2 id="project-facts-title" className="sr-only">
 								Project facts
 							</h2>
-							{facts.length > 0 || status ? (
+							{facts.length > 0 || status || loneMetric ? (
 								<dl className="m-0 grid min-w-0 gap-4">
 									{facts.map((fact) => (
 										<div key={fact.label} className="grid min-w-0 gap-1">
@@ -282,6 +279,16 @@ function ProjectDetail({
 											</dd>
 										</div>
 									))}
+									{loneMetric ? (
+										<div className="grid min-w-0 gap-1">
+											<dt className="text-caption text-muted-foreground">
+												<DatedLabel label={loneMetric.label} href={loneMetric.href} />
+											</dt>
+											<dd className="m-0 text-[17px] leading-snug font-medium text-foreground">
+												{loneMetric.value}
+											</dd>
+										</div>
+									) : null}
 									{status ? (
 										<div className="grid min-w-0 justify-items-start gap-1.5">
 											<dt className="text-caption text-muted-foreground">Status</dt>

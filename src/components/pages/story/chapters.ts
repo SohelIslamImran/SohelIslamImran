@@ -5,10 +5,13 @@ export type StoryChapterItem = StoryChapterContent & {
 	label: string;
 	titleId: string;
 	numeral: string;
+	hue: number;
 	paragraphs: string[];
 	layers: StoryLayerId[];
 	reached: StoryLayerId[];
 };
+
+const CHAPTER_HUES = [42, 82, 128, 152, 228, 262] as const;
 
 export const STORY_LAYERS = [
 	{ id: "screen", label: "Interface" },
@@ -68,6 +71,7 @@ export function chapterItems(chapters: StoryContent["chapters"]): StoryChapterIt
 			label: title || eyebrow || `Chapter ${index + 1}`,
 			titleId: `${domId}-title`,
 			numeral: String(index).padStart(2, "0"),
+			hue: CHAPTER_HUES[index % CHAPTER_HUES.length] ?? 228,
 			paragraphs: chapter.paragraphs.map((p) => p.trim()).filter(Boolean),
 			layers,
 			reached: STORY_LAYERS.filter((layer) => reached.has(layer.id)).map((layer) => layer.id),

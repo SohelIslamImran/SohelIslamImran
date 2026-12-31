@@ -125,7 +125,7 @@ export function NavDock() {
 	const linkClassName = (key: DockKey) =>
 		cn(
 			"pressable group/link relative flex min-h-11 min-w-0 items-center justify-center rounded-full whitespace-nowrap text-ink-soft no-underline wrap-normal outline-hidden hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:text-foreground",
-			"max-md:min-h-[52px] max-md:w-full max-md:flex-col max-md:gap-[3px] max-md:rounded-[18px] max-md:px-1",
+			"max-md:min-h-[52px] max-md:[@media(max-height:480px)]:min-h-11 max-md:w-full max-md:flex-col max-md:gap-[3px] max-md:rounded-[18px] max-md:px-1",
 			"md:px-4 md:text-[14px] md:font-medium md:tracking-[-0.01em]",
 			key === current && "max-md:text-primary-text",
 		);
@@ -270,6 +270,7 @@ export function NavDock() {
 				<span aria-hidden="true" className="mx-1.5 h-5 w-px bg-line-strong max-md:hidden" />
 				<button
 					type="button"
+					data-needs-script=""
 					aria-haspopup="dialog"
 					aria-expanded={palette?.isOpen ?? false}
 					aria-keyshortcuts="Meta+K Control+K /"
@@ -277,7 +278,7 @@ export function NavDock() {
 					onClick={() => palette?.open()}
 					className={cn(
 						"pressable relative flex min-h-11 min-w-0 shrink-0 items-center justify-center rounded-full whitespace-nowrap border-0 bg-transparent text-ink-soft outline-hidden hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-						"max-md:min-h-[52px] max-md:flex-1 max-md:flex-col max-md:gap-[3px] max-md:rounded-[18px] max-md:px-1",
+						"max-md:min-h-[52px] max-md:[@media(max-height:480px)]:min-h-11 max-md:flex-1 max-md:flex-col max-md:gap-[3px] max-md:rounded-[18px] max-md:px-1",
 						"md:gap-2 md:bg-ink/4 md:pr-2 md:pl-3 md:hover:bg-ink/8",
 					)}
 				>
@@ -286,7 +287,10 @@ export function NavDock() {
 					<span className="hidden text-[13px] text-ink-soft lg:inline" aria-hidden="true">
 						Search
 					</span>
-					<Kbd className="max-md:hidden" aria-hidden="true">
+					<Kbd
+						className="min-w-[3.25rem] justify-center text-center max-md:hidden"
+						aria-hidden="true"
+					>
 						{shortcut}
 					</Kbd>
 				</button>

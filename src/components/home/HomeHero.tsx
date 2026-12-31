@@ -182,7 +182,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 							{offersResume ? (
 								<Link
 									to="/resume"
-									className="group/resume inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring font-medium text-ink-soft no-underline transition-[color] duration-(--motion-control) hover:text-foreground max-sm:justify-center"
+									className="group/resume inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring font-medium text-ink-soft no-underline transition-[color] duration-(--motion-control) hover:text-foreground max-sm:justify-center"
 								>
 									Résumé
 									<span

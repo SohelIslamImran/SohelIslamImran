@@ -44,6 +44,13 @@ export function scoreItem(query: string, label: string, keywords = ""): number |
 	const labelScore = fuzzyScore(query, label);
 	const keywordScore =
 		keywords && normalize(keywords).includes(normalize(query)) ? fuzzyScore(query, keywords) : null;
-	if (labelScore === null && keywordScore === null) return null;
+	if (labelScore === null && keywordScore === null) {
+		const words = normalize(query).split(" ").filter(Boolean);
+		if (words.length < 2) return null;
+		const scores = words.map((word) => scoreItem(word, label, keywords));
+		return scores.some((score) => score === null)
+			? null
+			: Math.min(...scores.map((score) => score ?? 0)) - 100;
+	}
 	return Math.max(labelScore === null ? -Infinity : labelScore + 40, keywordScore ?? -Infinity);
 }

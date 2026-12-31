@@ -23,7 +23,7 @@ function highlightTerms(layer: AnatomyLayer) {
 }
 
 function layerEvidence(layer: AnatomyLayer) {
-	if (!layer.touched) return "Not part of this write-up";
+	if (!layer.touched) return null;
 	if (layer.tags.length > 0) return layer.tags[0];
 	if (layer.notes.length > 0) return highlightTerms(layer);
 	return "In the overview";
@@ -158,15 +158,17 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 										<span
 											className={cn(
 												"truncate text-[15px] leading-tight font-semibold tracking-[-0.01em]",
-												layer.touched ? "text-foreground" : "text-muted-foreground",
+												layer.touched ? "text-foreground" : "font-normal text-muted-foreground",
 												isSelected && "text-primary-text",
 											)}
 										>
 											{layer.name}
 										</span>
-										<span className="text-caption leading-[1.3] text-balance text-muted-foreground">
-											{layerEvidence(layer)}
-										</span>
+										{layer.touched ? (
+											<span className="text-caption leading-[1.3] text-balance text-muted-foreground">
+												{layerEvidence(layer)}
+											</span>
+										) : null}
 									</span>
 								</button>
 							</li>
@@ -175,7 +177,7 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 				</ul>
 			</div>
 
-			<div className="grid min-h-[3.1em] max-w-prose content-start gap-1">
+			<div className="grid min-h-[6.25rem] max-w-prose content-start gap-1">
 				<p id={captionId} aria-live="polite" className="m-0 text-small text-ink-soft">
 					{caption}
 				</p>

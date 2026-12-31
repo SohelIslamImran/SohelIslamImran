@@ -87,40 +87,32 @@ function LinkListItem({
 				className="link-row-motion group relative grid min-h-[76px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-b border-line py-4 has-[[data-slot=link-item]:focus-visible]:rounded-inner has-[[data-slot=link-item]:focus-visible]:outline-2 has-[[data-slot=link-item]:focus-visible]:outline-offset-[3px] has-[[data-slot=link-item]:focus-visible]:outline-ring motion-reduce:transition-none"
 			>
 				<LinkIcon platform={platform} />
-				<div className="min-w-0 transition-[translate] duration-(--motion-surface) ease-trace motion-safe:pointer-fine:group-hover:translate-x-1.5 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-baseline md:gap-6">
-					<h3 className="m-0 flex min-w-0 items-baseline gap-3 text-[20px] font-[560] leading-snug tracking-[-0.02em]">
-						<Link
-							data-slot="link-item"
-							to="/links/$linkId"
-							params={{ linkId: link.id }}
-							search={{ kind }}
-							target={opensNewTab ? "_blank" : undefined}
-							rel={opensNewTab ? "noopener noreferrer" : undefined}
-							tabIndex={isPresent ? undefined : -1}
-							aria-describedby={description ? `${link.id}-description` : undefined}
-							className="min-w-0 rounded-[inherit] wrap-break-word after:absolute after:inset-0 after:z-1 after:rounded-[inherit] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-						>
-							{title}
-							{opensNewTab ? <span className="sr-only">, opens in a new tab</span> : null}
-						</Link>
-						{detail ? (
-							<span
-								title={detail}
-								className="hidden min-w-0 truncate text-[14px] font-normal tracking-normal text-muted-foreground sm:inline"
+				<div className="min-w-0 transition-[translate] duration-(--motion-surface) ease-trace motion-safe:pointer-fine:group-hover:translate-x-1.5 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-8">
+					<div className="min-w-0">
+						<h3 className="m-0 min-w-0 text-[20px] font-[560] leading-snug tracking-[-0.02em]">
+							<Link
+								data-slot="link-item"
+								to="/links/$linkId"
+								params={{ linkId: link.id }}
+								search={{ kind }}
+								target={opensNewTab ? "_blank" : undefined}
+								rel={opensNewTab ? "noopener noreferrer" : undefined}
+								tabIndex={isPresent ? undefined : -1}
+								aria-describedby={description ? `${link.id}-description` : undefined}
+								className="min-w-0 rounded-[inherit] wrap-break-word after:absolute after:inset-0 after:z-1 outline-hidden after:rounded-[inherit]"
 							>
-								{detail}
-							</span>
+								{title}
+								{opensNewTab ? <span className="sr-only">, opens in a new tab</span> : null}
+							</Link>
+						</h3>
+						{detail ? (
+							<p className="m-0 mt-0.5 text-[14px] text-ink-soft wrap-anywhere">{detail}</p>
 						) : null}
-					</h3>
-					{detail ? (
-						<p title={detail} className="m-0 truncate text-[14px] text-muted-foreground sm:hidden">
-							{detail}
-						</p>
-					) : null}
+					</div>
 					{description ? (
 						<p
 							id={`${link.id}-description`}
-							className="m-0 mt-0.5 line-clamp-2 text-[15px] leading-snug text-muted-foreground"
+							className="m-0 mt-1 text-[15px] leading-snug text-muted-foreground"
 						>
 							{description}
 						</p>
@@ -250,10 +242,7 @@ function Links() {
 					<p className="sr-only" role="status" aria-atomic="true">
 						{status}
 					</p>
-					<div
-						data-slot="links-filter-bar"
-						className="sticky top-[calc(var(--dock-space-top)+4px)] z-(--z-sticky) max-w-[640px]"
-					>
+					<div data-slot="links-filter-bar" className="max-w-[640px]">
 						<LinksFilter
 							counts={counts}
 							value={kind}

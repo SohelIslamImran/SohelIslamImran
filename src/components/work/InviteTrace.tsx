@@ -6,24 +6,29 @@ import { isAbort, useOnScreen, wait } from "./demo-hooks";
 
 const EMAIL = "maya@example.com";
 const SEATS = 3;
-const TOTAL_MS = 84;
+
+type Role = "Admin" | "Member";
 
 const SPANS = [
-	{ id: "auth", name: "auth.can(invite)", start: 5, duration: 4 },
-	{ id: "seats", name: "db.seats.count", start: 11, duration: 9 },
-	{ id: "insert", name: "db.invites.insert", start: 23, duration: 17 },
-	{ id: "queue", name: "jobs.enqueue(email)", start: 44, duration: 5 },
+	{ id: "auth", name: "auth.can(invite)", start: 6, width: 9, result: "admin ✓" },
+	{ id: "seats", name: "db.seats.count", start: 15, width: 16, result: "3 free ✓" },
+	{ id: "insert", name: "db.invites.insert", start: 31, width: 36, result: "saved ✓" },
+	{ id: "queue", name: "jobs.enqueue(email)", start: 67, width: 14, result: "queued ✓" },
 ] as const;
 
+const ROLES: readonly Role[] = ["Admin", "Member"];
 const LAST = SPANS.length - 1;
 const IDLE = -2;
 const TYPING = -1;
 const DONE = SPANS.length;
 const TYPE_MS = 52;
-const SPAN_MS = 520;
-const LOOP_REST_MS = 3600;
-const ANNOUNCE =
-	"Invite sent. Permission checked, seats counted, invite row written, email job queued. 201 Created in 84 milliseconds.";
+const SPAN_MS = 620;
+const ANNOUNCE: Record<Role, string> = {
+	Admin:
+		"As an admin: permission checked, seats counted, invite saved, email queued. The server answers 201 Created.",
+	Member:
+		"As a member: the permission check refuses. The server answers 403 Forbidden, and nothing after it runs.",
+};
 
 const bar = "block rounded-full bg-ink/9";
 
@@ -55,65 +60,109 @@ export function InviteTrace() {
 	const [phase, setPhase] = useState<number>(DONE);
 	const [typed, setTyped] = useState(EMAIL.length);
 	const [pressed, setPressed] = useState(false);
-	const [manual, setManual] = useState(false);
-	const [runId, setRunId] = useState(0);
+	const [role, setRole] = useState<Role>("Admin");
+	const [run, setRun] = useState<{ role: Role; typed: boolean } | null>(null);
+	const played = useRef(false);
 	const [announce, setAnnounce] = useState("");
 
-	const play = useCallback(async (signal: AbortSignal, loop: boolean, speak: boolean) => {
-		do {
+	const play = useCallback(async (signal: AbortSignal, as: Role, type: boolean) => {
+		if (type) {
 			setPhase(IDLE);
 			setTyped(0);
-			await wait(loop ? 800 : 140, signal);
+			await wait(500, signal);
 			setPhase(TYPING);
 			for (let count = 1; count <= EMAIL.length; count += 1) {
 				setTyped(count);
 				await wait(TYPE_MS, signal);
 			}
 			await wait(220, signal);
-			setPressed(true);
-			await wait(160, signal);
-			setPressed(false);
-			for (let span = 0; span <= LAST; span += 1) {
-				setPhase(span);
-				await wait(SPAN_MS, signal);
-			}
-			setPhase(DONE);
-			if (speak) setAnnounce(ANNOUNCE);
-			await wait(LOOP_REST_MS, signal);
-		} while (loop);
+		} else {
+			setTyped(EMAIL.length);
+			setPhase(TYPING);
+		}
+		setPressed(true);
+		await wait(160, signal);
+		setPressed(false);
+		const last = as === "Member" ? 0 : LAST;
+		for (let span = 0; span <= last; span += 1) {
+			setPhase(span);
+			await wait(SPAN_MS, signal);
+		}
+		setPhase(DONE);
 	}, []);
 
 	useEffect(() => {
-		if (reduceMotion || !onScreen) return;
-		const abort = new AbortController();
-		play(abort.signal, !manual, manual).catch((error) => {
-			if (!isAbort(error)) throw error;
-		});
-		return () => abort.abort();
-	}, [reduceMotion, onScreen, manual, runId, play]);
+		if (reduceMotion || !onScreen || played.current) return;
+		played.current = true;
+		setRun({ role: "Admin", typed: true });
+	}, [reduceMotion, onScreen]);
 
-	const invite = () => {
+	useEffect(() => {
+		if (!run) return;
+		const abort = new AbortController();
+		play(abort.signal, run.role, run.typed)
+			.then(() => {
+				if (!run.typed) setAnnounce(ANNOUNCE[run.role]);
+			})
+			.catch((error) => {
+				if (!isAbort(error)) throw error;
+			});
+		return () => abort.abort();
+	}, [run, play]);
+
+	const invite = (as: Role) => {
+		played.current = true;
+		setRole(as);
+		setAnnounce("");
 		if (reduceMotion) {
+			setRun(null);
 			setTyped(EMAIL.length);
 			setPhase(DONE);
-			setAnnounce(ANNOUNCE);
+			window.setTimeout(() => setAnnounce(ANNOUNCE[as]), 60);
 			return;
 		}
-		setAnnounce("");
-		setManual(true);
-		setRunId((value) => value + 1);
+		setRun({ role: as, typed: false });
 	};
 
+	const refused = role === "Member";
 	const running = phase >= 0 && phase < DONE;
 	const done = phase === DONE;
-	const inserted = phase > 2 || done;
-	const queued = done;
+	const inserted = !refused && (phase > 2 || done);
 	const seatsLeft = inserted ? SEATS - 1 : SEATS;
-	const spanState = (index: number) => (phase > index ? "done" : phase === index ? "now" : "idle");
-	const totalRun = (LAST + 1) * SPAN_MS;
+	const spanState = (index: number): SpanState => {
+		if (refused && index > 0) return done ? "skipped" : "idle";
+		if (phase > index) return refused ? "refused" : "done";
+		return phase === index ? "now" : "idle";
+	};
+	const totalRun = (refused ? 1 : LAST + 1) * SPAN_MS;
 
 	return (
 		<div ref={rootRef} className="min-w-0">
+			<div
+				data-needs-script=""
+				className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3"
+			>
+				<fieldset className="m-0 flex min-w-0 items-center gap-3 border-0 p-0">
+					<legend className="sr-only">Send the invite as</legend>
+					<span aria-hidden="true" className="text-[14px] text-muted-foreground">
+						Invite as
+					</span>
+					<span className="inline-flex rounded-full border border-line-strong bg-surface-solid p-[3px]">
+						{ROLES.map((item) => (
+							<button
+								key={item}
+								type="button"
+								aria-pressed={role === item}
+								onClick={() => invite(item)}
+								className="pressable relative min-h-9 rounded-full px-4 text-[14px] font-medium text-ink-soft transition-colors duration-(--motion-control) before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background"
+							>
+								{item}
+							</button>
+						))}
+					</span>
+				</fieldset>
+				<p className="m-0 text-[14px] text-muted-foreground">Simulated example</p>
+			</div>
 			<div className="grid min-w-0 items-start gap-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
 				<div
 					role="group"
@@ -162,7 +211,7 @@ export function InviteTrace() {
 								aria-hidden="true"
 								className="hidden h-7 shrink-0 items-center gap-1 rounded-[8px] border border-line px-2 text-[11px] text-ink-soft min-[400px]:inline-flex"
 							>
-								Member
+								Learner
 								<svg viewBox="0 0 10 10" className="size-2" fill="none">
 									<path
 										d="M2 3.5l3 3 3-3"
@@ -174,7 +223,7 @@ export function InviteTrace() {
 							</span>
 							<button
 								type="button"
-								onClick={invite}
+								onClick={() => invite(role)}
 								data-pressed={pressed || undefined}
 								className="pressable relative inline-flex h-7 min-w-[62px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-[11.5px] font-semibold text-primary-foreground transition-[scale,opacity] duration-(--motion-quick) before:absolute before:-inset-2 before:content-[''] data-pressed:scale-[0.94]"
 							>
@@ -183,6 +232,13 @@ export function InviteTrace() {
 								<span className="sr-only"> (demo: runs one invite through the stack)</span>
 							</button>
 						</div>
+						<p
+							aria-hidden="true"
+							data-on={refused && done ? "" : undefined}
+							className="ws-refusal m-0 text-[12px] text-ink-soft"
+						>
+							Only admins can invite people.
+						</p>
 						<ul
 							aria-hidden="true"
 							className="m-0 grid h-[100px] list-none content-start overflow-hidden p-0"
@@ -199,10 +255,10 @@ export function InviteTrace() {
 										<span
 											className={cn(
 												"inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-medium",
-												queued ? "bg-success/12 text-success" : "bg-primary-soft text-primary-text",
+												done ? "bg-success/12 text-success" : "bg-primary-soft text-primary-text",
 											)}
 										>
-											{queued ? "✓ Invited" : "Sending…"}
+											{done ? "✓ Invited" : "Sending…"}
 										</span>
 									</span>
 								</span>
@@ -237,25 +293,38 @@ export function InviteTrace() {
 							<span className="truncate uppercase tracking-[0.08em]">Trace</span>
 						</span>
 						<span
-							key={done ? "done" : "run"}
+							key={done ? role : "run"}
 							className={cn(
 								"ws-pop shrink-0 tabular-nums",
-								done ? "text-success" : running ? "text-primary-text" : "text-muted-foreground",
+								done
+									? refused
+										? "text-destructive"
+										: "text-success"
+									: running
+										? "text-primary-text"
+										: "text-muted-foreground",
 							)}
 						>
-							{done ? `201 · ${TOTAL_MS}ms` : running ? "running…" : "waiting"}
+							{done
+								? refused
+									? "403 Forbidden"
+									: "201 Created"
+								: running
+									? "running…"
+									: "waiting"}
 						</span>
 					</figcaption>
 					<ol
-						aria-label={`What one invite does, ${TOTAL_MS} milliseconds in total`}
+						aria-label="What one invite does on the server, in order"
 						className="m-0 mt-2.5 grid list-none gap-1.5 p-0 font-mono text-[11px]"
 					>
 						<SpanRow
 							name="POST /invites"
 							start={0}
-							duration={TOTAL_MS}
+							width={refused ? 15 : 81}
 							depth={0}
-							state={done ? "done" : running ? "now" : "idle"}
+							result=""
+							state={done ? (refused ? "refused" : "done") : running ? "now" : "idle"}
 							runMs={totalRun}
 						/>
 						{SPANS.map((span, index) => (
@@ -263,8 +332,9 @@ export function InviteTrace() {
 								key={span.id}
 								name={span.name}
 								start={span.start}
-								duration={span.duration}
+								width={span.width}
 								depth={1}
+								result={span.result}
 								state={spanState(index)}
 								runMs={SPAN_MS - 80}
 							/>
@@ -279,32 +349,44 @@ export function InviteTrace() {
 	);
 }
 
+type SpanState = "idle" | "now" | "done" | "refused" | "skipped";
+
 function SpanRow({
 	name,
 	start,
-	duration,
+	width,
 	depth,
+	result,
 	state,
 	runMs,
 }: {
 	name: string;
 	start: number;
-	duration: number;
+	width: number;
 	depth: 0 | 1;
-	state: "idle" | "now" | "done";
+	result: string;
+	state: SpanState;
 	runMs: number;
 }) {
+	const outcome =
+		state === "skipped"
+			? "not run"
+			: state === "refused"
+				? depth === 1
+					? "refused ✕"
+					: ""
+				: result;
 	return (
-		<li className="grid min-w-0 grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)_2.2rem] items-center gap-2">
+		<li className="grid min-w-0 grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)_4.6rem] items-center gap-2">
 			<span
 				className={cn(
 					"min-w-0 truncate transition-colors duration-(--motion-surface)",
 					depth === 1 && "pl-2.5",
-					state === "idle"
-						? "text-muted-foreground"
-						: state === "now"
-							? "text-primary-text"
-							: "text-ink-soft",
+					state === "now"
+						? "text-primary-text"
+						: state === "done" || state === "refused"
+							? "text-ink-soft"
+							: "text-muted-foreground",
 				)}
 			>
 				{name}
@@ -314,12 +396,16 @@ function SpanRow({
 					data-state={state}
 					className={cn(
 						"ws-bar absolute inset-y-0 rounded-full",
-						depth === 0 ? "bg-primary/35" : "bg-primary-line",
+						state === "refused"
+							? "bg-destructive"
+							: depth === 0
+								? "bg-primary/35"
+								: "bg-primary-line",
 					)}
 					style={
 						{
-							left: `${(start / TOTAL_MS) * 100}%`,
-							width: `max(3px, ${(duration / TOTAL_MS) * 100}%)`,
+							left: `${start}%`,
+							width: `${width}%`,
 							"--d": `${runMs}ms`,
 						} as CSSProperties
 					}
@@ -327,11 +413,12 @@ function SpanRow({
 			</span>
 			<span
 				className={cn(
-					"text-right tabular-nums transition-opacity duration-(--motion-surface)",
-					state === "done" ? "text-muted-foreground opacity-100" : "opacity-0",
+					"text-right whitespace-nowrap transition-opacity duration-(--motion-surface)",
+					state === "refused" ? "text-destructive" : "text-muted-foreground",
+					state === "idle" || state === "now" ? "opacity-0" : "opacity-100",
 				)}
 			>
-				{duration}ms
+				{outcome}
 			</span>
 		</li>
 	);

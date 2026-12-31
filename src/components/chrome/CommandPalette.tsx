@@ -488,6 +488,11 @@ export default function CommandPalette({
 				(candidate): candidate is { item: PaletteItem; order: number; score: number } =>
 					candidate.score !== null,
 			)
+			.map((candidate) =>
+				candidate.item.group === "Appearance"
+					? { ...candidate, score: candidate.score - 1000 }
+					: candidate,
+			)
 			.sort((a, b) => b.score - a.score || a.order - b.order)
 			.map((candidate) => candidate.item);
 	}, [items, query]);

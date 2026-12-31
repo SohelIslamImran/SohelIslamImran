@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { ProjectContent } from "../types/content";
 import { formatRange } from "../lib/content-dates";
@@ -60,6 +60,15 @@ export function ProjectExternalLinks({
 	);
 }
 
+export function BreakableTitle({ title }: { title: string }) {
+	return title.split(/(?=\.\S)/u).map((part, index) => (
+		<Fragment key={index}>
+			{index > 0 ? <wbr /> : null}
+			{part}
+		</Fragment>
+	));
+}
+
 export function ProjectStatus({ status, className }: { status: string; className?: string }) {
 	const text = status.trim();
 	if (!text) return null;
@@ -99,6 +108,7 @@ export function ProjectCard({
 	const year = formatRange(project.year);
 	const compact = variant === "compact";
 	const split = variant === "split";
+	const quietStatus = split ? "" : project.status.trim();
 
 	return (
 		<SpotlightCard
@@ -154,7 +164,7 @@ export function ProjectCard({
 									: "text-headline",
 						)}
 					>
-						{title}
+						<BreakableTitle title={title} />
 					</Heading>
 					{summary ? (
 						<p
@@ -169,11 +179,17 @@ export function ProjectCard({
 							{summary}
 						</p>
 					) : null}
-					{role || year ? (
+					{role || year || quietStatus ? (
 						<p className="m-0 mt-1 min-w-0 text-[14px] text-muted-foreground wrap-anywhere">
 							{role}
 							{role && year ? <span aria-hidden="true">{"\u00a0· "}</span> : null}
 							{year ? <span className="inline-block max-w-full">{year}</span> : null}
+							{quietStatus ? (
+								<>
+									{role || year ? <span aria-hidden="true">{"\u00a0· "}</span> : null}
+									<span className="inline-block max-w-full">{quietStatus}</span>
+								</>
+							) : null}
 						</p>
 					) : null}
 					{children ? <div className="mt-3 min-w-0">{children}</div> : null}
@@ -192,7 +208,7 @@ export function ProjectCard({
 							data-card-link=""
 							viewTransition
 							onClick={primeWorkTransition}
-							className="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-[15px] font-medium text-primary-text no-underline after:absolute after:inset-0 after:z-1 after:rounded-card after:content-[''] pointer-fine:min-h-9"
+							className="outline-hidden inline-flex min-h-11 items-center gap-1.5 rounded-sm text-[15px] font-medium text-primary-text no-underline after:absolute after:inset-0 after:z-1 after:rounded-card after:content-[''] pointer-fine:min-h-9"
 						>
 							View project
 							<span className="sr-only">, {title}</span>

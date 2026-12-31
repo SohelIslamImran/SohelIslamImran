@@ -431,6 +431,13 @@ function surface(element: Element): boolean {
 	return Number.parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== "none";
 }
 
+export function rideColumn(radius: number): number {
+	const vw = document.documentElement.clientWidth;
+	const content = contentColumn(vw);
+	const right = content ? vw - content.right : 0;
+	return right > radius * 3.5 ? vw - right / 2 : vw - radius * 0.25;
+}
+
 export function floatSpot(radius: number, layer: Element, peek = true): FloatSpot {
 	const bounds = stageBounds();
 	const vw = document.documentElement.clientWidth;
@@ -438,7 +445,9 @@ export function floatSpot(radius: number, layer: Element, peek = true): FloatSpo
 	const right = content ? vw - content.right : 0;
 	const left = content ? content.left : 0;
 	const height = bounds.bottom - bounds.top;
-	const shares = [0.32, 0.19, 0.72, 0.86, 0.5, 0.62, 0.42];
+	const shares = [
+		0.32, 0.19, 0.72, 0.86, 0.5, 0.62, 0.42, 0.13, 0.25, 0.37, 0.46, 0.56, 0.67, 0.78, 0.92,
+	];
 	const candidates: { x: number; peek: boolean }[] = [];
 	if (right > radius * 3.5) candidates.push({ x: vw - right / 2, peek: false });
 	if (left > radius * 3.5) candidates.push({ x: left / 2, peek: false });

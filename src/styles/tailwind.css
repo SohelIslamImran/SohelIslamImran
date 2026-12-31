@@ -1306,16 +1306,10 @@ html[data-theme-transitioning="fallback"] body::before {
 		border: 1px solid CanvasText !important;
 	}
 	[data-slot="button"],
-	button,
-	a,
 	input,
 	select,
-	textarea,
-	[role="button"],
-	[role="tab"],
-	[tabindex]:not([tabindex="-1"]) {
-		outline: 2px solid ButtonText !important;
-		outline-offset: 2px !important;
+	textarea {
+		border: 1px solid ButtonText !important;
 	}
 	:focus-visible {
 		outline: 3px solid Highlight !important;
@@ -1335,6 +1329,16 @@ html[data-theme-transitioning="fallback"] body::before {
 	[data-slot="trace-line"] [data-trace-part="runner"] {
 		background: Highlight !important;
 		forced-color-adjust: none;
+	}
+}
+
+@media (scripting: none) {
+	[data-needs-script] {
+		display: none !important;
+	}
+	.footer-wordmark__front,
+	.sd-plane {
+		animation: none !important;
 	}
 }
 
@@ -1613,7 +1617,11 @@ html[data-work-vt] [data-vt-hero]:not([data-vt-skip]) {
 	animation-duration: 560ms;
 	animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
-::view-transition-old(work-poster),
+::view-transition-old(work-poster) {
+	height: 100%;
+	object-fit: cover;
+	animation-duration: 200ms;
+}
 ::view-transition-new(work-poster) {
 	height: 100%;
 	object-fit: cover;

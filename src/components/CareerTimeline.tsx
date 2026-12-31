@@ -88,6 +88,18 @@ export function CareerTimeline({
 		return () => observer.disconnect();
 	}, [roles.length]);
 
+	const openLatestRole = (company: string) => {
+		const latest = groups.find((group) => group.company.trim() === company)?.roles.at(-1);
+		const details = latest && roleRefs.current.get(latest.id)?.querySelector("details");
+		if (!details) return;
+		const summary = details.querySelector("summary");
+		if (!details.open) summary?.click();
+		if (!window.matchMedia("(min-width: 64rem)").matches) return;
+		window.setTimeout(() => {
+			summary?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+		}, 380);
+	};
+
 	return (
 		<Section
 			className={cn("min-w-0", className)}
@@ -100,7 +112,12 @@ export function CareerTimeline({
 					<div className="lg:sticky lg:top-[calc(var(--dock-space-top)+40px)]">
 						<SectionHeading id={titleId} title={title} description={summary} className="lg:mb-0" />
 						{teams.length > 0 ? (
-							<RemoteMap teams={teams} current={active?.company.trim()} className="mt-12" />
+							<RemoteMap
+								teams={teams}
+								current={active?.company.trim()}
+								onSelect={openLatestRole}
+								className="mt-12"
+							/>
 						) : null}
 					</div>
 				</div>
@@ -183,7 +200,7 @@ export function CareerTimeline({
 															if (pressedId.current === role.id) pressedId.current = null;
 														}}
 														className="group/role min-w-0 rounded-[20px] transition-[background-color,box-shadow] duration-(--motion-surface) ease-trace open:bg-surface-solid"
-														summaryClassName="relative flex min-h-14 cursor-pointer items-center gap-x-4 gap-y-1 rounded-[20px] px-4 py-3 select-none transition-[background-color,scale] duration-(--motion-control) ease-trace active:scale-[0.99] pointer-fine:hover:bg-ink/4 group-open/role:pointer-fine:hover:bg-transparent sm:px-5"
+														summaryClassName="scroll-mt-[calc(var(--dock-space-top)+24px)] scroll-mb-40 relative flex min-h-14 cursor-pointer items-center gap-x-4 gap-y-1 rounded-[20px] px-4 py-3 select-none transition-[background-color,scale] duration-(--motion-control) ease-trace active:scale-[0.99] pointer-fine:hover:bg-ink/4 group-open/role:pointer-fine:hover:bg-transparent sm:px-5"
 														summary={
 															<>
 																<span

@@ -196,7 +196,11 @@ export class WispController {
 			life: () => this.#life,
 			origin: () => this.#el?.button ?? null,
 			path: () => this.#path,
-			navigate: (href) => this.#navigate(href),
+			navigate: async (href) => {
+				const typing = this.#input()?.contains(document.activeElement);
+				await this.#navigate(href);
+				if (typing) this.#input()?.focus({ preventScroll: true });
+			},
 			onHide: () => {
 				if (this.session.replying) this.#hideAfterReply = true;
 				else this.hide();
@@ -542,10 +546,7 @@ export class WispController {
 	#onKey = (event: KeyboardEvent) => {
 		if (event.key !== "Escape" || event.defaultPrevented) return;
 		if (this.session.getSnapshot().phase === "closed") return;
-		if (this.session.interrupt()) {
-			this.director.cancel();
-			return;
-		}
+		this.session.interrupt();
 		const active = document.activeElement;
 		const hadFocus = this.#el?.root.contains(active) || this.#el?.presence.contains(active);
 		this.session.close();

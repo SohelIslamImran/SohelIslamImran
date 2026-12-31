@@ -28,10 +28,12 @@ const toPercent = (value: number, total: number) => `${((value / total) * 100).t
 export function RemoteMap({
 	teams,
 	current,
+	onSelect,
 	className,
 }: {
 	teams: RemoteMapTeam[];
 	current?: string;
+	onSelect?: (company: string) => void;
 	className?: string;
 }) {
 	const home = project(HOME);
@@ -71,6 +73,7 @@ export function RemoteMap({
 	}, [reducedMotion]);
 
 	const togglePin = (company: string) => {
+		if (pin?.company !== company) onSelect?.(company);
 		const packet = reducedMotion ? null : ++pinCount.current;
 		setPin((current) => (current?.company === company ? null : { company, packet }));
 	};

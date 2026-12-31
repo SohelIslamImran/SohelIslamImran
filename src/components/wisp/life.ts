@@ -45,6 +45,7 @@ import {
 	clearPerches,
 	findHome,
 	floatSpot,
+	rideColumn,
 	inkOf,
 	measureDot,
 	respot,
@@ -1314,7 +1315,8 @@ export class WispLife {
 
 	#floatPoint(): PerchSpot {
 		const talking = this.#hooks.phase() !== "closed";
-		const { x, y, covers } = floatSpot(this.#radius, this.#el.root, !talking);
+		let { x, y, covers } = floatSpot(this.#radius, this.#el.root, !talking);
+		if (talking && covers > 0) ({ x, y, covers } = floatSpot(this.#radius, this.#el.root, true));
 		if (covers > 0) {
 			const from = { x: this.#creature.x - window.scrollX, y: this.#creature.y - window.scrollY };
 			const nearest = clearPerches(this.#radius, this.#el.root, true)
@@ -1380,10 +1382,10 @@ export class WispLife {
 		}
 		const R = this.#radius;
 		const b = stageBounds();
-		const margin = floatSpot(R, this.#el.root, false);
+		const x = rideColumn(R);
 		const height = b.bottom - b.top;
 		const anchor = {
-			x: margin.x,
+			x,
 			y: clamp(
 				at.y,
 				b.top + Math.max(R * 2.6, height * 0.3),

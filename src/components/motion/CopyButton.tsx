@@ -53,7 +53,7 @@ export function useCopyToClipboard(resetAfter = 1800) {
 
 function CopyGlyph({ status }: { status: CopyStatus }) {
 	return (
-		<span className="relative grid size-4 place-items-center" aria-hidden="true">
+		<span className="relative grid size-4 shrink-0 place-items-center" aria-hidden="true">
 			<svg
 				viewBox="0 0 16 16"
 				className={cn(

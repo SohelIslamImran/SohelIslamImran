@@ -70,7 +70,7 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 
 			<div
 				data-ending=""
-				className="mt-4 rounded-tile px-[clamp(24px,5vw,72px)] py-[clamp(40px,5vw,72px)]"
+				className="mt-[clamp(40px,6vw,88px)] rounded-tile px-[clamp(24px,5vw,72px)] py-[clamp(40px,5vw,72px)]"
 			>
 				<h2 id="story-end-title" className="m-0 max-w-[12ch] text-display text-balance">
 					{contactTitle}

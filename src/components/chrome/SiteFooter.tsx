@@ -3,8 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { CopyButton } from "../motion/CopyButton";
 import { usePointerFine, usePrefersReducedMotion } from "../motion/hooks";
 import { TraceLine } from "../motion/TraceLine";
-import { Kbd, StatusDot } from "../ui/portfolio";
-import { buttonVariants } from "../ui/button";
+import { Kbd } from "../ui/portfolio";
 import { cn } from "@/lib/utils";
 import { useCommandPalette } from "./CommandPaletteProvider";
 import { ArrowRightIcon } from "./icons";
@@ -15,7 +14,7 @@ import { hasPublicNotes } from "@/lib/field-notes";
 const footerLinkClassName =
 	"inline-flex min-h-11 items-center text-[15px] text-ink-soft no-underline transition-colors duration-(--motion-control) hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9";
 const bottomLinkClassName =
-	"inline-flex min-h-11 items-center text-ink-soft no-underline transition-colors duration-(--motion-control) hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-6";
+	"inline-flex min-h-11 items-center text-ink-soft no-underline transition-colors duration-(--motion-control) hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9";
 const wordmarkTypeClass =
 	"block text-[clamp(2rem,12.8cqi,14rem)] leading-[0.86] font-[540] tracking-[-0.06em] whitespace-nowrap";
 
@@ -25,9 +24,32 @@ function isExternal(href: string) {
 	return /^https?:\/\//iu.test(href);
 }
 
+function pageEnding(pathname: string) {
+	if (pathname === "/" || pathname === "/story" || pathname === "/links") return null;
+	if (pathname === "/resume") {
+		return { title: "Hiring for something like this?", text: "Tell me what the team will own." };
+	}
+	if (pathname === "/work") {
+		return {
+			title: "Have a product that needs this kind of care?",
+			text: "Tell me what it does and where it hurts.",
+		};
+	}
+	if (pathname.startsWith("/work/")) {
+		return {
+			title: "Want to know how a part of this works?",
+			text: "Ask. I like explaining the parts that don't fit on a page.",
+		};
+	}
+	if (pathname.startsWith("/field-notes")) {
+		return { title: "Been there too?", text: "Write back. I read everything." };
+	}
+	return { title: "Looking for something else?", text: "Ask me. Email reaches me fastest." };
+}
+
 export function SiteFooter() {
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
-	const compact = pathname === "/" || pathname === "/story" || pathname === "/links";
+	const ending = pageEnding(pathname);
 	const content = useRoutePublicContent();
 	const palette = useCommandPalette();
 	const wordmarkRef = useRef<HTMLParagraphElement>(null);
@@ -36,7 +58,6 @@ export function SiteFooter() {
 	const traceLightEnabled = pointerFine && !reduceMotion;
 	const name = content?.identity.name.trim() || "Sohel Islam Imran";
 	const email = (content?.identity.email || content?.contact.email || "").trim();
-	const availability = content?.identity.availability.trim() ?? "";
 	const hasNotes = hasPublicNotes(content);
 	const siteProject = content?.projects.find((project) => project.slug.trim() === "portfolio");
 	const elsewhere = (content?.contact.links ?? [])
@@ -107,60 +128,44 @@ export function SiteFooter() {
 			className="relative mt-section-sm min-w-0 overflow-x-clip pb-[calc(var(--dock-space-bottom)+28px)] md:pb-10"
 		>
 			<div className="shell">
-				{!compact && (
-					<div
-						data-ending=""
-						className="min-w-0 rounded-tile px-[clamp(24px,5vw,72px)] py-[clamp(40px,5vw,72px)]"
+				{ending && email ? (
+					<section
+						aria-label="Contact"
+						data-slot="footer-contact"
+						className="mb-[clamp(40px,5vw,64px)] grid min-w-0 items-end gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_auto]"
 					>
 						<div className="min-w-0">
-							<h2 className="m-0 max-w-[12ch] text-display text-balance">
-								What is your team building?
-							</h2>
-							<p className="mt-7 mb-0 max-w-[44ch] text-lead text-ink-soft">
-								Hiring? Tell me what the team will own. Email reaches me fastest.
-							</p>
-							{availability ? (
-								<p className="mt-4 mb-0 flex items-center gap-2.5 text-[15px] text-ink-soft">
-									<StatusDot />
-									{availability}
-								</p>
-							) : null}
-							<div className="mt-8 flex min-w-0 flex-wrap items-center gap-3">
-								{email ? (
-									<CopyButton
-										value={email}
-										label={email}
-										copiedLabel="Email copied. Talk soon."
-										variant="ink"
-										announcement="Email copied. Talk soon."
-										className="max-w-full"
-									/>
-								) : null}
-								{elsewhere.map((link) =>
-									isExternal(link.href) ? (
-										<a
-											key={link.href}
-											href={link.href}
-											target="_blank"
-											rel="noreferrer"
-											className={cn(buttonVariants({ variant: "outline" }), "gap-1.5")}
-										>
-											{link.label}
-											<span aria-hidden="true">↗</span>
-											<span className="sr-only">, opens in a new tab</span>
-										</a>
-									) : null,
-								)}
-							</div>
+							<h2 className="m-0 max-w-[24ch] text-title text-balance">{ending.title}</h2>
+							<p className="mt-3 mb-0 max-w-[52ch] text-body text-ink-soft">{ending.text}</p>
 						</div>
-					</div>
-				)}
-				<TraceLine
-					orientation="horizontal"
-					duration={5.5}
-					restAt={0.18}
-					className={cn("w-full", !compact && "mt-[clamp(48px,7vw,88px)]")}
-				/>
+						<div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2">
+							<CopyButton
+								value={email}
+								label={email}
+								copiedLabel="Email copied. Talk soon."
+								variant="ink"
+								announcement="Email copied. Talk soon."
+								className="max-w-full"
+							/>
+							{elsewhere.map((link) =>
+								isExternal(link.href) ? (
+									<a
+										key={link.href}
+										href={link.href}
+										target="_blank"
+										rel="noreferrer"
+										className={cn(footerLinkClassName, "gap-1.5")}
+									>
+										{link.label}
+										<span aria-hidden="true">↗</span>
+										<span className="sr-only">, opens in a new tab</span>
+									</a>
+								) : null,
+							)}
+						</div>
+					</section>
+				) : null}
+				<TraceLine orientation="horizontal" duration={5.5} restAt={0.18} className="w-full" />
 				<nav
 					aria-label="Footer"
 					className="mt-[clamp(32px,4vw,56px)] grid min-w-0 grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3"

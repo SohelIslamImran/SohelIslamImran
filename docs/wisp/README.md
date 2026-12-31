@@ -162,7 +162,8 @@ to it, and the same controls exist for keyboards.
   switches as replies (page actions, theme control, play): with one off,
   Wisp says so briefly instead.
 - **Keyboard.** Focusing Wisp reveals the same controls as buttons, and typing
-  on it opens the text box.
+  on it opens the text box. Escape stops a reply and closes in one press,
+  and a page it opens for you leaves the cursor in its box.
 
 ## Standards
 
@@ -176,8 +177,9 @@ Every change to Wisp keeps these:
    (`lib/wisp/caption-timing.ts`), and screen readers hear every line
    through live regions that never hide.
 2. **Never cover content.** Wisp never sits on text, links, buttons, fields,
-   media or the dock (`stage.ts` checks clearance). The one exception is a
-   phone's peek: half of Wisp shows at the window's edge, and where a card
+   media or the dock (`stage.ts` checks clearance). The one exception is
+   the peek: where no spot is clear, as on most phones, half of Wisp shows at
+   the window's edge, also while the page scrolls or it talks, and where a card
    runs to that edge it can overlap the card's rounded border (never its
    words). Its words cover as little as they can, the headline and controls
    least of all, and keep their spot while a caption lasts

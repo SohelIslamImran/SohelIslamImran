@@ -36,7 +36,7 @@ export interface Perch extends Point {
 
 export const OBSTACLE_WEIGHTS = {
 	text: 1,
-	title: 1.3,
+	title: 2,
 	media: 0.7,
 	control: 1.8,
 	headline: 2,

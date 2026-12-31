@@ -1,3 +1,5 @@
+import "../../work/project-hue.css";
+import type { CSSProperties } from "react";
 import { formatRange } from "@/lib/content-dates";
 import { layerLabels, type StoryChapterItem } from "./chapters";
 
@@ -18,7 +20,15 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 				<header className="sd-plane relative z-10 origin-bottom">
 					<div className="min-w-0">
 						{eyebrow && title ? (
-							<p className="m-0 text-[15px] text-muted-foreground wrap-anywhere">{eyebrow}</p>
+							<p className="m-0 flex items-center gap-3 text-[15px] text-muted-foreground wrap-anywhere">
+								<span
+									aria-hidden="true"
+									data-hue=""
+									className="h-7 w-10 shrink-0 rounded-[8px] bg-(--hue-ground)"
+									style={{ "--hue": chapter.hue } as CSSProperties}
+								/>
+								{eyebrow}
+							</p>
 						) : null}
 						<h2 id={chapter.titleId} className="mt-3 mb-0 text-title text-balance wrap-anywhere">
 							<span className="sr-only">Chapter {chapter.numeral}: </span>
@@ -48,7 +58,12 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 			) : null}
 
 			{artifact ? (
-				<figure className="mt-[clamp(36px,4.4vw,56px)] mr-0 mb-0 ml-0 max-w-[680px] border-t border-line pt-6">
+				<figure
+					data-hue=""
+					data-field=""
+					className="mt-[clamp(36px,4.4vw,56px)] mr-0 mb-0 ml-0 max-w-[680px] rounded-card px-[clamp(20px,3vw,36px)] py-[clamp(22px,3vw,34px)]"
+					style={{ "--hue": chapter.hue } as CSSProperties}
+				>
 					<figcaption className="text-[15px] text-muted-foreground">What stayed with me</figcaption>
 					<blockquote className="m-0">
 						<p className="mt-2 mb-0 max-w-[28ch] text-headline text-balance text-foreground">

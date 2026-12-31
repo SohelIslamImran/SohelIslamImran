@@ -128,9 +128,9 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			title: "Kuno",
 			slug: "kuno",
 			summary:
-				"A B2B learning platform where one company's admin must never see another's records.",
+				"A B2B platform where companies train people through guided peer conversations, with each company's data kept separate.",
 			description:
-				"Kuno helps companies, education providers, and communities run professional development through guided peer conversations, in English and French. I joined on the mobile app in late 2023 and now lead full-stack work on the product, its sign-in and permissions, and the way it ships.",
+				"Kuno helps companies, education providers, and communities run professional development through guided peer conversations, in English and French. I joined on the mobile app in late 2023 and now lead full-stack work on the product, its sign-in and permissions, and the way it ships.\n\nThe hard part is keeping one permission rule true across a whole workflow. A single invite touches the interface, the API, the database, and an email job, so the server decides who may do what, and the apps and services share the same typed contracts.",
 			year: "2023 – present",
 			role: "Mobile, then full-stack, now lead engineer",
 			status: "Current role",
@@ -141,6 +141,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 				"Enforced role-based access on the server, not just on screen, verified webhooks and service-to-service calls, and kept private data to a minimum.",
 				"Added enterprise single sign-on and account linking, so people sign in with the identity their company already manages.",
 				"Helped bring AI services into assessments and generated content, keeping private details out of error reports.",
+				"Contributed to the delivery side too: deployment identity, secret scanning, and the tools operators use.",
 				"Helped make releases safer to undo: Playwright checks first, then deployment safeguards and a rollback path.",
 			],
 			href: "https://www.kuno-ai.com/",
