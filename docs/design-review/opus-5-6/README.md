@@ -7,6 +7,62 @@ page, then built on the first redesign's code. The first redesign's critic
 reports, in the folders beside this one, were used only as a checklist, so that
 bugs fixed there would not return.
 
+## Combining the three redesigns
+
+The owner then asked for pull requests 68, 69 and 70 to become one, with the
+good parts of each kept and one fair rating. Three critics (a creative director,
+a UX designer who hires engineers, a motion designer) saw the three redesigns
+under neutral names, on one scale, by using the running sites and their
+screenshots. They then rated each combined version on the same scale. They score
+the design, not the missing material. An accessibility tester who had seen no
+earlier version rated the last one.
+
+| Overall, out of 10       | Creative | Hiring | Motion | Accessibility |
+| ------------------------ | -------- | ------ | ------ | ------------- |
+| PR 68                    | 7.1      | 6.7    | 7.2    |               |
+| PR 69                    | 7.4      | 7.4    | 7.5    |               |
+| PR 70 before combining   | 8.6      | 8.5    | 8.7    |               |
+| Combined, first version  | 9.1      | 8.9    | 8.9    |               |
+| Combined, second version | 9.4      | 9.2    | 9.2    |               |
+| Combined, third version  | 9.5      | 9.3    | 9.3    |               |
+| Combined, last version   | 9.5      | 9.4    | 9.4    | 9.1           |
+
+Nobody gave 10, so that target was not reached. The critics knew each combined
+version was a later one, which can flatter a score. They were told not to raise
+one for being asked again, and the creative score did not move in the last
+round. PR 69's own 9.7 came from critics who followed one site for 23 rounds.
+
+What came from where:
+
+- **PR 68:** solid headlines, en dash ranges, and no decorative numbering. PR 69
+  and PR 70 were already built on it.
+- **PR 69:** the larger hero stack with its whole request log and its controls
+  in the first screen, a status on every project card, the Android and iOS
+  update demo, project facts that stay beside the text, the career layers, and
+  the résumé and links filters.
+- **PR 70:** the colour system, the project posters and pages, the story, and
+  the supports that can be pulled out.
+- **New:** Wisp carries the hero's request. The headline's full stop drops into
+  the stack, falls through all six layers and returns. Four project pages and
+  this site's own page have "A decision I made". Three project pages end on
+  their own question.
+
+Still open, from the last reports ([creative](combined-creative-director.md),
+[hiring](combined-ux-hiring.md), [motion](combined-motion.md),
+[accessibility](combined-accessibility.md)):
+
+- Wisp's speech bubble can touch the headline on desktop and covers the first
+  lines of the introduction on a phone.
+- On a phone, the first support pulled out makes its panel taller in one step.
+- "/" opens Search with no way to switch that off (WCAG 2.1.4).
+- The live copy says "help" and "helped" where the owner may have led, and the
+  Kuno page makes its permission point three times.
+- The accessibility report's faded highlights and its long update demo were
+  fixed after it was written, and that fix is not rated.
+
+"Final" and "Last" in those reports are the third and last versions. The rounds
+below came before the combination.
+
 ## Direction
 
 Colour belongs to the work, and everything else is ink. Each project owns one
@@ -98,9 +154,6 @@ scores were kept.
 - **Delaying the Rizq verdict until its bar has moved.** Round 6 asked for the
   answer at the same moment as the total, round 7 for the opposite. The answer
   stays immediate.
-- **Putting the current job first on Home.** That section tells the path from
-  intern to lead, and the current role is the first thing on the page. The
-  résumé lists the newest first.
 - **Hiding empty layers on single-layer projects.** Which layers a project does
   not touch is part of the honest answer.
 - **A motion switch in the Appearance menu for Wisp.** Wisp is controlled by

@@ -232,7 +232,6 @@ export function HighlightList({
 			{withListKeys(highlights, (highlight) => highlight).map(({ item: highlight, key }, index) => {
 				const layers = anatomy?.highlightLayers[index] ?? [];
 				const lit = !!active && layers.includes(active);
-				const dim = !!active && !lit;
 				return (
 					<li
 						key={key}
@@ -241,7 +240,6 @@ export function HighlightList({
 						className={cn(
 							"relative grid min-w-0 grid-cols-[20px_minmax(0,1fr)] gap-x-3 border-t border-line py-5 transition-[opacity,translate] duration-(--motion-control) ease-trace break-inside-avoid last:border-b sm:py-6",
 							lit && "motion-safe:translate-x-1.5",
-							dim && "opacity-55",
 						)}
 					>
 						<span

@@ -39,11 +39,11 @@ const STAGES: Record<
 	],
 };
 const HOLD_MS: Record<Step, number> = {
-	checking: 1100,
-	available: 1500,
-	downloading: 1700,
-	ready: 1400,
-	restarting: 900,
+	checking: 800,
+	available: 1050,
+	downloading: 1200,
+	ready: 950,
+	restarting: 700,
 	done: 0,
 	store: 0,
 };
