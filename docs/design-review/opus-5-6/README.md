@@ -1,0 +1,129 @@
+# Second redesign, December 2026
+
+The owner asked for the redesign to be done again by a newer model, working from
+the original feedback instead of the first redesign's conclusions, and without
+throwing the first one away. So this pass started with its own audit of every
+page, then built on the first redesign's code. The first redesign's critic
+reports, in the folders beside this one, were used only as a checklist, so that
+bugs fixed there would not return.
+
+## Direction
+
+Colour belongs to the work, and everything else is ink. Each project owns one
+colour, carried by its card, its page and its demo. Headlines are near black or
+white, with no gradient. The six layers of a product, from interface to
+release, are the one recurring picture. Wisp is the full stop of every page's
+title.
+
+## Ratings
+
+Four critics rated the built site, out of 10: a creative director, a UX designer
+who hires engineers, a motion designer, and an accessibility tester. They used
+the site and its screenshots, and never saw the first redesign's scores.
+
+| Critic                 | R1  | R2  | R3  | R4  | R5  | R6  | R7  |
+| ---------------------- | --- | --- | --- | --- | --- | --- | --- |
+| Creative director      | 8.3 | 8.5 | 8.7 | 8.6 | 8.6 | 8.6 | 8.6 |
+| UX and hiring          | 7.9 | 8.6 | 8.6 | 8.6 | 8.7 | 8.8 | 8.3 |
+| Motion and interaction | 8.3 | 8.6 | 8.6 | 8.8 | 8.8 | 8.7 | 8.8 |
+| Accessibility          | 8.6 | 8.9 | 8.9 | 9.0 | 9.1 | 9.2 | 8.9 |
+
+From round 4, two critics also scored the design apart from the material on it:
+
+| Design only       | R4  | R5  | R6  | R7  |
+| ----------------- | --- | --- | --- | --- |
+| Creative director | 8.9 | 8.9 | 9.0 | 9.0 |
+| UX and hiring     | 9.1 | 9.0 | 9.1 | 8.7 |
+
+- Round 7 used four new critics who had seen no earlier round. Their scores are
+  a fresh reading, not a continuation, which is why three of them sit at or
+  below round 6.
+- These numbers do not compare with the first redesign's 9.7 to 9.8. Those
+  critics followed one site for 23 rounds and scored its progress.
+- No critic gave 10. The target was not reached. Scores levelled off from round
+  4, and what the critics still ask for is mostly material only the owner has.
+- The fixes made after round 7 were checked by use and measurement, and have not
+  been rated.
+
+Round 7 in full: [creative director](round-7-creative-director.md),
+[UX and hiring](round-7-ux-hiring.md), [motion](round-7-motion.md),
+[accessibility](round-7-accessibility.md). For rounds 1 to 6 only the overall
+scores were kept.
+
+## The original feedback, point by point
+
+| Point                                 | What was done                                                                                                                                         |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Random numbers everywhere             | Decorative counts and numbering are gone. Package figures stay because they are evidence, and carry a date. A filter says how many projects it shows. |
+| Em dashes                             | None in the copy.                                                                                                                                     |
+| Sloppy blue dark gradient in title    | Titles are one solid colour. Wisp is the only accent in them.                                                                                         |
+| Use a better font, like Inter / Geist | The site already used Geist. Its sizes, weights and spacing were reset.                                                                               |
+| Don't animate everywhere              | Taken as timing, not removal, as the owner asked. Motion now answers a visitor or explains something, and one illustration plays at a time.           |
+| Static buttons have no feeling        | Buttons lift on hover and compress on press.                                                                                                          |
+| Needs negative space                  | Fewer boxes, larger type, wider margins between sections.                                                                                             |
+
+## What changed
+
+- **Home.** A clear order of name, role, availability and claim. The layer stack
+  can be run, pulled apart and dragged, and lifts the lit layer's drawing into
+  view. "What a feature stands on" lets a visitor pull a support out and see
+  what a user would feel.
+- **Work and project pages.** Colour cards that grow into their project page.
+  Kuno has an invite that the server can refuse, Tilleli a ticket to drag, and
+  Rizq a zakat example to change. All are labelled as examples.
+- **Story, résumé, links, field notes, 404.** Rebuilt in the same system. The
+  résumé prints on one page and traces a skill to the roles that used it.
+- **Search.** Understands hiring words such as "cv" and "leadership", and
+  forgives one wrong letter.
+- **Wisp.** Ends the headline at every width from 320 to 1920, stays out of the
+  résumé's reading column when the margin has room, and never rests on demos.
+- **Access.** Larger text, high contrast, reduced motion, short landscape
+  screens, print and no JavaScript were each tried and fixed.
+
+## Settled after round 7
+
+- The hero opens its gap above the lit layer, so its drawing shows.
+- `/work` has a two-line headline on desktop, so results show under the filter,
+  and the filter states what it shows.
+- Pinning a résumé skill no longer moves the skill under the visitor's finger.
+- Résumé buttons survive 200% text, headlines stop breaking inside words, and
+  the email address breaks before its "@".
+- Controls that need JavaScript are hidden without it. Each page's main region
+  is named. The dock tucks away while scrolling on short screens.
+- Kuno's trace clears at once on a role change and starts only when it is well
+  in view. Rizq's ring label fits its ring. Printed pages lose their blank ends.
+
+## Not taken, and why
+
+- **Delaying the Rizq verdict until its bar has moved.** Round 6 asked for the
+  answer at the same moment as the total, round 7 for the opposite. The answer
+  stays immediate.
+- **Putting the current job first on Home.** That section tells the path from
+  intern to lead, and the current role is the first thing on the page. The
+  résumé lists the newest first.
+- **Hiding empty layers on single-layer projects.** Which layers a project does
+  not touch is part of the honest answer.
+- **A motion switch in the Appearance menu for Wisp.** Wisp is controlled by
+  gesture and speech, never by menus. It already follows the system's reduced
+  motion setting. The accessibility critic's point stands, so this is the
+  owner's call.
+- **Lighter layout for experiments, fewer labels in phone artwork, a quieter
+  résumé skills column.** Matters of taste that other critics praised or did
+  not raise.
+
+## Reconciled with the first redesign
+
+Kept: the plain headline, the Wisp full stop, the testimonial after the work,
+one playing illustration at a time, shared timings, dated figures. Replaced: the
+grey card system, the Now card with its demo, the project pages, and the
+uppercase labels on Story. Its open list is closed except for one item: a
+project illustration can still loop about 20 times while it is on screen.
+
+## Only the owner can supply
+
+- One real screenshot or store link for each released product.
+- Kuno: team size, one decision with its trade-off and result, and a quote from
+  a current colleague.
+- A decision on linking `apps.sohelislamimran.com` from Work. It describes SDM
+  and Rizq differently from this site, so the two need to agree first.
+- A first field note.

@@ -1,5 +1,8 @@
 # Design review, December 2026
 
+A second redesign, with its own critics and ratings, followed this one:
+[opus-5-6](opus-5-6/README.md).
+
 Every page of the site (home, work, a project page, story, résumé, links, field
 notes, 404) was captured while scrolling, at 1440x900 and 390x844, in dark and
 light, along with the command palette and button states. Three critics rated
