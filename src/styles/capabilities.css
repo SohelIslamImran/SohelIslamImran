@@ -20,8 +20,13 @@
 			visibility 0s;
 	}
 	@media (max-width: 767px) {
-		.hw-readout:not([data-on]) {
+		.hw:not([data-touched]) .hw-readout:not(:first-child) {
 			display: none;
+		}
+		.hw[data-self] .hw-readout:first-child {
+			visibility: visible;
+			opacity: 1;
+			translate: none;
 		}
 	}
 	.hw-plate {
@@ -44,9 +49,6 @@
 	.hw-plate-dot {
 		background: var(--theme-success);
 		box-shadow: 0 0 0 4px color-mix(in srgb, var(--theme-success) 16%, transparent);
-		transition:
-			background-color var(--motion-surface) var(--ease-trace),
-			box-shadow var(--motion-surface) var(--ease-trace);
 	}
 	.hw[data-broken] .hw-plate-dot {
 		background: var(--theme-signal);

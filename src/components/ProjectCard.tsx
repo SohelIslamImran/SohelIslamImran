@@ -172,7 +172,7 @@ export function ProjectCard({
 							className={cn(
 								"m-0 min-w-0 max-w-[58ch] text-ink-soft wrap-anywhere",
 								compact
-									? "text-[15px] leading-[1.5] max-sm:line-clamp-3"
+									? "text-[15px] leading-[1.5]"
 									: "text-small sm:text-[17px] sm:leading-[1.5]",
 								split && "lg:text-lead",
 							)}
@@ -181,12 +181,7 @@ export function ProjectCard({
 						</p>
 					) : null}
 					{role || year ? (
-						<p
-							className={cn(
-								"m-0 mt-1 min-w-0 text-[15px] text-ink-soft wrap-anywhere",
-								compact && "max-sm:hidden",
-							)}
-						>
+						<p className="m-0 mt-1 min-w-0 text-[15px] text-ink-soft wrap-anywhere">
 							{role ? (
 								<span className="inline-block max-w-full">
 									{role}

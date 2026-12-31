@@ -9,7 +9,7 @@ const UNTOUCHABLE =
 	"a, button, input, select, textarea, label, summary, [role=button], [role=link], [contenteditable], img, video, canvas, svg, iframe, pre, code, [data-slot=nav-dock]";
 const SIDE_ROOM = 100;
 const NARROW = 768;
-export const NARROW_RIDE = 0.5;
+export const NARROW_RIDE = 0.28;
 const KEEP_CLEAR = `${UNTOUCHABLE}, [data-wisp-clear]`;
 const NO_HIDING =
 	"[data-wisp-home], [aria-hidden=true], [inert], [role=tabpanel], [aria-live], [role=status], [role=log], [role=timer], [role=marquee]";

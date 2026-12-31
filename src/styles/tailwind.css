@@ -1758,21 +1758,13 @@ html[data-work-vt] [data-vt-panel]:not([data-vt-skip]) {
 	overflow: clip;
 }
 ::view-transition-old(work-panel) {
-	height: 100%;
-	object-fit: cover;
-	object-position: top left;
-	animation: none;
+	display: none;
 }
 ::view-transition-new(work-panel) {
 	height: 100%;
 	object-fit: cover;
 	object-position: top left;
-	animation: work-panel-in 90ms linear both;
-}
-@keyframes work-panel-in {
-	from {
-		opacity: 0;
-	}
+	animation: none;
 }
 ::view-transition-group(work-poster) {
 	z-index: 3;

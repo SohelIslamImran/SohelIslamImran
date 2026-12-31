@@ -222,7 +222,7 @@
 }
 @media (min-width: 1180px) {
 	.st-body {
-		--u: min(1cqw, 1.167svh - 5.2px);
+		--u: min(1cqw, 1svh - 3.7px);
 	}
 }
 .st-stage,
@@ -951,7 +951,7 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 
 @media (min-width: 1180px) and (max-height: 800px) {
 	.st-stage {
-		margin-top: calc(-8 * var(--u));
+		margin-top: calc(-13 * var(--u));
 	}
 	.st-panels {
 		margin-top: 12px;

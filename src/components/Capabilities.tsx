@@ -103,6 +103,8 @@ export function HowIWork({ capabilities }: { capabilities: CapabilityContent[] }
 					} as CSSProperties
 				}
 				data-broken={gone >= 0 ? "" : undefined}
+				data-self={gone >= 0 && manualGone < 0 ? "" : undefined}
+				data-touched={announce ? "" : undefined}
 			>
 				<div ref={sceneRef} aria-hidden="true" className="relative [--gap:clamp(8px,2vw,20px)]">
 					<div className="hw-plate relative z-2 flex min-h-[clamp(52px,6vw,64px)] flex-wrap items-center justify-between gap-x-3 py-1.5 rounded-[18px] border border-line-strong px-[clamp(16px,2.4vw,26px)] group-data-[broken]/hw:border-[color-mix(in_srgb,var(--theme-signal)_38%,var(--theme-line-strong))]">

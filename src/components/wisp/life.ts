@@ -204,7 +204,7 @@ function lineBoxes(el: Element, range: Range): Rect[] {
 	return lines;
 }
 
-const CRAMPED_SIZE = NARROW_RIDE;
+const CRAMPED_SIZE = 0.5;
 const OBSTACLE_SELECTOR =
 	"h1,h2,h3,h4,p,li,blockquote,pre,figure,img,video,canvas,table,button,a,input,textarea,select,label,[role=button],nav,header";
 const PHASE_GLOW: Readonly<Record<WispPhase, PhaseWeights>> = {
@@ -1295,9 +1295,10 @@ export class WispLife {
 		);
 	}
 
-	#tight(move: Move): boolean {
-		if (move.kind === "float" && this.#cramped) return true;
-		return narrow() && (move.kind === "ride" || (move.kind === "fly" && move.launched));
+	#roomFor(move: Move): number {
+		if (move.kind === "float" && this.#cramped) return CRAMPED_SIZE;
+		const passing = move.kind === "ride" || (move.kind === "fly" && move.launched);
+		return passing && narrow() ? NARROW_RIDE : 1;
 	}
 
 	#homeInView(home: Home) {
@@ -1734,6 +1735,10 @@ export class WispLife {
 		const c = this.#creature;
 		const talking = phase !== "closed";
 		const move = this.#move;
+		if (this.#state === "waking" && move.kind === "fly" && this.#carries(now, talking)) {
+			this.#awoke();
+			return;
+		}
 		if (this.#state !== "awake") return;
 		if (this.#carries(now, talking)) return;
 		const pointer = this.#pointer;
@@ -1841,7 +1846,8 @@ export class WispLife {
 			if (!talking) this.#feel("happy", 2);
 			return true;
 		}
-		const landing = move.kind === "fly" && move.launched && !move.then;
+		const landing =
+			move.kind === "fly" && move.launched && (!move.then || this.#state === "waking");
 		if (move.kind !== "rest" && move.kind !== "float" && !landing) return false;
 		if (talking || this.#reduced || now - this.#carryCheckedAt < 0.2) return false;
 		this.#carryCheckedAt = now;
@@ -2681,11 +2687,7 @@ export class WispLife {
 			const move = this.#move;
 			const leaving = move.kind === "fly" && move.grow && !move.launched;
 			if (!leaving && move.kind !== "carry")
-				c.size.target = listening
-					? 1.08
-					: phase === "closed" && this.#tight(move)
-						? CRAMPED_SIZE
-						: 1;
+				c.size.target = listening ? 1.08 : phase === "closed" ? this.#roomFor(move) : 1;
 		}
 		c.bpm = traits.bpm + (phase === "hearing" ? 10 : 0) - this.#drowsy * 10;
 		const pose =
