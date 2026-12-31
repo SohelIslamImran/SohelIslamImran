@@ -72,9 +72,9 @@ export function BreakableTitle({ title }: { title: string }) {
 export function ProjectStatus({ status, className }: { status: string; className?: string }) {
 	const text = status.trim();
 	if (!text) return null;
-	const tone = statusTone(text);
+	const tone = statusTone(text) === "success" ? "success" : "neutral";
 	return (
-		<StatusBadge tone={tone === "neutral" ? "neutral" : tone} className={cn("shrink-0", className)}>
+		<StatusBadge tone={tone} className={cn("shrink-0", className)}>
 			{tone !== "neutral" ? (
 				<span aria-hidden="true" className="size-1.5 rounded-full bg-current opacity-80" />
 			) : null}

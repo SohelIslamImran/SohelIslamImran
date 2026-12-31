@@ -112,6 +112,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 				? AUTO_STEP_MS
 				: SEND_STEP_MS;
 	const moving = sending && !reducedMotion;
+	const shownStatus = run.status === "running" && runPaused && runVisible ? "paused" : run.status;
 
 	useEffect(() => {
 		if (!sending || runPaused || count === 0) return;
@@ -172,7 +173,13 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 	};
 
 	const playRequest = () => {
+		const held = autoRun === "playing" && holding && run.status === "running";
+		setAutoRun("off");
 		if (sending) {
+			if (held) {
+				setAnnouncement(`Tracing again from ${layers[active]?.name}.`);
+				return;
+			}
 			dispatch({ type: "toggle" });
 			const layer = layers[active]?.name;
 			setAnnouncement(
@@ -180,7 +187,6 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			);
 			return;
 		}
-		setAutoRun("off");
 		dispatch({ type: "send" });
 		setAnnouncement("Tracing a request through the stack.");
 	};
@@ -261,6 +267,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			data-pinned={pinned ? "" : undefined}
 			data-moving={moving ? "" : undefined}
 			data-sending={sending && !reducedMotion ? "" : undefined}
+			data-brisk={sending && autoRun !== "playing" ? "" : undefined}
 			data-run-paused={runPaused ? "" : undefined}
 			data-landing={moving && active === last ? "" : undefined}
 			data-first={moving && active === 0 ? "" : undefined}
@@ -393,7 +400,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 					>
 						<span className="st-send-labels">
 							{Object.entries(RUN_LABELS).map(([status, label]) => (
-								<span key={status} aria-hidden={run.status !== status || undefined}>
+								<span key={status} aria-hidden={shownStatus !== status || undefined}>
 									<RunGlyph status={status as keyof typeof RUN_LABELS} />
 									{label}
 								</span>
@@ -417,7 +424,7 @@ export function StackTrace({ layers = STACK_LAYERS, className }: StackTraceProps
 			</div>
 
 			<div className="st-card">
-				<div className="st-rail" aria-hidden="true">
+				<div className="st-rail" aria-hidden="true" data-on={sending ? "" : undefined}>
 					{layers.map((layer, index) => (
 						<span
 							key={layer.id}

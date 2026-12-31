@@ -1,3 +1,4 @@
+import { skillToken } from "../../lib/skill-token";
 import {
 	useCallback,
 	useEffect,
@@ -292,7 +293,8 @@ export default function CommandPalette({
 				id: "page-home",
 				group: "Pages",
 				label: "Home",
-				keywords: "start index about",
+				keywords:
+					"start index about testimonial reference recommendation time zone timezone location",
 				icon: <HomeIcon />,
 				...go("/", () => void navigate({ to: "/" })),
 			},
@@ -317,7 +319,7 @@ export default function CommandPalette({
 				group: "Pages",
 				label: "Résumé",
 				keywords: [
-					"resume cv experience pdf print skills testing tests security",
+					"resume cv experience pdf print download skills testing tests security location dhaka bangladesh",
 					...skillTerms,
 				].join(" "),
 				icon: <ResumeIcon />,
@@ -357,6 +359,19 @@ export default function CommandPalette({
 				() => void navigate({ to: "/work/$slug", params: { slug: project.slug } }),
 			),
 		}));
+
+		const tools: PaletteItem[] = [
+			...new Set(capabilities.flatMap((capability) => capability.tools.map((tool) => tool.trim()))),
+		]
+			.filter(Boolean)
+			.map((tool) => ({
+				id: `tool-${skillToken(tool)}`,
+				group: "Skills" as const,
+				label: tool,
+				detail: "Where I used it, on the résumé",
+				icon: <CheckIcon />,
+				...go("/resume", () => void navigate({ to: "/resume", hash: skillToken(tool) })),
+			}));
 
 		const skills: PaletteItem[] = capabilities
 			.filter((capability) => capability.title.trim())
@@ -459,14 +474,15 @@ export default function CommandPalette({
 				group: "Actions",
 				label: copyStatus === "copied" ? "Email copied. Talk soon." : "Copy email",
 				detail: email,
-				keywords: "contact mail clipboard address",
+				keywords:
+					"contact mail clipboard address hire hiring available availability job role salary rate freelance contract",
 				icon: copyStatus === "copied" ? <CheckIcon className="text-success" /> : <CopyIcon />,
 				stayOpen: true,
 				run: () => void copy(email),
 			});
 		}
 
-		return [...pages, ...projects, ...skills, ...links, ...appearanceItems, ...actions];
+		return [...pages, ...projects, ...tools, ...skills, ...links, ...appearanceItems, ...actions];
 	}, [appearance, content, copy, copyStatus, email, navigate, pathname, router]);
 
 	const commandName = terminal ? null : matchTerminalCommand(query);

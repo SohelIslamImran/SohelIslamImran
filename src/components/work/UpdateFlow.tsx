@@ -276,12 +276,10 @@ export function UpdateFlow({ model }: { model: UpdateFlowModel }) {
 								<span
 									aria-hidden="true"
 									className={cn(
-										"quiet-label row-span-2 grid size-8 place-items-center rounded-full border text-foreground sm:size-10",
-										isLit ? "border-primary-line text-primary-text" : "border-line-strong",
+										"row-span-2 mt-[0.45em] size-2 justify-self-start rounded-full transition-colors duration-(--motion-control)",
+										isLit ? "bg-primary" : "bg-line-strong",
 									)}
-								>
-									{String(index + 1).padStart(2, "0")}
-								</span>
+								/>
 								<span className="quiet-label text-primary-text">{side}</span>
 								<span className="max-w-prose text-[16px] leading-[1.55] text-ink-soft sm:text-body">
 									{highlight.text}

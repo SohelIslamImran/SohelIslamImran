@@ -19,6 +19,7 @@ import {
 	ProjectsSection,
 	ReferenceSection,
 	SectionTitle,
+	shortUrl,
 } from "../components/pages/resume/sections";
 
 const updatedDateFormatter = new Intl.DateTimeFormat("en-US", {
@@ -64,14 +65,6 @@ function timeZoneOffset(timeZone: string) {
 	} catch {
 		return null;
 	}
-}
-
-function shortUrl(href: string) {
-	return href
-		.trim()
-		.replace(/^[a-z]+:\/\//iu, "")
-		.replace(/^www\./iu, "")
-		.replace(/\/$/u, "");
 }
 
 function Resume() {
@@ -330,6 +323,10 @@ function Resume() {
 							products={products}
 							className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1"
 						/>
+						<ProjectsSection
+							projects={projects}
+							className="min-w-0 lg:col-start-1 lg:row-start-3"
+						/>
 						{hasSkills ? (
 							<aside
 								aria-label="Skills"
@@ -347,10 +344,6 @@ function Resume() {
 								</FitSticky>
 							</aside>
 						) : null}
-						<ProjectsSection
-							projects={projects}
-							className="min-w-0 lg:col-start-1 lg:row-start-3"
-						/>
 						{testimonial || hasCourses ? (
 							<div
 								data-slot="resume-closing"

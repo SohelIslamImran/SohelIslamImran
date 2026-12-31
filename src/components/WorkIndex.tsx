@@ -4,7 +4,6 @@ import type { ProjectCategory, ProjectContent } from "../types/content";
 import { cn } from "../lib/utils";
 import { FilterStrip } from "./FilterStrip";
 import { ProjectCard } from "./ProjectCard";
-import { Stagger } from "./motion";
 import { Button } from "./ui/button";
 import { EmptyState } from "./ui/portfolio";
 import {
@@ -50,17 +49,15 @@ function WorkSection({
 			inert={!isPresent}
 			aria-hidden={!isPresent || undefined}
 			className="min-w-0"
-			initial={{ opacity: 0, y: reduceMotion ? 0 : 18 }}
-			animate={{ opacity: 1, y: 0 }}
+			initial={{ opacity: 0 }}
+			animate={{ opacity: 1 }}
 			exit={{
 				opacity: 0,
-				y: reduceMotion ? 0 : -10,
-				transition: { duration: reduceMotion ? 0 : 0.18 },
+				transition: { duration: reduceMotion ? 0 : 0.12 },
 			}}
 			transition={{
 				layout: reduceMotion ? { duration: 0 } : spring,
-				y: reduceMotion ? { duration: 0 } : spring,
-				opacity: { duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] },
+				opacity: { duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] },
 			}}
 		>
 			<header className="mb-6 flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-2 border-t border-line pt-6 md:mb-8">
@@ -68,21 +65,21 @@ function WorkSection({
 					<h2 id={titleId} className="m-0 text-headline">
 						{workGroupLabels[category]}
 					</h2>
-					<p className="m-0 mt-1.5 text-small text-muted-foreground">
+					<p className="m-0 mt-1.5 text-[17px] leading-snug text-ink-soft">
 						{workGroupDescriptions[category]}
 					</p>
 				</div>
 			</header>
 			{layout === "lab" ? (
-				<Stagger as="ul" className="m-0 grid min-w-0 list-none gap-4 p-0 sm:grid-cols-2 sm:gap-5">
+				<ul className="m-0 grid min-w-0 list-none gap-4 p-0 sm:grid-cols-2 sm:gap-5">
 					{items.map((project) => (
 						<li key={project.id} className="min-w-0">
 							<ProjectCard fromGroup={group} project={project} variant="compact" />
 						</li>
 					))}
-				</Stagger>
+				</ul>
 			) : (
-				<Stagger as="ul" className="m-0 grid min-w-0 list-none gap-4 p-0 md:grid-cols-2 md:gap-5">
+				<ul className="m-0 grid min-w-0 list-none gap-4 p-0 md:grid-cols-2 md:gap-5">
 					{items.map((project, position) => {
 						const wide = items.length % 2 === 1 && position === 0;
 						return (
@@ -95,7 +92,7 @@ function WorkSection({
 							</li>
 						);
 					})}
-				</Stagger>
+				</ul>
 			)}
 		</m.section>
 	);
@@ -194,7 +191,7 @@ export function WorkIndex({
 					resultsId="work-results"
 				/>
 				<div className="grid min-w-0 gap-1.5 px-1 xl:justify-items-end xl:pb-3 xl:text-right">
-					<p className="m-0 max-w-[46ch] text-small text-muted-foreground">
+					<p className="m-0 max-w-[46ch] text-[17px] leading-snug text-ink-soft">
 						{workGroupDescriptions[group]}
 					</p>
 				</div>
@@ -206,8 +203,7 @@ export function WorkIndex({
 				id="work-results"
 				className="min-w-0"
 				initial={false}
-				animate={{ height: listHeight ?? "auto" }}
-				transition={{ height: reduceMotion ? { duration: 0 } : spring }}
+				style={{ height: listHeight ?? "auto" }}
 			>
 				<div ref={listRef} className="relative grid min-w-0 gap-[clamp(64px,9vw,120px)]">
 					<LayoutGroup id="work-results">

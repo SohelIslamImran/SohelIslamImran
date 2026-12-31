@@ -57,7 +57,7 @@
 	outline: none;
 }
 .wisp__body:focus-visible {
-	outline: 1.5px solid var(--theme-focus);
+	outline: 2px solid var(--theme-focus);
 	outline-offset: 4px;
 }
 

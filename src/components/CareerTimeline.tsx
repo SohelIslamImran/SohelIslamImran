@@ -7,6 +7,7 @@ import { cn } from "../lib/utils";
 import { RemoteMap, type RemoteMapTeam } from "./home/RemoteMap";
 import { REMOTE_TEAMS } from "./home/remote-map";
 import { SmoothDetails } from "./home/sections/SmoothDetails";
+import { prefersReducedMotion } from "./motion/hooks";
 import { TraceLine } from "./motion/TraceLine";
 import {
 	EmptyState,
@@ -89,14 +90,18 @@ export function CareerTimeline({
 	}, [roles.length]);
 
 	const openLatestRole = (company: string) => {
+		setActiveId(groups.find((group) => group.company.trim() === company)?.roles.at(-1)?.id);
 		const latest = groups.find((group) => group.company.trim() === company)?.roles.at(-1);
 		const details = latest && roleRefs.current.get(latest.id)?.querySelector("details");
 		if (!details) return;
 		const summary = details.querySelector("summary");
 		if (!details.open) summary?.click();
-		if (!window.matchMedia("(min-width: 64rem)").matches) return;
+		const beside = window.matchMedia("(min-width: 64rem)").matches;
 		window.setTimeout(() => {
-			summary?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+			summary?.scrollIntoView({
+				block: beside ? "nearest" : "start",
+				behavior: prefersReducedMotion() ? "instant" : "smooth",
+			});
 		}, 380);
 	};
 

@@ -24,7 +24,7 @@ function isExternal(href: string) {
 	return /^https?:\/\//iu.test(href);
 }
 
-function pageEnding(pathname: string) {
+function pageEnding(pathname: string, notes: boolean) {
 	if (pathname === "/" || pathname === "/story" || pathname === "/links") return null;
 	if (pathname === "/resume") {
 		return { title: "Hiring for something like this?", text: "Tell me what the team will own." };
@@ -41,7 +41,7 @@ function pageEnding(pathname: string) {
 			text: "Ask. I like explaining the parts that don't fit on a page.",
 		};
 	}
-	if (pathname.startsWith("/field-notes")) {
+	if (notes && pathname.startsWith("/field-notes")) {
 		return { title: "Been there too?", text: "Write back. I read everything." };
 	}
 	return { title: "Looking for something else?", text: "Ask me. Email reaches me fastest." };
@@ -49,7 +49,6 @@ function pageEnding(pathname: string) {
 
 export function SiteFooter() {
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
-	const ending = pageEnding(pathname);
 	const content = useRoutePublicContent();
 	const palette = useCommandPalette();
 	const wordmarkRef = useRef<HTMLParagraphElement>(null);
@@ -59,6 +58,7 @@ export function SiteFooter() {
 	const name = content?.identity.name.trim() || "Sohel Islam Imran";
 	const email = (content?.identity.email || content?.contact.email || "").trim();
 	const hasNotes = hasPublicNotes(content);
+	const ending = pageEnding(pathname, hasNotes);
 	const siteProject = content?.projects.find((project) => project.slug.trim() === "portfolio");
 	const elsewhere = (content?.contact.links ?? [])
 		.map((link) => ({ label: link.label.trim(), href: link.href.trim() }))

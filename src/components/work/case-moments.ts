@@ -4,6 +4,8 @@ export const CASE_DEMOS = {
 	"expo-in-app-updates": "how-it-works",
 	ghosttime: "try-it",
 	kuno: "invite",
+	tilleli: "ticket",
+	rizq: "zakat",
 } as const satisfies Readonly<Record<string, string>>;
 
 export type CaseDemo = (typeof CASE_DEMOS)[keyof typeof CASE_DEMOS];
@@ -17,8 +19,8 @@ export function caseDemo(project: Pick<ProjectContent, "id">): CaseDemo | undefi
 
 export function caseMoments(project: Pick<ProjectContent, "id">): readonly CaseMoment[] {
 	const demo = caseDemo(project);
-	if (demo === "invite") return [demo, "anatomy"];
-	return [demo ?? "anatomy"];
+	if (demo === "try-it" || demo === "how-it-works") return [demo];
+	return demo ? [demo, "anatomy"] : ["anatomy"];
 }
 
 export function caseMomentTarget(moment: CaseMoment): `project-${CaseMoment}` {

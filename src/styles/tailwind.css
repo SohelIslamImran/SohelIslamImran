@@ -33,7 +33,7 @@
 	--text-body--letter-spacing: -0.006em;
 	--text-small: 0.9375rem;
 	--text-small--line-height: 1.5;
-	--text-caption: 0.8125rem;
+	--text-caption: 0.875rem;
 	--text-caption--line-height: 1.45;
 
 	--color-canvas: var(--theme-paper);
@@ -1289,6 +1289,13 @@ html[data-theme-transitioning="fallback"] body::before {
 }
 
 @media (forced-colors: active) {
+	h1,
+	h2 {
+		line-height: 1.24 !important;
+	}
+	.st-plane[data-active] {
+		border: 3px solid Highlight !important;
+	}
 	[data-slot="toggle-group-item"] > [aria-hidden="true"] {
 		display: none;
 	}
@@ -1317,6 +1324,8 @@ html[data-theme-transitioning="fallback"] body::before {
 	}
 	[data-slot="toggle-group-item"][aria-pressed="true"],
 	[data-slot="toggle-group-item"][data-active="true"],
+	[role="tab"][aria-selected="true"],
+	button[aria-pressed="true"],
 	[role="option"][aria-selected="true"],
 	[aria-current="page"] {
 		outline: 2px solid Highlight !important;
@@ -1408,6 +1417,47 @@ html[data-theme-transitioning="fallback"] body::before {
 		opacity: 1 !important;
 		translate: none !important;
 		filter: none !important;
+	}
+	.hero-fade,
+	.hero-side,
+	.hero-word {
+		animation: none !important;
+		opacity: 1 !important;
+		translate: none !important;
+	}
+	[data-ending] button {
+		background: none !important;
+		color: #111827 !important;
+		padding: 0 !important;
+	}
+	[data-ending],
+	html[data-theme-resolved="dark"] [data-ending] {
+		--theme-paper: #ffffff;
+		--theme-ink: #111827;
+		--theme-ink-soft: #1f2937;
+		--theme-muted: #374151;
+		--theme-line: #9ca3af;
+		--theme-line-strong: #6b7280;
+		--theme-surface-solid: #ffffff;
+		--theme-surface-raised: #ffffff;
+		--theme-accent-text: #111827;
+		padding-inline: 0 !important;
+	}
+	[data-slot="button"],
+	a[class*="group/button"] {
+		border: 1px solid #111827 !important;
+		background: #fff !important;
+		color: #111827 !important;
+		box-shadow: none !important;
+	}
+	article,
+	figure,
+	[data-print-whole] {
+		break-inside: avoid;
+	}
+	.wisp,
+	.wisp-presence {
+		display: none !important;
 	}
 	[data-slot="page-main"][data-page="home"],
 	#main-content {

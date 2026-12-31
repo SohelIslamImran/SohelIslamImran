@@ -137,7 +137,7 @@ export function InviteTrace() {
 	const totalRun = (refused ? 1 : LAST + 1) * SPAN_MS;
 
 	return (
-		<div ref={rootRef} className="min-w-0">
+		<div ref={rootRef} data-print-whole="" className="min-w-0">
 			<div
 				data-needs-script=""
 				className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3"
@@ -286,7 +286,7 @@ export function InviteTrace() {
 					</div>
 				</div>
 
-				<figure className="relative z-1 m-0 min-w-0 rounded-[14px] border border-line-strong bg-surface-solid/92 p-3 shadow-[0_28px_60px_-30px_color-mix(in_srgb,var(--theme-ink)_55%,transparent)] backdrop-blur-md sm:-ml-4 sm:mt-12">
+				<figure className="@container relative z-1 m-0 min-w-0 rounded-[14px] border border-line-strong bg-surface-solid/92 p-3 shadow-[0_28px_60px_-30px_color-mix(in_srgb,var(--theme-ink)_55%,transparent)] backdrop-blur-md sm:-ml-4 sm:mt-12">
 					<figcaption className="flex min-w-0 items-center justify-between gap-2 font-mono text-[11px]">
 						<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
 							<span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary-line" />
@@ -377,10 +377,10 @@ function SpanRow({
 					: ""
 				: result;
 	return (
-		<li className="grid min-w-0 grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)_4.6rem] items-center gap-2">
+		<li className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] @min-[19rem]:grid-cols-[minmax(max-content,1.35fr)_minmax(0,0.65fr)_4.6rem] items-center gap-2">
 			<span
 				className={cn(
-					"min-w-0 truncate transition-colors duration-(--motion-surface)",
+					"min-w-0 wrap-anywhere transition-colors duration-(--motion-surface)",
 					depth === 1 && "pl-2.5",
 					state === "now"
 						? "text-primary-text"
@@ -391,7 +391,10 @@ function SpanRow({
 			>
 				{name}
 			</span>
-			<span aria-hidden="true" className="relative h-2 min-w-0 rounded-full bg-ink/5">
+			<span
+				aria-hidden="true"
+				className="relative hidden h-2 min-w-0 rounded-full bg-ink/5 @min-[19rem]:block"
+			>
 				<span
 					data-state={state}
 					className={cn(

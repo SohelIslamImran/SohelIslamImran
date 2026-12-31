@@ -189,7 +189,7 @@ function projectParts(project: ProjectContent, others: number): Set<string> {
 	const parts = new Set(["project-title", "project-poster", "project-facts", "project-anatomy"]);
 	if (projectLinks(project).length) parts.add("project-links");
 	if (clean(project.description)) parts.add("project-overview");
-	if (projectMetrics(project).length) parts.add("project-numbers");
+	if (projectMetrics(project).length > 1) parts.add("project-numbers");
 	if (others > 0) parts.add("project-next");
 	const demo = caseDemo(project);
 	if (demo) parts.add(caseMomentTarget(demo));

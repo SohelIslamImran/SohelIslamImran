@@ -12,6 +12,8 @@ import { LayerStrip } from "../components/work/LayerStrip";
 import { ProjectPoster } from "../components/work/ProjectPoster";
 import { ProjectPreviewLink } from "../components/work/ProjectPreviewLink";
 import { InviteTrace } from "../components/work/InviteTrace";
+import { TicketJourney } from "../components/work/TicketJourney";
+import { ZakatCheck } from "../components/work/ZakatCheck";
 import { GhostReplay } from "../components/work/GhostReplay";
 import { HighlightList, StackAnatomy } from "../components/work/StackAnatomy";
 import { UpdateFlow, updateFlowModel } from "../components/work/UpdateFlow";
@@ -105,6 +107,16 @@ const DEMO_BLOCKS: Record<CaseDemo, (project: ProjectContent) => Omit<CaseBlock,
 		lead: "A button in the browser never decides who gets in. Press Invite to see what the server checks, in order, before it says yes.",
 		body: <InviteTrace />,
 	}),
+	ticket: () => ({
+		title: "One ticket, five services",
+		lead: "What sits behind buying a ticket in the app. Move it along to see who does the work.",
+		body: <TicketJourney />,
+	}),
+	zakat: () => ({
+		title: "Zakat from what you hold",
+		lead: "Add or remove something you hold, and watch it cross the line.",
+		body: <ZakatCheck />,
+	}),
 	"try-it": (project) => ({
 		title: "Try it here",
 		lead: "A small replay in the browser. Type the command or press Replay.",
@@ -185,18 +197,18 @@ function ProjectDetail({
 	if (metrics.length > 0) {
 		blocks.push({
 			id: "numbers",
-			title: "By the numbers",
+			title: "Who uses it",
 			body: (
-				<dl className="m-0 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+				<dl className="m-0 grid gap-0">
 					{metrics.map((metric) => (
 						<div
 							key={metric.label}
-							className="flex min-w-0 flex-col gap-2 rounded-inner border border-line bg-ink/2.5 p-5"
+							className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-line py-4 last:border-b"
 						>
-							<dt className="order-2 text-caption text-muted-foreground">
+							<dt className="order-2 text-[15px] text-ink-soft">
 								<DatedLabel label={metric.label} href={metric.href} />
 							</dt>
-							<dd className="order-1 m-0 text-[clamp(2rem,4vw,2.75rem)] leading-none font-[620] tracking-[-0.03em] text-foreground">
+							<dd className="order-1 m-0 text-headline text-foreground">
 								<CountUp value={metric.value} />
 							</dd>
 						</div>

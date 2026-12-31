@@ -164,6 +164,14 @@ function classifyHref(href: string) {
 	return { value, external };
 }
 
+export function shortUrl(href: string) {
+	return href
+		.trim()
+		.replace(/^[a-z]+:\/\//iu, "")
+		.replace(/^www\./iu, "")
+		.replace(/\/$/u, "");
+}
+
 function ExternalLink({ href, children }: { href: string; children: string }) {
 	const { value, external } = classifyHref(href);
 	return (
@@ -173,7 +181,10 @@ function ExternalLink({ href, children }: { href: string; children: string }) {
 			target={external ? "_blank" : undefined}
 			rel={external ? "noopener noreferrer" : undefined}
 		>
-			{children} <span aria-hidden="true">{external ? "↗" : "→"}</span>
+			<span className="print:hidden">
+				{children} <span aria-hidden="true">{external ? "↗" : "→"}</span>
+			</span>
+			<span className="hidden print:inline">{shortUrl(value)}</span>
 			{external ? <span className="sr-only">, opens in a new tab</span> : null}
 		</a>
 	);

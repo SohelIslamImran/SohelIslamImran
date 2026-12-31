@@ -13,8 +13,8 @@ import { SmartLink } from "./links";
 import { StackTrace } from "./StackTrace";
 
 const FALLBACK_PORTRAIT = "/images/sohel-linkedin-400.webp";
-const WORD_START_MS = 160;
-const WORD_STEP_MS = 50;
+const WORD_START_MS = 60;
+const WORD_STEP_MS = 22;
 const MAX_STAGGERED_WORDS = 10;
 
 function Headline({ title }: { title: string }) {
@@ -133,7 +133,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 				</div>
 				<h1
 					id="hero-title"
-					className="m-0 min-w-0 text-display text-[clamp(2.6rem,11.4vw,4.5rem)] sm:text-[clamp(3rem,6.6vw,5.75rem)]"
+					className="m-0 min-w-0 text-display text-[clamp(min(2.6rem,11.4vw),11.4vw,4.5rem)] sm:text-[clamp(3rem,6.6vw,5.75rem)]"
 				>
 					<Headline title={hero.title} />
 				</h1>
@@ -182,7 +182,7 @@ export function HomeHero({ identity, hero, portraitSrc, portraitAlt }: HomeHeroP
 							{offersResume ? (
 								<Link
 									to="/resume"
-									className="group/resume inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring font-medium text-ink-soft no-underline transition-[color] duration-(--motion-control) hover:text-foreground max-sm:justify-center"
+									className="group/resume inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[15px] min-[1180px]:-ml-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring font-medium text-ink-soft no-underline transition-[color] duration-(--motion-control) hover:text-foreground max-sm:justify-center"
 								>
 									Résumé
 									<span

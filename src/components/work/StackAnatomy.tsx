@@ -52,7 +52,7 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 		? `${activeLayer.name}: ${activeLayer.meaning.charAt(0).toLowerCase()}${activeLayer.meaning.slice(1)}`
 		: "";
 	if (!activeLayer) {
-		caption = "Pick a layer to see where it shows up in this project.";
+		caption = "Pick a layer to see where it shows up below.";
 	} else if (!activeLayer.touched) {
 		caption = `${lead} Not covered in this case study.`;
 	} else if (activeLayer.notes.length > 0) {
@@ -64,7 +64,7 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 	}
 
 	return (
-		<div data-slot="stack-anatomy" className="grid min-w-0 gap-8 md:gap-10">
+		<div data-slot="stack-anatomy" className="grid min-w-0 gap-5">
 			<div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] max-[370px]:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] items-start gap-2 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
 				<div
 					ref={stackRef}
@@ -177,21 +177,19 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 				</ul>
 			</div>
 
-			<div className="grid min-h-[6.25rem] max-w-prose content-start gap-1">
-				<p id={captionId} aria-live="polite" className="m-0 text-small text-ink-soft">
-					{caption}
-				</p>
+			<p id={captionId} aria-live="polite" className="m-0 min-h-[3.1em] max-w-prose text-ink-soft">
+				{caption}{" "}
 				{selectedLayer && firstMatch !== undefined ? (
 					<a
 						href={`#${prefix}-highlight-${firstMatch}`}
-						className="inline-flex min-h-11 w-fit items-center text-small font-medium text-primary-text underline underline-offset-4"
+						className="font-medium text-primary-text underline underline-offset-4"
 					>
 						{selectedLayer.notes.length === 1
 							? "Go to the highlight"
 							: `Go to the first of ${selectedLayer.notes.length} highlights`}
 					</a>
 				) : null}
-			</div>
+			</p>
 
 			<HighlightList highlights={highlights} anatomy={anatomy} active={active} prefix={prefix} />
 		</div>
@@ -230,7 +228,7 @@ export function HighlightList({
 }) {
 	if (highlights.length === 0) return null;
 	return (
-		<ol aria-label="Highlights" className="m-0 grid min-w-0 list-none gap-3 p-0">
+		<ol aria-label="Highlights" className="m-0 grid min-w-0 list-none gap-0 p-0">
 			{withListKeys(highlights, (highlight) => highlight).map(({ item: highlight, key }, index) => {
 				const layers = anatomy?.highlightLayers[index] ?? [];
 				const lit = !!active && layers.includes(active);
@@ -241,12 +239,15 @@ export function HighlightList({
 						id={prefix ? `${prefix}-highlight-${index}` : undefined}
 						tabIndex={prefix ? -1 : undefined}
 						className={cn(
-							"relative grid min-w-0 grid-cols-[32px_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-inner border border-line bg-surface-solid p-4 transition-[background-color,border-color,translate] duration-(--motion-control) ease-trace sm:grid-cols-[40px_minmax(0,1fr)] sm:p-5",
-							lit && "border-primary-line motion-safe:translate-x-1",
-							dim && "border-transparent bg-transparent",
+							"relative grid min-w-0 grid-cols-[20px_minmax(0,1fr)] gap-x-3 border-t border-line py-5 transition-[opacity,translate] duration-(--motion-control) ease-trace break-inside-avoid last:border-b sm:py-6",
+							lit && "motion-safe:translate-x-1.5",
+							dim && "opacity-55",
 						)}
 					>
-						<span aria-hidden="true" className="grid size-8 place-items-center sm:size-10">
+						<span
+							aria-hidden="true"
+							className="grid h-[1.55em] w-5 place-items-center justify-items-start"
+						>
 							<span
 								className={cn(
 									"size-2 rounded-full bg-line-strong transition-[background-color,box-shadow] duration-(--motion-surface) ease-trace",

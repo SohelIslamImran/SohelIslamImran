@@ -1,3 +1,11 @@
+@media print {
+	[data-wisp-home] {
+		visibility: visible !important;
+	}
+	[data-wisp-home]::after {
+		display: none !important;
+	}
+}
 [data-wisp-home] {
 	--dot: calc(0.1495em * 1.1);
 	--dot-left: calc(0.1135em - var(--dot) / 2);

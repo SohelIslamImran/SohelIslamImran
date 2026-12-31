@@ -126,8 +126,8 @@
 	display: inline-block;
 	max-width: 100%;
 	white-space: normal;
-	-webkit-hyphens: auto;
-	hyphens: auto;
+	-webkit-hyphens: manual;
+	hyphens: manual;
 	overflow-wrap: anywhere;
 }
 #hero-title {
@@ -149,8 +149,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
 	.hero-word {
-		animation: hero-word 800ms var(--theme-ease) both;
-		animation-delay: calc(160ms + min(var(--w, 0), 10) * 50ms);
+		animation: hero-word 520ms var(--theme-ease) both;
+		animation-delay: calc(min(var(--w, 0), 10) * 22ms);
 	}
 	.hero-fade {
 		animation: hero-fade 900ms var(--theme-ease) both;
@@ -160,34 +160,26 @@
 		translate: 0 calc(var(--hero-p) * -40px);
 	}
 	.hero-side {
+		animation: hero-fade 700ms var(--theme-ease) 320ms both;
 		translate: 0 calc(var(--hero-p) * 28px);
 	}
 }
 @keyframes hero-word {
 	from {
-		opacity: 0;
-		translate: 0 0.42em;
-		filter: blur(10px);
-	}
-	55% {
-		filter: blur(0);
+		translate: 0 0.26em;
 	}
 	to {
-		opacity: 1;
 		translate: 0 0;
-		filter: blur(0);
 	}
 }
 @keyframes hero-fade {
 	from {
 		opacity: 0;
-		translate: 0 16px;
-		filter: blur(6px);
+		translate: 0 12px;
 	}
 	to {
 		opacity: 1;
 		translate: 0 0;
-		filter: blur(0);
 	}
 }
 
@@ -659,6 +651,19 @@ html:not([data-theme-resolved="dark"]) .st-shadow {
 	align-items: center;
 	height: 8px;
 	min-width: 0;
+	opacity: 0;
+	transition: opacity 400ms var(--ease);
+}
+.st-rail[data-on] {
+	opacity: 1;
+}
+.st[data-sending][data-brisk]:not([data-run-paused]) :is(.st-panel-copy, .st-panel-tools) {
+	opacity: 0;
+	transition: opacity 160ms var(--ease);
+}
+.st[data-sending][data-brisk][data-landing]:not([data-run-paused])
+	:is(.st-panel-copy, .st-panel-tools) {
+	opacity: 1;
 }
 .st-rail-seg {
 	height: 2px;

@@ -8,8 +8,6 @@ import { classifySource, formatVisibleDate } from "./chapters";
 export function StoryEnding({ content }: { content: PortfolioContent }) {
 	const email = (content.contact.email || content.identity.email).trim();
 	const resumeUpdated = formatVisibleDate(content.resume.updatedAt ?? undefined);
-	const contactTitle = content.contact.title.trim() || "Let's talk.";
-	const contactIntro = content.contact.intro.trim();
 	const sourceHref = content.story.sourceHref.trim();
 	const hasSource = Boolean(sourceHref && sourceHref !== "/story");
 	const source = classifySource(sourceHref);
@@ -72,12 +70,12 @@ export function StoryEnding({ content }: { content: PortfolioContent }) {
 				data-ending=""
 				className="mt-[clamp(40px,6vw,88px)] rounded-tile px-[clamp(24px,5vw,72px)] py-[clamp(40px,5vw,72px)]"
 			>
-				<h2 id="story-end-title" className="m-0 max-w-[12ch] text-display text-balance">
-					{contactTitle}
+				<h2 id="story-end-title" className="m-0 max-w-[14ch] text-display text-balance">
+					Could your team be the next chapter?
 				</h2>
-				{contactIntro ? (
-					<p className="mt-7 mb-0 max-w-[48ch] text-lead text-ink-soft">{contactIntro}</p>
-				) : null}
+				<p className="mt-7 mb-0 max-w-[48ch] text-lead text-ink-soft">
+					Tell me what you're building and what I'd be responsible for.
+				</p>
 				<div className="mt-9 flex min-w-0 flex-wrap items-center gap-3">
 					{email ? (
 						<>

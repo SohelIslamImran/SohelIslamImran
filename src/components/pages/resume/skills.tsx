@@ -2,6 +2,7 @@ import {
 	createContext,
 	use,
 	useCallback,
+	useEffect,
 	useMemo,
 	useId,
 	useRef,
@@ -11,6 +12,8 @@ import {
 	type ReactNode,
 } from "react";
 import { useStuckAttribute } from "@/components/motion";
+import { prefersReducedMotion } from "@/components/motion/hooks";
+import { skillToken } from "@/lib/skill-token";
 import { cn, pluralize } from "@/lib/utils";
 import {
 	eraAt,
@@ -71,6 +74,24 @@ export function SkillProvider({
 		setPreviewed(null);
 		setPinned(null);
 	}, []);
+	useEffect(() => {
+		const trace = () => {
+			const token = window.location.hash.slice(1);
+			const skill = skills.find((item) => skillToken(item.name) === token);
+			if (!skill) return;
+			setPinned(skill.name);
+			const target = index.uses[skill.name]?.[0]?.targetId ?? "skills";
+			window.setTimeout(() => {
+				document.getElementById(target)?.scrollIntoView({
+					block: "center",
+					behavior: prefersReducedMotion() ? "instant" : "smooth",
+				});
+			}, 120);
+		};
+		trace();
+		window.addEventListener("hashchange", trace);
+		return () => window.removeEventListener("hashchange", trace);
+	}, [skills, index]);
 	const value = useMemo(
 		() => ({ index, active, pinned, preview, toggle, clear, timeline, year, scrubbed, setYear }),
 		[index, active, pinned, preview, toggle, clear, timeline, year, scrubbed, setYear],
@@ -282,7 +303,11 @@ export function YearScrubber() {
 	const summary = `${namedByYear} of ${datedTotal} skills show up by`;
 	const undatedText = undated > 0 ? `${undated} undated` : "";
 	return (
-		<div data-slot="resume-years" data-needs-script="" className="mb-3 min-w-0 print:hidden">
+		<div
+			data-slot="resume-years"
+			data-needs-script=""
+			className="mt-7 min-w-0 border-t border-line pt-5 print:hidden"
+		>
 			<div className="flex items-baseline justify-between gap-3">
 				<label htmlFor={id} className="quiet-label text-muted-foreground">
 					By year
@@ -316,7 +341,7 @@ export function YearScrubber() {
 			<div
 				aria-hidden="true"
 				data-slot="resume-years-ticks"
-				className="relative mx-[calc(var(--thumb,18px)/2)] h-3.5 font-mono text-[10px] leading-[14px] text-muted-foreground tabular-nums"
+				className="relative mx-[calc(var(--thumb,18px)/2)] mt-2 h-3.5 font-mono text-[10px] leading-[14px] text-muted-foreground tabular-nums"
 			>
 				{years.map((tick) => (
 					<span
@@ -394,7 +419,6 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 
 	return (
 		<div onKeyDown={onKeyDown}>
-			<YearScrubber />
 			<Readout />
 			<div className="mt-4 grid gap-3 print:mt-0 print:gap-[1.6mm]">
 				{index.groups.map((group, position) => {
@@ -488,6 +512,7 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 					);
 				})}
 			</div>
+			<YearScrubber />
 			<p id={`${titleId}-hint`} className="sr-only">
 				Highlights the roles and projects that use this skill. Press Escape to clear.
 			</p>

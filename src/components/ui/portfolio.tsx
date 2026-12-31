@@ -274,7 +274,7 @@ export function SectionHeading({
 				{resolvedDescription ? (
 					<p
 						className={cn(
-							"mt-6 mb-0 min-w-0 max-w-[46ch] text-lead text-ink-soft wrap-anywhere",
+							"mt-6 mb-0 min-w-0 max-w-[46ch] text-lead text-pretty text-ink-soft wrap-anywhere",
 							centered && "mx-auto",
 						)}
 					>

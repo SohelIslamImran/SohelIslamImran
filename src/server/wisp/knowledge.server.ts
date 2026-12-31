@@ -59,7 +59,7 @@ function projectParts(project: ProjectContent, others: number): string[] {
 	if (projectLinks(project).length) parts.push("project-links");
 	if (project.description.trim()) parts.push("project-overview");
 	parts.push(...caseMoments(project).map(caseMomentTarget));
-	if (projectMetrics(project).length) parts.push("project-numbers");
+	if (projectMetrics(project).length > 1) parts.push("project-numbers");
 	if (others > 0) parts.push("project-next");
 	return parts;
 }

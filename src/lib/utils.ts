@@ -1,4 +1,12 @@
-export { cn } from "cn";
+import { createCn } from "cn/config";
+
+export const cn = createCn({
+	extend: {
+		classGroups: {
+			"font-size": [{ text: ["display", "title", "headline", "lead", "body", "small", "caption"] }],
+		},
+	},
+});
 
 const englishPlurals = new Intl.PluralRules("en");
 
