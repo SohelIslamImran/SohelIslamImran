@@ -406,6 +406,11 @@ html[data-theme-resolved="dark"] .wisp-presence__trail i {
 .wisp-presence__consent {
 	pointer-events: auto;
 }
+@media (max-width: 639px) {
+	.wisp-presence__rim {
+		display: none;
+	}
+}
 .wisp-presence__link {
 	padding: 0;
 	border: 0;

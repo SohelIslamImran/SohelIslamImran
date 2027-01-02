@@ -352,7 +352,7 @@ describe("portfolio content validation", () => {
 			.filter((project) => project.category === "open-source")
 			.map((project) => project.id);
 
-		expect(openSource).toEqual(["expo-in-app-updates", "portfolio", "sdm", "gphotos"]);
+		expect(openSource).toEqual(["expo-in-app-updates", "portfolio", "gphotos"]);
 	});
 
 	it("keeps each role line short enough to print on one résumé line", () => {
@@ -367,7 +367,7 @@ describe("portfolio content validation", () => {
 			.filter((project) => project.featured)
 			.map((project) => project.id);
 
-		expect(featured).toEqual(["kuno", "expo-in-app-updates", "tilleli"]);
+		expect(featured).toEqual(["kuno", "expo-in-app-updates", "rizq"]);
 	});
 
 	it("collapses consecutive roles at the same employer into one timeline group", () => {

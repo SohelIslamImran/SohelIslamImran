@@ -15,7 +15,7 @@ a UX designer who hires engineers, a motion designer) saw the three redesigns
 under neutral names, on one scale, by using the running sites and their
 screenshots. They then rated each combined version on the same scale. They score
 the design, not the missing material. An accessibility tester who had seen no
-earlier version joined for the last five.
+earlier version joined from the fourth version on.
 
 | Overall, out of 10        | Creative | Hiring | Motion | Accessibility |
 | ------------------------- | -------- | ------ | ------ | ------------- |
@@ -30,6 +30,9 @@ earlier version joined for the last five.
 | Combined, sixth version   | 9.7      | 9.6    | 9.6    | 9.7           |
 | Combined, seventh version | 9.7      | 9.6    | 9.6    | 9.7           |
 | Combined, eighth version  | 9.7      | 9.6    | 9.7    | 9.8           |
+| Ninth, with real screens  | 9.75     | 9.7    | 9.8    | 9.8           |
+| Tenth version             | 9.8      | 9.7    | 9.9    | 9.9           |
+| Eleventh version          | 9.85     | 9.8    | 9.97   | 9.9           |
 
 Nobody gave 10, so that target was not reached. The critics knew each combined
 version was a later one, which can flatter a score. They were told not to raise
@@ -59,22 +62,44 @@ After the eighth version, three faults from its reports were fixed and checked
 by use, not rated: taps went through Wisp's words on a phone, the page jumped
 for keyboard users, and Wisp's answer covered the availability it spoke of.
 
+### Real material
+
+The owner then asked for the missing material to be collected from the
+repositories and public sources. From the ninth version on:
+
+- **Rizq, SDM and GPhotos** show their real screens on cards, posters and a tour
+  on each page. The screens come from each app's own repository and hold made-up
+  data, which the page says. Phones get GPhotos' iPhone screens.
+- **expo-in-app-updates** charts its npm downloads by year: 8,226, then 182,256,
+  then 3,053,748, each linked to `api.npmjs.org`.
+- **Kuno** lists the five steps of a session from kuno-ai.com. Its highlights say
+  what the owner led or set up where the commit history supports it. Its product
+  screens are private, so none are shown.
+- **Tilleli** has shut down and no screens were found, so its page says it closed
+  and that its pictures are drawings. It quotes the client's public LinkedIn
+  recommendation. `tilleli.com` now belongs to someone else, so never link it.
+- **Home** shows Rizq in place of Tilleli.
+
 What still costs points, from the last reports
-([creative](combined-creative-director.md), [hiring](combined-ux-hiring.md),
-[motion](combined-motion.md), [accessibility](combined-accessibility.md)):
+([creative](real-screens-creative-director.md),
+[hiring](real-screens-ux-hiring.md), [motion](real-screens-motion.md),
+[accessibility](real-screens-accessibility.md)):
 
-| What is left                                                | Points                                                    |
-| ----------------------------------------------------------- | --------------------------------------------------------- |
-| Which "help" and "helped" lines the owner led               | Hiring 0.1                                                |
-| Real screens or recordings of Kuno, Tilleli and Rizq        | Hiring 0.1, motion 0.15                                   |
-| One measured result per project, and what the owner decides | Hiring 0.05, motion 0.05                                  |
-| Taste, where the critics disagree with each other           | Creative 0.2, hiring 0.1, motion 0.05, accessibility 0.02 |
-| Small faults, mostly how Wisp crosses text while it moves   | Up to 0.1 each                                            |
+| What is left                                                      | Points                                                                |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Taste: hero stack size, GPhotos' sample colours, one heading      | Creative 0.1, hiring 0.05, motion 0.01                                |
+| The owner's check of "led", "set" and "run", and what they decide | Hiring 0.05                                                           |
+| A GPhotos Folders screen with its folder switched on              | Hiring 0.05                                                           |
+| Wisp crossing or touching text as it moves, and covering links    | Creative 0.04, motion 0.02, accessibility 0.03                        |
+| No visible button to hide Wisp, and its movement at rest          | Accessibility 0.04                                                    |
+| "Show me Rizq" gave a general reply once each                     | Creative 0.01, hiring 0.05. It opened Rizq in two of two later tries. |
 
-Taste covers a larger hero stack, the career heading, darker closing cards, the
-hero paragraph, Kuno's full layer stack and the story colours. The accessibility
-tester also asks for a "Hide Wisp" button. Wisp is controlled by gesture and
-speech, so its label now says to type "hide" instead.
+Wisp is controlled by gesture and speech, so it has no "Hide Wisp" button. Its
+label says to type "hide".
+
+Reports for the fourth to eighth versions:
+[creative](combined-creative-director.md), [hiring](combined-ux-hiring.md),
+[motion](combined-motion.md), [accessibility](combined-accessibility.md).
 
 "New" in those reports is the version named in their heading. The rounds below
 came before the combination.
@@ -190,9 +215,9 @@ project illustration can still loop about 20 times while it is on screen.
 
 ## Only the owner can supply
 
-- One real screenshot or store link for each released product.
-- Kuno: team size, one decision with its trade-off and result, and a quote from
-  a current colleague.
-- A decision on linking `apps.sohelislamimran.com` from Work. It describes SDM
-  and Rizq differently from this site, so the two need to agree first.
+- A check of the "A decision I made" texts and of the Kuno highlights.
+- Kuno screens, team size or a colleague's quote, each with Kuno's approval.
+- Whether to make the SDM repository public. Its link was removed because
+  visitors got a 404.
+- A decision on linking `apps.sohelislamimran.com` from Work.
 - A first field note.

@@ -56,6 +56,59 @@ function pageEnding(pathname: string, notes: boolean) {
 	return { title: "Looking for something else?", text: "Ask me. Email reaches me fastest." };
 }
 
+function FooterContact({
+	ending,
+	email,
+	elsewhere,
+	hue,
+}: {
+	ending: { title: string; text: string };
+	email: string;
+	elsewhere: { label: string; href: string }[];
+	hue?: string;
+}) {
+	return (
+		<section
+			aria-label="Contact"
+			data-slot="footer-contact"
+			data-hue={hue}
+			data-field={hue ? "" : undefined}
+			data-ending={hue ? undefined : ""}
+			className="mb-[clamp(40px,5vw,64px)] rounded-tile bg-surface-solid p-[clamp(24px,4vw,56px)] max-[344px]:px-2.5 grid min-w-0 items-end gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_auto]"
+		>
+			<div className="min-w-0">
+				<h2 className="m-0 max-w-[24ch] text-title text-balance">{ending.title}</h2>
+				<p className="mt-3 mb-0 max-w-[52ch] text-body text-ink-soft">{ending.text}</p>
+			</div>
+			<div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2">
+				<CopyButton
+					value={email}
+					label={email}
+					copiedLabel="Email copied. Talk soon."
+					variant="ink"
+					announcement="Email copied. Talk soon."
+					className="max-w-full"
+				/>
+				{elsewhere.map((link) =>
+					isExternal(link.href) ? (
+						<a
+							key={link.href}
+							href={link.href}
+							target="_blank"
+							rel="noreferrer"
+							className={cn(footerLinkClassName, "gap-1.5")}
+						>
+							{link.label}
+							<span aria-hidden="true">↗</span>
+							<span className="sr-only">, opens in a new tab</span>
+						</a>
+					) : null,
+				)}
+			</div>
+		</section>
+	);
+}
+
 export function SiteFooter() {
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	const content = useRoutePublicContent();
@@ -84,43 +137,7 @@ export function SiteFooter() {
 		>
 			<div className="shell">
 				{ending && email ? (
-					<section
-						aria-label="Contact"
-						data-slot="footer-contact"
-						data-hue={project?.id}
-						data-field={project ? "" : undefined}
-						className="mb-[clamp(40px,5vw,64px)] rounded-tile bg-surface-solid p-[clamp(24px,4vw,56px)] max-[344px]:px-2.5 grid min-w-0 items-end gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_auto]"
-					>
-						<div className="min-w-0">
-							<h2 className="m-0 max-w-[24ch] text-title text-balance">{ending.title}</h2>
-							<p className="mt-3 mb-0 max-w-[52ch] text-body text-ink-soft">{ending.text}</p>
-						</div>
-						<div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2">
-							<CopyButton
-								value={email}
-								label={email}
-								copiedLabel="Email copied. Talk soon."
-								variant="ink"
-								announcement="Email copied. Talk soon."
-								className="max-w-full"
-							/>
-							{elsewhere.map((link) =>
-								isExternal(link.href) ? (
-									<a
-										key={link.href}
-										href={link.href}
-										target="_blank"
-										rel="noreferrer"
-										className={cn(footerLinkClassName, "gap-1.5")}
-									>
-										{link.label}
-										<span aria-hidden="true">↗</span>
-										<span className="sr-only">, opens in a new tab</span>
-									</a>
-								) : null,
-							)}
-						</div>
-					</section>
+					<FooterContact ending={ending} email={email} elsewhere={elsewhere} hue={project?.id} />
 				) : null}
 				<TraceLine orientation="horizontal" duration={5.5} restAt={0.18} once className="w-full" />
 				<nav

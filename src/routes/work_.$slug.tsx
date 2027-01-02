@@ -3,7 +3,11 @@ import { Link, createFileRoute, notFound, useLocation } from "@tanstack/react-ro
 import { absolute, jsonLd, mediaSocialImage, pageHead } from "../lib/seo";
 import { formatRange } from "../lib/content-dates";
 import { cn } from "../lib/utils";
-import { EMPTY_PORTFOLIO_CONTENT, type ProjectContent } from "../types/content";
+import {
+	EMPTY_PORTFOLIO_CONTENT,
+	type PortfolioContent,
+	type ProjectContent,
+} from "../types/content";
 import { BreakableTitle, ProjectExternalLinks } from "../components/ProjectCard";
 import { ArrowRightIcon } from "../components/chrome/icons";
 import { FigureReveal, Reveal, useHydrated } from "../components/motion";
@@ -19,6 +23,11 @@ import { GhostReplay } from "../components/work/GhostReplay";
 import { HighlightList, StackAnatomy } from "../components/work/StackAnatomy";
 import { updateFlowModel } from "../components/work/UpdateFlow";
 import { UpdateDemo } from "../components/work/UpdateDemo";
+import { DownloadGrowth } from "../components/work/DownloadGrowth";
+import { downloadYears } from "../components/work/downloads";
+import { ScreenTour } from "../components/work/ScreenTour";
+import { projectScreens } from "../components/work/screens";
+import { SessionSteps } from "../components/work/SessionSteps";
 import { DecisionBlock, StandInQuote } from "../components/work/DecisionBlock";
 import { projectDecision, standInQuote } from "../components/work/decisions";
 import { caseMoments, type CaseDemo, type CaseMoment } from "../components/work/case-moments";
@@ -90,7 +99,14 @@ function ProjectPage() {
 	const { slug } = Route.useParams();
 	const project = findProjectBySlug(content.projects, slug);
 	if (!project) return null;
-	return <ProjectDetail key={projectSlug(project)} project={project} projects={content.projects} />;
+	return (
+		<ProjectDetail
+			key={projectSlug(project)}
+			project={project}
+			projects={content.projects}
+			testimonials={content.testimonials}
+		/>
+	);
 }
 
 interface CaseBlock {
@@ -139,12 +155,10 @@ const DEMO_BLOCKS: Record<CaseDemo, (project: ProjectContent) => Omit<CaseBlock,
 
 const COUNT_WORDS = ["None", "One", "Two", "Three", "Four", "Five"] as const;
 
-const FULL_ANATOMY = "kuno";
-
 function anatomyBlock(project: ProjectContent): CaseBlock {
 	const anatomy = projectAnatomy(project);
 	const { layers, touchedCount } = anatomy;
-	if (project.id !== FULL_ANATOMY && nonEmpty(project.highlights).length > 0) {
+	if (nonEmpty(project.highlights).length > 0) {
 		return {
 			id: "anatomy",
 			title: "What I built",
@@ -214,39 +228,23 @@ function ProjectFacts({
 	);
 }
 
-function ProjectDetail({
-	project,
-	projects,
-}: {
-	project: ProjectContent;
-	projects: ProjectContent[];
-}) {
-	const hydrated = useHydrated();
-	const state = useLocation({ select: (location) => location.state });
-	const origin = hydrated ? readWorkOrigin(state) : "all";
-	const originLabel = workGroupLabels[origin];
-	const title = project.title.trim();
-	const summary = project.summary.trim();
-	const description = project.description
-		.split(/\n{2,}/)
-		.map((paragraph) => paragraph.trim())
-		.filter(Boolean);
-	const allMetrics = projectMetrics(project);
-	const metrics = allMetrics.length > 1 ? allMetrics : [];
-	const loneMetric = allMetrics.length === 1 ? allMetrics[0] : undefined;
-	const tags = nonEmpty(project.tags);
-	const links = projectLinks(project);
-	const { previous, next } = adjacentProjects(projects, projectSlug(project), origin);
-	const facts = [
-		{ label: "My role", value: project.role.trim() },
-		{ label: "Period", value: formatRange(project.year) },
-	].filter((fact) => fact.value);
-	const status = project.status.trim();
-	const factsWithWork = project.id !== FULL_ANATOMY && caseMoments(project).includes("anatomy");
-	const hasFacts = !factsWithWork && Boolean(loneMetric || tags.length || links.length);
+interface DetailBlock {
+	id: string;
+	title: string;
+	lead?: string;
+	band?: boolean;
+	body: ReactNode;
+}
 
-	const blocks: { id: string; title: string; lead?: string; band?: boolean; body: ReactNode }[] =
-		caseBlocks(project).map((block) => ({ ...block, band: block.id !== "anatomy" }));
+function detailBlocks(
+	project: ProjectContent,
+	metrics: ReturnType<typeof projectMetrics>,
+	testimonials: PortfolioContent["testimonials"],
+): DetailBlock[] {
+	const blocks: DetailBlock[] = caseBlocks(project).map((block) => ({
+		...block,
+		band: block.id !== "anatomy",
+	}));
 	const decision = projectDecision(project.id);
 	if (decision) {
 		blocks.splice(blocks[0]?.band ? 1 : 0, 0, {
@@ -255,12 +253,47 @@ function ProjectDetail({
 			body: <DecisionBlock decision={decision} />,
 		});
 	}
+	const screens = projectScreens(project.id);
+	if (screens) {
+		blocks.unshift({
+			id: "screens",
+			title: screens.title,
+			lead: screens.lead,
+			band: true,
+			body: <ScreenTour title={screens.title} set={screens} />,
+		});
+	}
+	if (project.id === "kuno") {
+		blocks.unshift({
+			id: "session",
+			title: "What a Kuno session is",
+			lead: "Five steps, as Kuno describes them on its own site, and what I built around each.",
+			body: <SessionSteps />,
+		});
+	}
+	const word = testimonials.find((item) => item.role.includes(project.title.trim()));
+	if (word) {
+		blocks.push({
+			id: "client",
+			title: "From the client",
+			body: <ClientWord word={word} />,
+		});
+	}
 	const placeholder = standInQuote(project.id);
 	if (placeholder) {
 		blocks.push({
 			id: "stand-in",
 			title: "From my team",
 			body: <StandInQuote quote={placeholder} />,
+		});
+	}
+	const years = downloadYears(project.id);
+	if (years) {
+		blocks.push({
+			id: "growth",
+			title: "It took off in 2026",
+			lead: "npm downloads of the package each year. npm counts every install, including automated builds.",
+			body: <DownloadGrowth years={years} />,
 		});
 	}
 	if (metrics.length > 0) {
@@ -286,6 +319,46 @@ function ProjectDetail({
 			),
 		});
 	}
+	return blocks;
+}
+
+function ProjectDetail({
+	project,
+	projects,
+	testimonials,
+}: {
+	project: ProjectContent;
+	projects: ProjectContent[];
+	testimonials: PortfolioContent["testimonials"];
+}) {
+	const hydrated = useHydrated();
+	const state = useLocation({ select: (location) => location.state });
+	const origin = hydrated ? readWorkOrigin(state) : "all";
+	const originLabel = workGroupLabels[origin];
+	const title = project.title.trim();
+	const summary = project.summary.trim();
+	const description = project.description
+		.split(/\n{2,}/)
+		.map((paragraph) => paragraph.trim())
+		.filter(Boolean);
+	const charted = downloadYears(project.id) !== undefined;
+	const allMetrics = projectMetrics(project).filter(
+		(metric) => !charted || !metric.label.startsWith("npm downloads"),
+	);
+	const metrics = allMetrics.length > 1 ? allMetrics : [];
+	const loneMetric = allMetrics.length === 1 ? allMetrics[0] : undefined;
+	const tags = nonEmpty(project.tags);
+	const links = projectLinks(project);
+	const { previous, next } = adjacentProjects(projects, projectSlug(project), origin);
+	const facts = [
+		{ label: "My role", value: project.role.trim() },
+		{ label: "Period", value: formatRange(project.year) },
+	].filter((fact) => fact.value);
+	const status = project.status.trim();
+	const factsWithWork = caseMoments(project).includes("anatomy");
+	const hasFacts = !factsWithWork && Boolean(loneMetric || tags.length || links.length);
+
+	const blocks = detailBlocks(project, metrics, testimonials);
 
 	return (
 		<PageShell
@@ -483,6 +556,28 @@ function ProjectDetail({
 				</div>
 			</nav>
 		</PageShell>
+	);
+}
+
+function ClientWord({ word }: { word: PortfolioContent["testimonials"][number] }) {
+	return (
+		<figure className="m-0 grid min-w-0 gap-5">
+			<blockquote className="m-0 max-w-[22ch] text-title text-balance">“{word.quote}”</blockquote>
+			<figcaption className="text-[16px] text-ink-soft">
+				{word.author}, {word.role}
+				{word.href ? (
+					<>
+						{" · "}
+						<a
+							href={word.href}
+							className="text-inherit underline decoration-current/40 underline-offset-4 hover:text-foreground"
+						>
+							LinkedIn, {word.date}
+						</a>
+					</>
+				) : null}
+			</figcaption>
+		</figure>
 	);
 }
 

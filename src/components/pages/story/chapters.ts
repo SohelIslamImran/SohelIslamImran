@@ -17,10 +17,10 @@ const COMPANY_TINTS = [
 	{ company: /\bkuno\b/iu, hue: 262, chroma: 0.11 },
 ] as const;
 const PERSONAL_TINTS = [
-	{ hue: 78, chroma: 0.085 },
-	{ hue: 105, chroma: 0.08 },
-	{ hue: 155, chroma: 0.075 },
-	{ hue: 250, chroma: 0.02 },
+	{ hue: 85, chroma: 0.13 },
+	{ hue: 185, chroma: 0.09 },
+	{ hue: 152, chroma: 0.12 },
+	{ hue: 305, chroma: 0.09 },
 ] as const;
 
 export const STORY_LAYERS = [

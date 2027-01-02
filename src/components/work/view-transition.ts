@@ -46,7 +46,8 @@ export function primeWorkTransition(event: MouseEvent<HTMLElement>) {
 		"data-vt-panel-active",
 		"",
 	);
-	document.documentElement.setAttribute("data-work-vt", "");
+	const whole = host?.hasAttribute("data-field") ?? false;
+	document.documentElement.setAttribute("data-work-vt", whole ? "" : "tile");
 	clearTimeout(clearTimer);
 	clearTimer = setTimeout(clear, 1400);
 }

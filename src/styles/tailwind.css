@@ -1748,6 +1748,13 @@ html[data-work-vt] [data-vt-panel-active],
 html[data-work-vt] [data-vt-panel]:not([data-vt-skip]) {
 	view-transition-name: work-panel;
 }
+html[data-work-vt="tile"] [data-vt-active] {
+	view-transition-name: work-panel;
+}
+html[data-work-vt="tile"] [data-vt-hero]:not([data-vt-skip]),
+html[data-work-vt="tile"] [data-vt-panel-active]:not([data-vt-active]) {
+	view-transition-name: none;
+}
 ::view-transition-group(work-panel) {
 	z-index: 2;
 }
@@ -1780,6 +1787,16 @@ html[data-work-vt] [data-vt-panel]:not([data-vt-skip]) {
 	animation: none;
 }
 @media (prefers-reduced-motion: no-preference) {
+	html[data-work-vt="tile"]::view-transition-old(work-panel) {
+		display: block;
+		height: 100%;
+		object-fit: cover;
+		object-position: top left;
+		animation: work-facts-in 120ms var(--theme-ease) reverse forwards;
+	}
+	html[data-work-vt="tile"]::view-transition-new(work-panel) {
+		animation: work-facts-in 220ms var(--theme-ease) 90ms backwards;
+	}
 	html[data-work-vt] [data-vt-panel]:not([data-vt-skip]) :is(header p, header dl) {
 		animation: work-facts-in 260ms var(--theme-ease) 380ms backwards;
 	}

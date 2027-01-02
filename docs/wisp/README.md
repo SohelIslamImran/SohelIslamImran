@@ -72,7 +72,8 @@ recovery text still work if speech is unavailable.
    the page settles. With nowhere to sit it hovers in a margin; on a phone
    with no clear spot it shrinks, but stays whole. On a phone it comes down to
    sit above the dock while it talks, with its words beside it, so neither
-   covers a title, and a scroll closes its question about the microphone. While the visitor reads it keeps
+   covers a title, and a scroll closes its question about the microphone.
+   What it shows there scrolls to sit above its words. While the visitor reads it keeps
    still, blinking and breathing. Otherwise it does a small act every few
    seconds, never the same twice running: a glance, a smile at the visitor,
    a stretch, a hum, a hop, a blep, a wink, a wiggle, a spin, a shake, a

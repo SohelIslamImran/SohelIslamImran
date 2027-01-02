@@ -42,6 +42,18 @@ const DECISIONS: Readonly<Record<string, Decision>> = {
 			"Delete nothing until Google Photos confirms the upload for the account in use, then check the file again before removing it.",
 		result: "If an upload isn't confirmed, the photo stays where it is.",
 	},
+	rizq: {
+		problem:
+			"A bank balance looks like money to spend, even with rent due on Thursday and a friend to pay back.",
+		others: [
+			"A dashboard of net worth, budgets and scores. That was my first version.",
+			"Show the balance, and leave the sums to the person.",
+		],
+		choice:
+			"Lead with one number: the lowest point of the next 35 days, less what's already set aside.",
+		result:
+			"Tap the number to see every line behind it. When money runs short, the app says by how much and what can bend.",
+	},
 	portfolio: {
 		problem: "I edit this site while people read it, so an unfinished sentence could go live.",
 		others: ["Edit the live text directly.", "Rebuild and redeploy for every change of wording."],

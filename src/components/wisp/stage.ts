@@ -328,15 +328,23 @@ export function respot(
 	return Math.abs(a.x - x) <= Math.abs(b.x - x) ? a : b;
 }
 
+const NEARBY_ELEMENTS = 24;
+
 function textRects(element: Element, cache: Map<Element, DOMRect[]>): DOMRect[] {
 	let list = cache.get(element);
 	if (list) return list;
 	list = [];
-	for (const child of element.childNodes) {
-		if (child.nodeType !== Node.TEXT_NODE || !child.textContent?.trim()) continue;
-		const range = document.createRange();
-		range.selectNodeContents(child);
-		list.push(...range.getClientRects());
+	const owners =
+		element.querySelectorAll("*").length <= NEARBY_ELEMENTS
+			? [element, ...element.querySelectorAll("*")]
+			: [element];
+	for (const owner of owners) {
+		for (const child of owner.childNodes) {
+			if (child.nodeType !== Node.TEXT_NODE || !child.textContent?.trim()) continue;
+			const range = document.createRange();
+			range.selectNodeContents(child);
+			list.push(...range.getClientRects());
+		}
 	}
 	cache.set(element, list);
 	return list;

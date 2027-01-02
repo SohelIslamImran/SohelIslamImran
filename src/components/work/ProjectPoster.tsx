@@ -6,6 +6,8 @@ import { mediaHref } from "../../lib/media";
 import { cn } from "../../lib/utils";
 import { PortfolioImage } from "../PortfolioImage";
 import { useSoloPlayer } from "../motion";
+import { DevicePlane } from "./DevicePlane";
+import { posterDevices } from "./screens";
 import { POSTER_HEIGHT, POSTER_WIDTH, posterLayers } from "./poster-art";
 import { projectSlug } from "./project-utils";
 import { useDepthTilt } from "./useDepthTilt";
@@ -74,7 +76,8 @@ export function ProjectPoster({
 		);
 	}
 
-	const layers = posterLayers({ uid, id: project.id, title: project.title });
+	const devices = posterDevices(project.id);
+	const layers = devices ? undefined : posterLayers({ uid, id: project.id, title: project.title });
 
 	return (
 		<div
@@ -89,18 +92,22 @@ export function ProjectPoster({
 			className={cn(sizeClasses[size], className)}
 		>
 			<div data-poster-stage="">
-				{planes.map((plane) => (
-					<svg
-						key={plane}
-						data-plane={plane}
-						viewBox={`0 0 ${POSTER_WIDTH} ${POSTER_HEIGHT}`}
-						preserveAspectRatio="xMidYMid meet"
-						focusable="false"
-						role="presentation"
-					>
-						{layers[plane]}
-					</svg>
-				))}
+				{planes.map((plane) =>
+					devices || !layers ? (
+						<DevicePlane key={plane} plane={plane} devices={devices ?? []} priority={priority} />
+					) : (
+						<svg
+							key={plane}
+							data-plane={plane}
+							viewBox={`0 0 ${POSTER_WIDTH} ${POSTER_HEIGHT}`}
+							preserveAspectRatio="xMidYMid meet"
+							focusable="false"
+							role="presentation"
+						>
+							{layers[plane]}
+						</svg>
+					),
+				)}
 			</div>
 			<div data-poster-light="" />
 		</div>

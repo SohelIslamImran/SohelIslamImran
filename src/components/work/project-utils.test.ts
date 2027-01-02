@@ -97,6 +97,7 @@ describe("work project helpers", () => {
 		expect(statusTone("Active · v0.12.0")).toBe("success");
 		expect(statusTone("Shipped to production")).toBe("success");
 		expect(statusTone("On hold")).toBe("neutral");
+		expect(statusTone("Released on iOS and Android, now closed")).toBe("neutral");
 	});
 
 	it("seeds artwork deterministically", () => {

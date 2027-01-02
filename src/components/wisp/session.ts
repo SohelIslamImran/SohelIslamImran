@@ -182,7 +182,7 @@ const THINKING_HMM_MS = 1_400;
 const CLOCK_STALL_MS = 1_500;
 
 const MIC_CONSENT_LINE =
-	"A speech service may transcribe your words for this site. I keep no recording. Tap me again to talk, or type instead.";
+	"A speech service may transcribe your words. I keep no recording. Tap again to talk, or type.";
 
 const EARS_READY_KEY = "wisp.localEars.readyFor";
 

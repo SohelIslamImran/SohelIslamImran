@@ -965,6 +965,10 @@ export class WispLife {
 	becomeDot(dot: Home, seconds: number, hide = false): Promise<void> {
 		this.#rouse();
 		this.#leaveDot();
+		if (!hide && this.#talksLow()) {
+			this.#relocate({ talk: true });
+			return Promise.resolve();
+		}
 		const c = this.#creature;
 		const to = { x: dot.x + window.scrollX, y: dot.y + window.scrollY };
 		return new Promise((resolve) => {

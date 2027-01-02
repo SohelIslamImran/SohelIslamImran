@@ -207,6 +207,15 @@ export function WispPresence(props: PresenceProps) {
 	const { ref, snapshot, whisper } = props;
 	const { phase, muted } = snapshot;
 	const open = phase !== "closed";
+	const [chosen, setChosen] = useState(false);
+	const decline = () => {
+		setChosen(true);
+		props.onDecline();
+	};
+	const type = () => {
+		setChosen(true);
+		props.onType();
+	};
 	const { line, you, note, offer, said, ask, box } = usePieces(props);
 	const layer = useRef<HTMLDivElement | null>(null);
 	useGlidingReflow(layer);
@@ -268,7 +277,7 @@ export function WispPresence(props: PresenceProps) {
 				</Piece>
 			) : null}
 			{ask ? (
-				<ConsentAsk key={`ask-${ask.entry}`} leaving={ask.leaving} onDecline={props.onDecline} />
+				<ConsentAsk key={`ask-${ask.entry}`} leaving={ask.leaving} onDecline={decline} />
 			) : null}
 			{said && props.captions ? (
 				<Piece key={`whisper-${said.entry}`} kind="whisper" leaving={said.leaving} silent>
@@ -281,6 +290,7 @@ export function WispPresence(props: PresenceProps) {
 				<AskForm
 					key={`box-${box.entry}`}
 					leaving={box.leaving}
+					chosen={chosen}
 					draft={props.draft}
 					onDraftChange={props.onDraftChange}
 					onAsk={props.onAsk}
@@ -291,7 +301,7 @@ export function WispPresence(props: PresenceProps) {
 					snapshot={snapshot}
 					captions={props.captions}
 					onConsent={props.onConsent}
-					onType={props.onType}
+					onType={type}
 					onEars={props.onEars}
 					onMute={props.onMute}
 					onCaptions={props.onCaptions}
@@ -408,7 +418,7 @@ function ConsentAsk({ leaving, onDecline }: { leaving: boolean; onDecline: () =>
 			data-leaving={leaving || undefined}
 			inert={leaving}
 		>
-			My rim lights up when the microphone is on.{" "}
+			<span className="wisp-presence__rim">My rim lights up when the microphone is on. </span>
 			<button type="button" className="wisp-presence__link" onClick={onDecline}>
 				Type instead
 			</button>
@@ -518,13 +528,17 @@ function AskForm({
 	draft,
 	onDraftChange,
 	onAsk,
-}: Pick<PresenceProps, "draft" | "onDraftChange" | "onAsk"> & { leaving: boolean }) {
+	chosen,
+}: Pick<PresenceProps, "draft" | "onDraftChange" | "onAsk"> & {
+	leaving: boolean;
+	chosen: boolean;
+}) {
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	useEffect(() => {
-		if (window.matchMedia?.("(pointer: coarse)").matches) return;
+		if (!chosen && window.matchMedia?.("(pointer: coarse)").matches) return;
 		inputRef.current?.focus({ preventScroll: true });
-	}, []);
+	}, [chosen]);
 
 	const submit = () => {
 		const value = draft.trim();
