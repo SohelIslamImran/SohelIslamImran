@@ -1,0 +1,59 @@
+.growth {
+	display: grid;
+	gap: 22px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.growth-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 6px 16px;
+}
+.growth-year {
+	font-size: 16px;
+	color: var(--theme-ink-soft);
+}
+.growth-count {
+	padding-block: 6px;
+	font-size: clamp(1.25rem, 2vw, 1.625rem);
+	font-weight: 520;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.02em;
+	color: var(--theme-ink);
+	text-decoration: underline;
+	text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 5px;
+}
+.growth-row:last-child .growth-count {
+	font-size: clamp(2rem, 4.4vw, 3.25rem);
+	line-height: 1.1;
+	letter-spacing: -0.035em;
+}
+.growth-track {
+	flex: 0 0 100%;
+}
+.growth-bar {
+	display: block;
+	height: 14px;
+	border-radius: 7px;
+	background: var(--hue-ground);
+	transform-origin: 0 50%;
+}
+@supports (animation-timeline: view()) {
+	@media (prefers-reduced-motion: no-preference) {
+		.growth-bar {
+			animation: growth-bar linear both;
+			animation-timeline: view();
+			animation-range: entry 20% cover 42%;
+		}
+	}
+}
+@keyframes growth-bar {
+	from {
+		scale: 0 1;
+	}
+}

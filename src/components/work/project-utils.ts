@@ -82,9 +82,12 @@ const cautionaryStatus =
 	/\b(?:archived|deprecated|discontinued|draft|experimental|inactive|in development|prototype|unmaintained|unstable)\b/i;
 const liveStatus = /\b(?:current|live|active|maintained|shipped|released|production)\b/i;
 
+const endedStatus = /\b(?:closed|retired|shut down)\b/i;
+
 export type StatusTone = "neutral" | "signal" | "success";
 
 export function statusTone(status: string): StatusTone {
+	if (endedStatus.test(status)) return "neutral";
 	if (cautionaryStatus.test(status)) return "signal";
 	if (liveStatus.test(status)) return "success";
 	return "neutral";

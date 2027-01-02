@@ -1,11 +1,9 @@
-import { useLayoutEffect, useRef, useState, type Ref } from "react";
-import { AnimatePresence, LayoutGroup, m, useIsPresent, useReducedMotion } from "motion/react";
+import { useLayoutEffect, useRef } from "react";
+import { prefersReducedMotion } from "./motion";
 import type { ProjectCategory, ProjectContent } from "../types/content";
 import { cn } from "../lib/utils";
 import { FilterStrip } from "./FilterStrip";
 import { ProjectCard } from "./ProjectCard";
-import { Stagger } from "./motion";
-import { RollingNumber } from "@/components/motion/RollingNumber";
 import { Button } from "./ui/button";
 import { EmptyState } from "./ui/portfolio";
 import {
@@ -18,82 +16,46 @@ import {
 
 export { workGroups, type WorkGroup } from "./work/project-utils";
 
-const sections: { category: ProjectCategory; index: string; layout: "feature" | "lab" }[] = [
-	{ category: "product", index: "01", layout: "feature" },
-	{ category: "open-source", index: "02", layout: "feature" },
-	{ category: "experiment", index: "03", layout: "lab" },
+const sections: { category: ProjectCategory; layout: "feature" | "lab" }[] = [
+	{ category: "product", layout: "feature" },
+	{ category: "open-source", layout: "feature" },
+	{ category: "experiment", layout: "lab" },
 ];
-
-const spring = { type: "spring", stiffness: 380, damping: 38, mass: 0.9 } as const;
-
-function countLabel(count: number) {
-	return `${String(count).padStart(2, "0")} ${count === 1 ? "project" : "projects"}`;
-}
 
 function WorkSection({
 	category,
-	index,
 	layout,
 	items,
 	group,
-	reduceMotion,
-	ref,
 }: {
 	category: ProjectCategory;
-	index: string;
 	layout: "feature" | "lab";
 	items: ProjectContent[];
 	group: WorkGroup;
-	reduceMotion: boolean;
-	ref?: Ref<HTMLElement>;
 }) {
-	const isPresent = useIsPresent();
 	const titleId = `work-${category}`;
 	return (
-		<m.section
-			ref={ref}
-			layout="position"
-			aria-labelledby={titleId}
-			inert={!isPresent}
-			aria-hidden={!isPresent || undefined}
-			className="min-w-0"
-			initial={{ opacity: 0, y: reduceMotion ? 0 : 18 }}
-			animate={{ opacity: 1, y: 0 }}
-			exit={{
-				opacity: 0,
-				y: reduceMotion ? 0 : -10,
-				transition: { duration: reduceMotion ? 0 : 0.18 },
-			}}
-			transition={{
-				layout: reduceMotion ? { duration: 0 } : spring,
-				y: reduceMotion ? { duration: 0 } : spring,
-				opacity: { duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] },
-			}}
-		>
-			<header className="mb-6 flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-2 border-t border-line pt-6 md:mb-8">
+		<section aria-labelledby={titleId} className="min-w-0">
+			<header className="mb-6 break-after-avoid flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-2 border-t border-line pt-6 md:mb-8">
 				<div className="min-w-0">
-					<h2 id={titleId} className="m-0 flex items-baseline gap-3 text-headline">
-						<span aria-hidden="true" className="mono-label text-primary-text">
-							{index}
-						</span>
+					<h2 id={titleId} className="m-0 text-headline">
 						{workGroupLabels[category]}
 					</h2>
-					<p className="m-0 mt-1.5 text-small text-muted-foreground">
+					<p className="m-0 mt-1.5 text-[17px] leading-snug text-ink-soft">
 						{workGroupDescriptions[category]}
 					</p>
 				</div>
-				<p className="mono-label m-0 text-muted-foreground">{countLabel(items.length)}</p>
 			</header>
 			{layout === "lab" ? (
-				<Stagger as="ul" className="m-0 grid min-w-0 list-none gap-4 p-0 sm:grid-cols-2 sm:gap-5">
+				<ul className="m-0 grid min-w-0 list-none gap-4 p-0 sm:grid-cols-2 sm:gap-5">
 					{items.map((project) => (
 						<li key={project.id} className="min-w-0">
 							<ProjectCard fromGroup={group} project={project} variant="compact" />
 						</li>
 					))}
-				</Stagger>
+				</ul>
 			) : (
-				<Stagger as="ul" className="m-0 grid min-w-0 list-none gap-4 p-0 md:grid-cols-2 md:gap-5">
+				<ul className="m-0 grid min-w-0 list-none gap-4 p-0 md:grid-cols-2 md:gap-5">
 					{items.map((project, position) => {
 						const wide = items.length % 2 === 1 && position === 0;
 						return (
@@ -106,48 +68,28 @@ function WorkSection({
 							</li>
 						);
 					})}
-				</Stagger>
+				</ul>
 			)}
-		</m.section>
+		</section>
 	);
 }
 
-function EmptyWork({
-	reduceMotion,
-	showAll,
-	ref,
-}: {
-	reduceMotion: boolean;
-	showAll?: () => void;
-	ref?: Ref<HTMLDivElement>;
-}) {
-	const isPresent = useIsPresent();
+function EmptyWork({ showAll }: { showAll?: () => void }) {
 	return (
-		<m.div
-			ref={ref}
-			layout="position"
-			inert={!isPresent}
-			aria-hidden={!isPresent || undefined}
-			transition={reduceMotion ? { duration: 0 } : undefined}
-			initial={{ opacity: 0 }}
-			animate={{ opacity: 1 }}
-			exit={{ opacity: 0 }}
+		<EmptyState
+			title={showAll ? "No projects in this view yet." : "Projects are on their way."}
+			description={
+				showAll
+					? "Try another group to see more of my work."
+					: "Case studies will appear here once they are published."
+			}
 		>
-			<EmptyState
-				title={showAll ? "No projects in this view yet." : "Projects are on their way."}
-				description={
-					showAll
-						? "Try another group to see more of my work."
-						: "Case studies will appear here once they are published."
-				}
-			>
-				{showAll ? (
-					<Button type="button" size="lg" onClick={showAll}>
-						Show all work
-					</Button>
-				) : null}
-			</EmptyState>
-		</m.div>
+			{showAll ? (
+				<Button type="button" size="lg" onClick={showAll}>
+					Show all work
+				</Button>
+			) : null}
+		</EmptyState>
 	);
 }
 
@@ -160,7 +102,6 @@ export function WorkIndex({
 	group: WorkGroup;
 	onGroupChange: (group: WorkGroup) => void;
 }) {
-	const reduceMotion = useReducedMotion() === true;
 	const listed = linkableProjects(projects);
 	const visible = sections
 		.filter((section) => group === "all" || section.category === group)
@@ -170,25 +111,21 @@ export function WorkIndex({
 		}))
 		.filter((section) => section.items.length > 0);
 	const total = visible.reduce((count, section) => count + section.items.length, 0);
-	const countFor = (option: WorkGroup) =>
-		option === "all"
-			? listed.length
-			: listed.filter((project) => project.category === option).length;
 
 	const listRef = useRef<HTMLDivElement>(null);
-	const [listHeight, setListHeight] = useState<number | null>(null);
+	const shown = useRef(group);
 	useLayoutEffect(() => {
-		const list = listRef.current;
-		if (!list || typeof ResizeObserver === "undefined") return;
-		const update = () => {
-			const next = list.getBoundingClientRect().height;
-			setListHeight((current) => (current === next ? current : next));
-		};
-		update();
-		const observer = new ResizeObserver(update);
-		observer.observe(list);
-		return () => observer.disconnect();
-	}, []);
+		if (shown.current === group) return;
+		shown.current = group;
+		if (prefersReducedMotion()) return;
+		listRef.current?.animate(
+			[
+				{ opacity: 0.2, translate: "0 24px" },
+				{ opacity: 1, translate: "0 0" },
+			],
+			{ duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+		);
+	}, [group]);
 
 	const labels = Object.fromEntries(
 		workGroups.map((option) => [option, workGroupLabels[option]]),
@@ -196,7 +133,10 @@ export function WorkIndex({
 
 	return (
 		<div className="min-w-0">
-			<div className="mb-[clamp(48px,7vw,88px)] grid min-w-0 gap-x-10 gap-y-5 xl:grid-cols-[minmax(0,560px)_minmax(0,1fr)] xl:items-end">
+			<div
+				data-needs-script=""
+				className="mb-[clamp(40px,5vw,64px)] grid min-w-0 gap-x-10 gap-y-5 xl:grid-cols-[minmax(0,560px)_minmax(0,1fr)] xl:items-end"
+			>
 				<FilterStrip
 					className="w-full min-w-0 max-w-[560px]"
 					labelId="work-filter-label"
@@ -208,70 +148,32 @@ export function WorkIndex({
 					onChange={onGroupChange}
 					resultsId="work-results"
 				/>
-				<div className="grid min-w-0 gap-2 px-1 xl:justify-items-end xl:pb-3 xl:text-right">
-					<p className="m-0 text-small text-muted-foreground">
-						<span className="mono-label mr-2 text-foreground">
-							<RollingNumber value={countFor(group)} pad={2} />
-						</span>
-						{workGroupDescriptions[group]}
-					</p>
-					<p className="mono-label m-0 flex min-w-0 items-start gap-2.5 text-muted-foreground xl:justify-end">
-						<svg
-							aria-hidden="true"
-							viewBox="0 0 20 16"
-							className="-mt-0.5 size-[18px] shrink-0 text-primary-text"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth={1.5}
-						>
-							<rect x={1.5} y={1.5} width={17} height={13} rx={2.5} />
-							<path d="M1.5 5.5h17" />
-							<circle cx={4.5} cy={3.5} r={0.6} fill="currentColor" />
-							<circle cx={6.8} cy={3.5} r={0.6} fill="currentColor" />
-						</svg>
-						<span className="min-w-0">
-							Each project shows which layers it touched: Interface → API → Data → Security →
-							Infrastructure → Release
-						</span>
+				<div className="grid min-w-0 gap-1.5 px-1 xl:justify-items-end xl:pb-3 xl:text-right">
+					<p className="m-0 max-w-[46ch] text-[17px] leading-snug text-ink-soft">
+						{group === "all"
+							? workGroupDescriptions.all
+							: `Showing ${total} of ${listed.length} projects.`}
 					</p>
 				</div>
 			</div>
 			<p className="sr-only" role="status" aria-live="polite">
 				Showing {total} {total === 1 ? "project" : "projects"} in {workGroupLabels[group]}.
 			</p>
-			<m.div
-				id="work-results"
-				className="min-w-0"
-				initial={false}
-				animate={{ height: listHeight ?? "auto" }}
-				transition={{ height: reduceMotion ? { duration: 0 } : spring }}
-			>
-				<div ref={listRef} className="relative grid min-w-0 gap-[clamp(64px,9vw,120px)]">
-					<LayoutGroup id="work-results">
-						<AnimatePresence mode="popLayout" initial={false}>
-							{visible.length > 0 ? (
-								visible.map((section) => (
-									<WorkSection
-										key={section.category}
-										category={section.category}
-										index={section.index}
-										layout={section.layout}
-										items={section.items}
-										group={group}
-										reduceMotion={reduceMotion}
-									/>
-								))
-							) : (
-								<EmptyWork
-									key="empty"
-									reduceMotion={reduceMotion}
-									showAll={group === "all" ? undefined : () => onGroupChange("all")}
-								/>
-							)}
-						</AnimatePresence>
-					</LayoutGroup>
-				</div>
-			</m.div>
+			<div id="work-results" ref={listRef} className="grid min-w-0 gap-[clamp(64px,9vw,120px)]">
+				{visible.length > 0 ? (
+					visible.map((section) => (
+						<WorkSection
+							key={section.category}
+							category={section.category}
+							layout={section.layout}
+							items={section.items}
+							group={group}
+						/>
+					))
+				) : (
+					<EmptyWork showAll={group === "all" ? undefined : () => onGroupChange("all")} />
+				)}
+			</div>
 		</div>
 	);
 }

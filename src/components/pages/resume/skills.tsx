@@ -2,8 +2,10 @@ import {
 	createContext,
 	use,
 	useCallback,
+	useEffect,
 	useMemo,
 	useId,
+	useLayoutEffect,
 	useRef,
 	useState,
 	type CSSProperties,
@@ -11,6 +13,8 @@ import {
 	type ReactNode,
 } from "react";
 import { useStuckAttribute } from "@/components/motion";
+import { prefersReducedMotion } from "@/components/motion/hooks";
+import { skillToken } from "@/lib/skill-token";
 import { cn, pluralize } from "@/lib/utils";
 import {
 	eraAt,
@@ -36,6 +40,7 @@ type SkillState = {
 	setYear: (year: number) => void;
 };
 
+const FOCUS_SETTLE_MS = 220;
 const SkillContext = createContext<SkillState | null>(null);
 
 export function SkillProvider({
@@ -48,29 +53,81 @@ export function SkillProvider({
 	children: ReactNode;
 }) {
 	const [pinned, setPinned] = useState<string | null>(null);
+	const [previewed, setPreviewed] = useState<string | null>(null);
 	const latest = timeline?.max ?? 0;
 	const [year, setYearState] = useState(latest);
 	const setYear = useCallback(
 		(next: number) => {
 			if (!timeline) return;
+			setPreviewed(null);
+			setPinned(null);
 			setYearState(Math.min(timeline.max, Math.max(timeline.min, Math.round(next))));
 		},
 		[timeline],
 	);
 	const scrubbed = timeline !== null && year < latest;
-	const [previewed, setPreviewed] = useState<string | null>(null);
 	const skills = useMemo(() => index.groups.flatMap((group) => group.skills), [index]);
 	const name = previewed ?? pinned;
 	const active = name ? (skills.find((skill) => skill.name === name) ?? null) : null;
 	const preview = useCallback((next: string | null) => setPreviewed(next), []);
-	const toggle = useCallback((next: string) => {
-		setPreviewed(null);
-		setPinned((current) => (current === next ? null : next));
+	useEffect(() => {
+		const chip = document.activeElement;
+		if (!previewed || !chip?.matches("[data-slot=resume-skill] button")) return;
+		const show = () => chip.scrollIntoView({ block: "nearest", behavior: "instant" });
+		const frame = window.requestAnimationFrame(show);
+		const settled = window.setTimeout(show, FOCUS_SETTLE_MS);
+		return () => {
+			window.cancelAnimationFrame(frame);
+			window.clearTimeout(settled);
+		};
+	}, [previewed]);
+	const heldChip = useRef<{ chip: Element; top: number } | null>(null);
+	useLayoutEffect(() => {
+		const held = heldChip.current;
+		heldChip.current = null;
+		if (!held?.chip.isConnected) return;
+		const shift = held.chip.getBoundingClientRect().top - held.top;
+		if (Math.abs(shift) > 1) window.scrollBy({ top: shift, behavior: "instant" });
+	}, [pinned]);
+	const holdChip = useCallback((chip: Element | null) => {
+		heldChip.current = chip ? { chip, top: chip.getBoundingClientRect().top } : null;
 	}, []);
+	const toggle = useCallback(
+		(next: string) => {
+			holdChip(document.querySelector(`[data-skill="${CSS.escape(next)}"]`));
+			setPreviewed(null);
+			setPinned((current) => (current === next ? null : next));
+		},
+		[holdChip],
+	);
 	const clear = useCallback(() => {
+		holdChip(document.querySelector("[data-skill][aria-pressed=true]"));
 		setPreviewed(null);
 		setPinned(null);
-	}, []);
+	}, [holdChip]);
+	useEffect(() => {
+		let arrival: number | undefined;
+		const trace = () => {
+			const token = window.location.hash.slice(1);
+			const skill = skills.find((item) => skillToken(item.name) === token);
+			if (!skill) return;
+			setPinned(skill.name);
+			const target = index.uses[skill.name]?.[0]?.targetId ?? "skills";
+			window.clearTimeout(arrival);
+			arrival = window.setTimeout(() => {
+				document.getElementById(target)?.scrollIntoView({
+					block: "center",
+					behavior: prefersReducedMotion() ? "instant" : "smooth",
+				});
+			}, 120);
+		};
+		trace();
+		window.addEventListener("hashchange", trace);
+		return () => {
+			window.clearTimeout(arrival);
+			window.removeEventListener("hashchange", trace);
+		};
+	}, [skills, index]);
 	const value = useMemo(
 		() => ({ index, active, pinned, preview, toggle, clear, timeline, year, scrubbed, setYear }),
 		[index, active, pinned, preview, toggle, clear, timeline, year, scrubbed, setYear],
@@ -89,13 +146,14 @@ export function useSkillTarget(targetId: string) {
 			? eraAt(state.timeline.spans[targetId], state.year)
 			: undefined;
 	if (!state?.active) return { state: undefined, era, isHit: () => false } as const;
+	const pinned = state.pinned === state.active.name;
 	const uses = state.index.uses[state.active.name] ?? [];
 	const match = uses.some((use) => use.targetId === targetId);
 	const active = state.active;
 	return {
 		state: match ? "match" : "dim",
 		era,
-		isHit: (token: string) => tokenMatchesSkill(token, active, state.index.skillNames),
+		isHit: (token: string) => pinned && tokenMatchesSkill(token, active, state.index.skillNames),
 	} as const;
 }
 
@@ -230,7 +288,7 @@ function Readout() {
 									: "· listed only"}
 							</p>
 						) : (
-							<p className="m-0 truncate text-small text-muted-foreground">
+							<p className="m-0 text-small text-muted-foreground">
 								Point at or tap a skill to trace it.
 							</p>
 						)}
@@ -269,7 +327,7 @@ export function YearScrubber() {
 	const state = useSkills();
 	const id = useId();
 	if (!state?.timeline || state.timeline.max <= state.timeline.min) return null;
-	const { timeline, year, setYear, index } = state;
+	const { timeline, year, setYear, index, scrubbed } = state;
 	const years = Array.from({ length: timeline.max - timeline.min + 1 }, (_, k) => timeline.min + k);
 	const { namedByYear, datedTotal, undated } = skillYearCounts(
 		Object.values(timeline.firstYear),
@@ -282,19 +340,20 @@ export function YearScrubber() {
 	const summary = `${namedByYear} of ${datedTotal} skills show up by`;
 	const undatedText = undated > 0 ? `${undated} undated` : "";
 	return (
-		<div data-slot="resume-years" className="mb-3 min-w-0 print:hidden">
+		<div
+			data-slot="resume-years"
+			data-needs-script=""
+			className="mb-5 min-w-0 border-b border-line pb-3 print:hidden"
+		>
 			<div className="flex items-baseline justify-between gap-3">
-				<label htmlFor={id} className="mono-label text-muted-foreground">
+				<label htmlFor={id} className="quiet-label text-muted-foreground">
 					By year
 				</label>
 				<p className="m-0 text-right text-caption text-ink-soft">
-					{summary}{" "}
-					<span className="inline-block w-[4ch] font-mono font-semibold text-foreground tabular-nums">
+					Skills in use by{" "}
+					<span className="inline-block w-[4ch] font-semibold text-foreground tabular-nums">
 						{year}
 					</span>
-					{undatedText ? (
-						<span className="whitespace-nowrap text-muted-foreground"> · {undatedText}</span>
-					) : null}
 				</p>
 			</div>
 			<input
@@ -319,13 +378,13 @@ export function YearScrubber() {
 			<div
 				aria-hidden="true"
 				data-slot="resume-years-ticks"
-				className="relative mx-[calc(var(--thumb,18px)/2)] h-3.5 font-mono text-[10px] leading-[14px] text-muted-foreground tabular-nums"
+				className="relative mx-[calc(var(--thumb,18px)/2)] mt-2 h-3.5 font-mono text-[10px] leading-[14px] text-muted-foreground tabular-nums"
 			>
 				{years.map((tick) => (
 					<span
 						key={tick}
 						data-on={tick <= year ? "" : undefined}
-						className="absolute left-[calc(var(--at)*100%)] -translate-x-1/2 transition-colors duration-200 ease-route data-[on]:text-ink-soft motion-reduce:transition-none"
+						className="absolute left-[calc(var(--at)*100%)] -translate-x-1/2 transition-colors duration-(--motion-control) ease-route data-[on]:text-ink-soft motion-reduce:transition-none"
 						style={
 							{ "--at": (tick - timeline.min) / (timeline.max - timeline.min) } as CSSProperties
 						}
@@ -334,10 +393,21 @@ export function YearScrubber() {
 					</span>
 				))}
 			</div>
-			<div className="mt-2 grid min-h-[5.75rem] content-start justify-items-start gap-1.5 pointer-coarse:min-h-[7.25rem]">
-				{running.length > 0 ? (
+			{undated > 0 ? (
+				<p
+					aria-hidden="true"
+					className={cn(
+						"m-0 mt-2 text-caption text-muted-foreground transition-opacity duration-(--motion-control)",
+						year < timeline.max ? "opacity-100" : "opacity-0",
+					)}
+				>
+					Dashed: used later. Dotted: no start date listed.
+				</p>
+			) : null}
+			<div className="mt-2 grid content-start justify-items-start gap-1.5">
+				{scrubbed && running.length > 0 ? (
 					<>
-						<span className="mono-label text-muted-foreground">Working then</span>
+						<span className="quiet-label text-muted-foreground">Working then</span>
 						{running.slice(0, 2).map((target, index) => (
 							<span key={target.id} className="flex max-w-full min-w-0 items-center gap-2">
 								<a
@@ -374,6 +444,8 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 		const first = timeline.firstYear[skill.name];
 		return first == null || first <= year;
 	};
+	const undatedAt = (skill: Skill) =>
+		scrubbed && !!timeline && year < timeline.max && timeline.firstYear[skill.name] == null;
 	const layerCount = index.groups.filter((group) => group.id !== "across").length || 1;
 	const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
 		if (event.key === "Escape" && pinned) {
@@ -383,7 +455,7 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 	};
 
 	return (
-		<div onKeyDown={onKeyDown}>
+		<div onKeyDown={onKeyDown} data-wisp-clear="">
 			<YearScrubber />
 			<Readout />
 			<div className="mt-4 grid gap-3 print:mt-0 print:gap-[1.6mm]">
@@ -427,7 +499,7 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 							<div className="min-w-0">
 								<h3
 									id={groupId}
-									className="m-0 flex items-baseline gap-2 text-[13px] font-semibold tracking-tight text-foreground transition-colors duration-[260ms] ease-route group-data-[later]/layer:text-muted-foreground motion-reduce:transition-none"
+									className="m-0 flex items-baseline gap-2 text-[13px] font-semibold tracking-tight text-foreground transition-colors duration-(--motion-surface) ease-route group-data-[later]/layer:text-muted-foreground motion-reduce:transition-none"
 								>
 									{group.label}
 									<span className="text-caption font-normal text-muted-foreground print:hidden">
@@ -442,9 +514,11 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 												<button
 													type="button"
 													aria-pressed={pinned === skill.name}
+													data-skill={skill.name}
 													aria-describedby={`${titleId}-hint`}
 													data-later={!usedBy(skill) || undefined}
-													className="skill-chip-motion group/chip inline-flex min-h-7 cursor-pointer items-center gap-[5px] rounded-full border border-line bg-surface-solid px-[9px] text-[12.5px] font-medium text-ink-soft pointer-coarse:min-h-10 pointer-coarse:px-[13px] pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-surface-tint-4 pointer-fine:hover:not-aria-pressed:text-foreground active:scale-[0.96] aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground data-[later]:border-dashed data-[later]:not-aria-pressed:text-muted-foreground"
+													data-undated={undatedAt(skill) || undefined}
+													className="skill-chip-motion group/chip inline-flex min-h-7 cursor-pointer items-center gap-[5px] rounded-full border border-line bg-surface-solid px-[9px] text-[12.5px] font-medium text-ink-soft pointer-coarse:min-h-11 pointer-coarse:px-[13px] pointer-fine:hover:not-aria-pressed:border-line-strong pointer-fine:hover:not-aria-pressed:bg-surface-tint-4 pointer-fine:hover:not-aria-pressed:text-foreground active:scale-[0.96] aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground data-[later]:border-dashed data-[later]:bg-transparent data-[later]:not-aria-pressed:text-muted-foreground data-[undated]:border-dotted data-[undated]:border-line-strong data-[undated]:bg-transparent data-[undated]:not-aria-pressed:text-muted-foreground"
 													onPointerEnter={(event) => {
 														if (event.pointerType === "mouse") preview(skill.name);
 													}}
@@ -461,17 +535,11 @@ export function SkillLayers({ titleId }: { titleId: string }) {
 													{!usedBy(skill) ? (
 														<span className="sr-only">, first named after {year}</span>
 													) : null}
+													{undatedAt(skill) ? (
+														<span className="sr-only">, no start date listed</span>
+													) : null}
 													{count ? (
-														<>
-															<span
-																data-count=""
-																aria-hidden="true"
-																className="inline-grid h-[17px] min-w-[17px] place-items-center rounded-full bg-ink/7 px-1 font-mono text-[10px] text-muted-foreground tabular-nums group-aria-pressed/chip:bg-primary-foreground/22 group-aria-pressed/chip:text-primary-foreground"
-															>
-																{count}
-															</span>
-															<span className="sr-only">, used in {pluralize(count, "place")}</span>
-														</>
+														<span className="sr-only">, used in {pluralize(count, "place")}</span>
 													) : null}
 												</button>
 											</li>

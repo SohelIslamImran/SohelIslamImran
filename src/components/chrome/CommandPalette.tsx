@@ -1,3 +1,4 @@
+import { skillToken } from "../../lib/skill-token";
 import {
 	useCallback,
 	useEffect,
@@ -22,9 +23,10 @@ import {
 } from "../appearance";
 import { ThemeModeIcon } from "../ThemeModeIcon";
 import { useCopyToClipboard } from "../motion/CopyButton";
+import { buttonVariants } from "../ui/button";
 import { Kbd } from "../ui/portfolio";
 import { cn } from "@/lib/utils";
-import { scoreItem } from "./fuzzy";
+import { nearlySame, scoreItem } from "./fuzzy";
 import {
 	completeTerminalInput,
 	hasTerminalPrefix,
@@ -59,11 +61,13 @@ import { hasPublicNotes, listedProfileLinks } from "@/lib/field-notes";
 import { useSheetDrag } from "./useSheetDrag";
 import { paletteProjects } from "./palette-projects";
 
-type PaletteGroup = "Terminal" | "Pages" | "Projects" | "Profiles" | "Appearance" | "Actions";
+type PaletteGroup =
+	"Terminal" | "Pages" | "Projects" | "Skills" | "Profiles" | "Appearance" | "Actions";
 const groupOrder: readonly PaletteGroup[] = [
 	"Terminal",
 	"Pages",
 	"Projects",
+	"Skills",
 	"Profiles",
 	"Appearance",
 	"Actions",
@@ -72,9 +76,22 @@ const groupOrder: readonly PaletteGroup[] = [
 const groupKindLabel: Record<Exclude<PaletteGroup, "Terminal">, string> = {
 	Pages: "Page",
 	Projects: "Project",
+	Skills: "Skill",
 	Profiles: "Profile",
 	Appearance: "Setting",
 	Actions: "Action",
+};
+
+const TOOL_TOPICS: Readonly<Record<string, string>> = {
+	[skillToken("Playwright")]: "testing tests end-to-end e2e browser",
+	[skillToken("API contract tests")]: "testing tests",
+	[skillToken("GitHub Actions")]: "ci cd testing pipeline deploy",
+	[skillToken("CI/CD")]: "testing pipeline deploy release",
+	[skillToken("RBAC")]: "roles permissions access",
+	[skillToken("OIDC")]: "sso login sign-in auth",
+	[skillToken("PostgreSQL")]: "database sql",
+	[skillToken("Redis")]: "cache queue",
+	[skillToken("Terraform")]: "infrastructure aws cloud",
 };
 
 interface TerminalEntry {
@@ -97,6 +114,7 @@ interface PaletteItem {
 	detail?: string;
 	keywords?: string;
 	icon: ReactNode;
+	quietDetail?: boolean;
 	checked?: boolean;
 	external?: boolean;
 	stayOpen?: boolean;
@@ -281,12 +299,15 @@ export default function CommandPalette({
 			run: action,
 		});
 		const notes = hasPublicNotes(content);
+		const capabilities = content?.capabilities ?? [];
+		const skillTerms = capabilities.flatMap((capability) => capability.tools);
 		const pages: PaletteItem[] = [
 			{
 				id: "page-home",
 				group: "Pages",
 				label: "Home",
-				keywords: "start index about",
+				keywords:
+					"start index about testimonial reference recommendation time zone timezone location",
 				icon: <HomeIcon />,
 				...go("/", () => void navigate({ to: "/" })),
 			},
@@ -302,7 +323,7 @@ export default function CommandPalette({
 				id: "page-story",
 				group: "Pages",
 				label: "Story",
-				keywords: "about background career path",
+				keywords: "about background career path leadership lead leading intern",
 				icon: <StoryIcon />,
 				...go("/story", () => void navigate({ to: "/story" })),
 			},
@@ -310,7 +331,10 @@ export default function CommandPalette({
 				id: "page-resume",
 				group: "Pages",
 				label: "Résumé",
-				keywords: "resume cv experience pdf print",
+				keywords: [
+					"resume cv experience pdf print download skills leadership lead team testing tests security location dhaka bangladesh",
+					...skillTerms,
+				].join(" "),
 				icon: <ResumeIcon />,
 				...go("/resume", () => void navigate({ to: "/resume" })),
 			},
@@ -348,6 +372,33 @@ export default function CommandPalette({
 				() => void navigate({ to: "/work/$slug", params: { slug: project.slug } }),
 			),
 		}));
+
+		const tools: PaletteItem[] = [
+			...new Set(capabilities.flatMap((capability) => capability.tools.map((tool) => tool.trim()))),
+		]
+			.filter(Boolean)
+			.map((tool) => ({
+				id: `tool-${skillToken(tool)}`,
+				group: "Skills" as const,
+				label: tool,
+				detail: "Find it on the résumé",
+				quietDetail: true,
+				keywords: TOOL_TOPICS[skillToken(tool)],
+				icon: <CheckIcon />,
+				...go("/resume", () => void navigate({ to: "/resume", hash: skillToken(tool) })),
+			}));
+
+		const skills: PaletteItem[] = capabilities
+			.filter((capability) => capability.title.trim())
+			.map((capability) => ({
+				id: `skill-${capability.id}`,
+				group: "Skills" as const,
+				label: capability.title.trim(),
+				detail: capability.tools.join(", ") || undefined,
+				keywords: capability.description,
+				icon: <CheckIcon />,
+				...go("/#how-i-work", () => void navigate({ to: "/", hash: "how-i-work" })),
+			}));
 
 		const links: PaletteItem[] = listedProfileLinks(content)
 			.filter((link) => link.href.trim() && !link.href.trim().startsWith("#"))
@@ -438,37 +489,44 @@ export default function CommandPalette({
 				group: "Actions",
 				label: copyStatus === "copied" ? "Email copied. Talk soon." : "Copy email",
 				detail: email,
-				keywords: "contact mail clipboard address",
+				keywords:
+					"contact mail clipboard address hire hiring available availability job role salary rate freelance contract remote relocation visa time zone timezone",
 				icon: copyStatus === "copied" ? <CheckIcon className="text-success" /> : <CopyIcon />,
 				stayOpen: true,
 				run: () => void copy(email),
 			});
 		}
 
-		return [...pages, ...projects, ...links, ...appearanceItems, ...actions];
+		return [...pages, ...projects, ...tools, ...skills, ...links, ...appearanceItems, ...actions];
 	}, [appearance, content, copy, copyStatus, email, navigate, pathname, router]);
 
 	const commandName = terminal ? null : matchTerminalCommand(query);
 
 	const results = useMemo(() => {
 		const trimmed = query.trim();
-		if (!trimmed) return items;
-		return items
+		if (!trimmed) return items.filter((item) => item.group !== "Skills");
+		const found = items
 			.map((item, order) => ({
 				item,
 				order,
 				score: scoreItem(
 					trimmed,
 					item.label,
-					`${item.detail ?? ""} ${item.keywords ?? ""} ${item.group}`,
+					`${item.quietDetail ? "" : (item.detail ?? "")} ${item.keywords ?? ""} ${item.group}`,
 				),
 			}))
 			.filter(
 				(candidate): candidate is { item: PaletteItem; order: number; score: number } =>
 					candidate.score !== null,
 			)
+			.map((candidate) =>
+				candidate.item.group === "Appearance"
+					? { ...candidate, score: candidate.score - 1000 }
+					: candidate,
+			)
 			.sort((a, b) => b.score - a.score || a.order - b.order)
 			.map((candidate) => candidate.item);
+		return found.length > 0 ? found : items.filter((item) => nearlySame(trimmed, item.label));
 	}, [items, query]);
 
 	const grouped = useMemo(() => {
@@ -712,13 +770,13 @@ export default function CommandPalette({
 						<span className="relative grid size-5 shrink-0 place-items-center" aria-hidden="true">
 							<SearchIcon
 								className={cn(
-									"col-start-1 row-start-1 text-muted-foreground transition-[opacity,scale] duration-200 ease-trace",
+									"col-start-1 row-start-1 text-muted-foreground transition-[opacity,scale] duration-(--motion-control) ease-trace",
 									terminal ? "scale-50 opacity-0" : "scale-100 opacity-100",
 								)}
 							/>
 							<span
 								className={cn(
-									"col-start-1 row-start-1 font-mono text-[17px] leading-none text-primary-text transition-[opacity,scale] duration-200 ease-trace",
+									"col-start-1 row-start-1 font-mono text-[17px] leading-none text-primary-text transition-[opacity,scale] duration-(--motion-control) ease-trace",
 									terminal ? "scale-100 opacity-100" : "scale-50 opacity-0",
 								)}
 							>
@@ -753,7 +811,7 @@ export default function CommandPalette({
 							)}
 						/>
 						{terminal ? (
-							<span className="mono-label shrink-0 rounded-full bg-primary-soft px-2.5 py-1 text-primary-text">
+							<span className="quiet-label shrink-0 rounded-full bg-primary-soft px-2.5 py-1 text-primary-text">
 								~/sohel
 							</span>
 						) : (
@@ -811,7 +869,7 @@ export default function CommandPalette({
 											executeTerminal(command);
 											inputRef.current?.focus({ preventScroll: true });
 										}}
-										className="pressable min-h-9 rounded-full border-0 bg-transparent px-3 font-mono text-[12px] text-muted-foreground outline-hidden transition-[background-color,color,scale] duration-200 focus-visible:outline-2 focus-visible:outline-ring pointer-fine:hover:bg-ink/6 pointer-fine:hover:text-foreground max-md:min-h-11"
+										className="pressable min-h-9 rounded-full border-0 bg-transparent px-3 font-mono text-[12px] text-muted-foreground outline-hidden transition-[background-color,color,scale] duration-(--motion-control) focus-visible:outline-2 focus-visible:outline-ring pointer-fine:hover:bg-ink/6 pointer-fine:hover:text-foreground max-md:min-h-11"
 									>
 										<span className="sr-only">Run </span>
 										{command}
@@ -853,8 +911,24 @@ export default function CommandPalette({
 								<div className="grid justify-items-center gap-1.5 px-6 py-12 text-center">
 									<p className="m-0 text-[15px] font-medium">No matches for “{trimmedQuery}”</p>
 									<p className="m-0 text-sm text-muted-foreground">
-										Try a shorter search, or type &gt; for the terminal.
+										Try a shorter search, or go straight to one of these.
 									</p>
+									<div className="mt-4 flex flex-wrap justify-center gap-2">
+										{["page-resume", "page-work", "action-copy-email"].map((id) => {
+											const item = items.find((candidate) => candidate.id === id);
+											if (!item) return null;
+											return (
+												<button
+													key={id}
+													type="button"
+													className={buttonVariants({ variant: "outline" })}
+													onClick={() => run(item)}
+												>
+													{item.label}
+												</button>
+											);
+										})}
+									</div>
 								</div>
 							) : null}
 						</div>
@@ -890,7 +964,7 @@ export default function CommandPalette({
 								</span>
 								<span className="flex items-center gap-1.5">
 									<Kbd>esc</Kbd>
-									<span className="ml-1">close</span>
+									<span className="ml-1">{query ? "clear" : "close"}</span>
 								</span>
 							</>
 						)}
@@ -959,7 +1033,7 @@ function SelectionHighlight({ targetId, resetKey }: { targetId: string | null; r
 			ref={ref}
 			aria-hidden="true"
 			data-slot="palette-highlight"
-			className="pointer-events-none absolute inset-x-2 top-0 rounded-[14px] bg-ink/7 opacity-0 transition-[translate,height,opacity] duration-200 ease-trace data-instant:transition-none motion-reduce:transition-none"
+			className="pointer-events-none absolute inset-x-2 top-0 rounded-[14px] bg-ink/7 opacity-0 transition-[translate,height,opacity] duration-(--motion-control) ease-trace data-instant:transition-none motion-reduce:transition-none"
 		/>
 	);
 }
@@ -1004,7 +1078,7 @@ function PaletteSection({
 			>
 				<span
 					className={cn(
-						"grid size-8 shrink-0 place-items-center rounded-[10px] text-ink-soft transition-[background-color,color,box-shadow] duration-200 ease-trace",
+						"grid size-8 shrink-0 place-items-center rounded-[10px] text-ink-soft transition-[background-color,color,box-shadow] duration-(--motion-control) ease-trace",
 						active ? "bg-surface-raised text-primary-text shadow-raised" : "bg-ink/5",
 					)}
 					aria-hidden="true"
@@ -1036,7 +1110,7 @@ function PaletteSection({
 					<span
 						aria-hidden="true"
 						data-slot="palette-kind"
-						className="mono-label shrink-0 text-muted-foreground @max-[19.5rem]:hidden"
+						className="quiet-label shrink-0 text-muted-foreground @max-[19.5rem]:hidden"
 					>
 						{kindTag}
 					</span>
@@ -1044,7 +1118,7 @@ function PaletteSection({
 					<span
 						aria-hidden="true"
 						className={cn(
-							"mono-label shrink-0 text-muted-foreground transition-opacity duration-150 max-md:hidden",
+							"quiet-label shrink-0 text-muted-foreground transition-opacity duration-(--motion-quick) max-md:hidden",
 							active ? "opacity-100" : "opacity-0",
 						)}
 					>
@@ -1058,7 +1132,7 @@ function PaletteSection({
 	if (!group) return <>{options}</>;
 	return (
 		<div role="group" aria-labelledby={headingId} className="pb-1.5 not-first:pt-1.5">
-			<div id={headingId} className="mono-label px-3 pt-2 pb-1.5 text-muted-foreground">
+			<div id={headingId} className="quiet-label px-3 pt-2 pb-1.5 text-muted-foreground">
 				{group}
 			</div>
 			{options}

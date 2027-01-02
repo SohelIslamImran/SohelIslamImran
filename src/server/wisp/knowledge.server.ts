@@ -1,4 +1,4 @@
-import { caseDemo, caseMomentTarget } from "../../components/work/case-moments";
+import { caseMoments, caseMomentTarget } from "../../components/work/case-moments";
 import {
 	linkableProjects,
 	projectLinks,
@@ -44,14 +44,13 @@ export const DETAILS_CHARS = 3_000;
 const GROUP_MAX = 3;
 
 const HOME_SECTIONS: Record<string, string | ((content: PortfolioContent) => string)> = {
-	"at-a-glance": "what he's doing now, numbers, a live demo",
 	work: (content) => {
 		const featured = linkableProjects(content.projects).filter((project) => project.featured);
 		return featured.length ? `${featured.length} featured project cards` : "featured project cards";
 	},
-	experience: "career timeline",
+	experience: "career timeline and a map of his remote teams",
 	"how-i-work": "capabilities and tools",
-	background: "background and quick facts",
+	background: "background",
 	contact: "email and profiles",
 };
 
@@ -59,8 +58,8 @@ function projectParts(project: ProjectContent, others: number): string[] {
 	const parts = ["project-title", "project-poster", "project-facts"];
 	if (projectLinks(project).length) parts.push("project-links");
 	if (project.description.trim()) parts.push("project-overview");
-	parts.push(caseMomentTarget(caseDemo(project) ?? "anatomy"));
-	if (projectMetrics(project).length) parts.push("project-numbers");
+	parts.push(...caseMoments(project).map(caseMomentTarget));
+	if (projectMetrics(project).length > 1) parts.push("project-numbers");
 	if (others > 0) parts.push("project-next");
 	return parts;
 }
@@ -166,7 +165,7 @@ export function buildKnowledge(content: PortfolioContent): WispKnowledge {
 		tech: [],
 		topic:
 			/\b(about|who is|who's|introduce|yourself|himself|self taught|values|philosophy|approach|care about|cares|believe|personality|what kind|how does he (think|work)|hero|tagline)\b/,
-		places: ["/#background", "/#at-a-glance"],
+		places: ["/#background"],
 		text: `About ${first}: ${sentences(content.hero.title, content.hero.intro, ...content.about.paragraphs)}`,
 	});
 

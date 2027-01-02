@@ -4,7 +4,7 @@ import type { PortfolioContent } from "../types/content";
 export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 	schemaVersion: 3,
 	site: {
-		title: "Sohel Islam Imran — Lead Full Stack Engineer",
+		title: "Sohel Islam Imran · Lead Full Stack Engineer",
 		description:
 			"Lead full-stack engineer. I build B2B platforms and mobile apps end to end, from interface to release, with security at every layer.",
 		url: "https://sohelislamimran.com",
@@ -25,7 +25,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 		eyebrow: "Lead Full Stack Engineer at Kuno",
 		title: "I build products end to end, secure at every layer.",
 		intro:
-			"I'm Sohel. I work on every layer of a product, from interface to release: web and mobile frontends, APIs and backend services, data, infrastructure, and the security that runs through all of them.",
+			"I'm Sohel. I lead full-stack work at Kuno and maintain an Expo module that helps apps update. I work from interface to release: web, mobile, APIs, data, infrastructure, and security.",
 		actions: [
 			{ label: "See the work", href: "/work" },
 			{ label: "Email me", href: "mailto:sohelislamimran@gmail.com", external: true },
@@ -33,13 +33,13 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 		metrics: [
 			{ value: "Since 2021", label: "building production software" },
 			{
-				value: "79,185",
-				label: "npm downloads of expo-in-app-updates · Oct 19–25, 2026",
-				href: "https://api.npmjs.org/downloads/point/2026-10-19:2026-10-25/expo-in-app-updates",
+				value: "3,053,748",
+				label: "npm downloads of expo-in-app-updates · 2026",
+				href: "https://api.npmjs.org/downloads/point/2026-01-01:2026-12-31/expo-in-app-updates",
 			},
 			{
-				value: "302",
-				label: "GitHub stars on expo-in-app-updates · Oct 27, 2026",
+				value: "310",
+				label: "GitHub stars on expo-in-app-updates · Jan 2, 2027",
 				href: "https://github.com/SohelIslamImran/expo-in-app-updates/stargazers",
 			},
 			{
@@ -66,13 +66,13 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			id: "kuno-lead",
 			company: "Kuno",
 			role: "Lead Full Stack Engineer",
-			period: "Mar 2026 — present",
+			period: "Mar 2026 – present",
 			location: "Remote",
-			summary: "I lead full-stack work and help set how the team builds, tests, and ships.",
+			summary: "I lead full-stack work and set how the team builds, tests, and ships.",
 			highlights: [
 				"Build learner, company, and admin features across the UI, API, and database.",
 				"Protect each company's data with server-side permissions and authenticated services.",
-				"Help coordinate releases, with CI checks and a rollback path.",
+				"Run releases through CI checks, with a rollback path.",
 				"Add API-contract and end-to-end tests, and write guidance for AI agents.",
 			],
 			technologies: ["TypeScript", "React", "PostgreSQL", "AWS", "Terraform", "Playwright"],
@@ -82,7 +82,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			id: "kuno-full-stack",
 			company: "Kuno",
 			role: "Full Stack Engineer",
-			period: "Jan 2025 — Mar 2026",
+			period: "Jan 2025 – Mar 2026",
 			summary: "I moved from the mobile app to work across the B2B platform: web, API, and data.",
 			highlights: [
 				"Built onboarding, learning paths, and peer matching in English and French.",
@@ -95,7 +95,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			id: "kuno-mobile",
 			company: "Kuno",
 			role: "Mobile Application Developer",
-			period: "Dec 2023 — Jan 2025",
+			period: "Dec 2023 – Jan 2025",
 			summary: "I built features for the iOS and Android app and connected them to its services.",
 			highlights: ["Shipped app store releases and over-the-air updates."],
 			technologies: ["React Native", "Expo", "TypeScript"],
@@ -104,7 +104,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			id: "tilleli",
 			company: "Tilleli",
 			role: "React Native Developer",
-			period: "2021 — Jan 2024",
+			period: "2021 – Jan 2024",
 			summary: "I joined as an intern and became responsible for the mobile app and its releases.",
 			highlights: [
 				"Built sign-in, ticket sales, subscriptions, search, maps, and chat.",
@@ -116,7 +116,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			id: "bugfixers",
 			company: "Bugfixers",
 			role: "Frontend Developer",
-			period: "Jul 2021 — Sep 2021",
+			period: "Jul 2021 – Sep 2021",
 			summary: "I built Future Track Learning's frontend and admin dashboard from Figma designs.",
 			highlights: [],
 			technologies: ["React", "JavaScript", "REST APIs"],
@@ -128,10 +128,10 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			title: "Kuno",
 			slug: "kuno",
 			summary:
-				"A B2B learning platform where one company's admin must never see another's records.",
+				"A B2B platform where companies train people through guided peer conversations, with each company's data kept separate.",
 			description:
 				"Kuno helps companies, education providers, and communities run professional development through guided peer conversations, in English and French. I joined on the mobile app in late 2023 and now lead full-stack work on the product, its sign-in and permissions, and the way it ships.",
-			year: "2023 — present",
+			year: "2023 – present",
 			role: "Mobile, then full-stack, now lead engineer",
 			status: "Current role",
 			tags: ["TypeScript", "React", "PostgreSQL", "AWS", "Terraform", "SSO / OIDC"],
@@ -140,8 +140,9 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 				"Built onboarding, learning paths, peer matching, and company workflows across the UI, API, and database.",
 				"Enforced role-based access on the server, not just on screen, verified webhooks and service-to-service calls, and kept private data to a minimum.",
 				"Added enterprise single sign-on and account linking, so people sign in with the identity their company already manages.",
-				"Helped bring AI services into assessments and generated content, keeping private details out of error reports.",
-				"Helped make releases safer to undo: Playwright checks first, then deployment safeguards and a rollback path.",
+				"Integrated AI services into assessments and generated content, keeping private details out of error reports.",
+				"Set up delivery too: deployments without stored keys, secret scanning, and the tools operators use.",
+				"Made releases safer to undo: Playwright checks first, then deployment safeguards and a rollback path.",
 			],
 			href: "https://www.kuno-ai.com/",
 			featured: true,
@@ -153,21 +154,21 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			summary: "An Expo module that gives apps one API to prompt for updates on Android and iOS.",
 			description:
 				"Old app versions keep old bugs alive. Android can prompt for an update inside the app through Google Play Core; iOS can't, so an app has to look up its App Store version and send people to the store. I designed one TypeScript API over both, so a team can prompt for updates on either platform without writing native code. I maintain the Kotlin and Swift modules, events, examples, and release tooling.",
-			year: "2024 — present",
+			year: "2024 – present",
 			role: "Creator and maintainer",
 			status: "Active · v0.14.0",
 			tags: ["Expo", "React Native", "Kotlin", "Swift", "Android Play Core"],
 			category: "open-source",
 			metrics: [
 				{
-					value: "302",
-					label: "GitHub stars · Oct 27, 2026",
+					value: "310",
+					label: "GitHub stars · Jan 2, 2027",
 					href: "https://github.com/SohelIslamImran/expo-in-app-updates/stargazers",
 				},
 				{
-					value: "79,185",
-					label: "npm downloads · Oct 19–25, 2026",
-					href: "https://api.npmjs.org/downloads/point/2026-10-19:2026-10-25/expo-in-app-updates",
+					value: "3,053,748",
+					label: "npm downloads · 2026",
+					href: "https://api.npmjs.org/downloads/point/2026-01-01:2026-12-31/expo-in-app-updates",
 				},
 			],
 			highlights: [
@@ -186,10 +187,10 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			summary:
 				"A US startup's events app: find nearby events, buy or sell tickets, and chat with other attendees.",
 			description:
-				"The team needed discovery, tickets, payments, maps, and chat on iOS and Android from one codebase. I joined as an intern in 2021, working remotely with the team in New Jersey, and stayed nearly three years. By the end I was responsible for the React Native app on Firebase and its releases to both stores.",
-			year: "2021 — Jan 2024",
+				"The team needed discovery, tickets, payments, maps, and chat on iOS and Android from one codebase. I joined as an intern in 2021, working remotely with the team in New Jersey, and stayed nearly three years. By the end I was responsible for the React Native app on Firebase and its releases to both stores. Tilleli has since shut down, so the pictures here are drawings, not screenshots.",
+			year: "2021 – Jan 2024",
 			role: "Intern, then React Native developer",
-			status: "Released on iOS and Android",
+			status: "Released on iOS and Android, now closed",
 			tags: ["React Native", "Expo", "Firebase", "Stripe", "Algolia"],
 			category: "product",
 			highlights: [
@@ -197,7 +198,6 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 				"Added ticket and subscription payments with Stripe and RevenueCat, Algolia search, Google Maps and Places, and chat.",
 				"Ran EAS builds, over-the-air updates, and releases to Google Play and the App Store.",
 			],
-			featured: true,
 		},
 		{
 			id: "portfolio",
@@ -226,9 +226,9 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			title: "Rizq",
 			slug: "rizq",
 			summary:
-				"A private, offline-first finance app for iPhone that works out zakat from what you actually hold.",
+				"A private money app for iPhone that shows what's really yours to spend, once every bill, debt and promise is kept.",
 			description:
-				"Rizq tracks what you hold, owe, and have coming due, and works out zakat from those same records, so nothing is entered twice. There is no backend: the data stays on the iPhone, encrypted, unless you copy it to your own iCloud. I'm building it with AI coding agents that I direct and review, and it is still in development.",
+				"Your bank shows what you have. Rizq shows what's left after your bills, the people you support, the debts you owe, and ordinary days until money next comes in. Zakat comes from the same records, so nothing is entered twice. There is no account and no server: the records stay on the iPhone and in your own iCloud. I'm building it with AI coding agents that I direct and review. Version 2 is finished in code and isn't on the App Store yet.",
 			year: "2026",
 			role: "Creator",
 			status: "In development",
@@ -236,10 +236,11 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			category: "product",
 			highlights: [
 				"Calculated zakat from the user's own records: gold or silver nisab, a lunar year, and a setting where scholars differ, framed as a calculation, not a ruling.",
-				"Kept the data encrypted on the device, behind an optional Face ID lock, with a privacy screen and a hide-amounts mode.",
+				"Kept the records on the iPhone, behind an optional Face ID lock, with a privacy screen and a hide-amounts mode.",
 				"Stored every amount in integer minor units with currency-aware decimals, to avoid floating-point errors.",
 				"Added cash-flow forecasts, widgets, Siri shortcuts, Spotlight search, and on-device receipt scanning.",
 			],
+			featured: true,
 		},
 		{
 			id: "sdm",
@@ -251,9 +252,9 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 				"Copy a link to a file, a video page, or a podcast, and SDM works out what it is, offers the versions it found, and downloads it over many connections at once. The hard part is staying reliable on a phone: iOS can suspend an app at any moment, networks drop, and links expire. SDM saves progress in crash-safe journals, refreshes expired links where it can, and resumes from the last saved byte when the server allows it. I built it with several AI coding agents working in parallel, then merged and cross-reviewed their work.",
 			year: "2026",
 			role: "Creator and maintainer",
-			status: "Released · v1.0.11",
+			status: "Private release · v1.0.0",
 			tags: ["Swift", "SwiftUI", "iOS", "macOS", "Networking"],
-			category: "open-source",
+			category: "product",
 			highlights: [
 				"Built a transfer engine that splits a file across up to 32 connections, adapts to what the server tolerates, and resumes after a pause, crash, reboot, or network change.",
 				"Kept downloads going in the background on iOS by handing the remaining byte ranges to the system downloader and merging them when the app wakes.",
@@ -261,7 +262,6 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 				"Locked private downloads in an authenticated vault, kept credentials in the Keychain, and limited the local API to the device itself, behind a token.",
 				"Tested failure handling against a local server that injects faults, and set CI to build, sign, and publish releases on every merge.",
 			],
-			repository: "https://github.com/SohelIslamImran/sdm",
 		},
 		{
 			id: "gphotos",
@@ -291,7 +291,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			summary: "The animated ghost from ghostty.org, as a command you can run in your terminal.",
 			description:
 				"Install it from npm and the ghost plays centered in your terminal, in the ANSI color you pick, for as long as you set. It has no runtime dependencies.",
-			year: "2025 — present",
+			year: "2025 – present",
 			role: "Creator and maintainer",
 			status: "Maintained",
 			tags: ["TypeScript", "CLI", "npm"],
@@ -336,7 +336,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			summary: "A prototype that mirrors a Mac screen to an Android phone over a USB cable.",
 			description:
 				"The Mac app captures the screen and encodes it as H.264; the Android app decodes and plays it. I built it with Antigravity, an AI coding agent.",
-			year: "2025 — 2026",
+			year: "2025 – 2026",
 			role: "Creator",
 			status: "Prototype",
 			tags: ["Swift", "Kotlin", "ScreenCaptureKit", "ADB"],
@@ -420,7 +420,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			id: "delivery",
 			title: "Releases you can undo",
 			description:
-				"I help set up automated checks, infrastructure defined as code, and a rollback path, so releasing is routine and a mistake doesn't have to stay live.",
+				"I set up automated checks, infrastructure defined as code, and a rollback path, so releasing is routine and a mistake doesn't have to stay live.",
 			tools: ["AWS", "Terraform", "Docker", "GitHub Actions", "CI/CD", "Playwright"],
 		},
 	],
@@ -684,7 +684,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 	resume: {
 		label: "Résumé",
 		href: "/resume",
-		updatedAt: "2026-12-16",
+		updatedAt: "2027-01-02",
 		summary:
 			"Remote since 2021. I build B2B and mobile products end to end, from interface to release, with security at every layer.",
 	},
@@ -727,7 +727,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			},
 			{
 				id: "03",
-				eyebrow: "2021 — Jan 2024 · Tilleli",
+				eyebrow: "2021 – Jan 2024 · Tilleli",
 				title: "An unpaid start on a real product.",
 				paragraphs: [
 					"In mid-2021 a referral from that community led to an internship at Tilleli, a US events startup. For the first time, my code ran in an app people used.",
@@ -738,7 +738,7 @@ export const INITIAL_PORTFOLIO_CONTENT: PortfolioContent = {
 			},
 			{
 				id: "04",
-				eyebrow: "Dec 2023 — present · Kuno",
+				eyebrow: "Dec 2023 – present · Kuno",
 				title: "Behind the screen.",
 				paragraphs: [
 					"I joined Kuno in late 2023 to work on its mobile app. In January 2025 I moved to full-stack work: the learning workflows companies run for their people, and the services, database, permissions, and cloud behind them.",

@@ -5,10 +5,23 @@ export type StoryChapterItem = StoryChapterContent & {
 	label: string;
 	titleId: string;
 	numeral: string;
+	hue: number;
+	chroma: number;
 	paragraphs: string[];
 	layers: StoryLayerId[];
 	reached: StoryLayerId[];
 };
+
+const COMPANY_TINTS = [
+	{ company: /\btilleli\b/iu, hue: 42, chroma: 0.135 },
+	{ company: /\bkuno\b/iu, hue: 262, chroma: 0.11 },
+] as const;
+const PERSONAL_TINTS = [
+	{ hue: 85, chroma: 0.13 },
+	{ hue: 185, chroma: 0.09 },
+	{ hue: 152, chroma: 0.12 },
+	{ hue: 305, chroma: 0.09 },
+] as const;
 
 export const STORY_LAYERS = [
 	{ id: "screen", label: "Interface" },
@@ -51,6 +64,7 @@ export function fragmentToken(value: string) {
 export function chapterItems(chapters: StoryContent["chapters"]): StoryChapterItem[] {
 	const usedTokens = new Set<string>();
 	const reached = new Set<StoryLayerId>();
+	let personal = 0;
 	return chapters.map((chapter, index) => {
 		const eyebrow = chapter.eyebrow.trim();
 		const title = chapter.title.trim();
@@ -61,6 +75,9 @@ export function chapterItems(chapters: StoryContent["chapters"]): StoryChapterIt
 		usedTokens.add(token);
 		const domId = `chapter-${token}`;
 		const layers = chapterLayers(chapter);
+		const { hue, chroma } =
+			COMPANY_TINTS.find((tint) => tint.company.test(eyebrow)) ??
+			PERSONAL_TINTS[personal++ % PERSONAL_TINTS.length]!;
 		for (const layer of layers) reached.add(layer);
 		return {
 			...chapter,
@@ -68,6 +85,8 @@ export function chapterItems(chapters: StoryContent["chapters"]): StoryChapterIt
 			label: title || eyebrow || `Chapter ${index + 1}`,
 			titleId: `${domId}-title`,
 			numeral: String(index).padStart(2, "0"),
+			hue,
+			chroma,
 			paragraphs: chapter.paragraphs.map((p) => p.trim()).filter(Boolean),
 			layers,
 			reached: STORY_LAYERS.filter((layer) => reached.has(layer.id)).map((layer) => layer.id),

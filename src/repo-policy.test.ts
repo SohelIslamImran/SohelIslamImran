@@ -104,6 +104,19 @@ describe("styling and motion", () => {
 		);
 		expect(lists).toEqual([]);
 	});
+
+	it("never sets translate, scale, or rotate before transform in one rule, because the build drops them", () => {
+		const dropped = scan("**/*.css").flatMap((file) =>
+			[...read(file).matchAll(/([^{};]+)\{([^{}]*)\}/gu)]
+				.filter(([, , body]) =>
+					/(?:^|[;\s])(?:translate|scale|rotate):(?!\s*none)[^;]*;[^{}]*(?:^|[;\s])transform:/u.test(
+						body!,
+					),
+				)
+				.map(([, selector]) => `${file} ${selector!.trim()}`),
+		);
+		expect(dropped).toEqual([]);
+	});
 });
 
 describe("server boundary", () => {

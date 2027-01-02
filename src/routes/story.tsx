@@ -22,7 +22,7 @@ export const Route = createFileRoute("/story")({
 		const image = "/images/social-story.png";
 		const published = writing?.publishedAt.trim() || undefined;
 		return pageHead(c, {
-			title: `${name} — ${title}`,
+			title: `${name} · ${title}`,
 			crumb: title,
 			description,
 			path: "/story",
@@ -44,7 +44,7 @@ function Story() {
 	const quote = content.story.quote.trim();
 
 	return (
-		<PageShell width="wide" data-page="story">
+		<PageShell data-page="story" aria-label="Story">
 			<article
 				className="min-w-0 wrap-anywhere"
 				data-slot="story-article"
@@ -61,16 +61,14 @@ function Story() {
 					<figure className="mt-0 mr-0 mb-[clamp(72px,10vw,136px)] ml-0 grid grid-cols-[minmax(0,1fr)] gap-x-[clamp(14px,3vw,40px)] gap-y-0 border-y border-line py-[clamp(40px,6vw,80px)] min-[561px]:grid-cols-[auto_minmax(0,1fr)]">
 						<span
 							aria-hidden="true"
-							className="text-[clamp(4.5rem,10vw,8.5rem)] leading-[0.72] font-semibold text-primary-text"
+							className="text-[clamp(4.5rem,10vw,8.5rem)] leading-[0.72] font-[540] text-foreground"
 						>
 							“
 						</span>
 						<blockquote className="m-0">
-							<p className="m-0 max-w-[28ch] text-[clamp(1.55rem,3.3vw,2.8rem)] leading-[1.14] font-semibold tracking-[-0.035em] text-balance">
-								{quote}
-							</p>
+							<p className="m-0 max-w-[24ch] text-title text-balance">{quote}</p>
 						</blockquote>
-						<figcaption className="mono-label col-start-1 mt-6 text-muted-foreground min-[561px]:col-start-2">
+						<figcaption className="quiet-label col-start-1 mt-6 text-muted-foreground min-[561px]:col-start-2">
 							{content.identity.name.trim() || "Sohel Islam Imran"} · on learning
 						</figcaption>
 					</figure>

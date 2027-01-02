@@ -77,7 +77,7 @@ export function plateSag(gone: number, count: number): { tilt: number; drop: num
 	const mid = (count - 1) / 2;
 	const side = (gone - mid) / mid;
 	return {
-		tilt: Number((side * 1.6).toFixed(2)),
-		drop: Number((3 + (1 - Math.abs(side)) * 9).toFixed(1)),
+		tilt: Number((side * 1.1 + Math.sign(side) * 0.55).toFixed(2)),
+		drop: Number((3 + (1 - Math.abs(side)) * 13).toFixed(1)),
 	};
 }

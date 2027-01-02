@@ -4,9 +4,9 @@ import { CareerTimeline } from "../components/CareerTimeline";
 import { SelectedWork } from "../components/SelectedWork";
 import { BackgroundSection } from "../components/home/BackgroundSection";
 import { ContactSection } from "../components/home/ContactSection";
-import { GlanceBento } from "../components/home/GlanceBento";
 import { HomeHero } from "../components/home/HomeHero";
-import { PageShell } from "../components/ui/portfolio";
+import { Testimonial } from "../components/Testimonial";
+import { PageShell, Section } from "../components/ui/portfolio";
 import { PERSON_ID, pageHead } from "../lib/seo";
 import { mediaHref } from "../lib/media";
 
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
 			loaderData.site.description.trim() ||
 			"Full-stack product engineering, end to end and secure at every layer.";
 		return pageHead(loaderData, {
-			title: `${name} — ${role}`,
+			title: `${name} · ${role}`,
 			description,
 			path: "/",
 			image: "/images/social-home.png",
@@ -58,28 +58,30 @@ function Home() {
 	const contactLinks = content.contact.links.filter((link) => link.href.trim().length > 0);
 
 	return (
-		<PageShell spacing="none" data-page="home" className="pb-[calc(var(--section-space)/2)]">
+		<PageShell
+			spacing="none"
+			data-page="home"
+			aria-label="Home"
+			className="pb-[calc(var(--section-space)/2)]"
+		>
 			<HomeHero
 				identity={identity}
 				hero={hero}
 				portraitSrc={mediaHref(content.identity.avatar)}
 				portraitAlt={content.identity.avatar?.alt?.trim() || `Portrait of ${identity.name}`}
 			/>
-			<GlanceBento
-				identity={identity}
-				metrics={content.hero.metrics}
-				experience={content.experience}
-				projects={content.projects}
-				capabilities={content.capabilities}
-				testimonial={testimonial}
-			/>
 			<SelectedWork projects={content.projects} />
+			{testimonial ? (
+				<Section aria-label="From a client">
+					<Testimonial testimonial={testimonial} variant="feature" />
+				</Section>
+			) : null}
 			<CareerTimeline experience={content.experience} />
 			<HowIWork capabilities={content.capabilities} />
 			<BackgroundSection
 				title={aboutTitle}
 				paragraphs={aboutParagraphs}
-				facts={content.about.facts}
+				chapters={content.story.chapters}
 			/>
 			<ContactSection
 				title={contactTitle}

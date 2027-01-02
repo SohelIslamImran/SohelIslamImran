@@ -1,3 +1,4 @@
+import { HeadlineStop } from "@/components/ui/headline-stop";
 import { withListKeys } from "../../list-keys";
 import { PortfolioImage } from "../../PortfolioImage";
 import { mediaHref } from "../../../lib/media";
@@ -29,13 +30,15 @@ export function NotesList({
 	return (
 		<>
 			<header className="pb-[clamp(56px,8vw,104px)]">
-				<p className="mono-label m-0 flex flex-wrap items-center gap-x-3 gap-y-1">
+				<p className="quiet-label m-0 flex flex-wrap items-center gap-x-3 gap-y-1">
 					<span className="text-primary-text">{eyebrow}</span>
 					<span className="text-muted-foreground">
 						{entries.length} {entries.length === 1 ? "note" : "notes"}
 					</span>
 				</p>
-				<h1 className="mt-6 mb-0 max-w-[16ch] text-display wrap-anywhere">{title}</h1>
+				<h1 className="mt-6 mb-0 max-w-[16ch] text-display wrap-anywhere">
+					<HeadlineStop>{title}</HeadlineStop>
+				</h1>
 				<p className="mt-7 mb-0 max-w-[52ch] text-lead text-ink-soft wrap-anywhere">{intro}</p>
 			</header>
 
@@ -49,7 +52,7 @@ export function NotesList({
 				{origin ? (
 					<p className="relative m-0 flex min-h-4 flex-wrap items-center gap-x-3.5 gap-y-1.5 pl-[30px] min-[900px]:pl-10">
 						<span className={`${nodeClass} top-1/2 -translate-y-1/2`} aria-hidden="true" />
-						<span className="mono-label text-muted-foreground">Origin</span>
+						<span className="quiet-label text-muted-foreground">Origin</span>
 						<span className="text-foreground">{origin}</span>
 					</p>
 				) : null}
@@ -78,14 +81,14 @@ export function NotesList({
 									aria-labelledby={titleId}
 								>
 									<div className="flex flex-wrap gap-x-4 gap-y-1.5 min-[900px]:flex-col min-[900px]:pt-2.5">
-										<span className="mono-label text-primary-text" data-numeric="">
+										<span className="quiet-label text-primary-text" data-numeric="">
 											N° {String(index + 1).padStart(3, "0")}
 										</span>
 										{season ? (
-											<span className="mono-label text-muted-foreground">{season}</span>
+											<span className="quiet-label text-muted-foreground">{season}</span>
 										) : null}
 										{coords ? (
-											<span className="mono-label text-muted-foreground">{coords}</span>
+											<span className="quiet-label text-muted-foreground">{coords}</span>
 										) : null}
 									</div>
 									<div className="min-w-0">
@@ -121,7 +124,9 @@ export function NotesList({
 										) : null}
 										{reflection ? (
 											<figure className="mt-6 mr-0 mb-0 ml-0 border-l-2 border-primary pl-5">
-												<figcaption className="mono-label text-primary-text">Reflection</figcaption>
+												<figcaption className="quiet-label text-primary-text">
+													Reflection
+												</figcaption>
 												<blockquote className="m-0">
 													<p className="mt-2 mb-0 max-w-[52ch] text-[clamp(1.125rem,1.6vw,1.3rem)] leading-[1.4] font-semibold tracking-[-0.015em] text-foreground">
 														{reflection}

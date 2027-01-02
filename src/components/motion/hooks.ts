@@ -46,7 +46,7 @@ export function useOffscreenPause(ref: RefObject<HTMLElement | null>, enabled = 
 	useEffect(() => {
 		const element = ref.current;
 		if (!element || !enabled || typeof IntersectionObserver === "undefined") return;
-		let visible = true;
+		let visible = false;
 		const apply = () => {
 			if (visible && document.visibilityState === "visible") element.removeAttribute("data-paused");
 			else element.setAttribute("data-paused", "");
@@ -56,8 +56,9 @@ export function useOffscreenPause(ref: RefObject<HTMLElement | null>, enabled = 
 				visible = entry?.isIntersecting ?? true;
 				apply();
 			},
-			{ rootMargin: "120px" },
+			{ rootMargin: "-12% 0px" },
 		);
+		apply();
 		observer.observe(element);
 		document.addEventListener("visibilitychange", apply);
 		return () => {
@@ -132,4 +133,57 @@ export function useStuckAttribute(ref: RefObject<HTMLElement | null>) {
 			window.removeEventListener("resize", schedule);
 		};
 	}, [ref]);
+}
+
+const soloPlayers = new Set<HTMLElement>();
+let soloFrame = 0;
+
+function pickSoloPlayer() {
+	soloFrame = 0;
+	const vh = window.innerHeight;
+	let best: HTMLElement | undefined;
+	let bestScore = -Infinity;
+	for (const element of soloPlayers) {
+		const rect = element.getBoundingClientRect();
+		const shown = Math.max(0, Math.min(rect.bottom, vh) - Math.max(rect.top, 0));
+		const share = rect.height > 0 ? shown / Math.min(rect.height, vh) : 0;
+		if (share < 0.6 || document.visibilityState !== "visible") continue;
+		const score = share * 2 - Math.abs((rect.top + rect.bottom) / 2 - vh / 2) / vh;
+		if (score > bestScore) {
+			bestScore = score;
+			best = element;
+		}
+	}
+	for (const element of soloPlayers) {
+		if (element === best) element.removeAttribute("data-paused");
+		else element.setAttribute("data-paused", "");
+	}
+}
+
+function scheduleSoloPlayer() {
+	if (!soloFrame) soloFrame = requestAnimationFrame(pickSoloPlayer);
+}
+
+export function useSoloPlayer(ref: RefObject<HTMLElement | null>, enabled = true) {
+	useEffect(() => {
+		const element = ref.current;
+		if (!element || !enabled) return;
+		soloPlayers.add(element);
+		if (soloPlayers.size === 1) {
+			window.addEventListener("scroll", scheduleSoloPlayer, { passive: true });
+			window.addEventListener("resize", scheduleSoloPlayer, { passive: true });
+			document.addEventListener("visibilitychange", scheduleSoloPlayer);
+		}
+		scheduleSoloPlayer();
+		return () => {
+			soloPlayers.delete(element);
+			element.removeAttribute("data-paused");
+			if (soloPlayers.size === 0) {
+				window.removeEventListener("scroll", scheduleSoloPlayer);
+				window.removeEventListener("resize", scheduleSoloPlayer);
+				document.removeEventListener("visibilitychange", scheduleSoloPlayer);
+			}
+			scheduleSoloPlayer();
+		};
+	}, [ref, enabled]);
 }

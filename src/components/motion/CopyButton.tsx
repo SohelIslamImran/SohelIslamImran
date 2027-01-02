@@ -53,11 +53,11 @@ export function useCopyToClipboard(resetAfter = 1800) {
 
 function CopyGlyph({ status }: { status: CopyStatus }) {
 	return (
-		<span className="relative grid size-4 place-items-center" aria-hidden="true">
+		<span className="relative grid size-4 shrink-0 place-items-center" aria-hidden="true">
 			<svg
 				viewBox="0 0 16 16"
 				className={cn(
-					"col-start-1 row-start-1 size-4 fill-none stroke-current stroke-[1.4] transition-[opacity,scale] duration-200 ease-trace [stroke-linejoin:round]",
+					"col-start-1 row-start-1 size-4 fill-none stroke-current stroke-[1.4] transition-[opacity,scale] duration-(--motion-control) ease-trace [stroke-linejoin:round]",
 					status === "idle" ? "scale-100 opacity-100" : "scale-50 opacity-0",
 				)}
 			>
@@ -67,7 +67,7 @@ function CopyGlyph({ status }: { status: CopyStatus }) {
 			<svg
 				viewBox="0 0 16 16"
 				className={cn(
-					"absolute size-4 fill-none stroke-current stroke-[1.8] transition-[opacity,scale] duration-200 ease-trace [stroke-linecap:round] [stroke-linejoin:round]",
+					"absolute size-4 fill-none stroke-current stroke-[1.8] transition-[opacity,scale] duration-(--motion-control) ease-trace [stroke-linecap:round] [stroke-linejoin:round]",
 					status === "copied" ? "scale-100 opacity-100" : "scale-50 opacity-0",
 				)}
 			>
@@ -76,7 +76,7 @@ function CopyGlyph({ status }: { status: CopyStatus }) {
 			<svg
 				viewBox="0 0 16 16"
 				className={cn(
-					"absolute size-4 fill-none stroke-current stroke-[1.6] transition-[opacity,scale] duration-200 ease-trace [stroke-linecap:round]",
+					"absolute size-4 fill-none stroke-current stroke-[1.6] transition-[opacity,scale] duration-(--motion-control) ease-trace [stroke-linecap:round]",
 					status === "failed" ? "scale-100 opacity-100" : "scale-50 opacity-0",
 				)}
 			>
@@ -116,6 +116,7 @@ export function CopyButton({
 				type="button"
 				data-slot="button"
 				data-status={status}
+				data-needs-script={label === value ? undefined : ""}
 				aria-label={ariaLabel}
 				className={cn(
 					buttonVariants({ variant, size }),
@@ -138,7 +139,10 @@ export function CopyButton({
 						).map(([key, node]) => (
 							<span
 								key={key}
-								className={cn("col-start-1 row-start-1 min-w-0", key !== status && "invisible")}
+								className={cn(
+									"col-start-1 row-start-1 min-w-0 whitespace-nowrap",
+									key !== status && "invisible",
+								)}
 							>
 								{node}
 							</span>

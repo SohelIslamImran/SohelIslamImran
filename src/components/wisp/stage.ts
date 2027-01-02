@@ -2,10 +2,15 @@ import type { Rgb } from "../../lib/wisp/palette";
 import { footprint, inside, overlaps, type Box, type PerchSpot } from "../../lib/wisp/perch";
 
 const HOME_SELECTOR = "main [data-wisp-home], [data-wisp-home]:not(html)";
+const CLEARANCE = 8;
 const HEADING_SELECTOR = "main h1, main h2, main h3";
 const PERCH_SELECTOR = "main [data-perch]";
 const UNTOUCHABLE =
 	"a, button, input, select, textarea, label, summary, [role=button], [role=link], [contenteditable], img, video, canvas, svg, iframe, pre, code, [data-slot=nav-dock]";
+const SIDE_ROOM = 100;
+const NARROW = 768;
+export const NARROW_RIDE = 0.28;
+const KEEP_CLEAR = `${UNTOUCHABLE}, [data-wisp-clear]`;
 const NO_HIDING =
 	"[data-wisp-home], [aria-hidden=true], [inert], [role=tabpanel], [aria-live], [role=status], [role=log], [role=timer], [role=marquee]";
 const BODY = ".wisp";
@@ -236,32 +241,64 @@ function visible(element: Element) {
 	return r.bottom > 0 && r.top < window.innerHeight && r.width > 0;
 }
 
-function lineSpot(heading: Element, radius: number): PerchSpot | null {
+function glyphRects(element: Element): DOMRect[] {
+	const rects: DOMRect[] = [];
+	const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
 	const range = document.createRange();
-	range.selectNodeContents(heading);
-	const lines = [...range.getClientRects()].filter((r) => r.width > 1);
-	const r = lines.at(-1);
+	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+		if (!node.textContent?.trim()) continue;
+		range.selectNodeContents(node);
+		for (const rect of range.getClientRects()) if (rect.width > 1) rects.push(rect);
+	}
+	return rects;
+}
+
+const LINE_DROPS = [0.24, 0.14, 0.04];
+const LINE_DESCENT = 0.22;
+
+function lineSpot(heading: Element, radius: number): PerchSpot | null {
+	const rects = glyphRects(heading);
+	const r = rects.at(-1);
 	if (!r) return null;
 	const size = Number.parseFloat(getComputedStyle(heading).fontSize) || 20;
-	const y = r.bottom - size * 0.24;
-	const edge = lines.reduce(
-		(right, rect) => (rect.bottom > y - radius * 3.4 ? Math.max(right, rect.right) : right),
-		r.right,
+	const lines = rects.map((rect) =>
+		rect.bottom < r.top + 1
+			? new DOMRect(rect.x, rect.y, rect.width, rect.height - size * LINE_DESCENT)
+			: rect,
 	);
-	return {
-		element: heading,
-		kind: "line",
-		x: edge + radius * 1.85 + 4,
-		y,
-	};
+	const room = stageBounds().right - radius * 1.7 - 8;
+	let first: PerchSpot | null = null;
+	for (const drop of LINE_DROPS) {
+		const y = r.bottom - size * drop;
+		const edge = lines.reduce(
+			(right, rect) =>
+				rect.bottom > y - radius * 2.86 - CLEARANCE ? Math.max(right, rect.right) : right,
+			r.right,
+		);
+		const x = Math.max(edge + radius * 1.25, Math.min(edge + radius * 1.7 + 9, room));
+		const spot: PerchSpot = { element: heading, kind: "line", x, y };
+		first ??= spot;
+		const box = footprint(x, y, radius);
+		const clear = {
+			left: box.left - CLEARANCE,
+			right: box.right + CLEARANCE,
+			top: box.top - CLEARANCE,
+			bottom: box.bottom + CLEARANCE,
+		};
+		if (!lines.some((line) => overlaps(clear, line))) return spot;
+	}
+	return first;
 }
 
 function edgeSpots(card: Element, radius: number): PerchSpot[] {
 	const r = card.getBoundingClientRect();
+	const bounds = stageBounds();
 	const inset = Math.min(r.width * 0.22, 56) + radius;
+	const keep = (x: number) =>
+		Math.min(Math.max(x, bounds.left + radius * 1.7 + 8), bounds.right - radius * 1.7 - 8);
 	return [
-		{ element: card, kind: "edge", x: r.right - inset, y: r.top + 1 },
-		{ element: card, kind: "edge", x: r.left + inset, y: r.top + 1 },
+		{ element: card, kind: "edge", x: keep(r.right - inset), y: r.top + 1 },
+		{ element: card, kind: "edge", x: keep(r.left + inset), y: r.top + 1 },
 	];
 }
 
@@ -291,22 +328,32 @@ export function respot(
 	return Math.abs(a.x - x) <= Math.abs(b.x - x) ? a : b;
 }
 
+const NEARBY_ELEMENTS = 24;
+
 function textRects(element: Element, cache: Map<Element, DOMRect[]>): DOMRect[] {
 	let list = cache.get(element);
 	if (list) return list;
 	list = [];
-	for (const child of element.childNodes) {
-		if (child.nodeType !== Node.TEXT_NODE || !child.textContent?.trim()) continue;
-		const range = document.createRange();
-		range.selectNodeContents(child);
-		list.push(...range.getClientRects());
+	const owners =
+		element.querySelectorAll("*").length <= NEARBY_ELEMENTS
+			? [element, ...element.querySelectorAll("*")]
+			: [element];
+	for (const owner of owners) {
+		for (const child of owner.childNodes) {
+			if (child.nodeType !== Node.TEXT_NODE || !child.textContent?.trim()) continue;
+			const range = document.createRange();
+			range.selectNodeContents(child);
+			list.push(...range.getClientRects());
+		}
 	}
 	cache.set(element, list);
 	return list;
 }
 
-export function coverage(box: Box, layer: Element, own?: Element, limit = Infinity): number {
+export function coverage(box: Box, layer: Element, limit = Infinity): number {
 	const texts = new Map<Element, DOMRect[]>();
+	const vw = document.documentElement.clientWidth;
+	const beside = vw - (contentColumn(vw)?.right ?? vw) > SIDE_ROOM;
 	const cols = 3;
 	const rows = 3;
 	let score = 0;
@@ -316,17 +363,22 @@ export function coverage(box: Box, layer: Element, own?: Element, limit = Infini
 			const y = box.top + ((box.bottom - box.top) * (j + 0.5)) / rows;
 			const hit = document.elementsFromPoint(x, y).find((el) => !layer.contains(el));
 			if (!hit || hit === document.body || hit === document.documentElement) continue;
-			if (hit.closest(UNTOUCHABLE)) score += 3;
-			else if (own && own.contains(hit) && own.matches("[data-perch]")) continue;
-			else if (textRects(hit, texts).some((r) => overlaps(box, r))) score += 1;
+			if (hit.closest(KEEP_CLEAR) || (beside && hit.closest("[data-wisp-column]"))) score += 3;
+			else if (textRects(hit, texts).some((r) => overlaps(box, r))) score += 3;
 			if (score >= limit) return score;
 		}
 	}
 	return score;
 }
 
-export function blocked(box: Box, layer: Element, own?: Element): boolean {
-	return coverage(box, layer, own, 1) > 0;
+export function blocked(box: Box, layer: Element): boolean {
+	const clear = {
+		left: box.left - CLEARANCE,
+		right: box.right + CLEARANCE,
+		top: box.top - CLEARANCE,
+		bottom: box.bottom + CLEARANCE,
+	};
+	return coverage(clear, layer, 1) > 0;
 }
 
 export function spotsBy(element: Element, radius: number, layer: Element): PerchSpot[] {
@@ -336,50 +388,111 @@ export function spotsBy(element: Element, radius: number, layer: Element): Perch
 		: lineSpot(element, radius);
 	return [...(line ? [line] : []), ...edgeSpots(element, radius)].filter((spot) => {
 		const box = footprint(spot.x, spot.y, radius);
-		return inside(box, bounds) && !blocked(box, layer, element);
+		return inside(box, bounds) && !blocked(box, layer) && !onCard(box, layer);
 	});
 }
 
-export function clearPerches(radius: number, layer: Element): PerchSpot[] {
+export function clearPerches(radius: number, layer: Element, onCards = false): PerchSpot[] {
 	const bounds = stageBounds();
 	return findPerches(radius).filter((spot) => {
 		const box = footprint(spot.x, spot.y, radius);
-		return inside(box, bounds) && !blocked(box, layer, spot.element);
+		return inside(box, bounds) && !blocked(box, layer) && (onCards || !onCard(box, layer));
 	});
+}
+
+export function narrow(): boolean {
+	return document.documentElement.clientWidth < NARROW;
 }
 
 export interface FloatSpot {
 	x: number;
 	y: number;
-	peek: boolean;
+	score: number;
+	covers: number;
 }
 
-export function floatSpot(radius: number, layer: Element, peek = true): FloatSpot {
-	const bounds = stageBounds();
-	const main = document.querySelector("main")?.getBoundingClientRect();
+function contentColumn(vw: number): { left: number; right: number } | undefined {
+	const main = document.querySelector("main");
+	if (!main) return undefined;
+	const rect = main.getBoundingClientRect();
+	const style = getComputedStyle(main);
+	const left = rect.left + Number.parseFloat(style.paddingLeft);
+	const right = rect.right - Number.parseFloat(style.paddingRight);
+	return right - left < vw - 120 ? { left, right } : undefined;
+}
+
+function onCard(box: Box, layer: Element): boolean {
 	const vw = document.documentElement.clientWidth;
-	const content = main && main.width < vw - 200 ? main : undefined;
+	const xs = [box.left + 2, (box.left + box.right) / 2, box.right - 2];
+	const ys = [box.top + 2, (box.top + box.bottom) / 2, box.bottom - 2];
+	for (const x of xs) {
+		if (x < 0 || x >= vw) continue;
+		for (const y of ys) {
+			let el = document.elementsFromPoint(x, y).find((hit) => !layer.contains(hit)) ?? null;
+			while (el && el !== document.body && !el.matches("main")) {
+				if (surface(el)) return true;
+				el = el.parentElement;
+			}
+		}
+	}
+	return false;
+}
+
+function surface(element: Element): boolean {
+	const rect = element.getBoundingClientRect();
+	const vw = document.documentElement.clientWidth;
+	if (rect.width >= vw * 0.6 && rect.height >= window.innerHeight * 1.5) return false;
+	const style = getComputedStyle(element);
+	const fill = readColor(style.backgroundColor);
+	if (fill && fill[3] > 0.04) return true;
+	return Number.parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== "none";
+}
+
+export function rideColumn(radius: number): number {
+	const vw = document.documentElement.clientWidth;
+	const content = contentColumn(vw);
+	const right = content ? vw - content.right : 0;
+	return right > radius * 3.5 ? vw - right / 2 : vw - radius * NARROW_RIDE * 1.3;
+}
+
+export function floatSpot(radius: number, layer: Element): FloatSpot {
+	const bounds = stageBounds();
+	const vw = document.documentElement.clientWidth;
+	const content = contentColumn(vw);
 	const right = content ? vw - content.right : 0;
 	const left = content ? content.left : 0;
 	const height = bounds.bottom - bounds.top;
-	const shares = [0.32, 0.19, 0.72, 0.86, 0.5, 0.62, 0.42];
-	const candidates: { x: number; peek: boolean }[] = [];
-	if (right > radius * 5) candidates.push({ x: vw - right / 2, peek: false });
-	if (left > radius * 5) candidates.push({ x: left / 2, peek: false });
-	candidates.push({ x: bounds.right - radius * 1.85, peek: false });
-	if (peek) candidates.push({ x: vw - radius * 0.85, peek: true });
+	const shares = [
+		0.32, 0.19, 0.72, 0.86, 0.5, 0.62, 0.42, 0.13, 0.25, 0.37, 0.46, 0.56, 0.67, 0.78, 0.92,
+	];
+	const candidates: { x: number }[] = [];
+	if (right > radius * 3.5) candidates.push({ x: vw - right / 2 });
+	if (left > radius * 3.5) candidates.push({ x: left / 2 });
+	candidates.push({ x: bounds.right - radius * 1.85 });
+	if (vw < NARROW) {
+		candidates.push({ x: bounds.left + radius * 1.85 }, { x: vw / 2 });
+	}
 	let best: FloatSpot | undefined;
 	let least = Infinity;
 	for (const candidate of candidates) {
 		for (const share of shares) {
 			const y = bounds.top + height * share;
-			const score = coverage(footprint(candidate.x, y, radius), layer, undefined, least);
+			const box = footprint(candidate.x, y, radius);
+			const covers = coverage(box, layer, least);
+			const score = covers + (onCard(box, layer) ? 3 : 0);
 			if (score < least) {
 				least = score;
-				best = { x: candidate.x, y, peek: candidate.peek };
+				best = { x: candidate.x, y, score, covers };
 				if (score === 0) return best;
 			}
 		}
 	}
-	return best ?? { x: bounds.right - radius * 1.6, y: bounds.top + height * 0.72, peek: false };
+	return (
+		best ?? {
+			x: bounds.right - radius * 1.6,
+			y: bounds.top + height * 0.72,
+			score: Infinity,
+			covers: Infinity,
+		}
+	);
 }

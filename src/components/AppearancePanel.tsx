@@ -57,7 +57,7 @@ export default function AppearancePopover({
 					<PopoverHeader className="sr-only">
 						<PopoverTitle>Appearance</PopoverTitle>
 					</PopoverHeader>
-					<p className="mono-label px-1 pt-0.5 text-muted-foreground" aria-hidden="true">
+					<p className="quiet-label px-1 pt-0.5 text-muted-foreground" aria-hidden="true">
 						Theme
 					</p>
 					<div
@@ -88,7 +88,7 @@ export default function AppearancePopover({
 							</button>
 						))}
 					</div>
-					<p className="mono-label flex items-baseline justify-between px-1 pt-1 text-muted-foreground">
+					<p className="quiet-label flex items-baseline justify-between px-1 pt-1 text-muted-foreground">
 						<span aria-hidden="true">Accent</span>
 						<span className="normal-case tracking-normal text-foreground" aria-hidden="true">
 							{currentAccent.name}
@@ -120,7 +120,7 @@ export default function AppearancePopover({
 								}}
 							>
 								<span
-									className="grid size-[26px] place-items-center rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)] transition-[scale,box-shadow] duration-200 ease-trace group-hover/swatch:scale-110 group-aria-pressed/swatch:shadow-[0_0_0_2px_var(--theme-surface-solid),0_0_0_3.5px_currentColor]"
+									className="grid size-[26px] place-items-center rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)] transition-[scale,box-shadow] duration-(--motion-control) ease-trace group-hover/swatch:scale-110 group-aria-pressed/swatch:shadow-[0_0_0_2px_var(--theme-surface-solid),0_0_0_3.5px_currentColor]"
 									style={{ background: swatch(option), color: swatch(option) }}
 									aria-hidden="true"
 								>

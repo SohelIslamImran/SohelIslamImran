@@ -57,7 +57,7 @@
 	outline: none;
 }
 .wisp__body:focus-visible {
-	outline: 1.5px solid var(--theme-focus);
+	outline: 2px solid var(--theme-focus);
 	outline-offset: 4px;
 }
 
@@ -257,7 +257,7 @@
 	outline: 2px dashed color-mix(in srgb, var(--theme-accent) 70%, transparent);
 	outline-offset: 6px;
 	border-radius: 12px;
-	transition: outline-color 150ms var(--theme-ease);
+	transition: outline-color var(--motion-quick) var(--theme-ease);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,3 +1,4 @@
+import { HeadlineStop } from "../components/ui/headline-stop";
 import geistLatin from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import geistMonoLatin from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
 import {
@@ -40,7 +41,6 @@ import {
 } from "../components/chrome/public-content";
 import { TraceStack, type TraceStackLayer } from "../components/chrome/StatusScene";
 import { buttonVariants } from "../components/ui/button";
-import { Kbd } from "../components/ui/portfolio";
 import { hasPublicNotes } from "../lib/field-notes";
 import { resolveCommittedRouteKey } from "../lib/route-focus";
 import { cn } from "../lib/utils";
@@ -117,7 +117,7 @@ export const Route = createRootRouteWithContext<{
 							rel: "alternate",
 							type: "application/rss+xml",
 							href: "/rss.xml",
-							title: "Sohel Islam Imran — Writing",
+							title: "Sohel Islam Imran · Writing",
 						},
 					],
 				},
@@ -177,7 +177,7 @@ function RootComponent() {
 					<CommandPaletteProvider>
 						<a
 							data-slot="skip-link"
-							className="fixed z-(--z-skip) min-h-11 -translate-y-[200%] rounded-full bg-foreground px-4 py-2.5 text-[13px] font-semibold text-background no-underline shadow-float transition-transform duration-200 ease-trace focus-visible:translate-y-0 focus-visible:transition-none"
+							className="fixed z-(--z-skip) min-h-11 -translate-y-[200%] rounded-full bg-foreground px-4 py-2.5 text-[13px] font-semibold text-background no-underline shadow-float transition-transform duration-(--motion-control) ease-trace focus-visible:translate-y-0 focus-visible:transition-none"
 							href="#main-content"
 							aria-controls="main-content"
 						>
@@ -479,9 +479,9 @@ function StatusPage({
 				className="shell grid min-h-[calc(100svh-var(--dock-space-top)-var(--dock-space-bottom))] content-center items-center gap-x-[clamp(32px,6vw,96px)] gap-y-6 py-[clamp(40px,8vw,112px)] md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]"
 			>
 				<div className="min-w-0">
-					<p className="mono-label m-0 mb-5 text-primary-text">{eyebrow}</p>
+					<p className="quiet-label m-0 mb-5 text-primary-text">{eyebrow}</p>
 					<h1 id={titleId} className="m-0 max-w-[14ch] text-display text-balance">
-						{title}
+						<HeadlineStop>{title}</HeadlineStop>
 					</h1>
 					<p className="mt-6 mb-0 max-w-[46ch] text-lead text-muted-foreground">{body}</p>
 					<div className="mt-9 flex w-full min-w-0 flex-wrap gap-3">{children}</div>
@@ -498,7 +498,7 @@ function StatusPage({
 					/>
 					<div
 						data-slot="status-trace-log"
-						className="mx-auto mt-2 w-full max-w-[400px] rounded-inner border border-line bg-surface-solid px-4 py-3.5 font-mono text-[12px] leading-[1.7] shadow-raised"
+						className="relative z-1 mx-auto -mt-8 w-full max-w-[440px] rounded-inner md:-mt-28 border border-line bg-surface-solid px-4 py-3.5 font-mono text-[12px] leading-[1.7] shadow-raised"
 					>
 						<p className="m-0 truncate text-foreground">
 							<span className="text-primary-text">GET</span> {pathname}
@@ -534,11 +534,11 @@ function SearchSiteButton() {
 	return (
 		<button
 			type="button"
+			data-needs-script=""
 			className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "gap-3")}
 			onClick={() => palette.open()}
 		>
 			Search the site
-			<Kbd aria-hidden="true">/</Kbd>
 		</button>
 	);
 }
@@ -567,8 +567,8 @@ function NotFoundPage() {
 	};
 	return (
 		<StatusPage
-			documentTitle="Page not found — Sohel Islam Imran"
-			eyebrow="404 — Route not found"
+			documentTitle="Page not found · Sohel Islam Imran"
+			eyebrow="404 · Route not found"
 			title="This trail ends here."
 			body="I couldn't find that page. The request got past the interface, but the router had nowhere to send it. Try one of these instead."
 			layers={[
@@ -590,7 +590,7 @@ function NotFoundPage() {
 			aside={
 				suggestions.length ? (
 					<nav aria-labelledby={listId} className="mt-10 max-w-[440px]">
-						<p id={listId} className="mono-label m-0 mb-2 text-muted-foreground">
+						<p id={listId} className="quiet-label m-0 mb-2 text-muted-foreground">
 							Reroute to
 						</p>
 						<ul className="m-0 grid list-none gap-1 p-0">
@@ -623,7 +623,7 @@ function NotFoundPage() {
 											{destination.path}
 											<span
 												aria-hidden="true"
-												className="text-primary-text transition-transform duration-200 ease-trace group-hover/route:translate-x-0.5"
+												className="text-primary-text transition-transform duration-(--motion-control) ease-trace group-hover/route:translate-x-0.5"
 											>
 												→
 											</span>
@@ -654,7 +654,7 @@ function NotFoundPage() {
 function RootErrorPage() {
 	return (
 		<StatusPage
-			documentTitle="Something went wrong — Sohel Islam Imran"
+			documentTitle="Something went wrong · Sohel Islam Imran"
 			eyebrow="Trace paused"
 			title="The page needs another try."
 			body="Something stopped this page from loading. Try again, or head home."

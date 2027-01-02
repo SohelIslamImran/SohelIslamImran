@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { dateTimeFromPeriod } from "./content-dates";
+import { dateTimeFromPeriod, formatRange } from "./content-dates";
 
 describe("dateTimeFromPeriod", () => {
 	it("reads the start of a range, not the end", () => {
@@ -32,5 +32,13 @@ describe("open-ended periods have no start date", () => {
 	it("still reads a normal range start-first", () => {
 		expect(dateTimeFromPeriod("Mar 2019 — Present")).toBe("2019-03");
 		expect(dateTimeFromPeriod("Dec 2023 — present")).toBe("2023-12");
+	});
+});
+
+describe("formatRange", () => {
+	it("joins a range with a spaced en dash however it was typed", () => {
+		expect(formatRange("Dec 2023 — present")).toBe("Dec 2023 – present");
+		expect(formatRange(" 2021–Jan 2024 ")).toBe("2021 – Jan 2024");
+		expect(formatRange("2025")).toBe("2025");
 	});
 });

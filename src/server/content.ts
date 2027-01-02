@@ -57,5 +57,5 @@ export function createPublishedContentCache() {
 
 export async function getPublicProfileLink(id: string): Promise<ProfileLinkContent | undefined> {
 	const content = await getPublishedFromServer();
-	return listedProfileLinks(content).find((link) => link.id === id);
+	return listedProfileLinks(content, { home: true }).find((link) => link.id === id);
 }

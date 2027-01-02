@@ -139,7 +139,7 @@ try {
 			if (response?.status() !== 200) throw new Error(`Failed to load ${route}`);
 			await expect(page.locator("main h1").first()).toBeVisible();
 			if (smoke && route === "/") {
-				await expect(page.locator('[data-slot="home-hero"] > .grid')).toHaveCSS(
+				await expect(page.locator('[data-slot="home-hero-stage"]')).toHaveCSS(
 					"grid-template-columns",
 					/^\d+(?:\.\d+)?px \d+(?:\.\d+)?px$/u,
 				);

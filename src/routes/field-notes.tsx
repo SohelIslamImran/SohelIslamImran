@@ -17,7 +17,7 @@ export const Route = createFileRoute("/field-notes")({
 		const intro = travel.intro?.trim() || "Short notes on what I'm building and learning.";
 		const entries = publicNotes(travel);
 		return pageHead(c, {
-			title: `${name} — Field notes`,
+			title: `${name} · Field notes`,
 			crumb: title,
 			description: intro,
 			path: "/field-notes",
@@ -49,7 +49,7 @@ function FieldNotes() {
 	const intro = travel.intro?.trim() || "Short notes on what I'm building and learning.";
 
 	return (
-		<PageShell data-page="field-notes">
+		<PageShell data-page="field-notes" aria-label="Field notes">
 			{publicEntries.length === 0 ? (
 				<NotesEmpty content={content} eyebrow={eyebrow} title={title} />
 			) : (

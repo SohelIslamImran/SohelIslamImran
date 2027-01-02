@@ -191,13 +191,14 @@ export function NotFoundPrompt({
 				)}
 			</div>
 			<form
+				data-needs-script=""
 				className="mt-3"
 				onSubmit={(event) => {
 					event.preventDefault();
 					submit();
 				}}
 			>
-				<label htmlFor={`${id}-prompt`} className="mono-label block text-muted-foreground">
+				<label htmlFor={`${id}-prompt`} className="quiet-label block text-muted-foreground">
 					Where to?
 				</label>
 				<div className="relative mt-2">
@@ -219,7 +220,7 @@ export function NotFoundPrompt({
 						autoCorrect="off"
 						spellCheck={false}
 						enterKeyHint="go"
-						className="min-h-11 w-full min-w-0 rounded-inner border border-line bg-surface-solid pr-3 pl-8 font-mono focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
+						className="min-h-11 w-full min-w-0 rounded-inner border border-line bg-surface-solid pr-3 pl-8 font-mono max-md:text-[16px] focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
 					/>
 				</div>
 				<p id={`${id}-hint`} className="m-0 mt-2 text-[12px] text-muted-foreground">

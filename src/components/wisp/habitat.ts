@@ -25,6 +25,28 @@ export interface HabitatOptions {
 	fireflies: boolean;
 }
 
+const TEXT_CLEARANCE = 10;
+
+function overText(x: number, y: number): boolean {
+	const hit = document.elementFromPoint(x, y);
+	if (!hit || hit === document.body || hit === document.documentElement) return false;
+	for (const child of hit.childNodes) {
+		if (child.nodeType !== Node.TEXT_NODE || !child.textContent?.trim()) continue;
+		const range = document.createRange();
+		range.selectNodeContents(child);
+		for (const r of range.getClientRects()) {
+			if (
+				x > r.left - TEXT_CLEARANCE &&
+				x < r.right + TEXT_CLEARANCE &&
+				y > r.top - TEXT_CLEARANCE &&
+				y < r.bottom + TEXT_CLEARANCE
+			)
+				return true;
+		}
+	}
+	return false;
+}
+
 interface Mote {
 	el: HTMLSpanElement;
 	x: number;
@@ -49,9 +71,12 @@ interface Firefly {
 	rate: number;
 	angle: number;
 	shown: number;
+	clear: number;
+	over: boolean;
+	checkAt: number;
 }
 
-const MOTES = 22;
+const MOTES = 12;
 const FIREFLIES = 3;
 const MAX_RINGS = 3;
 
@@ -185,7 +210,7 @@ export class Habitat {
 			this.#light.hidden = !on;
 		}
 		if (!on) return;
-		const size = Math.round(f.radius * 15);
+		const size = Math.round(f.radius * 9);
 		if (size !== this.#lightSize) {
 			this.#lightSize = size;
 			this.#light.style.width = this.#light.style.height = `${size}px`;
@@ -205,7 +230,7 @@ export class Habitat {
 		}
 		const beat = this.#reduced ? 0 : f.beat;
 		const lift = f.level * 0.55 + f.voice * 0.4;
-		const base = f.dark ? 0.3 + 0.2 * f.energy : 0.4 + 0.25 * f.energy;
+		const base = f.dark ? 0.3 + 0.2 * f.energy : 0.28 + 0.25 * f.energy;
 		const intensity =
 			(base + lift * (f.dark ? 0.45 : 0.5) + this.#flash * 0.5) *
 			(1 - 0.6 * f.sleep) *
@@ -239,6 +264,7 @@ export class Habitat {
 	}
 
 	#spawn(x: number, y: number, vx: number, vy: number, life: number, size: number) {
+		if (overText(x, y)) return;
 		let el = this.#spare.pop();
 		if (!el) {
 			const oldest = this.#motes.shift();
@@ -264,6 +290,8 @@ export class Habitat {
 				this.#release(mote);
 				continue;
 			}
+			if (Math.random() < 0.2 && overText(mote.x, mote.y))
+				mote.age = Math.max(mote.age, mote.life * 0.85);
 			mote.vx *= drag;
 			mote.vy = mote.vy * drag - 14 * f.dt;
 			mote.x += mote.vx * f.dt;
@@ -303,11 +331,17 @@ export class Habitat {
 			} else if (f.now > fly.retargetAt) {
 				fly.retargetAt = f.now + 4 + Math.random() * 6;
 				if (Math.random() < 0.2) {
-					fly.tx = f.x + (Math.random() - 0.5) * f.radius * 6;
-					fly.ty = f.y + (Math.random() - 0.5) * f.radius * 4;
+					for (let attempt = 0; attempt < 5; attempt++) {
+						fly.tx = f.x + (Math.random() - 0.5) * f.radius * 6;
+						fly.ty = f.y + (Math.random() - 0.5) * f.radius * 4;
+						if (!overText(fly.tx, fly.ty)) break;
+					}
 				} else {
-					fly.tx = vw * (0.08 + Math.random() * 0.84);
-					fly.ty = vh * (0.12 + Math.random() * 0.76);
+					for (let attempt = 0; attempt < 5; attempt++) {
+						fly.tx = vw * (0.08 + Math.random() * 0.84);
+						fly.ty = vh * (0.12 + Math.random() * 0.76);
+						if (!overText(fly.tx, fly.ty)) break;
+					}
 				}
 			}
 			let ax = fly.tx - fly.x;
@@ -341,7 +375,15 @@ export class Habitat {
 			fly.y += fly.vy * f.dt;
 			fly.phase += f.dt * fly.rate;
 			const blink = Math.pow(Math.max(0, Math.sin(fly.phase)), 3);
-			const glow = (0.18 + 0.82 * blink) * fly.shown;
+			if (f.now > fly.checkAt) {
+				fly.checkAt = f.now + 0.2;
+				fly.over = overText(fly.x, fly.y);
+				if (fly.over) fly.retargetAt = Math.min(fly.retargetAt, f.now + 0.4);
+			}
+			fly.clear = fly.over
+				? Math.max(0, fly.clear - f.dt * 5)
+				: Math.min(1, fly.clear + f.dt * 1.5);
+			const glow = (0.18 + 0.82 * blink) * fly.shown * fly.clear;
 			fly.el.style.transform = `translate3d(${fly.x.toFixed(1)}px, ${fly.y.toFixed(1)}px, 0) scale(${(0.7 + 0.3 * blink).toFixed(2)})`;
 			fly.el.style.opacity = glow.toFixed(2);
 		}
@@ -368,6 +410,9 @@ export class Habitat {
 			rate: 1.1 + Math.random() * 0.9,
 			angle: (this.#flies.length / FIREFLIES) * Math.PI * 2,
 			shown: 0,
+			clear: 1,
+			over: false,
+			checkAt: 0,
 		};
 		el.style.opacity = "0";
 		this.#flies.push(fly);

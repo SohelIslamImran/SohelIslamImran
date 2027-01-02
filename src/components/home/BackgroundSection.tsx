@@ -1,54 +1,75 @@
-import { useRef } from "react";
+import "../work/project-hue.css";
+import { useRef, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import { m, useScroll, useTransform } from "motion/react";
-import type { MetricContent } from "../../types/content";
 import { useHydrated, usePrefersReducedMotion } from "@/components/motion";
 import { buttonVariants } from "@/components/ui/button";
 import { Section, SectionHeading } from "@/components/ui/portfolio";
+import { chapterItems } from "@/components/pages/story/chapters";
+import { formatRange } from "@/lib/content-dates";
 import { cn } from "@/lib/utils";
+import type { StoryContent } from "@/types/content";
 
 interface BackgroundSectionProps {
 	title: string;
 	paragraphs: string[];
-	facts: MetricContent[];
+	chapters: StoryContent["chapters"];
 }
 
-export function BackgroundSection({ title, paragraphs, facts }: BackgroundSectionProps) {
-	const [lead, ...rest] = paragraphs;
-	const visibleFacts = facts.filter((fact) => fact.value.trim() || fact.label.trim());
+function ChapterCards({ chapters }: { chapters: StoryContent["chapters"] }) {
+	const items = chapterItems(chapters).slice(0, 6);
+	if (items.length === 0) return null;
+	return (
+		<ol
+			aria-label="Chapters of my story"
+			className="chapter-cards m-0 mt-[clamp(40px,5vw,72px)] grid min-w-0 list-none grid-cols-[repeat(auto-fit,minmax(min(100%,8.75rem),1fr))] gap-2 p-0 sm:grid-cols-3 lg:grid-cols-[repeat(var(--n),minmax(0,1fr))]"
+			style={{ "--n": items.length } as CSSProperties}
+		>
+			{items.map((chapter) => (
+				<li key={chapter.domId} className="min-w-0">
+					<Link
+						to="/story"
+						hash={chapter.domId}
+						data-hue=""
+						data-field=""
+						style={{ "--hue": chapter.hue, "--hue-c": chapter.chroma } as CSSProperties}
+						className="flex h-full min-h-[132px] min-w-0 flex-col justify-between gap-5 rounded-card p-4 text-foreground no-underline transition-[translate,scale] duration-(--motion-surface) ease-trace pointer-fine:hover:-translate-y-1.5 active:scale-[0.98] lg:min-h-[172px]"
+					>
+						<span className="grid text-[14px] leading-snug text-ink-soft">
+							{formatRange(chapter.eyebrow)
+								.split(" · ")
+								.map((part) => (
+									<span key={part}>{part}</span>
+								))}
+						</span>
+						<span className="text-[16px] leading-[1.25] font-semibold tracking-[-0.015em] text-balance wrap-anywhere">
+							{chapter.label}
+						</span>
+					</Link>
+				</li>
+			))}
+		</ol>
+	);
+}
+
+export function BackgroundSection({ title, paragraphs, chapters }: BackgroundSectionProps) {
+	const [opening = "", ...others] = paragraphs;
+	const sentences = opening.split(/(?<=[.!?])\s+/u);
+	const lead = sentences.slice(0, 2).join(" ");
+	const rest = [sentences.slice(2).join(" "), ...others].filter(Boolean);
 	const stackRef = useRef<HTMLDivElement>(null);
 	const hydrated = useHydrated();
 	const reduceMotion = usePrefersReducedMotion();
 	const animate = hydrated && !reduceMotion;
 	const { scrollYProgress } = useScroll({ target: stackRef, offset: ["start 90%", "start 30%"] });
-	const backY = useTransform(scrollYProgress, [0, 1], [-20, 0]);
+	const backY = useTransform(scrollYProgress, [0, 1], [24, 0]);
 
 	return (
 		<Section aria-labelledby="about-title" id="background">
 			<div className="grid min-w-0 gap-x-[clamp(40px,6vw,96px)] gap-y-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
 				<div className="min-w-0">
 					<div className="lg:sticky lg:top-[calc(var(--dock-space-top)+56px)]">
-						<SectionHeading
-							id="about-title"
-							index="04"
-							eyebrow="Background"
-							title={title}
-							className="mb-0"
-						/>
-						{visibleFacts.length > 0 ? (
-							<dl className="m-0 mt-10 grid max-w-[420px] grid-cols-2 gap-x-6 border-t border-line pt-6">
-								{visibleFacts.map((fact, index) => (
-									<div key={`${fact.label}-${index}`} className="min-w-0">
-										<dt className="mono-label text-muted-foreground">
-											{fact.label.trim() || "Fact"}
-										</dt>
-										<dd className="m-0 mt-1.5 text-[1.375rem] leading-tight font-semibold tracking-[-0.02em] text-foreground">
-											{fact.value.trim() || "—"}
-										</dd>
-									</div>
-								))}
-							</dl>
-						) : null}
+						<SectionHeading id="about-title" title={title} className="mb-0" />
 						<Link
 							to="/story"
 							className={cn(buttonVariants({ variant: "outline" }), "group/story mt-8 gap-2")}
@@ -56,7 +77,7 @@ export function BackgroundSection({ title, paragraphs, facts }: BackgroundSectio
 							Read the whole story
 							<span
 								aria-hidden="true"
-								className="transition-transform duration-300 ease-trace group-hover/story:translate-x-0.5"
+								className="transition-transform duration-(--motion-surface) ease-trace group-hover/story:translate-x-0.5"
 							>
 								→
 							</span>
@@ -64,27 +85,16 @@ export function BackgroundSection({ title, paragraphs, facts }: BackgroundSectio
 					</div>
 				</div>
 				<div ref={stackRef} className="relative min-w-0">
-					<div className="relative z-10 rounded-card border border-line bg-surface-solid p-[clamp(24px,4vw,44px)] shadow-surface">
-						<p className="mono-label m-0 mb-5 text-muted-foreground">How it started</p>
-						<p className="m-0 max-w-[40ch] text-[clamp(1.25rem,2vw,1.625rem)] leading-[1.4] font-[500] tracking-[-0.018em] text-foreground">
-							{lead || "I learned by building, one layer at a time."}
-						</p>
-					</div>
+					<p className="m-0 max-w-[26ch] text-[clamp(1.625rem,3.1vw,2.625rem)] leading-[1.18] font-[480] tracking-[-0.035em] text-balance text-foreground">
+						{lead || "I learned by building, one layer at a time."}
+					</p>
 					{rest.length > 0 ? (
 						<m.div
 							style={animate ? { y: backY } : undefined}
-							className="relative z-0 mx-[clamp(8px,1.5vw,16px)] -mt-5 rounded-b-card border border-t-0 border-line bg-surface-raised px-[clamp(22px,3.6vw,40px)] pt-[clamp(40px,5vw,56px)] pb-[clamp(24px,3.6vw,40px)]"
+							className="mt-[clamp(40px,5vw,64px)] max-w-[62ch] border-t border-line pt-[clamp(28px,3.4vw,40px)]"
 						>
-							<span
-								aria-hidden="true"
-								className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-linear-to-b/srgb from-ink/7 to-transparent"
-							/>
-							<p className="mono-label m-0 mb-4 text-muted-foreground">What I care about</p>
 							{rest.map((paragraph) => (
-								<p
-									key={paragraph}
-									className="m-0 mb-5 max-w-[60ch] text-body text-ink-soft last:mb-0"
-								>
+								<p key={paragraph} className="m-0 mb-5 text-body text-ink-soft last:mb-0">
 									{paragraph}
 								</p>
 							))}
@@ -92,6 +102,7 @@ export function BackgroundSection({ title, paragraphs, facts }: BackgroundSectio
 					) : null}
 				</div>
 			</div>
+			<ChapterCards chapters={chapters} />
 		</Section>
 	);
 }

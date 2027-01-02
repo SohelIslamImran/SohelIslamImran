@@ -125,7 +125,7 @@ export function NavDock() {
 	const linkClassName = (key: DockKey) =>
 		cn(
 			"pressable group/link relative flex min-h-11 min-w-0 items-center justify-center rounded-full whitespace-nowrap text-ink-soft no-underline wrap-normal outline-hidden hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:text-foreground",
-			"max-md:min-h-[52px] max-md:w-full max-md:flex-col max-md:gap-[3px] max-md:rounded-[18px] max-md:px-1",
+			"max-md:min-h-[52px] max-md:[@media(max-height:480px)]:min-h-11 max-md:w-full max-md:flex-col max-md:gap-[3px] max-md:rounded-[18px] max-md:px-1",
 			"md:px-4 md:text-[14px] md:font-medium md:tracking-[-0.01em]",
 			key === current && "max-md:text-primary-text",
 		);
@@ -143,7 +143,7 @@ export function NavDock() {
 			<span className="relative z-1 grid place-items-center md:hidden" aria-hidden="true">
 				{icon}
 			</span>
-			<span className="relative z-1 text-[10.5px] leading-none font-medium tracking-[0.005em] md:text-[length:inherit] md:leading-[inherit] md:tracking-[inherit]">
+			<span className="relative z-1 text-[11px] leading-none font-medium tracking-[0.005em] md:text-[length:inherit] md:leading-[inherit] md:tracking-[inherit]">
 				{content ?? label}
 			</span>
 		</>
@@ -175,7 +175,7 @@ export function NavDock() {
 					event.currentTarget.style.setProperty("--dock-x", `${event.clientX - rect.left}px`);
 				}}
 				className={cn(
-					"glass relative isolate flex items-center rounded-full p-1 transition-[box-shadow,background-color,scale,translate] duration-300 ease-trace",
+					"glass relative isolate flex items-center rounded-full p-1 transition-[box-shadow,background-color,scale,translate] duration-(--motion-surface) ease-trace",
 					"max-md:grid max-md:h-(--dock-height-mobile) max-md:grid-cols-[minmax(0,1fr)_minmax(0,4fr)_minmax(0,1fr)] max-md:gap-0.5 max-md:rounded-[24px] max-md:p-[5px]",
 					"max-md:group-data-[scroll-dir=down]/dock:translate-y-1 max-md:group-data-[scroll-dir=down]/dock:scale-[.96]",
 					"md:h-(--dock-height) md:gap-0.5",
@@ -185,7 +185,7 @@ export function NavDock() {
 				<span
 					aria-hidden="true"
 					data-slot="dock-light"
-					className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-200 ease-trace max-md:hidden pointer-fine:group-hover/dock:opacity-100"
+					className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-(--motion-control) ease-trace max-md:hidden pointer-fine:group-hover/dock:opacity-100"
 				/>
 				<span
 					aria-hidden="true"
@@ -212,14 +212,14 @@ export function NavDock() {
 						<HomeIcon />
 					</span>
 					<span
-						className="relative z-1 text-[10.5px] leading-none font-medium md:hidden"
+						className="relative z-1 text-[11px] leading-none font-medium md:hidden"
 						aria-hidden="true"
 					>
 						Home
 					</span>
 					<span className="relative grid place-items-center max-md:hidden" aria-hidden="true">
-						<span className="absolute inset-0 rounded-full bg-primary opacity-0 transition-[translate,opacity] duration-200 ease-trace group-hover/mark:translate-x-[3px] group-hover/mark:translate-y-[2px] group-hover/mark:opacity-60 group-focus-visible/mark:translate-x-[3px] group-focus-visible/mark:translate-y-[2px] group-focus-visible/mark:opacity-60" />
-						<Monogram className="transition-transform duration-200 ease-trace group-hover/mark:-translate-x-px group-hover/mark:-translate-y-px" />
+						<span className="absolute inset-0 rounded-full bg-primary opacity-0 transition-[translate,opacity] duration-(--motion-control) ease-trace group-hover/mark:translate-x-[3px] group-hover/mark:translate-y-[2px] group-hover/mark:opacity-60 group-focus-visible/mark:translate-x-[3px] group-focus-visible/mark:translate-y-[2px] group-focus-visible/mark:opacity-60" />
+						<Monogram className="transition-transform duration-(--motion-control) ease-trace group-hover/mark:-translate-x-px group-hover/mark:-translate-y-px" />
 					</span>
 				</Link>
 				<span aria-hidden="true" className="mx-1.5 h-5 w-px bg-line-strong max-md:hidden" />
@@ -270,23 +270,27 @@ export function NavDock() {
 				<span aria-hidden="true" className="mx-1.5 h-5 w-px bg-line-strong max-md:hidden" />
 				<button
 					type="button"
+					data-needs-script=""
 					aria-haspopup="dialog"
 					aria-expanded={palette?.isOpen ?? false}
-					aria-keyshortcuts="Meta+K Control+K /"
+					aria-keyshortcuts="Meta+K Control+K"
 					aria-label={isDesktop ? `Search ${shortcut}` : "Search"}
 					onClick={() => palette?.open()}
 					className={cn(
 						"pressable relative flex min-h-11 min-w-0 shrink-0 items-center justify-center rounded-full whitespace-nowrap border-0 bg-transparent text-ink-soft outline-hidden hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-						"max-md:min-h-[52px] max-md:flex-1 max-md:flex-col max-md:gap-[3px] max-md:rounded-[18px] max-md:px-1",
-						"md:gap-2 md:bg-ink/5 md:pr-2 md:pl-3 md:hover:bg-ink/8",
+						"max-md:min-h-[52px] max-md:[@media(max-height:480px)]:min-h-11 max-md:flex-1 max-md:flex-col max-md:gap-[3px] max-md:rounded-[18px] max-md:px-1",
+						"md:gap-2 md:bg-ink/4 md:pr-2 md:pl-3 md:hover:bg-ink/8",
 					)}
 				>
 					<SearchIcon className="md:size-4" />
-					<span className="text-[10.5px] leading-none font-medium md:hidden">Search</span>
-					<span className="hidden text-[13px] text-muted-foreground lg:inline" aria-hidden="true">
+					<span className="text-[11px] leading-none font-medium md:hidden">Search</span>
+					<span className="hidden text-[13px] text-ink-soft lg:inline" aria-hidden="true">
 						Search
 					</span>
-					<Kbd className="max-md:hidden" aria-hidden="true">
+					<Kbd
+						className="min-w-[3.25rem] justify-center text-center max-md:hidden"
+						aria-hidden="true"
+					>
 						{shortcut}
 					</Kbd>
 				</button>

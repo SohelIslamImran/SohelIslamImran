@@ -1,3 +1,4 @@
+import { HeadlineStop } from "./headline-stop";
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { m } from "motion/react";
@@ -85,16 +86,16 @@ export function PageShell({
 	);
 }
 
-export function MonoLabel({
+export function QuietLabel({
 	className,
 	tone = "muted",
 	...props
 }: React.ComponentProps<"span"> & { tone?: "muted" | "accent" | "ink" }) {
 	return (
 		<span
-			data-slot="mono-label"
+			data-slot="quiet-label"
 			className={cn(
-				"mono-label",
+				"quiet-label",
 				tone === "muted" && "text-muted-foreground",
 				tone === "accent" && "text-primary-text",
 				tone === "ink" && "text-foreground",
@@ -109,7 +110,7 @@ export function DatedLabel({ label, href }: { label: string; href?: string }) {
 	if (href)
 		return (
 			<a
-				className="text-inherit underline decoration-current/40 underline-offset-4 hover:text-primary-text"
+				className="-my-3 inline-block py-3.5 text-inherit underline decoration-current/40 underline-offset-4 hover:text-primary-text"
 				href={href}
 			>
 				<DatedLabel label={label} />
@@ -129,7 +130,7 @@ export function Eyebrow({ className, ...props }: React.ComponentProps<"p">) {
 		<p
 			data-slot="eyebrow"
 			className={cn(
-				"mono-label mb-4 min-w-0 max-w-full text-primary-text wrap-anywhere",
+				"quiet-label mb-4 min-w-0 max-w-full text-primary-text wrap-anywhere",
 				className,
 			)}
 			{...props}
@@ -187,6 +188,7 @@ export function PageHeader({
 	description,
 	children,
 	className,
+	titleClassName,
 	level = 1,
 	...props
 }: {
@@ -195,6 +197,7 @@ export function PageHeader({
 	description?: React.ReactNode;
 	children?: React.ReactNode;
 	className?: string;
+	titleClassName?: string;
 	level?: 1 | 2;
 } & Omit<React.ComponentProps<"header">, "children" | "title">) {
 	const Heading = level === 1 ? "h1" : "h2";
@@ -211,9 +214,14 @@ export function PageHeader({
 				className={cn(
 					"m-0 min-w-0 max-w-[920px] text-balance wrap-anywhere",
 					level === 1 ? "text-display" : "text-title",
+					titleClassName,
 				)}
 			>
-				{resolvedTitle}
+				{level === 1 && typeof resolvedTitle === "string" ? (
+					<HeadlineStop>{resolvedTitle}</HeadlineStop>
+				) : (
+					resolvedTitle
+				)}
 			</Heading>
 			{resolvedDescription ? (
 				<p className="mt-6 min-w-0 max-w-[62ch] text-lead text-muted-foreground wrap-anywhere">
@@ -226,8 +234,6 @@ export function PageHeader({
 }
 
 export function SectionHeading({
-	index,
-	eyebrow,
 	title,
 	description,
 	actions,
@@ -238,8 +244,6 @@ export function SectionHeading({
 	titleClassName,
 	...props
 }: {
-	index?: React.ReactNode;
-	eyebrow?: React.ReactNode;
 	title: React.ReactNode;
 	description?: React.ReactNode;
 	actions?: React.ReactNode;
@@ -252,13 +256,12 @@ export function SectionHeading({
 	const Heading = level === 2 ? "h2" : "h3";
 	const resolvedTitle = hasRenderableContent(title) ? title : "Untitled section";
 	const resolvedDescription = hasRenderableContent(description) ? description : undefined;
-	const hasEyebrow = hasRenderableContent(index) || hasRenderableContent(eyebrow);
 	const centered = align === "center";
 	return (
 		<header
 			data-slot="section-heading"
 			className={cn(
-				"mb-[clamp(40px,6vw,72px)] grid min-w-0 gap-x-10 gap-y-6",
+				"mb-[clamp(36px,5vw,72px)] grid min-w-0 gap-x-10 gap-y-6",
 				actions && !centered && "md:grid-cols-[minmax(0,1fr)_auto] md:items-end",
 				centered && "justify-items-center text-center",
 				className,
@@ -266,21 +269,10 @@ export function SectionHeading({
 			{...props}
 		>
 			<div className={cn("min-w-0", centered && "flex flex-col items-center")}>
-				{hasEyebrow ? (
-					<p className="mono-label m-0 mb-5 flex items-center gap-2.5 text-muted-foreground">
-						{hasRenderableContent(index) ? (
-							<span className="text-primary-text">{index}</span>
-						) : null}
-						{hasRenderableContent(index) && hasRenderableContent(eyebrow) ? (
-							<span aria-hidden="true" className="h-px w-5 bg-line-strong" />
-						) : null}
-						{hasRenderableContent(eyebrow) ? <span>{eyebrow}</span> : null}
-					</p>
-				) : null}
 				<Heading
 					id={id}
 					className={cn(
-						"m-0 min-w-0 max-w-[22ch] text-title text-balance wrap-anywhere",
+						"m-0 min-w-0 max-w-[16ch] text-title text-balance wrap-anywhere",
 						centered && "mx-auto",
 						titleClassName,
 					)}
@@ -290,7 +282,7 @@ export function SectionHeading({
 				{resolvedDescription ? (
 					<p
 						className={cn(
-							"mt-5 mb-0 min-w-0 max-w-[58ch] text-lead text-muted-foreground wrap-anywhere",
+							"mt-6 mb-0 min-w-0 max-w-[46ch] text-lead text-pretty text-ink-soft wrap-anywhere",
 							centered && "mx-auto",
 						)}
 					>
@@ -307,9 +299,12 @@ export function Section({
 	className,
 	spacing = "default",
 	...props
-}: React.ComponentProps<"section"> & { spacing?: "default" | "compact" | "none" }) {
+}: Omit<React.ComponentProps<"section">, "ref"> & { spacing?: "default" | "compact" | "none" }) {
+	const ref = React.useRef<HTMLElement>(null);
+	useOffscreenPause(ref);
 	return (
 		<section
+			ref={ref}
 			data-slot="section"
 			className={cn(
 				"min-w-0",
@@ -323,7 +318,7 @@ export function Section({
 }
 
 const surfaceVariants = cva(
-	"min-w-0 rounded-card border transition-[background-color,border-color,box-shadow,transform,translate,scale,rotate] duration-300 ease-trace",
+	"min-w-0 rounded-card border transition-[background-color,border-color,box-shadow,transform,translate,scale,rotate] duration-(--motion-surface) ease-trace",
 	{
 		variants: {
 			variant: {

@@ -16,7 +16,7 @@ components/wisp/Wisp.tsx            static, tiny: settings at hydration, the sti
       │  ├─ lib/wisp/locomotion.ts   hops, glides, throws (pure maths)
       │  ├─ lib/wisp/play.ts         petting, dizziness, tricks (pure rules)
       │  ├─ lib/wisp/spatial.ts      where its words go: the bubble's side and spot
-      │  └─ habitat.ts               its light on the page: lantern, rings, motes
+      │  └─ habitat.ts               its light on the page: lantern, rings, motes and fireflies (they fade over text)
       ├─ session.ts (WispSession)    one conversation: microphone, turns, playback
       │  ├─ audio.ts, voice-chain.ts, speech-player.ts, mouth.ts, sounds.ts
       │  ├─ ears: server │ local-ears.ts (Moonshine, Whistle or Kirinki workers) │ browser-ears.ts
@@ -100,7 +100,14 @@ by `lib/wisp/welcome.ts` (never the AI), from what
 
 ## The body and its frame
 
-`WispLife` runs one `requestAnimationFrame` loop. Each frame it:
+`WispLife` runs one `requestAnimationFrame` loop. With reduced motion, while
+Wisp rests or floats with the microphone closed, no pointer near and no
+scroll, the next frame waits 125 ms (`REST_FRAME_MS`): at rest it does not
+breathe, ripple or sparkle, and what is left (blinks, a change of expression
+only after a press, a pointer or speech, and a colour that eases over
+seconds) 8 frames a second carries; speech, a
+press, a pointer or a scroll bring back every frame. Each
+frame it:
 
 1. **Notices a jump** (`#noticeJump`): a scroll of more than 0.6 of the
    window between two frames (a jump link, a new page's scroll reset)
@@ -142,6 +149,11 @@ glow, the thinking drops, zzz while it sleeps, the contact shadow and
 caustic, and the waking gloss. Dark pages see smoked glass; light pages
 see the colours of what it absorbs.
 
+In a `carry` move Wisp follows a mark the page is moving
+(`[data-wisp-carry]`, [page markup](README.md#page-markup-wisp-reads)). It
+never starts while Wisp is talking or under reduced motion, and any drag,
+turn, tuck or fast scroll ends it. The page then shows its own mark again.
+
 While Wisp rides the window (a `ride` move), the layer and the presence
 layer are `position: fixed` (`data-ride`) and life writes viewport pixels in
 the same frame, so it stays in view however fast the page moves; the
@@ -176,11 +188,12 @@ A `Move` is one of:
 - `fly`: a hop or glide from `lib/wisp/locomotion.ts`. With `grow` set, it
   reaches full size only on take-off.
 - `ride`: held in the window while the page races past (a fling, a jump, a
-  page change), its anchor clear of the dock; once the page has been still
+  page change), its anchor clear of the dock, in the page's margin or, where
+  there is none, half off the right edge; once the page has been still
   for a moment (0.32 s, 0.7 s after a page change) it hops to a perch near
   where it is.
 - `float`: hovering at a margin anchor, re-picked after a scroll if it would
-  cover something.
+  cover something. With no clear spot it peeks from the edge, even mid-talk.
 - `drag`, `fling`: in the visitor's hands, or thrown.
 
 Life states are `asleep`, `waking`, `awake`, `homing` and `tucked` (shrunk
@@ -190,17 +203,34 @@ into a full stop on the page, in that text's ink).
 
 - **Home:** the headline's full stop, measured with canvas text metrics, so
   asleep Wisp is that glyph: same size, baseline and ink.
-- **Perches:** the end of each `main h1`–`h3`'s last line, and two spots on
+- **Perches:** the end of each `main h1`–`h3`'s last line, measured from its
+  text (its gap clears that line by 1px past the 8px clearance, and shrinks
+  to 1.25 radii when the window's edge is near; where a longer line above
+  would touch it, it sits up to a fifth of an em lower on its line, and
+  the empty descent under the lines above is left out of the check), and two spots on
   the top edge of each `[data-perch]`. `lib/wisp/perch.ts` scores them: a
   comfortable hop away, away from the pointer, not where it just was, and
   ahead of a scrolling visitor.
-- **Clearance:** 3×3 samples under the footprint with `elementsFromPoint`.
-  Text counts 1; links, controls, media, code and the dock count 3. A spot
-  with any coverage is not a perch.
-- **Floating:** with no perch, it looks for a real margin and then a clear
+- **Window edge:** a card-top spot and a heading's line end keep Wisp's
+  whole footprint at least 8px inside the stage, so a perch is never clipped.
+- **Clearance:** 3×3 samples under the footprint, grown by 8px, with
+  `elementsFromPoint`. Text counts 1, the perch's own card included; links,
+  controls, media, code and the dock count 3. A spot with any coverage is not
+  a perch, and neither is one whose middle lies on a card or any other filled
+  or bordered surface: Wisp perches on the page, not on what sits in it.
+- **Floating:** with no perch, it looks for a real margin (outside `main`'s
+  padding, at least 3.5 radii wide) and then a clear
   spot fully inside the viewport. While silent it can peek in from the
-  window's right edge as a last resort. It takes
-  the first spot that covers nothing, or else the one that covers least.
+  window's right edge as a last resort, about half of it showing, so it
+  reads as a peek and not a clip. A spot over a card or any other
+  filled or bordered surface counts 3 more, checked across its whole body,
+  so on a phone it peeks at a height between cards when one is clear; where
+  a card runs to the window's edge at every height, its peek overlaps that
+  card's border, never its words. A surface at least 60% of
+  the window wide and 1.5 windows tall (the résumé sheet) counts as the page. It takes the first spot that covers nothing. When every
+  spot covers text, it rests at the end of the nearest heading line that
+  clears all text, even inside a card, and only then at the spot that covers
+  least; a spot that only overlaps a card's border stays a peek.
 - **Hiding dots:** for hide and seek, `hidingDots` finds full stops after a
   letter in `main`'s text that are on screen and in plain sight, away from
   controls and far from where Wisp is. It skips text that changes by itself

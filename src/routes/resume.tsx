@@ -1,4 +1,5 @@
-import { useMemo, type CSSProperties } from "react";
+import { shortUrl } from "@/components/pages/resume/short-url";
+import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PERSON_ID, pageHead } from "../lib/seo";
 import { mediaHref } from "../lib/media";
@@ -7,7 +8,7 @@ import { PortfolioImage } from "../components/PortfolioImage";
 import { CopyButton } from "../components/motion/CopyButton";
 import { PageShell, StatusDot } from "../components/ui/portfolio";
 import { buttonVariants } from "../components/ui/button";
-import { cn, pluralize } from "../lib/utils";
+import { cn } from "../lib/utils";
 import { buildSkillIndex, buildSkillTimeline } from "../components/pages/resume/skill-map";
 import { SkillLayers, SkillProvider } from "../components/pages/resume/skills";
 import { PrintButton, ResumeDesk } from "../components/pages/resume/desk";
@@ -40,7 +41,7 @@ export const Route = createFileRoute("/resume")({
 		const name = c.identity.name.trim() || "Sohel Islam Imran";
 		const role = c.identity.role.trim() || "Lead Full Stack Engineer";
 		return pageHead(c, {
-			title: `${name} — Résumé`,
+			title: `${name} · Résumé`,
 			crumb: "Résumé",
 			description: `${role}. Experience, skills by layer, and selected projects on one printable page.`,
 			path: "/resume",
@@ -64,14 +65,6 @@ function timeZoneOffset(timeZone: string) {
 	} catch {
 		return null;
 	}
-}
-
-function shortUrl(href: string) {
-	return href
-		.trim()
-		.replace(/^[a-z]+:\/\//iu, "")
-		.replace(/^www\./iu, "")
-		.replace(/\/$/u, "");
 }
 
 function Resume() {
@@ -99,12 +92,6 @@ function Resume() {
 	const profiles = content.social.filter(
 		(link) => /github|linkedin|portfolio/iu.test(link.platform) && link.href.trim(),
 	);
-	const years = content.experience
-		.flatMap((item) => item.period.match(/\b(?:19|20)\d{2}\b/gu) ?? [])
-		.map(Number);
-	const since = years.length ? Math.min(...years) : null;
-	const companies = new Set(content.experience.map((item) => item.company.trim().toLowerCase()))
-		.size;
 	const index = useMemo(
 		() => buildSkillIndex(content.capabilities, content.experience, projects),
 		[content.capabilities, content.experience, projects],
@@ -114,35 +101,19 @@ function Resume() {
 		[index, content.experience, projects],
 	);
 	const hasSkills = index.groups.length > 0;
-	const order = [
-		"experience",
-		hasSkills ? "skills" : null,
-		projects.length ? "projects" : null,
-		testimonial ? "reference" : null,
-		content.credentials.length ? "courses" : null,
-	].filter((item) => item !== null);
-	const number = (key: string) => String(order.indexOf(key) + 1).padStart(2, "0");
-	const leftCount = order.length - (hasSkills ? 1 : 0);
+	const hasCourses = content.credentials.length > 0;
 
 	const glance = [
-		since
-			? {
-					label: "Shipping since",
-					value: String(since),
-					detail: `${pluralize(content.experience.length, "role")} · ${pluralize(companies, "company", "companies")}`,
-				}
-			: null,
-		location
-			? { label: "Location", value: location, detail: timezone ? `Remote · ${timezone}` : "Remote" }
-			: null,
-		availability ? { label: "Status", value: availability, detail: null } : null,
+		location ? { label: "Based in", value: location } : null,
+		location ? { label: "Works", value: timezone ? `Remote · ${timezone}` : "Remote" } : null,
+		availability ? { label: "Status", value: availability } : null,
 	].filter((item) => item !== null);
-	const glanceOdd = glance.filter((item) => item.label !== "Status").length % 2 === 1;
 
 	return (
 		<PageShell
 			width="default"
 			data-page="resume"
+			aria-label="Résumé"
 			className="min-w-0 max-w-[1140px] overflow-x-clip"
 		>
 			<div
@@ -150,14 +121,14 @@ function Resume() {
 				className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 md:mb-8"
 			>
 				<div className="min-w-0">
-					<p className="mono-label m-0 text-primary-text">Résumé · A4</p>
+					<p className="quiet-label m-0 text-muted-foreground">Résumé · A4</p>
 					{updatedAt ? (
 						<p className="m-0 mt-1 text-caption text-muted-foreground">
 							Updated <time dateTime={updatedAt}>{formatUpdatedDate(updatedAt)}</time>
 						</p>
 					) : null}
 				</div>
-				<div className="flex flex-wrap items-center gap-2.5 max-sm:w-full max-sm:*:flex-1">
+				<div className="flex flex-wrap items-center gap-2.5 max-sm:w-full max-sm:*:flex-[1_1_max-content] [&_[data-slot=button]]:min-w-max max-sm:[&_[data-slot=button]]:px-4">
 					{email ? (
 						<CopyButton
 							value={email}
@@ -187,12 +158,12 @@ function Resume() {
 					className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 gap-y-5 max-sm:grid-cols-1"
 				>
 					<div className="min-w-0 wrap-anywhere">
-						<p data-slot="eyebrow" className="mono-label m-0 text-primary-text">
+						<p data-slot="eyebrow" className="quiet-label m-0 text-muted-foreground">
 							{employer ? `${role} · ${employer}` : role}
 						</p>
 						<h1
 							data-slot="resume-title"
-							className="m-0 mt-3 text-[clamp(2.4rem,5.4vw,4.25rem)] font-[640] leading-[0.98] tracking-[-0.045em]"
+							className="m-0 mt-3 text-[clamp(2.4rem,5.4vw,4.25rem)] font-[640] leading-[0.98] tracking-[-0.032em]"
 						>
 							{name}
 						</h1>
@@ -258,6 +229,11 @@ function Resume() {
 									{timezone ? `${location} · ${timezone}` : location}
 								</li>
 							) : null}
+							{availability ? (
+								<li className="hidden whitespace-nowrap text-ink-soft print:flex">
+									{availability}
+								</li>
+							) : null}
 						</ul>
 					</div>
 					<div
@@ -285,19 +261,12 @@ function Resume() {
 				{glance.length ? (
 					<dl
 						data-slot="resume-glance"
-						className="m-0 mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-inner border border-line bg-line lg:grid-cols-[repeat(var(--cells),minmax(0,1fr))]"
-						style={{ "--cells": glance.length } as CSSProperties}
+						className="m-0 mt-7 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-line pt-5 text-[15px] leading-snug"
 					>
-						{glance.map((item, position) => (
-							<div
-								key={item.label}
-								data-wide={
-									item.label === "Status" || (glanceOdd && position === 0) ? "" : undefined
-								}
-								className="min-w-0 bg-surface-solid p-4 break-words max-lg:data-wide:col-span-2"
-							>
-								<dt className="mono-label text-muted-foreground">{item.label}</dt>
-								<dd className="m-0 mt-1.5 text-[15px] font-semibold leading-snug text-foreground">
+						{glance.map((item) => (
+							<div key={item.label} className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+								<dt className="text-muted-foreground">{item.label}</dt>
+								<dd className="m-0 font-semibold text-foreground">
 									{item.label === "Status" ? (
 										<span className="inline-flex items-baseline gap-2">
 											<StatusDot className="translate-y-[-1px]" />
@@ -307,9 +276,6 @@ function Resume() {
 										item.value
 									)}
 								</dd>
-								{item.detail ? (
-									<dd className="m-0 mt-0.5 text-caption text-muted-foreground">{item.detail}</dd>
-								) : null}
 							</div>
 						))}
 					</dl>
@@ -339,51 +305,46 @@ function Resume() {
 				<SkillProvider index={index} timeline={timeline}>
 					<div
 						data-slot="resume-layout"
-						className="mt-10 grid min-w-0 grid-cols-1 content-start gap-12 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-14 xl:grid-cols-[minmax(0,1fr)_324px] xl:gap-x-12"
-						style={{ "--rows": Math.max(1, leftCount) } as CSSProperties}
+						data-wisp-column=""
+						className="mt-10 grid min-w-0 grid-cols-1 content-start gap-12 lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-14 xl:grid-cols-[minmax(0,1fr)_324px] xl:gap-x-12"
 					>
 						<ExperienceSection
 							experience={content.experience}
 							products={products}
-							number={number("experience")}
-							className="min-w-0 lg:col-start-1"
+							className="min-w-0 lg:col-start-1 lg:row-start-1"
 						/>
-						{hasSkills ? (
-							<aside
-								aria-label="Skills"
-								data-slot="resume-side"
-								className="grid min-w-0 content-start lg:col-start-2 lg:row-start-1 lg:[grid-row-end:span_var(--rows)]"
-							>
-								<FitSticky
-									aria-labelledby="resume-skills-title"
-									id="skills"
-									data-slot="resume-skills"
-									className="min-w-0 lg:sticky lg:top-[var(--fit-top,calc(var(--dock-space-top)+16px))] lg:data-unpinned:static"
-								>
-									<SectionTitle id="resume-skills-title" index={number("skills")}>
-										Skills by layer
-									</SectionTitle>
-									<SkillLayers titleId="resume-skills" />
-								</FitSticky>
-							</aside>
-						) : null}
 						<ProjectsSection
 							projects={projects}
-							number={number("projects")}
-							className="min-w-0 lg:col-start-1"
+							className="min-w-0 lg:col-start-1 lg:row-start-2"
 						/>
-						{testimonial ? (
-							<ReferenceSection
-								testimonial={testimonial}
-								number={number("reference")}
-								className="lg:col-start-1"
-							/>
-						) : null}
-						<CoursesSection
-							credentials={content.credentials}
-							number={number("courses")}
-							className="lg:col-start-1"
-						/>
+						<div className="grid min-w-0 content-start gap-12 lg:col-start-2 lg:row-span-2 lg:row-start-1 print:contents">
+							{hasSkills ? (
+								<aside
+									aria-label="Skills"
+									data-slot="resume-side"
+									className="grid min-w-0 content-start"
+								>
+									<FitSticky
+										aria-labelledby="resume-skills-title"
+										id="skills"
+										data-slot="resume-skills"
+										className="min-w-0 lg:sticky lg:top-[var(--fit-top,calc(var(--dock-space-top)+16px))] lg:data-unpinned:static"
+									>
+										<SectionTitle id="resume-skills-title">Skills by layer</SectionTitle>
+										<SkillLayers titleId="resume-skills" />
+									</FitSticky>
+								</aside>
+							) : null}
+							{testimonial || hasCourses ? (
+								<div
+									data-slot="resume-closing"
+									className="grid min-w-0 content-start gap-12 print:contents"
+								>
+									{testimonial ? <ReferenceSection testimonial={testimonial} /> : null}
+									<CoursesSection credentials={content.credentials} />
+								</div>
+							) : null}
+						</div>
 					</div>
 				</SkillProvider>
 			</ResumeDesk>

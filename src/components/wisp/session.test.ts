@@ -419,7 +419,7 @@ describe("WispSession microphone", () => {
 		await session.talk();
 		await until(() => said.length > 0);
 		expect(web.requests).toBe(0);
-		expect(said[0]).toContain("Tap me again");
+		expect(said[0]).toContain("Tap again");
 		session.dispose();
 	});
 

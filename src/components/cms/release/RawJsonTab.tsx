@@ -325,7 +325,7 @@ export function RawJsonTab() {
 				<section className="cms-panel cms-enter grid gap-4 border-primary-line p-4 sm:p-5">
 					<header className="flex flex-wrap items-center justify-between gap-3">
 						<div className="grid gap-0.5">
-							<p className="mono-label m-0 text-[10.5px] text-primary-text">Import preview</p>
+							<p className="quiet-label m-0 text-[10.5px] text-primary-text">Import preview</p>
 							<h3
 								id={resultId}
 								ref={(element) => {

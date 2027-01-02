@@ -14,7 +14,7 @@ describe("splitResumeProjects", () => {
 	});
 
 	it("lists featured work first and leaves experiments out", () => {
-		expect(selected.map((project) => project.id)).toEqual(["expo-in-app-updates", "portfolio"]);
+		expect(selected.map((project) => project.id)).toEqual(["expo-in-app-updates", "rizq"]);
 	});
 
 	it("keeps the one-page résumé to a few projects however many are published", () => {

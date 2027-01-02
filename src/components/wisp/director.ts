@@ -3,7 +3,7 @@ import { easeInOut, glideDuration } from "../../lib/wisp/motion";
 import { hexToRgb, hslToRgb, hueOf, type Rgb } from "../../lib/wisp/palette";
 import type { WispAction, WispScroll } from "../../lib/wisp/protocol";
 import type { WispLife } from "./life";
-import { dotOf } from "./stage";
+import { narrow, dotOf } from "./stage";
 
 export interface DirectorHooks {
 	life: () => WispLife | null;
@@ -106,11 +106,13 @@ function glideTo(top: number): Promise<void> {
 	});
 }
 
+const PHONE_TALK_ROOM = 190;
+
 async function bringIntoView(element: HTMLElement) {
 	const rect = element.getBoundingClientRect();
 	const vh = window.innerHeight;
 	const padTop = scrollPadding("top");
-	const padBottom = scrollPadding("bottom");
+	const padBottom = scrollPadding("bottom") + (narrow() ? PHONE_TALK_ROOM : 0);
 	const tall = rect.height > vh * 0.7;
 	const comfortable = tall
 		? rect.top >= Math.max(40, padTop) && rect.top < vh * 0.35

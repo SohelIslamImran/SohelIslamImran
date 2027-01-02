@@ -123,10 +123,10 @@ export function GhostReplay() {
 						<span className="size-2.5 rounded-full bg-[#febc2e]" />
 						<span className="size-2.5 rounded-full bg-[#28c840]" />
 					</span>
-					<span className="mono-label min-w-0 flex-1 truncate text-center text-muted-foreground">
+					<span className="quiet-label min-w-0 flex-1 truncate text-center text-muted-foreground">
 						ghosttime
 					</span>
-					<span aria-live="polite" className="mono-label shrink-0 text-muted-foreground">
+					<span aria-live="polite" className="quiet-label shrink-0 text-muted-foreground">
 						<span
 							aria-hidden="true"
 							className={cn(
@@ -187,7 +187,7 @@ export function GhostReplay() {
 				<button
 					type="button"
 					onClick={play}
-					className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-[14px] font-medium text-foreground transition-[background-color,scale] duration-200 ease-trace pointer-fine:hover:bg-ink/5"
+					className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-[14px] font-medium text-foreground transition-[background-color,scale] duration-(--motion-control) ease-trace pointer-fine:hover:bg-ink/5"
 				>
 					<svg
 						aria-hidden="true"
@@ -209,7 +209,7 @@ export function GhostReplay() {
 						type="button"
 						aria-pressed={state !== "playing"}
 						onClick={() => setState((current) => (current === "playing" ? "paused" : "playing"))}
-						className="pressable inline-flex min-h-11 items-center rounded-full px-4 text-[14px] font-medium text-ink-soft transition-[background-color,scale] duration-200 ease-trace pointer-fine:hover:bg-ink/5"
+						className="pressable inline-flex min-h-11 items-center rounded-full px-4 text-[14px] font-medium text-ink-soft transition-[background-color,scale] duration-(--motion-control) ease-trace pointer-fine:hover:bg-ink/5"
 					>
 						{state === "playing" ? "Pause" : "Resume"}
 					</button>

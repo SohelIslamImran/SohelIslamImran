@@ -62,7 +62,7 @@ describe("paletteProjects", () => {
 				target: "/work/kuno",
 				label: "Kuno",
 				detail: "Built from scratch.",
-				keywords: "product 2026 Lead React TypeScript",
+				keywords: "product 2026 Lead React TypeScript Interface",
 			},
 		]);
 	});

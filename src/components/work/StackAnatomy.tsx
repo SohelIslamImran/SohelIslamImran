@@ -10,21 +10,22 @@ import { nonEmpty } from "./project-utils";
 
 const ROW = 60;
 
-function plural(count: number, word: string) {
-	return `${count} ${word}${count === 1 ? "" : "s"}`;
+function singular(word: string) {
+	return word.toLowerCase().replace(/s$/u, "");
+}
+
+function highlightTerms(layer: AnatomyLayer) {
+	const generic = new Set([singular(layer.id), singular(layer.name)]);
+	const specific = layer.terms.filter((term) => !generic.has(singular(term)));
+	const shown = (specific.length > 0 ? specific : layer.terms).slice(0, 2);
+	const text = shown.join(" · ");
+	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function layerEvidence(layer: AnatomyLayer) {
-	if (!layer.touched) return "Not covered here";
-	if (layer.notes.length > 0) return plural(layer.notes.length, "highlight");
-	if (layer.tags.length > 0) {
-		return (
-			<>
-				<span className="max-[359px]:hidden">Built with </span>
-				{layer.tags[0]}
-			</>
-		);
-	}
+	if (!layer.touched) return null;
+	if (layer.tags.length > 0) return layer.tags[0];
+	if (layer.notes.length > 0) return highlightTerms(layer);
 	return "In the overview";
 }
 
@@ -51,11 +52,11 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 		? `${activeLayer.name}: ${activeLayer.meaning.charAt(0).toLowerCase()}${activeLayer.meaning.slice(1)}`
 		: "";
 	if (!activeLayer) {
-		caption = `${anatomy.touchedCount} of 6 layers covered here. Pick one to see the work.`;
+		caption = "Pick a layer to see where it shows up below.";
 	} else if (!activeLayer.touched) {
 		caption = `${lead} Not covered in this case study.`;
 	} else if (activeLayer.notes.length > 0) {
-		caption = `${lead} ${activeLayer.notes.length} of ${plural(highlights.length, "highlight")} below.`;
+		caption = `${lead} Marked in the highlights below.`;
 	} else if (activeLayer.tags.length > 0) {
 		caption = `${lead} Built with ${activeLayer.tags.join(", ")}.`;
 	} else {
@@ -63,14 +64,14 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 	}
 
 	return (
-		<div data-slot="stack-anatomy" className="grid min-w-0 gap-8 md:gap-10">
+		<div data-slot="stack-anatomy" className="grid min-w-0 gap-5">
 			<div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] max-[370px]:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] items-start gap-2 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
 				<div
 					ref={stackRef}
 					aria-hidden="true"
 					data-anatomy-stack=""
 					className="relative min-w-0 perspective-[1000px]"
-					style={{ height: ROW * 6 }}
+					style={{ height: ROW * 6 + 48 }}
 				>
 					<span className="anatomy-glow" />
 					{touchedIndexes.length > 1 ? (
@@ -138,7 +139,7 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 									onBlur={() => setPreview(null)}
 									className={cn(
 										"pressable group/layer flex size-full min-w-0 items-center gap-3 rounded-inner-sm px-2.5 text-left sm:px-3",
-										"transition-[background-color,color,scale] duration-200 ease-trace",
+										"transition-[background-color,color,scale] duration-(--motion-control) ease-trace",
 										"pointer-fine:hover:bg-ink/5",
 										isSelected && "bg-primary-soft pointer-fine:hover:bg-primary-soft",
 									)}
@@ -146,7 +147,7 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 									<span
 										aria-hidden="true"
 										className={cn(
-											"size-2 shrink-0 rounded-full transition-[scale,background-color] duration-300 ease-trace",
+											"size-2 shrink-0 rounded-full transition-[scale,background-color] duration-(--motion-surface) ease-trace",
 											layer.touched
 												? "bg-primary"
 												: "border border-dashed border-line-strong bg-transparent",
@@ -157,15 +158,17 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 										<span
 											className={cn(
 												"truncate text-[15px] leading-tight font-semibold tracking-[-0.01em]",
-												layer.touched ? "text-foreground" : "text-muted-foreground",
+												layer.touched ? "text-foreground" : "font-normal text-muted-foreground",
 												isSelected && "text-primary-text",
 											)}
 										>
 											{layer.name}
 										</span>
-										<span className="text-caption leading-[1.3] text-balance text-muted-foreground">
-											{layerEvidence(layer)}
-										</span>
+										{layer.touched ? (
+											<span className="text-caption leading-[1.3] text-balance text-muted-foreground">
+												{layerEvidence(layer)}
+											</span>
+										) : null}
 									</span>
 								</button>
 							</li>
@@ -174,33 +177,19 @@ export function StackAnatomy({ project }: { project: ProjectContent }) {
 				</ul>
 			</div>
 
-			<div className="grid gap-3">
-				<p
-					id={captionId}
-					aria-live="polite"
-					className="m-0 min-h-[3.1em] max-w-prose rounded-inner border border-line bg-ink/2.5 px-4 py-3 text-small text-ink-soft"
-				>
-					{caption}
-				</p>
+			<p id={captionId} aria-live="polite" className="m-0 min-h-[3.1em] max-w-prose text-ink-soft">
+				{caption}{" "}
 				{selectedLayer && firstMatch !== undefined ? (
-					<div
-						key={selectedLayer.id}
-						className="anatomy-excerpt grid max-w-prose gap-1 rounded-inner border border-primary-line bg-surface-solid p-4 text-small"
+					<a
+						href={`#${prefix}-highlight-${firstMatch}`}
+						className="font-medium text-primary-text underline underline-offset-4"
 					>
-						<HighlightText text={highlights[firstMatch]} layer={selectedLayer.id} />
-						{selectedLayer.notes.length > 1 ? (
-							<a
-								href={`#${prefix}-highlight-${firstMatch}`}
-								className="inline-flex min-h-11 w-fit items-center text-small font-medium text-primary-text underline underline-offset-4"
-							>
-								{selectedLayer.notes.length === 2
-									? "See both matching highlights"
-									: `See all ${selectedLayer.notes.length} matching highlights`}
-							</a>
-						) : null}
-					</div>
+						{selectedLayer.notes.length === 1
+							? "Go to the highlight"
+							: `Go to the first of ${selectedLayer.notes.length} highlights`}
+					</a>
 				) : null}
-			</div>
+			</p>
 
 			<HighlightList highlights={highlights} anatomy={anatomy} active={active} prefix={prefix} />
 		</div>
@@ -239,35 +228,36 @@ export function HighlightList({
 }) {
 	if (highlights.length === 0) return null;
 	return (
-		<ol aria-label="Highlights" className="m-0 grid min-w-0 list-none gap-3 p-0">
+		<ol aria-label="Highlights" className="m-0 grid min-w-0 list-none gap-0 p-0">
 			{withListKeys(highlights, (highlight) => highlight).map(({ item: highlight, key }, index) => {
 				const layers = anatomy?.highlightLayers[index] ?? [];
 				const lit = !!active && layers.includes(active);
-				const dim = !!active && !lit;
 				return (
 					<li
 						key={key}
 						id={prefix ? `${prefix}-highlight-${index}` : undefined}
 						tabIndex={prefix ? -1 : undefined}
 						className={cn(
-							"relative grid min-w-0 grid-cols-[32px_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-inner border border-line bg-surface-solid p-4 transition-[background-color,border-color,translate] duration-220 ease-trace sm:grid-cols-[40px_minmax(0,1fr)] sm:p-5",
-							lit && "border-primary-line motion-safe:translate-x-1",
-							dim && "border-transparent bg-transparent",
+							"relative grid min-w-0 grid-cols-[20px_minmax(0,1fr)] gap-x-3 border-t border-line py-5 transition-[opacity,translate] duration-(--motion-control) ease-trace break-inside-avoid last:border-b sm:py-6",
+							lit && "motion-safe:translate-x-1.5",
 						)}
 					>
 						<span
 							aria-hidden="true"
-							className={cn(
-								"mono-label grid size-8 place-items-center rounded-full border border-line-strong text-foreground sm:size-10",
-								lit && "border-primary-line text-primary-text",
-							)}
+							className="grid h-[1.55em] w-5 place-items-center justify-items-start"
 						>
-							{String(index + 1).padStart(2, "0")}
+							<span
+								className={cn(
+									"size-2 rounded-full bg-line-strong transition-[background-color,box-shadow] duration-(--motion-surface) ease-trace",
+									lit &&
+										"bg-primary shadow-[0_0_0_4px_color-mix(in_srgb,var(--theme-accent)_18%,transparent)]",
+								)}
+							/>
 						</span>
 						<div className="grid min-w-0 gap-2.5">
 							<HighlightText text={highlight} layer={lit ? active : null} />
 							{layers.length > 0 ? (
-								<p className="mono-label m-0 flex min-w-0 flex-wrap gap-x-2 gap-y-1 text-muted-foreground">
+								<p className="m-0 flex min-w-0 flex-wrap gap-x-2 gap-y-1 text-[14px] text-muted-foreground">
 									<span className="sr-only">Layers: </span>
 									{layers.map((id, layerIndex) => (
 										<span key={id} className={cn(active === id && "text-primary-text")}>

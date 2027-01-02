@@ -89,7 +89,7 @@ export function FilterStrip<T extends string>({
 	return (
 		<div data-slot="filter-strip" className={cn("min-w-0", className)}>
 			<div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
-				<p className="mono-label m-0 min-w-0 text-muted-foreground" id={labelId}>
+				<p className="quiet-label m-0 min-w-0 text-muted-foreground" id={labelId}>
 					{label}
 				</p>
 				<p
@@ -100,7 +100,7 @@ export function FilterStrip<T extends string>({
 						Selected: {labels[value]}. Use the left and right arrow keys to change the filter.
 					</span>
 					{edges.overflows ? (
-						<span aria-hidden="true" className="mono-label inline-flex items-center gap-1">
+						<span aria-hidden="true" className="quiet-label inline-flex items-center gap-1">
 							Swipe for more <span>→</span>
 						</span>
 					) : null}
@@ -110,12 +110,12 @@ export function FilterStrip<T extends string>({
 				<div
 					aria-hidden="true"
 					data-visible={edges.canScrollLeft || undefined}
-					className="pointer-events-none absolute inset-y-1 left-1 z-2 w-8 rounded-l-full bg-[linear-gradient(to_right,color-mix(in_srgb,var(--theme-ink)_5%,var(--theme-paper))_30%,transparent)] opacity-0 transition-opacity duration-200 data-[visible]:opacity-100"
+					className="pointer-events-none absolute inset-y-0 left-0 z-2 w-10 rounded-l-full bg-[linear-gradient(to_right,color-mix(in_srgb,var(--theme-ink)_5%,var(--theme-paper))_45%,transparent)] opacity-0 transition-opacity duration-(--motion-control) data-[visible]:opacity-100"
 				/>
 				<div
 					aria-hidden="true"
 					data-visible={edges.canScrollRight || undefined}
-					className="pointer-events-none absolute inset-y-1 right-1 z-2 w-8 rounded-r-full bg-[linear-gradient(to_left,color-mix(in_srgb,var(--theme-ink)_5%,var(--theme-paper))_30%,transparent)] opacity-0 transition-opacity duration-200 data-[visible]:opacity-100"
+					className="pointer-events-none absolute inset-y-0 right-0 z-2 w-10 rounded-r-full bg-[linear-gradient(to_left,color-mix(in_srgb,var(--theme-ink)_5%,var(--theme-paper))_45%,transparent)] opacity-0 transition-opacity duration-(--motion-control) data-[visible]:opacity-100"
 				/>
 				<ToggleGroup
 					value={[value]}
@@ -143,8 +143,9 @@ export function FilterStrip<T extends string>({
 								aria-controls={resultsId}
 								className={cn(
 									"relative isolate h-auto min-h-11 min-w-fit flex-1 basis-auto scroll-mx-6 rounded-full! border-0 bg-transparent px-4! text-center text-[14px] font-medium whitespace-nowrap text-ink-soft shadow-none",
-									"transition-[color,transform,translate,scale,rotate] duration-200 ease-trace hover:bg-transparent hover:text-foreground active:scale-[.97]",
+									"transition-[color,transform,translate,scale,rotate] duration-(--motion-control) ease-trace hover:bg-transparent hover:text-foreground active:scale-[.97]",
 									"aria-pressed:bg-transparent aria-pressed:text-foreground aria-pressed:shadow-none! data-[pressed]:bg-transparent",
+									!selected && "z-1",
 									"focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
 								)}
 								onKeyDown={(event) => moveFocus(event, options.indexOf(option))}

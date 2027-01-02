@@ -403,6 +403,7 @@ export class Creature {
 	}
 
 	glint() {
+		if (this.#calm) return;
 		this.#glintAt = this.time;
 	}
 
@@ -473,7 +474,7 @@ export class Creature {
 		this.tongue.target = 0;
 		this.yawn.target = 0;
 		this.hmm.target = this.thinking ? 0.55 : 0;
-		this.fizz.target = clamp((this.glow.value + this.#actGlow - 0.75) * 2, 0, 0.6);
+		this.fizz.target = calm ? 0 : clamp((this.glow.value + this.#actGlow - 0.75) * 2, 0, 0.6);
 		this.zzz.target = this.sleep > 0.4 && this.wake.value > 0.9 ? 1 : 0;
 		this.wink[0].target = 0;
 		this.wink[1].target = 0;
@@ -510,7 +511,7 @@ export class Creature {
 				drop.value = Math.min(drop.value, 0.02);
 			}
 		});
-		const k = 1 - Math.exp(-dt * 3.5);
+		const k = 1 - Math.exp(-dt * (calm ? 0.3 : 3.5));
 		for (let i = 0; i < 4; i++) this.phase[i]! += (this.phaseTarget[i]! - this.phase[i]!) * k;
 		this.#stepWaves(dt, random, calm);
 		this.#stepSlosh(dt, calm);

@@ -50,6 +50,14 @@ export function groupShortWords(words: string[]): WordGroup[] {
 	return groups;
 }
 
+export function groupLastPair(words: string[]): WordGroup[] {
+	const pair = Math.max(0, words.length - 2);
+	return [
+		...words.slice(0, pair).map((word, index) => ({ start: index, words: [word] })),
+		...(words.length > 0 ? [{ start: pair, words: words.slice(pair) }] : []),
+	];
+}
+
 export function splitStop(word: string): [string, string] {
 	return /[^.]\.$/u.test(word) ? [word.slice(0, -1), "."] : [word, ""];
 }

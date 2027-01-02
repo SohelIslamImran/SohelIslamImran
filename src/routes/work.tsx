@@ -15,7 +15,7 @@ export const Route = createFileRoute("/work")({
 		const description =
 			"Products, open-source work, and experiments, each with what it does and the part I played.";
 		return pageHead(c, {
-			title: `${name} — Work`,
+			title: `${name} · Work`,
 			crumb: "Work",
 			description,
 			path: "/work",
@@ -43,11 +43,12 @@ function Work() {
 	const navigate = useNavigate({ from: "/work" });
 
 	return (
-		<PageShell data-page="work">
+		<PageShell data-page="work" aria-label="Work">
 			<PageHeader
-				eyebrow="Work"
+				className="max-w-none"
+				titleClassName="max-w-[22ch]"
 				title="Shipped, maintained, and still experimenting."
-				description="Open a project to see the problem, my part in it, and the decisions behind it."
+				description="Open a project to see what it does, my part in it, and how it works underneath."
 			/>
 			<WorkIndex
 				projects={content.projects}

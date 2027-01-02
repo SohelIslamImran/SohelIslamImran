@@ -1,296 +1,119 @@
 import "./update-flow.css";
-import { useState } from "react";
 import type { ProjectContent } from "../../types/content";
 import { cn } from "../../lib/utils";
-import { usePointerFine } from "../motion";
 import { nonEmpty } from "./project-utils";
+import type { UpdatePlatform } from "./UpdatePhone";
 
-const platformLabels = { both: "Both", android: "Android", ios: "iOS" } as const;
-type Platform = keyof typeof platformLabels;
-type Branch = Exclude<Platform, "both"> | "shared";
+interface Branch {
+	id: UpdatePlatform;
+	language: string;
+	platform: string;
+	service: string;
+	text: string;
+}
 
 export interface UpdateFlowModel {
 	root: { title: string; detail: string; language: string };
 	lead: string;
-	branches: {
-		id: "android" | "ios";
-		language: string;
-		platform: string;
-		service: string;
-		steps: string[];
-	}[];
-	highlights: { text: string; branch: Branch }[];
+	branches: Branch[];
+	shared: string[];
 }
 
-function branchOf(text: string): Branch {
+function sideOf(text: string): UpdatePlatform | "shared" {
 	if (/\b(?:android|play core|kotlin)\b/i.test(text)) return "android";
 	if (/\b(?:ios|app store|itunes|swift)\b/i.test(text)) return "ios";
 	return "shared";
 }
 
-const updateSteps = {
-	android: {
-		service: "Google Play",
-		steps: [
-			"Check availability and priority",
-			"Offer a flexible or immediate update",
-			"Track the download",
-		],
-	},
-	ios: {
-		service: "the App Store",
-		steps: [
-			"Look up the version for the chosen country",
-			"Compare installed and published versions",
-			"Open the store to update",
-		],
-	},
-};
 export function updateFlowModel(project: ProjectContent): UpdateFlowModel | null {
 	const tags = nonEmpty(project.tags);
-	const highlights = nonEmpty(project.highlights).map((text) => ({ text, branch: branchOf(text) }));
-	const android = highlights.find((item) => item.branch === "android");
-	const ios = highlights.find((item) => item.branch === "ios");
+	const highlights = nonEmpty(project.highlights).map((text) => ({ text, side: sideOf(text) }));
+	const android = highlights.find((item) => item.side === "android");
+	const ios = highlights.find((item) => item.side === "ios");
 	if (!android || !ios) return null;
 	const has = (tag: string) => tags.some((item) => item.toLowerCase() === tag.toLowerCase());
-	const prose = `${project.description} ${project.summary}`;
-	const typescriptApi = /typescript api/i.test(prose);
-	const root = {
-		title: `One ${typescriptApi ? "TypeScript API" : "API"}`,
-		detail: has("Expo") ? "called from an Expo app" : "called from the app",
-		language: typescriptApi || has("TypeScript") ? "TypeScript" : "",
-	};
-	const build = (id: "android" | "ios") => ({
-		id,
-		language:
-			id === "android" ? (has("Kotlin") ? "Kotlin" : "Native") : has("Swift") ? "Swift" : "Native",
-		platform: id === "android" ? "Android" : "iOS",
-		...updateSteps[id],
-	});
+	const typescriptApi = /typescript api/i.test(`${project.description} ${project.summary}`);
 	return {
-		root,
-		lead: `Your app talks to ${typescriptApi ? "one TypeScript API" : "one API"}.${
-			has("Kotlin") && has("Swift")
-				? " Underneath, Kotlin handles Android and Swift handles iOS."
-				: ""
-		}`,
-		branches: [build("android"), build("ios")],
-		highlights,
+		root: {
+			title: `One ${typescriptApi ? "TypeScript API" : "API"}`,
+			detail: has("Expo") ? "called from an Expo app" : "called from the app",
+			language: typescriptApi || has("TypeScript") ? "TypeScript" : "",
+		},
+		lead: "Pick a platform. The same call takes a different road on each.",
+		branches: [
+			{
+				id: "android",
+				language: has("Kotlin") ? "Kotlin" : "Native",
+				platform: "Android",
+				service: "Google Play",
+				text: android.text,
+			},
+			{
+				id: "ios",
+				language: has("Swift") ? "Swift" : "Native",
+				platform: "iOS",
+				service: "the App Store",
+				text: ios.text,
+			},
+		],
+		shared: highlights.filter((item) => item !== android && item !== ios).map((item) => item.text),
 	};
 }
 
-export function UpdateFlow({ model }: { model: UpdateFlowModel }) {
-	const [{ branch, revision }, setPlatform] = useState<{ branch: Platform; revision: number }>({
-		branch: "both",
-		revision: 0,
-	});
-	const [finishedRevision, setFinishedRevision] = useState(0);
-	const [selected, setSelected] = useState<number | null>(null);
-	const [preview, setPreview] = useState<number | null>(null);
-	const pointerFine = usePointerFine();
-	const activeIndex = preview ?? selected;
-	const active = activeIndex === null ? null : model.highlights[activeIndex]?.branch;
-	const matches = (side: Branch) => branch === "both" || side === "shared" || branch === side;
-	const commit = (next: Platform) => {
-		if (next === branch) return;
-		setPlatform((current) => ({ branch: next, revision: current.revision + 1 }));
-		setPreview(null);
-	};
-	const selectPlatform = (next: Platform) => {
-		commit(next);
-		if (selected !== null) {
-			const side = model.highlights[selected].branch;
-			if (next !== "both" && side !== "shared" && side !== next) setSelected(null);
-		}
-	};
-	const caption =
-		active === "shared"
-			? "This highlight covers the shared module on both platforms."
-			: active
-				? `This highlight covers the ${platformLabels[active]} side.`
-				: "Pick a highlight to follow it through the module.";
-	const wire = (d: string, lit: boolean, pulse: boolean) => (
-		<>
-			<path d={d} className="uf-wire" data-lit={lit || undefined} />
-			{pulse && revision !== finishedRevision ? (
-				<path
-					key={revision}
-					d={d}
-					pathLength={100}
-					className="uf-pulse"
-					onAnimationEnd={() => setFinishedRevision(revision)}
-				/>
-			) : null}
-		</>
-	);
+const WIRES = {
+	android: "M280 0 C280 35 134 29 134 64",
+	ios: "M280 0 C280 35 426 29 426 64",
+} as const;
 
+export function UpdateFlow({ model, side }: { model: UpdateFlowModel; side: UpdatePlatform }) {
 	return (
-		<div data-slot="update-flow" data-update-flow="" className="grid min-w-0 gap-8 md:gap-10">
-			<figure className="uf-figure m-0 grid min-w-0 justify-items-center rounded-tile border border-line bg-[radial-gradient(circle_at_1px_1px,var(--theme-line)_1px,transparent_1.3px)] bg-size-[18px_18px] px-3 py-6 sm:px-6 sm:py-8">
-				<div
-					className={cn(
-						"relative z-1 grid min-w-0 justify-items-center gap-1 rounded-inner border bg-surface-solid px-5 py-3.5 text-center shadow-[0_10px_30px_-18px_var(--theme-shadow-strong)] transition-[border-color,box-shadow] duration-300 ease-trace",
-						active ? "border-primary-line" : "border-line-strong",
-						active === "shared" && "shadow-[0_0_0_4px_var(--theme-accent-soft)]",
-					)}
-				>
-					{model.root.language ? (
-						<span className="mono-label text-primary-text">{model.root.language}</span>
-					) : null}
-					<span className="text-[17px] leading-tight font-semibold tracking-[-0.01em] text-foreground">
-						{model.root.title}
-					</span>
-					<span className="text-caption text-muted-foreground">{model.root.detail}</span>
-				</div>
-				<div
-					role="group"
-					aria-label="Show platform"
-					className="relative z-1 mt-3 flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full border border-line bg-surface-solid p-1"
-				>
-					{(["both", "android", "ios"] as const).map((platform) => (
-						<button
-							key={platform}
-							type="button"
-							aria-pressed={branch === platform}
-							onClick={() => selectPlatform(platform)}
-							className="pressable min-h-11 rounded-full px-3 text-sm font-medium text-ink-soft transition-[scale] duration-220 ease-trace pointer-fine:hover:bg-muted aria-pressed:bg-primary-soft aria-pressed:text-primary-text"
-						>
-							{platformLabels[platform]}
-						</button>
-					))}
-				</div>
-				<svg
-					aria-hidden="true"
-					viewBox="0 0 560 64"
-					preserveAspectRatio="none"
-					className="uf-fork block h-12 w-full max-w-[560px] sm:h-16"
-				>
-					{wire("M280 0 C280 35 134 29 134 64", matches("android"), branch === "android")}
-					{wire("M280 0 C280 35 426 29 426 64", matches("ios"), branch === "ios")}
-				</svg>
-				<svg aria-hidden="true" viewBox="0 0 4 24" className="uf-short h-6 w-1">
-					{wire("M2 0 V24", true, branch !== "both")}
-				</svg>
-				<div className="uf-branches grid w-full max-w-[560px] min-w-0 grid-cols-2 gap-3 sm:gap-6">
-					{model.branches.map((branch) => (
-						<div
-							key={branch.id}
-							className={cn(
-								"grid min-w-0 content-start gap-3 rounded-inner border bg-surface-solid p-3.5 transition-[translate,border-color,box-shadow] duration-220 ease-trace sm:p-4",
-								matches(branch.id)
-									? "border-primary-line ring-4 ring-primary-soft motion-safe:-translate-y-0.5"
-									: "border-line",
-							)}
-						>
-							<div className="grid min-w-0 gap-0.5">
-								<span className="mono-label text-primary-text">{branch.language}</span>
-								<span className="text-[16px] leading-tight font-semibold text-foreground">
-									{branch.platform}
-								</span>
-								{branch.service ? (
-									<span className="text-caption text-muted-foreground">on {branch.service}</span>
-								) : null}
-							</div>
-							{branch.steps.length > 0 ? (
-								<ol className="m-0 grid min-w-0 list-none gap-1.5 border-t border-line p-0 pt-3">
-									{branch.steps.map((step, index) => (
-										<li
-											key={step}
-											className="flex min-w-0 items-baseline gap-2 text-caption text-ink-soft"
-										>
-											<span
-												aria-hidden="true"
-												className={cn(
-													"size-1.5 shrink-0 -translate-y-px rounded-full",
-													matches(branch.id) ? "bg-primary" : "bg-line-strong",
-												)}
-											/>
-											<span className="min-w-0 break-words">
-												<span className="sr-only">Step {index + 1}: </span>
-												{step}
-											</span>
-										</li>
-									))}
-								</ol>
-							) : null}
-						</div>
-					))}
-				</div>
-				<figcaption className="mt-5 text-center text-caption text-muted-foreground">
-					{caption}
-				</figcaption>
-			</figure>
-			<p role="status" className="sr-only">
-				{revision > 0 ? (
-					<span key={revision}>
-						{branch === "both"
-							? "Showing both sides."
-							: `Showing the ${platformLabels[branch]} side.`}
-					</span>
-				) : null}
-			</p>
-
-			<ol aria-label="Highlights" className="m-0 grid min-w-0 list-none gap-3 p-0">
-				{model.highlights.map((highlight, index) => {
-					const isSelected = selected === index;
-					const isLit = activeIndex === index;
-					const side =
-						highlight.branch === "shared"
-							? "Both sides"
-							: highlight.branch === "android"
-								? "Android side"
-								: "iOS side";
-					return (
-						<li key={highlight.text} className="min-w-0">
-							<button
-								type="button"
-								aria-pressed={isSelected}
-								onClick={() => {
-									setSelected(isSelected ? null : index);
-									setPreview(null);
-									if (!isSelected) {
-										commit(highlight.branch === "shared" ? "both" : highlight.branch);
-									}
-								}}
-								onPointerEnter={(event) => {
-									if (pointerFine && event.pointerType === "mouse") setPreview(index);
-								}}
-								onPointerLeave={() => setPreview(null)}
-								onFocus={(event) => {
-									if (event.currentTarget.matches(":focus-visible")) setPreview(index);
-								}}
-								onBlur={() => setPreview(null)}
-								className={cn(
-									"pressable grid w-full min-w-0 grid-cols-[32px_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-inner border bg-surface-solid p-4 text-left sm:grid-cols-[40px_minmax(0,1fr)] sm:p-5",
-									"transition-[scale] duration-220 ease-trace",
-									"pointer-fine:hover:border-line-strong",
-									isLit || isSelected
-										? "border-primary-line pointer-fine:hover:border-primary-line"
-										: matches(highlight.branch)
-											? "border-line"
-											: "border-transparent",
-									isSelected &&
-										"bg-[color-mix(in_srgb,var(--theme-accent)_6%,var(--theme-surface-solid))]",
-								)}
-							>
-								<span
-									aria-hidden="true"
-									className={cn(
-										"mono-label row-span-2 grid size-8 place-items-center rounded-full border text-foreground sm:size-10",
-										isLit ? "border-primary-line text-primary-text" : "border-line-strong",
-									)}
-								>
-									{String(index + 1).padStart(2, "0")}
-								</span>
-								<span className="mono-label text-primary-text">{side}</span>
-								<span className="max-w-prose text-[16px] leading-[1.55] text-ink-soft sm:text-body">
-									{highlight.text}
-								</span>
-							</button>
-						</li>
-					);
-				})}
-			</ol>
+		<div data-slot="update-flow" data-update-flow="" className="uf-figure min-w-0">
+			<div className="mx-auto grid w-fit min-w-0 justify-items-center gap-1 rounded-inner border border-ink/20 bg-surface-solid px-6 py-3.5 text-center">
+				<span className="text-[17px] leading-tight font-semibold tracking-[-0.01em]">
+					{model.root.title}
+				</span>
+				<span className="text-caption text-muted-foreground">{model.root.detail}</span>
+			</div>
+			<svg
+				aria-hidden="true"
+				viewBox="0 0 560 64"
+				preserveAspectRatio="none"
+				className="block h-12 w-full sm:h-16"
+			>
+				{model.branches.map((branch) => (
+					<path
+						key={branch.id}
+						d={WIRES[branch.id]}
+						className="uf-wire"
+						data-lit={branch.id === side || undefined}
+					/>
+				))}
+				<path key={side} d={WIRES[side]} pathLength={100} className="uf-pulse" />
+			</svg>
+			<div className="grid min-w-0 gap-3 sm:grid-cols-2 sm:gap-5">
+				{model.branches.map((branch) => (
+					<div
+						key={branch.id}
+						className={cn(
+							"grid min-w-0 content-start gap-2 rounded-inner border bg-surface-solid p-5 transition-[border-color,opacity] duration-(--motion-surface) ease-trace",
+							branch.id === side ? "border-foreground" : "border-line opacity-80",
+						)}
+					>
+						<p className="m-0 text-[18px] leading-tight font-semibold tracking-[-0.015em]">
+							{branch.platform}{" "}
+							<span className="font-normal text-muted-foreground">
+								in {branch.language}, on {branch.service}
+							</span>
+						</p>
+						<p className="m-0 text-[16px] leading-[1.55] text-ink-soft">{branch.text}</p>
+					</div>
+				))}
+			</div>
+			{model.shared.map((text) => (
+				<p key={text} className="m-0 mt-5 max-w-prose text-[16px] leading-[1.55] text-ink-soft">
+					<span className="font-semibold text-foreground">Both.</span> {text}
+				</p>
+			))}
 		</div>
 	);
 }

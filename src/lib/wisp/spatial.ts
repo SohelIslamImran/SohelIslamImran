@@ -36,10 +36,10 @@ export interface Perch extends Point {
 
 export const OBSTACLE_WEIGHTS = {
 	text: 1,
-	title: 1.3,
+	title: 2,
 	media: 0.7,
 	control: 1.8,
-	headline: 2,
+	headline: 3,
 	chrome: 3,
 } as const;
 
@@ -272,9 +272,10 @@ export function chooseBubbleSide(input: BubbleInput): BubblePlacement {
 		(option) => option.side === input.current && option.slide === (input.slide ?? 0),
 	);
 	if (current && input.hold) {
-		const buried = bubbleCost(current.rect, input.obstacles) >= BUBBLE_BURIED;
-		const clear = options.some((o) => bubbleCost(o.rect, input.obstacles) < BUBBLE_CLEAR);
-		if (!buried || !clear) return current;
+		const covered = bubbleCost(current.rect, input.obstacles);
+		const least = Math.min(...options.map((o) => bubbleCost(o.rect, input.obstacles)));
+		if (covered < BUBBLE_BURIED || covered - least < BUBBLE_CLEAR + BUBBLE_STICKINESS)
+			return current;
 	}
 	const besideFits = options.some((o) => o.side === "left" || o.side === "right");
 	const centre = input.anchor.y;

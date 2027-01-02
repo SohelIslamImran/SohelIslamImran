@@ -1,12 +1,15 @@
+import "./project-hue.css";
 import "./project-poster.css";
-import { useId, useRef, type CSSProperties } from "react";
+import { useId, useRef } from "react";
 import type { ProjectContent } from "../../types/content";
 import { mediaHref } from "../../lib/media";
 import { cn } from "../../lib/utils";
 import { PortfolioImage } from "../PortfolioImage";
-import { useOffscreenPause } from "../motion";
+import { useSoloPlayer } from "../motion";
+import { DevicePlane } from "./DevicePlane";
+import { posterDevices } from "./screens";
 import { POSTER_HEIGHT, POSTER_WIDTH, posterLayers } from "./poster-art";
-import { hashString, projectSlug } from "./project-utils";
+import { projectSlug } from "./project-utils";
 import { useDepthTilt } from "./useDepthTilt";
 
 export type PosterSize = "feature" | "compact" | "hero" | "fill";
@@ -40,7 +43,7 @@ export function ProjectPoster({
 	const uid = `wp${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 	const cover = project.cover;
 	const coverSrc = mediaHref(cover);
-	useOffscreenPause(ref, !coverSrc);
+	useSoloPlayer(ref, !coverSrc);
 	useDepthTilt(ref, !coverSrc && depth !== "flat");
 	const vtSlug = transition ? projectSlug(project) || undefined : undefined;
 
@@ -73,37 +76,38 @@ export function ProjectPoster({
 		);
 	}
 
-	const seed = hashString(`${project.id}:${project.title}`);
-	const style = {
-		"--wp-glow-x": `${18 + (seed % 64)}%`,
-		"--wp-glow-y": `${(seed >>> 8) % 24}%`,
-	} as CSSProperties;
-	const layers = posterLayers({ uid, id: project.id, title: project.title });
+	const devices = posterDevices(project.id);
+	const layers = devices ? undefined : posterLayers({ uid, id: project.id, title: project.title });
 
 	return (
 		<div
 			ref={ref}
 			data-slot="project-poster"
 			data-poster={project.id}
+			data-hue={project.id}
+			data-paused=""
 			data-depth={depth}
 			data-vt-poster={vtSlug}
 			aria-hidden="true"
 			className={cn(sizeClasses[size], className)}
-			style={style}
 		>
 			<div data-poster-stage="">
-				{planes.map((plane) => (
-					<svg
-						key={plane}
-						data-plane={plane}
-						viewBox={`0 0 ${POSTER_WIDTH} ${POSTER_HEIGHT}`}
-						preserveAspectRatio="xMidYMid meet"
-						focusable="false"
-						role="presentation"
-					>
-						{layers[plane]}
-					</svg>
-				))}
+				{planes.map((plane) =>
+					devices || !layers ? (
+						<DevicePlane key={plane} plane={plane} devices={devices ?? []} priority={priority} />
+					) : (
+						<svg
+							key={plane}
+							data-plane={plane}
+							viewBox={`0 0 ${POSTER_WIDTH} ${POSTER_HEIGHT}`}
+							preserveAspectRatio="xMidYMid meet"
+							focusable="false"
+							role="presentation"
+						>
+							{layers[plane]}
+						</svg>
+					),
+				)}
 			</div>
 			<div data-poster-light="" />
 		</div>

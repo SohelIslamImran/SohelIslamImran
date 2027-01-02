@@ -25,7 +25,17 @@ const ALL_LAND = dotsPath(LAND_DOTS);
 
 const toPercent = (value: number, total: number) => `${((value / total) * 100).toFixed(2)}%`;
 
-export function RemoteMap({ teams, className }: { teams: RemoteMapTeam[]; className?: string }) {
+export function RemoteMap({
+	teams,
+	current,
+	onSelect,
+	className,
+}: {
+	teams: RemoteMapTeam[];
+	current?: string;
+	onSelect?: (company: string) => void;
+	className?: string;
+}) {
 	const home = project(HOME);
 	const mapRef = useRef<SVGSVGElement>(null);
 	const [armed, setArmed] = useState(false);
@@ -37,7 +47,10 @@ export function RemoteMap({ teams, className }: { teams: RemoteMapTeam[]; classN
 	const [pin, setPin] = useState<{ company: string; packet: number | null } | null>(null);
 	const pinCount = useRef(0);
 	const interactive = teams.length > 1;
-	const active = interactive ? ((pointerFine ? hovered : null) ?? focused ?? pin?.company) : null;
+	const followed = teams.some((team) => team.company === current) ? current : undefined;
+	const active = interactive
+		? ((pointerFine ? hovered : null) ?? focused ?? pin?.company ?? followed)
+		: null;
 
 	useEffect(() => {
 		const map = mapRef.current;
@@ -59,7 +72,14 @@ export function RemoteMap({ teams, className }: { teams: RemoteMapTeam[]; classN
 		}
 	}, [reducedMotion]);
 
+	const [seen, setSeen] = useState(current);
+	if (seen !== current) {
+		setSeen(current);
+		if (pin && pin.company !== current) setPin(null);
+	}
+
 	const togglePin = (company: string) => {
+		if (pin?.company !== company) onSelect?.(company);
 		const packet = reducedMotion ? null : ++pinCount.current;
 		setPin((current) => (current?.company === company ? null : { company, packet }));
 	};
@@ -169,7 +189,7 @@ export function RemoteMap({ teams, className }: { teams: RemoteMapTeam[]; classN
 							key={key}
 							aria-hidden="true"
 							className={cn(
-								"mono-label pointer-events-none absolute mt-2.5 -translate-x-1/2 text-[10.5px] whitespace-nowrap",
+								"pointer-events-none absolute mt-2.5 -translate-x-1/2 text-[13px] font-medium whitespace-nowrap",
 								key === "home" || key === active ? "text-foreground" : "text-ink-soft",
 							)}
 							style={{
@@ -210,7 +230,7 @@ export function RemoteMap({ teams, className }: { teams: RemoteMapTeam[]; classN
 									type="button"
 									aria-pressed={pin?.company === team.company}
 									className={cn(
-										"rmap-row min-h-11 w-full cursor-pointer rounded-inner px-2 py-1",
+										"rmap-row pressable min-h-11 w-full cursor-pointer rounded-inner px-2 py-1",
 										rowClass,
 									)}
 									onPointerEnter={(event) => {

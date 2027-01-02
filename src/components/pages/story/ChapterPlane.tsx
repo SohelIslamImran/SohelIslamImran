@@ -1,7 +1,10 @@
+import "../../work/project-hue.css";
+import type { CSSProperties } from "react";
+import { formatRange } from "@/lib/content-dates";
 import { layerLabels, type StoryChapterItem } from "./chapters";
 
 export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
-	const eyebrow = chapter.eyebrow.trim();
+	const eyebrow = formatRange(chapter.eyebrow);
 	const title = chapter.title.trim();
 	const artifact = chapter.artifact?.trim();
 	const named = layerLabels(chapter.layers);
@@ -11,29 +14,28 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 			id={chapter.domId}
 			tabIndex={-1}
 			aria-labelledby={chapter.titleId}
-			className="py-[clamp(48px,7vw,104px)] first:pt-0 focus-visible:rounded-card focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-primary-line max-lg:scroll-mt-[calc(var(--dock-space-top)+76px)]!"
+			className="py-[clamp(40px,4.6vw,68px)] first:pt-0 outline-none max-lg:scroll-mt-[calc(var(--dock-space-top)+76px)]!"
 		>
 			<div className="relative isolate perspective-distant perspective-origin-top">
-				<header className="sd-plane relative z-10 grid origin-bottom grid-cols-[minmax(0,1fr)] items-start gap-3.5 rounded-card border border-line bg-surface-solid p-[clamp(22px,3.4vw,40px)] shadow-raised min-[561px]:grid-cols-[auto_minmax(0,1fr)] min-[561px]:gap-[clamp(16px,3vw,36px)]">
-					<span
-						aria-hidden="true"
-						className="bg-linear-to-b/srgb from-primary-text to-primary-text/22 bg-clip-text font-mono text-[3rem] leading-[0.82] font-medium tracking-[-0.07em] text-transparent tabular-nums min-[561px]:text-[clamp(3.25rem,6.4vw,5.75rem)]"
-					>
-						{chapter.numeral}
-					</span>
+				<header className="sd-plane relative z-10 origin-bottom">
 					<div className="min-w-0">
 						{eyebrow && title ? (
-							<p className="mono-label m-0 text-primary-text wrap-anywhere">{eyebrow}</p>
+							<p className="m-0 flex items-center gap-3 text-[15px] text-muted-foreground wrap-anywhere">
+								<span
+									aria-hidden="true"
+									data-hue=""
+									className="h-7 w-10 shrink-0 rounded-[8px] bg-(--hue-ground)"
+									style={{ "--hue": chapter.hue, "--hue-c": chapter.chroma } as CSSProperties}
+								/>
+								{eyebrow}
+							</p>
 						) : null}
-						<h2
-							id={chapter.titleId}
-							className="mt-3 mb-0 text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.04] font-[640] tracking-[-0.04em] wrap-anywhere"
-						>
+						<h2 id={chapter.titleId} className="mt-3 mb-0 text-title text-balance wrap-anywhere">
 							<span className="sr-only">Chapter {chapter.numeral}: </span>
 							{chapter.label}
 						</h2>
 						{named.length > 0 ? (
-							<p className="mono-label mt-4 mb-0 text-muted-foreground lg:hidden">
+							<p className="mt-4 mb-0 text-[14px] text-muted-foreground lg:hidden">
 								<span className="sr-only">Layers named in this chapter: </span>
 								{named.join(" · ")}
 							</p>
@@ -43,7 +45,7 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 			</div>
 
 			{chapter.paragraphs.length > 0 ? (
-				<div className="mt-[clamp(32px,4vw,48px)] max-w-[680px] px-[clamp(4px,3.4vw,40px)]">
+				<div className="mt-[clamp(22px,2.4vw,32px)] max-w-[680px]">
 					{chapter.paragraphs.map((paragraph, paragraphIndex) => (
 						<p
 							key={`${chapter.domId}-${paragraphIndex}`}
@@ -56,10 +58,15 @@ export function ChapterPlane({ chapter }: { chapter: StoryChapterItem }) {
 			) : null}
 
 			{artifact ? (
-				<figure className="relative mt-[clamp(28px,4vw,40px)] mr-0 mb-0 ml-[clamp(4px,3.4vw,40px)] max-w-[600px] rounded-[20px] border border-primary-line/28 bg-[color-mix(in_srgb,var(--theme-accent-soft)_70%,var(--theme-surface-solid))] pt-5 pr-6 pb-[22px] pl-7 before:absolute before:inset-y-[18px] before:left-[-1px] before:w-[3px] before:rounded-[3px] before:bg-primary before:content-['']">
-					<figcaption className="mono-label text-primary-text">What stayed with me</figcaption>
+				<figure
+					data-hue=""
+					data-field=""
+					className="mt-[clamp(26px,2.8vw,36px)] mr-0 mb-0 ml-0 max-w-[680px] rounded-card px-[clamp(20px,3vw,36px)] py-[clamp(22px,3vw,34px)]"
+					style={{ "--hue": chapter.hue, "--hue-c": chapter.chroma } as CSSProperties}
+				>
+					<figcaption className="text-[15px] text-muted-foreground">What stayed with me</figcaption>
 					<blockquote className="m-0">
-						<p className="mt-2 mb-0 text-[clamp(1.125rem,1.6vw,1.35rem)] leading-[1.35] font-semibold tracking-[-0.02em] text-foreground">
+						<p className="mt-2 mb-0 max-w-[28ch] text-headline text-balance text-foreground">
 							{artifact}
 						</p>
 					</blockquote>

@@ -1,32 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import "../work/project-hue.css";
+import { useEffect, useRef } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { CopyButton } from "../motion/CopyButton";
 import { usePointerFine, usePrefersReducedMotion } from "../motion/hooks";
 import { TraceLine } from "../motion/TraceLine";
-import { Kbd, MonoLabel, StatusDot } from "../ui/portfolio";
-import { buttonVariants } from "../ui/button";
+import { Kbd } from "../ui/portfolio";
 import { cn } from "@/lib/utils";
 import { useCommandPalette } from "./CommandPaletteProvider";
 import { ArrowRightIcon } from "./icons";
 import { useRoutePublicContent } from "./public-content";
-import { TraceStack } from "./StatusScene";
+import { AccentSwitcher } from "../AccentSwitcher";
 import { hasPublicNotes } from "@/lib/field-notes";
 
 const footerLinkClassName =
-	"inline-flex min-h-11 items-center text-[15px] text-ink-soft no-underline transition-colors duration-200 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9";
+	"inline-flex min-h-11 items-center text-[15px] text-ink-soft no-underline transition-colors duration-(--motion-control) hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9";
 const bottomLinkClassName =
-	"inline-flex min-h-11 items-center text-ink-soft no-underline transition-colors duration-200 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-6";
+	"inline-flex min-h-11 items-center text-ink-soft no-underline transition-colors duration-(--motion-control) hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9";
 const wordmarkTypeClass =
-	"block text-[clamp(2rem,12.8cqi,14rem)] leading-[0.9] font-[640] tracking-[-0.055em] whitespace-nowrap";
-
-const END_LAYERS = [
-	{ label: "Interface" },
-	{ label: "API" },
-	{ label: "Data" },
-	{ label: "Security" },
-	{ label: "Infrastructure" },
-	{ label: "Release", note: "end of trace", tone: "accent" as const },
-];
+	"block text-[clamp(2rem,13.02cqi,14rem)] leading-[0.86] font-[540] tracking-[-0.045em] whitespace-nowrap";
 
 const SOURCE_HREF = "https://github.com/SohelIslamImran/SohelIslamImran";
 
@@ -34,24 +25,228 @@ function isExternal(href: string) {
 	return /^https?:\/\//iu.test(href);
 }
 
+const PROJECT_ENDINGS: Record<string, string> = {
+	kuno: "Who should be allowed to do what?",
+	tilleli: "What happens after someone taps Buy?",
+	rizq: "How do the zakat rules become code?",
+};
+
+function pageEnding(pathname: string, notes: boolean) {
+	if (pathname === "/" || pathname === "/story" || pathname === "/links") return null;
+	if (pathname === "/resume") {
+		return { title: "Hiring for something like this?", text: "Tell me what the team will own." };
+	}
+	if (pathname === "/work") {
+		return {
+			title: "Have a product that needs this kind of care?",
+			text: "Tell me what it does and what worries you.",
+		};
+	}
+	if (pathname.startsWith("/work/")) {
+		const title = PROJECT_ENDINGS[pathname.slice("/work/".length).replace(/\/$/u, "")];
+		if (title) return { title, text: "Ask. I like explaining the parts that don't fit on a page." };
+		return {
+			title: "Want to know how a part of this works?",
+			text: "Ask. I like explaining the parts that don't fit on a page.",
+		};
+	}
+	if (notes && pathname.startsWith("/field-notes")) {
+		return { title: "Been there too?", text: "Write back. I read everything." };
+	}
+	return { title: "Looking for something else?", text: "Ask me. Email reaches me fastest." };
+}
+
+function FooterContact({
+	ending,
+	email,
+	elsewhere,
+	hue,
+}: {
+	ending: { title: string; text: string };
+	email: string;
+	elsewhere: { label: string; href: string }[];
+	hue?: string;
+}) {
+	return (
+		<section
+			aria-label="Contact"
+			data-slot="footer-contact"
+			data-hue={hue}
+			data-field={hue ? "" : undefined}
+			data-ending={hue ? undefined : ""}
+			className="mb-[clamp(40px,5vw,64px)] rounded-tile bg-surface-solid p-[clamp(24px,4vw,56px)] max-[344px]:px-2.5 grid min-w-0 items-end gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_auto]"
+		>
+			<div className="min-w-0">
+				<h2 className="m-0 max-w-[24ch] text-title text-balance">{ending.title}</h2>
+				<p className="mt-3 mb-0 max-w-[52ch] text-body text-ink-soft">{ending.text}</p>
+			</div>
+			<div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2">
+				<CopyButton
+					value={email}
+					label={email}
+					copiedLabel="Email copied. Talk soon."
+					variant="ink"
+					announcement="Email copied. Talk soon."
+					className="max-w-full"
+				/>
+				{elsewhere.map((link) =>
+					isExternal(link.href) ? (
+						<a
+							key={link.href}
+							href={link.href}
+							target="_blank"
+							rel="noreferrer"
+							className={cn(footerLinkClassName, "gap-1.5")}
+						>
+							{link.label}
+							<span aria-hidden="true">↗</span>
+							<span className="sr-only">, opens in a new tab</span>
+						</a>
+					) : null,
+				)}
+			</div>
+		</section>
+	);
+}
+
 export function SiteFooter() {
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
-	const compact = pathname === "/" || pathname === "/story" || pathname === "/links";
 	const content = useRoutePublicContent();
 	const palette = useCommandPalette();
-	const [spread, setSpread] = useState(false);
-	const wordmarkRef = useRef<HTMLParagraphElement>(null);
-	const pointerFine = usePointerFine();
-	const reduceMotion = usePrefersReducedMotion();
-	const traceLightEnabled = pointerFine && !reduceMotion;
 	const name = content?.identity.name.trim() || "Sohel Islam Imran";
 	const email = (content?.identity.email || content?.contact.email || "").trim();
-	const availability = content?.identity.availability.trim() ?? "";
 	const hasNotes = hasPublicNotes(content);
+	const ending = pageEnding(pathname, hasNotes);
+	const slug = pathname.startsWith("/work/")
+		? pathname.slice("/work/".length).replace(/\/$/u, "")
+		: "";
+	const project = slug ? content?.projects.find((item) => item.slug.trim() === slug) : undefined;
 	const siteProject = content?.projects.find((project) => project.slug.trim() === "portfolio");
 	const elsewhere = (content?.contact.links ?? [])
 		.map((link) => ({ label: link.label.trim(), href: link.href.trim() }))
 		.filter((link) => link.label && link.href && !link.href.startsWith("#"));
+
+	return (
+		<footer
+			data-slot="site-footer"
+			className={cn(
+				"relative min-w-0 overflow-x-clip",
+				ending ? "mt-section-sm" : "mt-[clamp(24px,3vw,48px)]",
+				"pb-[calc(var(--dock-space-bottom)+28px)] md:pb-10",
+			)}
+		>
+			<div className="shell">
+				{ending && email ? (
+					<FooterContact ending={ending} email={email} elsewhere={elsewhere} hue={project?.id} />
+				) : null}
+				<TraceLine orientation="horizontal" duration={5.5} restAt={0.18} once className="w-full" />
+				<nav
+					aria-label="Footer"
+					className="mt-[clamp(32px,4vw,56px)] grid min-w-0 grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3"
+				>
+					<div className="min-w-0">
+						<h2 className="m-0 mb-3 text-[14px] font-normal text-muted-foreground">Site</h2>
+						<ul className="m-0 grid list-none p-0">
+							<li>
+								<Link preload={false} to="/" className={footerLinkClassName}>
+									Home
+								</Link>
+							</li>
+							<li>
+								<Link
+									preload={false}
+									to="/work"
+									search={{ group: "all" }}
+									className={footerLinkClassName}
+								>
+									Work
+								</Link>
+							</li>
+							<li>
+								<Link preload={false} to="/story" className={footerLinkClassName}>
+									Story
+								</Link>
+							</li>
+							<li>
+								<Link preload={false} to="/resume" className={footerLinkClassName}>
+									Résumé
+								</Link>
+							</li>
+						</ul>
+					</div>
+					<div className="min-w-0">
+						<h2 className="m-0 mb-3 text-[14px] font-normal text-muted-foreground">More</h2>
+						<ul className="m-0 grid list-none p-0">
+							<li>
+								<Link
+									preload={false}
+									to="/links"
+									search={{ kind: "all" }}
+									className={footerLinkClassName}
+								>
+									Links
+								</Link>
+							</li>
+							{hasNotes && (
+								<li>
+									<Link preload={false} to="/field-notes" className={footerLinkClassName}>
+										Field notes
+									</Link>
+								</li>
+							)}
+							<li>
+								<a href="/rss.xml" className={footerLinkClassName}>
+									RSS
+								</a>
+							</li>
+							<li>
+								<a
+									href={SOURCE_HREF}
+									target="_blank"
+									rel="noreferrer"
+									className={footerLinkClassName}
+								>
+									Source <span aria-hidden="true">&nbsp;↗</span>
+									<span className="sr-only">, opens in a new tab</span>
+								</a>
+							</li>
+						</ul>
+					</div>
+					<div className="min-w-0 max-sm:col-span-2">
+						<h2 className="m-0 mb-3 text-[14px] font-normal text-muted-foreground">Search</h2>
+						{palette ? (
+							<button
+								type="button"
+								onClick={() => palette.open()}
+								className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full whitespace-nowrap border-0 bg-transparent px-0 text-[14px] text-ink-soft outline-hidden hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9"
+							>
+								<span>
+									<span className="max-lg:hidden">Search, or type</span>
+									<span className="lg:hidden">Type</span>
+								</span>
+								<Kbd>&gt;</Kbd>
+								<span>for a terminal</span>
+								<ArrowRightIcon className="size-4" />
+							</button>
+						) : null}
+						<div className="mt-1 flex min-h-11 items-center gap-2 text-[14px] text-ink-soft md:hidden">
+							<span aria-hidden="true">Appearance</span>
+							<AccentSwitcher />
+						</div>
+					</div>
+				</nav>
+				{pathname === "/" || pathname === "/story" ? <FooterWordmark name={name} /> : null}
+				<FooterBottom name={name} siteSlug={siteProject?.slug.trim()} />
+			</div>
+		</footer>
+	);
+}
+
+function FooterWordmark({ name }: { name: string }) {
+	const wordmarkRef = useRef<HTMLParagraphElement>(null);
+	const pointerFine = usePointerFine();
+	const reduceMotion = usePrefersReducedMotion();
+	const traceLightEnabled = pointerFine && !reduceMotion;
 
 	useEffect(() => {
 		const element = wordmarkRef.current;
@@ -112,200 +307,23 @@ export function SiteFooter() {
 	}, [traceLightEnabled]);
 
 	return (
-		<footer
-			data-slot="site-footer"
-			className="relative mt-section-sm min-w-0 overflow-x-clip pb-[calc(var(--dock-space-bottom)+28px)] md:pb-10"
+		<p
+			ref={wordmarkRef}
+			aria-hidden="true"
+			data-slot="footer-wordmark"
+			className="relative m-0 mt-[clamp(56px,9vw,120px)] @container select-none"
 		>
-			<div className="shell">
-				<TraceLine orientation="horizontal" duration={5.5} restAt={0.18} className="w-full" />
-				{!compact && (
-					<div
-						className="grid min-w-0 items-center gap-x-10 gap-y-6 pt-[clamp(40px,6vw,80px)] md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]"
-						onPointerEnter={(event) => {
-							if (event.pointerType === "mouse") setSpread(true);
-						}}
-						onPointerLeave={() => setSpread(false)}
-						onFocus={() => setSpread(true)}
-						onBlur={(event) => {
-							if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-								setSpread(false);
-						}}
-					>
-						<div className="min-w-0">
-							<MonoLabel tone="muted" className="flex items-center gap-2.5">
-								<StatusDot />
-								<span>{availability || "Contact"}</span>
-							</MonoLabel>
-							<h2 className="mt-5 mb-0 max-w-[16ch] text-title text-balance">
-								What is your team building?
-							</h2>
-							<p className="mt-4 mb-0 max-w-[44ch] text-lead text-muted-foreground">
-								Hiring? Tell me what the team will own. Email reaches me fastest.
-							</p>
-							<div className="mt-8 flex min-w-0 flex-wrap items-center gap-3">
-								{email ? (
-									<CopyButton
-										value={email}
-										label={email}
-										copiedLabel="Email copied. Talk soon."
-										variant="ink"
-										announcement="Email copied. Talk soon."
-										className="max-w-full"
-									/>
-								) : null}
-								{elsewhere.map((link) =>
-									isExternal(link.href) ? (
-										<a
-											key={link.href}
-											href={link.href}
-											target="_blank"
-											rel="noreferrer"
-											className={cn(buttonVariants({ variant: "outline" }), "gap-1.5")}
-										>
-											{link.label}
-											<span aria-hidden="true">↗</span>
-											<span className="sr-only">, opens in a new tab</span>
-										</a>
-									) : null,
-								)}
-							</div>
-						</div>
-						<div className="relative min-w-0 max-md:-mx-4 max-md:-mb-4">
-							<TraceStack
-								layers={END_LAYERS}
-								open={spread}
-								className="trace-stack--footer h-[300px] w-full md:h-[380px]"
-							/>
-							<p
-								aria-hidden="true"
-								className="mono-label m-0 -mt-3 text-center text-muted-foreground md:-mt-6"
-							>
-								6 layers · trace complete
-							</p>
-						</div>
-					</div>
+			<span className={cn("footer-wordmark__front relative", wordmarkTypeClass)}>{name}</span>
+			<span
+				aria-hidden="true"
+				className={cn(
+					"footer-wordmark__light pointer-events-none absolute inset-0",
+					wordmarkTypeClass,
 				)}
-				<nav
-					aria-label="Footer"
-					className="mt-[clamp(48px,7vw,88px)] grid min-w-0 grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3"
-				>
-					<div className="min-w-0">
-						<MonoLabel className="mb-3 block">Site</MonoLabel>
-						<ul className="m-0 grid list-none p-0">
-							<li>
-								<Link preload={false} to="/" className={footerLinkClassName}>
-									Home
-								</Link>
-							</li>
-							<li>
-								<Link
-									preload={false}
-									to="/work"
-									search={{ group: "all" }}
-									className={footerLinkClassName}
-								>
-									Work
-								</Link>
-							</li>
-							<li>
-								<Link preload={false} to="/story" className={footerLinkClassName}>
-									Story
-								</Link>
-							</li>
-							<li>
-								<Link preload={false} to="/resume" className={footerLinkClassName}>
-									Résumé
-								</Link>
-							</li>
-						</ul>
-					</div>
-					<div className="min-w-0">
-						<MonoLabel className="mb-3 block">More</MonoLabel>
-						<ul className="m-0 grid list-none p-0">
-							<li>
-								<Link
-									preload={false}
-									to="/links"
-									search={{ kind: "all" }}
-									className={footerLinkClassName}
-								>
-									Links
-								</Link>
-							</li>
-							{hasNotes && (
-								<li>
-									<Link preload={false} to="/field-notes" className={footerLinkClassName}>
-										Field notes
-									</Link>
-								</li>
-							)}
-							<li>
-								<a href="/rss.xml" className={footerLinkClassName}>
-									RSS
-								</a>
-							</li>
-							<li>
-								<a
-									href={SOURCE_HREF}
-									target="_blank"
-									rel="noreferrer"
-									className={footerLinkClassName}
-								>
-									Source <span aria-hidden="true">&nbsp;↗</span>
-									<span className="sr-only">, opens in a new tab</span>
-								</a>
-							</li>
-						</ul>
-					</div>
-					<div className="min-w-0 max-sm:col-span-2">
-						<MonoLabel className="mb-3 block">Search</MonoLabel>
-						{palette ? (
-							<button
-								type="button"
-								onClick={() => palette.open()}
-								className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full whitespace-nowrap border-0 bg-transparent px-0 text-[14px] text-ink-soft outline-hidden hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9"
-							>
-								<span>
-									<span className="max-lg:hidden">Search, or type</span>
-									<span className="lg:hidden">Type</span>
-								</span>
-								<Kbd>&gt;</Kbd>
-								<span>for a terminal</span>
-								<ArrowRightIcon className="size-4" />
-							</button>
-						) : null}
-					</div>
-				</nav>
-				<p
-					ref={wordmarkRef}
-					aria-hidden="true"
-					data-slot="footer-wordmark"
-					className="relative m-0 mt-[clamp(56px,9vw,120px)] @container select-none"
-				>
-					<span className={cn("footer-wordmark__back absolute inset-0", wordmarkTypeClass)}>
-						{name}
-					</span>
-					<span
-						className={cn(
-							"footer-wordmark__front relative bg-linear-to-b/srgb from-ink from-10% to-paper to-92% bg-clip-text text-transparent",
-							wordmarkTypeClass,
-						)}
-					>
-						{name}
-					</span>
-					<span
-						aria-hidden="true"
-						className={cn(
-							"footer-wordmark__light pointer-events-none absolute inset-0",
-							wordmarkTypeClass,
-						)}
-					>
-						{name}
-					</span>
-				</p>
-				<FooterBottom name={name} siteSlug={siteProject?.slug.trim()} />
-			</div>
-		</footer>
+			>
+				{name}
+			</span>
+		</p>
 	);
 }
 

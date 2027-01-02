@@ -1,19 +1,17 @@
+import { Fragment, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { ProjectContent } from "../types/content";
+import { formatRange } from "../lib/content-dates";
 import { cn } from "../lib/utils";
 import { ArrowRightIcon, ExternalIcon } from "./chrome/icons";
-import { CountUp, SpotlightCard } from "./motion";
+import { SpotlightCard } from "./motion";
 import { buttonVariants } from "./ui/button";
-import { DatedLabel, StatusBadge, Tag } from "./ui/portfolio";
-import { LayerStrip, type LayerStripCaption } from "./work/LayerStrip";
+import { StatusBadge } from "./ui/portfolio";
 import { ProjectPoster } from "./work/ProjectPoster";
 import { primeWorkTransition } from "./work/view-transition";
 import {
-	categoryLabels,
-	nonEmpty,
 	projectLinkName,
 	projectLinks,
-	projectMetrics,
 	projectSlug,
 	statusTone,
 	type ProjectLink,
@@ -62,12 +60,21 @@ export function ProjectExternalLinks({
 	);
 }
 
+export function BreakableTitle({ title }: { title: string }) {
+	return title.split(/(?=\.\S)/u).map((part, index) => (
+		<Fragment key={index}>
+			{index > 0 ? <wbr /> : null}
+			{part}
+		</Fragment>
+	));
+}
+
 export function ProjectStatus({ status, className }: { status: string; className?: string }) {
 	const text = status.trim();
 	if (!text) return null;
-	const tone = statusTone(text);
+	const tone = statusTone(text) === "success" ? "success" : "neutral";
 	return (
-		<StatusBadge tone={tone === "neutral" ? "neutral" : tone} className={cn("shrink-0", className)}>
+		<StatusBadge tone={tone} className={cn("shrink-0", className)}>
 			{tone !== "neutral" ? (
 				<span aria-hidden="true" className="size-1.5 rounded-full bg-current opacity-80" />
 			) : null}
@@ -76,113 +83,54 @@ export function ProjectStatus({ status, className }: { status: string; className
 	);
 }
 
-function CardTags({ tags, max }: { tags: string[]; max?: number }) {
-	if (tags.length === 0) return null;
-	const shown = tags.slice(0, max ?? tags.length);
-	const hidden = tags.length - shown.length;
-	return (
-		<ul aria-label="Built with" className="m-0 flex min-w-0 list-none flex-wrap gap-1.5 p-0">
-			{shown.map((tag) => (
-				<li key={tag} className="min-w-0">
-					<Tag>{tag}</Tag>
-				</li>
-			))}
-			{hidden > 0 ? (
-				<li className="min-w-0">
-					<Tag className="text-muted-foreground">
-						+{hidden}
-						<span className="sr-only"> more</span>
-					</Tag>
-				</li>
-			) : null}
-		</ul>
-	);
-}
-
-function CardMetrics({ project, compact }: { project: ProjectContent; compact: boolean }) {
-	const metrics = projectMetrics(project);
-	if (metrics.length === 0) return null;
-	if (compact) {
-		const [first] = metrics;
-		return (
-			<p className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-2 text-caption text-muted-foreground">
-				<CountUp value={first.value} className="text-[15px] font-semibold text-foreground" />
-				<span className="min-w-0">
-					<DatedLabel label={first.label} />
-				</span>
-			</p>
-		);
-	}
-	return (
-		<dl
-			className={cn(
-				"m-0 grid min-w-0 gap-x-4 gap-y-3 rounded-inner bg-ink/3 px-4 py-3.5",
-				metrics.length >= 3
-					? "grid-cols-1 min-[420px]:grid-cols-3"
-					: "grid-cols-1 min-[420px]:grid-cols-2",
-			)}
-		>
-			{metrics.map((metric) => (
-				<div
-					key={metric.label}
-					className="flex min-w-0 flex-col gap-1 max-[419px]:flex-row max-[419px]:items-baseline max-[419px]:gap-2"
-				>
-					<dt className="order-2 min-w-0 text-[12px] leading-[1.35] text-muted-foreground">
-						<DatedLabel label={metric.label} />
-					</dt>
-					<dd className="order-1 m-0 shrink-0 text-[1.375rem] leading-none font-semibold tracking-[-0.03em] text-foreground">
-						<CountUp value={metric.value} />
-					</dd>
-				</div>
-			))}
-		</dl>
-	);
-}
-
 export function ProjectCard({
 	project,
 	variant = "feature",
 	headingLevel = 3,
 	reverse = false,
-	layerCaption,
 	fromGroup,
 	className,
+	children,
 }: {
 	project: ProjectContent;
 	variant?: ProjectCardVariant;
 	headingLevel?: 2 | 3 | 4;
 	reverse?: boolean;
-	layerCaption?: LayerStripCaption;
 	fromGroup?: WorkGroup;
 	className?: string;
+	children?: ReactNode;
 }) {
 	const Heading = `h${headingLevel}` as "h3";
 	const title = project.title.trim() || "Untitled project";
 	const slug = projectSlug(project);
 	const summary = project.summary.trim();
 	const role = project.role.trim();
-	const year = project.year.trim();
-	const tags = nonEmpty(project.tags);
+	const year = formatRange(project.year);
 	const compact = variant === "compact";
 	const split = variant === "split";
 
 	return (
 		<SpotlightCard
 			as="article"
+			variant="plain"
 			data-slot="project-card"
 			data-wisp-target={`project:${slug}`}
 			data-perch=""
 			data-variant={variant}
+			data-hue={split ? project.id : undefined}
+			data-field={split ? "" : undefined}
 			data-poster-host=""
 			className={cn(
-				"group/card relative flex h-full min-w-0 flex-col p-2 transition-[box-shadow,border-color,scale] duration-500 ease-trace",
-				"has-[[data-card-link]:active]:scale-[0.99] has-[[data-card-link]:active]:duration-150",
-				"pointer-fine:hover:shadow-surface",
+				"group/card relative flex h-full min-w-0 flex-col transition-[box-shadow,border-color,translate,scale] duration-(--motion-surface) ease-trace",
+				"has-[[data-card-link]:active]:scale-[0.99] has-[[data-card-link]:active]:duration-(--motion-quick)",
+				split ? "overflow-clip rounded-tile" : "rounded-tile",
 				"has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-4 has-[[data-card-link]:focus-visible]:outline-ring",
-				split && "lg:grid lg:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)] lg:gap-2",
+				compact &&
+					"max-sm:grid max-sm:grid-cols-[116px_minmax(0,1fr)] max-sm:items-start max-sm:gap-4 max-sm:border-t max-sm:border-line max-sm:rounded-none max-sm:pt-4",
+				split && "lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]",
 				split &&
 					reverse &&
-					"lg:grid-cols-[minmax(0,1fr)_minmax(0,1.18fr)] lg:[&>[data-slot=project-poster]]:order-2",
+					"lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:[&>[data-slot=project-poster]]:order-2",
 				className,
 			)}
 		>
@@ -191,25 +139,21 @@ export function ProjectCard({
 				transition
 				size={split ? "feature" : compact ? "compact" : "feature"}
 				className={cn(
-					"shrink-0 rounded-[20px]",
-					split && "lg:aspect-auto lg:h-full lg:min-h-[400px]",
+					"shrink-0",
+					split ? "lg:aspect-auto lg:h-full lg:min-h-[min(560px,64svh)]" : "rounded-tile",
 				)}
 			/>
 			<div
 				className={cn(
 					"flex min-w-0 flex-1 flex-col",
 					compact
-						? "gap-3 px-3 pt-5 pb-3 sm:px-4 sm:pb-4"
-						: "gap-4 px-3 pt-5 pb-3 sm:px-5 sm:pt-6 sm:pb-5",
-					split && "lg:justify-center lg:px-8 lg:py-8",
+						? "gap-3 px-1 pt-5 pb-3 max-sm:gap-2 max-sm:p-0"
+						: split
+							? "gap-5 px-6 pt-2 pb-7 sm:px-9 sm:pb-9 lg:justify-between lg:px-10 lg:py-10"
+							: "gap-4 px-1 pt-6 pb-3",
 				)}
 			>
-				<div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-					<p className="mono-label m-0 min-w-0 text-primary-text">
-						{categoryLabels[project.category]}
-					</p>
-					<ProjectStatus status={project.status} />
-				</div>
+				<ProjectStatus status={project.status} className="self-start" />
 				<div className="grid min-w-0 gap-2">
 					<Heading
 						className={cn(
@@ -217,11 +161,11 @@ export function ProjectCard({
 							compact
 								? "text-[1.25rem] leading-[1.2] font-semibold tracking-[-0.02em]"
 								: split
-									? "text-[clamp(1.6rem,3vw,2.375rem)] leading-[1.06] font-[620] tracking-[-0.035em]"
+									? "text-[clamp(2.25rem,4.6vw,4rem)] leading-[0.96] font-[540] tracking-[-0.04em]"
 									: "text-headline",
 						)}
 					>
-						{title}
+						<BreakableTitle title={title} />
 					</Heading>
 					{summary ? (
 						<p
@@ -237,25 +181,22 @@ export function ProjectCard({
 						</p>
 					) : null}
 					{role || year ? (
-						<p className="mono-label m-0 mt-1 min-w-0 text-muted-foreground wrap-anywhere">
-							{role}
-							{role && year ? " " : null}
-							{year ? (
+						<p className="m-0 mt-1 min-w-0 text-[15px] text-ink-soft wrap-anywhere">
+							{role ? (
 								<span className="inline-block max-w-full">
-									{role ? <span aria-hidden="true">· </span> : null}
-									{year}
+									{role}
+									{year ? <span aria-hidden="true">{"\u00a0·"}</span> : null}
 								</span>
-							) : null}
+							) : null}{" "}
+							{year ? <span className="inline-block max-w-full">{year}</span> : null}
 						</p>
 					) : null}
+					{children ? <div className="mt-3 min-w-0">{children}</div> : null}
 				</div>
-				<LayerStrip project={project} caption={layerCaption ?? (compact ? "count" : "names")} />
-				<CardMetrics project={project} compact={compact} />
-				{compact ? null : <CardTags tags={tags} max={split ? undefined : 4} />}
 				<div
 					className={cn(
-						"mt-auto flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3",
-						compact ? "pt-1" : "pt-2",
+						"flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3",
+						compact ? "mt-auto pt-1" : "pt-2",
 					)}
 				>
 					{slug ? (
@@ -266,17 +207,20 @@ export function ProjectCard({
 							data-card-link=""
 							viewTransition
 							onClick={primeWorkTransition}
-							className="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-[15px] font-medium text-primary-text no-underline after:absolute after:inset-0 after:z-1 after:rounded-card after:content-[''] pointer-fine:min-h-9"
+							className="outline-hidden inline-flex min-h-11 items-center gap-1.5 rounded-sm text-[15px] font-medium text-primary-text no-underline after:absolute after:inset-0 after:z-1 after:rounded-card after:content-[''] pointer-fine:min-h-9"
 						>
 							View project
 							<span className="sr-only">, {title}</span>
 							<ArrowRightIcon
 								aria-hidden="true"
-								className="size-4 transition-transform duration-300 ease-trace motion-safe:group-hover/card:translate-x-1"
+								className="size-4 transition-transform duration-(--motion-surface) ease-trace motion-safe:group-hover/card:translate-x-1"
 							/>
 						</Link>
 					) : null}
-					<ProjectExternalLinks project={project} />
+					<ProjectExternalLinks
+						project={project}
+						className={compact ? "max-sm:hidden" : undefined}
+					/>
 				</div>
 			</div>
 		</SpotlightCard>
